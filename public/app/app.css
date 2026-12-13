@@ -329,3 +329,18 @@ textarea.input.short { min-height: 64px; }
 .p2-line .input { flex: 1; min-width: 0; }
 .p2-line > .input[data-dom] { font-weight: 700; }
 .p2-rub { padding-left: 16px; }
+/* Bandeau d'essai, inscription (Phase 5.2) */
+.trial { display: flex; gap: 14px; align-items: center; background: var(--color-primary); color: #fff; border-radius: var(--radius-card); padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--shadow-card); }
+.trial .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.trial b { font: 700 16px var(--font-title); }
+.trial span { font-size: 14px; color: #DCE3F7; }
+.trial-n { font-size: 34px; line-height: 1; color: var(--color-secondary); min-width: 1.2em; text-align: center; }
+.trial-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.18); margin-top: 8px; overflow: hidden; }
+.trial-bar i { display: block; height: 100%; background: var(--color-secondary); border-radius: 99px; transition: width .6s var(--ease); }
+.alert b { font-family: var(--font-title); }
+.alert-error { background: #FBE9E7; color: #7A1810; border: 1px solid #F0C2BC; }
+.field .err { display: block; color: var(--color-error); font-size: 14px; margin-top: 4px; }
+.field-err .input { border-color: var(--color-error); }
+.check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 15px; line-height: 1.5; }
+.check input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--color-primary); }
+.check a { color: var(--color-info); font-weight: 600; }

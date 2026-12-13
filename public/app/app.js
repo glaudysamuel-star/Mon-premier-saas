@@ -31,7 +31,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString
 const anneeScolaire = () => { const d = new Date(); const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${y + 1}`; };
 
 // ---------- État ----------
-const state = { user: null, config: null, store: { classes: {}, dirty: [] }, syncing: false, online: navigator.onLine };
+const state = { user: null, acces: null, config: null, store: { classes: {}, dirty: [] }, syncing: false, online: navigator.onLine };
 const storeKey = () => `ficheo:data:${state.user?.id}`;
 
 function loadStore() {
@@ -42,11 +42,33 @@ function saveStore() { localStorage.setItem(storeKey(), JSON.stringify(state.sto
 function markDirty(id) { if (!state.store.dirty.includes(id)) state.store.dirty.push(id); saveStore(); setSync(); scheduleSync(); }
 const liveClasses = () => Object.values(state.store.classes).filter((c) => !c.deleted).sort((a, b) => (a.data.creeLe || 0) - (b.data.creeLe || 0));
 
+// ---------- Droits d'impression (décidés par le serveur, gardés pour le hors ligne) ----------
+function setAcces(acces) {
+  if (!acces) return;
+  // décalage entre l'horloge du téléphone et celle du serveur, au moment de la réponse
+  state.acces = { ...acces, recuLe: Date.now(), dernierServeur: Math.max(acces.maintenant, JSON.parse(localStorage.getItem("ficheo:acces") || "{}").dernierServeur || 0) };
+  localStorage.setItem("ficheo:acces", JSON.stringify(state.acces));
+}
+function chargerAcces() { try { state.acces = JSON.parse(localStorage.getItem("ficheo:acces")); } catch { state.acces = null; } }
+// Statut recalculé à l'instant présent (l'essai peut finir pendant que l'application est ouverte)
+function statutAcces(now = Date.now()) {
+  const a = state.acces;
+  if (!a) return { statut: "inconnu", peutImprimer: false };
+  if (a.statut === "suspendu") return { statut: "suspendu", peutImprimer: false };
+  const abonne = a.abonneJusqua && now < a.abonneJusqua, essai = !abonne && a.essaiFin && now < a.essaiFin;
+  return { statut: abonne ? "abonne" : essai ? "essai" : a.essaiFin ? "expire" : "nouveau", peutImprimer: !!(abonne || essai), fin: abonne ? a.abonneJusqua : a.essaiFin };
+}
+function resteTexte(ms) {
+  const h = Math.ceil(ms / 3600_000);
+  if (h <= 24) return { n: h, u: h > 1 ? "heures" : "heure" };
+  const j = Math.ceil(ms / 86400_000); return { n: j, u: j > 1 ? "jours" : "jour" };
+}
+
 // ---------- API ----------
 async function api(path, opts = {}) {
   const res = await fetch(path, { credentials: "same-origin", headers: { "content-type": "application/json" }, ...opts });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(body.error || "Erreur"); e.status = res.status; throw e; }
+  if (!res.ok) { const e = new Error(body.error || "Erreur"); e.status = res.status; e.erreurs = body.erreurs; throw e; }
   return body;
 }
 
@@ -64,7 +86,8 @@ async function sync() {
       await api(`/api/classes/${id}`, { method: c.deleted ? "DELETE" : "PUT", body: JSON.stringify({ updatedAt: c.updatedAt, data: c.data }) });
       if (state.store.classes[id]?.updatedAt === c.updatedAt) state.store.dirty = state.store.dirty.filter((x) => x !== id);
     }
-    const { classes } = await api("/api/classes");
+    const { classes, acces } = await api("/api/classes");
+    if (acces) { const avant = statutAcces().statut; setAcces(acces); if (statutAcces().statut !== avant && !isEditing()) render(); }
     let changed = false;
     for (const s of classes) {
       const local = state.store.classes[s.id];
@@ -140,11 +163,11 @@ function mountGoogle(clientId, tries = 0) {
   if (el) google.accounts.id.renderButton(el, { theme: "filled_blue", size: "large", shape: "pill", text: "continue_with", locale: "fr", width: Math.min(320, el.clientWidth || 320) });
 }
 
-function onLogin({ user }) {
-  state.user = user;
+function onLogin({ user, acces }) {
+  state.user = user; setAcces(acces);
   localStorage.setItem("ficheo:user", JSON.stringify(user));
   loadStore(); renderUser(); setSync();
-  toast(`Bonjour ${user.name?.split(" ")[0] || ""} !`);
+  toast(`Bonjour ${user.name || ""} !`);
   location.hash = "#/"; render(); sync();
 }
 
@@ -152,14 +175,14 @@ async function logout() {
   if (state.store.dirty.length && !confirm("Certaines modifications n’ont pas encore été envoyées. Elles resteront sur ce téléphone. Se déconnecter quand même ?")) return;
   try { await api("/api/auth/logout", { method: "POST" }); } catch {}
   window.google?.accounts?.id?.disableAutoSelect?.();
-  state.user = null; localStorage.removeItem("ficheo:user");
+  state.user = null; state.acces = null; localStorage.removeItem("ficheo:user"); localStorage.removeItem("ficheo:acces");
   $("#userMenu").hidden = true; renderUser(); setSync(); location.hash = "#/"; render();
 }
 
 // ---------- Écran : mes classes ----------
 function renderHome() {
   const list = liveClasses();
-  const first = state.user?.name?.split(" ")[0] || "";
+  const first = state.user?.name || ""; // nom complet : en Côte d'Ivoire le nom de famille vient souvent en premier
   const cards = list.map((c) => {
     const d = c.data, n = (d.eleves || []).length;
     return `<a class="card class-card" href="#/classe/${c.id}">
@@ -168,10 +191,66 @@ function renderHome() {
       <span class="muted">${esc(d.ecole || "École non renseignée")} · <span class="num">${n}</span> élève${n > 1 ? "s" : ""}</span></span>
       ${ic("chev", "ic chev")}</a>`;
   }).join("");
-  setView(`<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
+  setView(`${banniereAcces()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
     ${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches.</p></div>`}
     <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>`);
   $("#newClass").onclick = newClass;
+}
+
+// Bandeau d'état de l'accès : essai en cours, fin proche, essai terminé
+function banniereAcces() {
+  const s = statutAcces(), now = Date.now();
+  if (s.statut === "essai") {
+    const r = resteTexte(s.fin - now), part = Math.max(4, Math.min(100, ((s.fin - now) / (72 * 3600_000)) * 100));
+    return `<div class="trial" role="status"><div class="trial-n num">${r.n}</div><div class="grow"><b>${r.u} d’essai gratuit</b><span>Imprimez toutes vos fiches, sans limite.</span><div class="trial-bar"><i style="width:${part}%"></i></div></div></div>`;
+  }
+  if (s.statut === "abonne" && s.fin - now < 3 * 86400_000) {
+    return `<div class="alert alert-warning"><b>Votre accès se termine le ${new Date(s.fin).toLocaleDateString("fr-FR")}</b> Renouvelez pour continuer à imprimer. Les jours restants ne sont pas perdus.</div>`;
+  }
+  if (s.statut === "expire") {
+    return `<div class="alert alert-warning"><b>Votre essai gratuit est terminé</b> Vos fiches sont toujours là : vous pouvez les remplir et voir leur aperçu. Abonnez-vous pour les imprimer, dès 1 000 F.</div>`;
+  }
+  if (s.statut === "suspendu") return `<div class="alert alert-error"><b>Compte suspendu</b> Écrivez-nous sur WhatsApp pour en savoir plus.</div>`;
+  return "";
+}
+
+// ---------- Écran : bienvenue (fin d'inscription) ----------
+function renderBienvenue() {
+  const u = state.user, prenom = u.name || "";
+  if (!navigator.onLine) {
+    setView(`<section class="login"><img class="logo-big" src="/logo/ficheo-icone-app.svg" alt=""><h1>Encore une étape</h1>
+      <div class="alert alert-info">Connectez-vous à internet pour terminer votre inscription. Ensuite, Fichéo fonctionnera aussi sans réseau.</div></section>`);
+    return;
+  }
+  setView(`<div class="page-head"><div><h1>Bienvenue${prenom ? ", " + esc(prenom) : ""} !</h1><p class="muted">Encore une étape, et votre essai gratuit de 3 jours commence.</p></div></div>
+    <form class="card" id="bienvenue" novalidate>
+      <label class="field" id="f-nom"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}" required><small class="err" hidden></small></label>
+      <label class="field" id="f-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="07 12 34 56 78" value="${esc((u.whatsapp || "").replace(/^\+225/, ""))}" required>
+        <small class="aide">Pour vous aider en cas de besoin. Jamais de publicité.</small><small class="err" hidden></small></label>
+      <div class="field" id="f-cgu"><label class="check"><input type="checkbox" name="cgu"><span>J’accepte les <a href="/cgu.html" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label><small class="err" hidden></small></div>
+      <button class="btn btn-accent btn-block" type="submit">Commencer mon essai gratuit</button>
+    </form>`);
+  const f = $("#bienvenue");
+  const montrer = (erreurs = {}) => ["nom", "whatsapp", "cgu"].forEach((k) => {
+    const box = $("#f-" + k), e = $(".err", box);
+    box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
+  });
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const b = $("button[type=submit]", f); b.disabled = true;
+    let source = null; try { source = JSON.parse(localStorage.getItem("ficheo:source")); } catch {}
+    try {
+      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, cgu: f.cgu.checked, source }) });
+      state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
+      // le nom choisi devient le nom du maître des classes qui n'en ont pas
+      liveClasses().forEach((c) => { if (!c.data.enseignant) update(c.id, (d) => { d.enseignant = r.user.name; }); });
+      fete(); toast("Votre essai gratuit de 3 jours commence !");
+      location.hash = "#/"; render();
+    } catch (e) {
+      montrer(e.erreurs || {}); toast(e.message || "Vérifiez votre connexion puis réessayez.");
+      b.disabled = false;
+    }
+  };
 }
 
 function newClass() {
@@ -321,6 +400,7 @@ function openPaste(id) {
 function render() {
   renderUser(); setSync();
   if (!state.user) return renderLogin();
+  if (!state.user.onboarded) return renderBienvenue();
   if (routeAser(location.hash)) return;
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;
@@ -343,12 +423,12 @@ async function boot() {
   try {
     state.config = await api("/api/config");
     localStorage.setItem("ficheo:config", JSON.stringify(state.config));
-    const { user } = await api("/api/me");
-    state.user = user; localStorage.setItem("ficheo:user", JSON.stringify(user));
+    const { user, acces } = await api("/api/me");
+    state.user = user; setAcces(acces); localStorage.setItem("ficheo:user", JSON.stringify(user));
   } catch (e) {
     state.config = state.config || JSON.parse(localStorage.getItem("ficheo:config") || "{}");
     if (e.status === 401) { state.user = null; localStorage.removeItem("ficheo:user"); }
-    else state.user = cached; // hors connexion : on garde la session connue
+    else { state.user = cached; chargerAcces(); } // hors connexion : on garde la session et les droits connus
   }
   if (state.user) loadStore();
   render();

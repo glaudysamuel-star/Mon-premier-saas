@@ -51,3 +51,12 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Témoignages** : emplacement prévu mais masqué (commentaire dans `site/pages/index.html`) jusqu'aux premiers avis réels.
 - **En-têtes de sécurité** (CSP, X-Frame-Options…) dans `public/_headers` ; page 404 de Fichéo via `not_found_handling`.
 - Le site public n'est **pas encore mis en ligne** : il annonce l'essai et les prix, à publier en même temps que le paiement.
+
+## Phase 5.2 — comptes
+- **L'essai démarre à la fin de l'écran « Bienvenue »** (WhatsApp + CGU), pas à la simple connexion Google. Les comptes déjà créés passent par cet écran à leur prochaine visite : leur essai démarre donc après la mise en ligne (choix 3a).
+- **Numéro WhatsApp** : 10 chiffres commençant par 01, 05 ou 07 (avec ou sans +225), enregistré au format +225XXXXXXXXXX. Pas de code de vérification (choix 7a).
+- **Email** : vérifié par Google. Le super-admin est le compte dont l'email (vérifié) est égal à `SUPERADMIN_EMAIL`.
+- **Pas de mot de passe** (connexion Google uniquement) : pas de « mot de passe oublié ». Protection anti-robots assurée par Google ; Cloudflare Turnstile pourra être ajouté depuis l'admin si des abus apparaissent.
+- **Limites de tentatives** : 20 connexions par 10 min par adresse IP, 10 envois d'inscription par 10 min par compte, 600 synchronisations par 10 min par compte.
+- **Les droits d'impression voyagent avec chaque synchronisation** (`acces` dans /api/me et /api/classes) et sont gardés sur le téléphone pour le hors ligne.
+- **Salutation avec le nom complet** (« Bonjour KOUAMÉ Awa ») car le nom de famille vient souvent en premier.
