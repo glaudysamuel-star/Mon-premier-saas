@@ -1,53 +1,45 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fichéo — Vos fiches PNAPAS, prêtes en minutes</title>
-<meta name="description" content="Préparez moins, enseignez plus. Plans de session, tests ASER et fiches de réflexion PNAPAS, prêts à imprimer.">
-<link rel="icon" href="/logo/ficheo-favicon.svg"><link rel="apple-touch-icon" href="/logo/ficheo-icone-app.svg">
+<meta name="description" content="Plan de session hebdomadaire, test ASER, fiche de réflexion : remplissez, vérifiez, imprimez. Essai gratuit 3 jours, puis 1 000 F par mois.">
+<link rel="canonical" href="https://ficheo.glaudysamuel.workers.dev/">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#243B7A">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fichéo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Fichéo — Vos fiches PNAPAS, prêtes en minutes">
+<meta property="og:description" content="Plan de session hebdomadaire, test ASER, fiche de réflexion : remplissez, vérifiez, imprimez. Essai gratuit 3 jours, puis 1 000 F par mois.">
+<meta property="og:url" content="https://ficheo.glaudysamuel.workers.dev/">
+<meta property="og:image" content="https://ficheo.glaudysamuel.workers.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fichéo : vos fiches PNAPAS, prêtes en minutes">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/logo/ficheo-favicon.svg">
+<link rel="apple-touch-icon" href="/logo/ficheo-icone-app.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Sans+3:wght@400;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
-<style>
-:root{--primary:#243B7A;--primary-light:#8FA8F0;--secondary:#F4A621;--accent:#C2410C;--accent-hover:#A8370A;--bg:#F7F8FC;--surface:#FFFFFF;--text:#161B33;--muted:#545B75;--border:#D6DAE8;--success:#16794A;
---radius-btn:999px;--radius-card:24px;--shadow:0 1px 3px rgba(22,27,51,.06),0 8px 20px rgba(36,59,122,.10);--shadow-hover:0 2px 6px rgba(22,27,51,.08),0 14px 32px rgba(36,59,122,.16);
---f-title:'Plus Jakarta Sans',sans-serif;--f-text:'Source Sans 3',sans-serif;--f-accent:'DM Mono',monospace;--ease:cubic-bezier(.2,.8,.2,1)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 var(--f-text)}
-@media(min-width:900px){body{font-size:17px}}
-h1,h2,h3{font-family:var(--f-title);color:var(--primary);margin:0}
-h1{font-size:28px;line-height:1.15;font-weight:800}h2{font-size:22px;line-height:1.25;font-weight:700}h3{font-size:18px;line-height:1.3;font-weight:700}
-@media(min-width:900px){h1{font-size:44px}h2{font-size:30px}h3{font-size:22px}}
-.wrap{max-width:1120px;margin:0 auto;padding:0 16px}@media(min-width:900px){.wrap{padding:0 32px}}
-header{position:sticky;top:0;z-index:10;background:rgba(247,248,252,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
-header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}.logo{height:36px;width:auto;display:block}
-nav a{color:var(--muted);text-decoration:none;font-weight:600;margin-left:24px}nav .hide{display:none}@media(min-width:900px){nav .hide{display:inline}}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 24px;border-radius:var(--radius-btn);font:700 16px var(--f-title);text-decoration:none;border:0;cursor:pointer;transition:transform .25s var(--ease),box-shadow .25s var(--ease),background .25s}
-.btn-accent{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(194,65,12,.25)}.btn-accent:hover{background:var(--accent-hover);transform:translateY(-2px);box-shadow:0 10px 24px rgba(194,65,12,.32)}
-.btn-ghost{background:var(--surface);color:var(--primary);box-shadow:var(--shadow)}.btn-ghost:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover)}
-.btn:active{transform:scale(.96)}.btn-sm{min-height:40px;padding:0 18px;font-size:14px}
-.hero{padding:40px 0 56px}.hero .wrap{display:grid;gap:40px;align-items:center}@media(min-width:900px){.hero{padding:72px 0 96px}.hero .wrap{grid-template-columns:1.1fr 1fr}}
-.pill{display:inline-block;background:var(--secondary);color:var(--text);font:600 14px var(--f-text);padding:4px 14px;border-radius:999px;margin-bottom:16px}
-.lead{color:var(--muted);font-size:18px;margin:16px 0 24px;max-width:34em}.ctas{display:flex;gap:12px;flex-wrap:wrap}
-.visual{position:relative}.illu{width:100%;max-width:420px;display:block;margin:auto}
-.fiche{position:absolute;left:0;bottom:-24px;width:min(240px,62%);background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--shadow-hover);padding:16px;animation:float 5s ease-in-out infinite}
-.fiche small{color:var(--muted);font-size:13px}.fiche .score{font:500 28px var(--f-accent);color:var(--accent)}.bar{height:10px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:75%;background:var(--secondary);border-radius:99px;animation:grow 1.4s var(--ease) both .6s}
-.ok{display:flex;align-items:center;gap:6px;color:var(--success);font-weight:600;font-size:14px;margin-top:10px}.ok path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .6s var(--ease) forwards 1.6s}
-section{padding:56px 0}@media(min-width:900px){section{padding:88px 0}}.center{text-align:center;max-width:40em;margin:0 auto 40px}.center p{color:var(--muted)}
-.grid{display:grid;gap:24px}@media(min-width:760px){.grid{grid-template-columns:repeat(3,1fr)}}
-.card{background:var(--surface);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow);transition:transform .3s var(--ease),box-shadow .3s var(--ease)}.card:hover{transform:translateY(-6px);box-shadow:var(--shadow-hover)}
-.card p{color:var(--muted);margin:8px 0 0}.ic{width:28px;height:28px}.badge{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;margin-bottom:16px;color:#fff;background:var(--primary)}
-.card:nth-child(2) .badge{background:var(--accent)}.card:nth-child(3) .badge{background:var(--secondary);color:var(--text)}
-.steps{background:var(--primary);color:#fff}.steps h2{color:#fff}.steps .center p{color:#D6DAE8}
-.step{text-align:center}.step .num{font:500 40px var(--f-accent);color:var(--secondary)}.step h3{color:#fff}.step p{color:#D6DAE8}.step .ic{width:36px;height:36px;color:var(--secondary)}
-.cta-box{background:var(--surface);border-radius:32px;box-shadow:var(--shadow-hover);padding:40px 24px;text-align:center}
-footer{padding:32px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--border)}footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
-.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s var(--ease),transform .6s var(--ease)}.reveal.in{opacity:1;transform:none}
-@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(1deg)}}@keyframes grow{from{width:0}}@keyframes draw{to{stroke-dashoffset:0}}
-.confetti{position:fixed;width:10px;height:14px;top:-20px;z-index:99;border-radius:3px;pointer-events:none;animation:fall 1.8s ease-in forwards}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
-</style></head><body>
-<header><div class="wrap"><a href="#" aria-label="Accueil Fichéo"><svg class="logo" aria-label="Fichéo" role="img" xmlns="http://www.w3.org/2000/svg" width="225" height="64" viewBox="0 0 225 64"><path d="M14 4H40L54 18V56a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Z" fill="#243B7A"/><path d="M40 4V14a4 4 0 0 0 4 4H54Z" fill="#8FA8F0"/><path d="M21 37l8 8 15-17" fill="none" stroke="#F4A621" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M73.01208053691275 50.0V16.0H96.28724832214765V22.161073825503358H80.08590604026845V30.786577181208056H94.00536912751677V36.94765100671141H80.08590604026845V50.0ZM99.2993288590604 50.0V25.081879194630872H106.14496644295302V50.0ZM99.2993288590604 22.845637583892618V16.0H106.14496644295302V22.845637583892618ZM123.39597315436241 50.54765100671141Q119.65369127516779 50.54765100671141 116.66442953020135 48.836241610738256Q113.67516778523489 47.1248322147651 111.91812080536911 44.158389261744965Q110.16107382550335 41.19194630872483 110.16107382550335 37.495302013422815Q110.16107382550335 33.79865771812081 111.89530201342282 30.85503355704698Q113.62953020134228 27.911409395973156 116.64161073825503 26.22281879194631Q119.65369127516779 24.534228187919464 123.39597315436241 24.534228187919464Q126.17986577181208 24.534228187919464 128.55302013422818 25.49261744966443Q130.92617449664428 26.4510067114094 132.61476510067115 28.16241610738255Q134.303355704698 29.873825503355704 135.03355704697987 32.20134228187919L129.1006711409396 34.75704697986578Q128.46174496644295 32.88590604026845 126.93288590604027 31.790604026845635Q125.40402684563759 30.69530201342282 123.39597315436241 30.69530201342282Q121.61610738255033 30.69530201342282 120.2241610738255 31.56241610738255Q118.83221476510067 32.42953020134228 118.03355704697987 33.981208053691276Q117.23489932885906 35.53288590604027 117.23489932885906 37.540939597315436Q117.23489932885906 39.54899328859061 118.03355704697987 41.100671140939596Q118.83221476510067 42.65234899328859 120.2241610738255 43.519463087248326Q121.61610738255033 44.386577181208054 123.39597315436241 44.386577181208054Q125.4496644295302 44.386577181208054 126.95570469798658 43.29127516778524Q128.46174496644295 42.19597315436242 129.1006711409396 40.3248322147651L135.03355704697987 42.92617449664429Q134.3489932885906 45.116778523489934 132.66040268456376 46.8510067114094Q130.97181208053692 48.58523489932886 128.59865771812082 49.566442953020136Q126.22550335570469 50.54765100671141 123.39597315436241 50.54765100671141ZM139.04966442953022 50.0V15.452348993288595H145.89530201342282V30.01073825503356L145.07382550335572 28.915436241610738Q145.94093959731543 26.679194630872484 147.88053691275167 25.606711409395974Q149.82013422818792 24.534228187919464 152.42147651006712 24.534228187919464Q155.25100671140942 24.534228187919464 157.37315436241613 25.72080536912752Q159.49530201342282 26.907382550335573 160.68187919463088 29.029530201342283Q161.86845637583895 31.151677852348993 161.86845637583895 33.981208053691276V50.0H155.02281879194632V35.44161073825504Q155.02281879194632 33.981208053691276 154.45234899328858 32.93154362416107Q153.88187919463087 31.881879194630873 152.85503355704697 31.288590604026844Q151.8281879194631 30.69530201342282 150.45906040268457 30.69530201342282Q149.13557046979867 30.69530201342282 148.08590604026847 31.288590604026844Q147.03624161073827 31.881879194630873 146.46577181208056 32.93154362416107Q145.89530201342282 33.981208053691276 145.89530201342282 35.44161073825504V50.0ZM178.38926174496643 50.54765100671141Q174.41879194630872 50.54765100671141 171.4979865771812 48.79060402684564Q168.57718120805367 47.033557046979865 166.97986577181206 44.06711409395973Q165.38255033557047 41.100671140939596 165.38255033557047 37.495302013422815Q165.38255033557047 33.75302013422819 167.048322147651 30.832214765100673Q168.71409395973154 27.911409395973156 171.5436241610738 26.22281879194631Q174.3731543624161 24.534228187919464 177.93288590604027 24.534228187919464Q180.8993288590604 24.534228187919464 183.18120805369125 25.469798657718123Q185.46308724832213 26.405369127516778 187.03758389261742 28.093959731543624Q188.61208053691274 29.78255033557047 189.43355704697984 31.995973154362417Q190.25503355704697 34.209395973154365 190.25503355704697 36.810738255033556Q190.25503355704697 37.540939597315436 190.18657718120807 38.24832214765101Q190.11812080536913 38.955704697986576 189.93557046979865 39.45771812080537H171.2697986577181V34.437583892617454H186.05637583892616L182.8161073825503 36.810738255033556Q183.2724832214765 34.848322147651004 182.7704697986577 33.31946308724832Q182.26845637583892 31.79060402684564 181.01342281879192 30.9006711409396Q179.75838926174495 30.01073825503356 177.93288590604027 30.01073825503356Q176.15302013422817 30.01073825503356 174.87516778523488 30.87785234899329Q173.5973154362416 31.74496644295302 172.95838926174497 33.43355704697987Q172.31946308724832 35.12214765100671 172.45637583892616 37.540939597315436Q172.27382550335568 39.640268456375836 172.95838926174497 41.23758389261745Q173.64295302013423 42.83489932885906 175.05771812080536 43.7248322147651Q176.4724832214765 44.61476510067114 178.48053691275166 44.61476510067114Q180.30604026845637 44.61476510067114 181.60671140939598 43.88456375838926Q182.90738255033557 43.15436241610738 183.63758389261744 41.8765100671141L189.11409395973152 44.47785234899329Q188.38389261744965 46.303355704697985 186.80939597315435 47.67248322147651Q185.23489932885906 49.04161073825503 183.08993288590602 49.794630872483225Q180.94496644295302 50.54765100671141 178.38926174496643 50.54765100671141ZM174.46442953020133 20.79194630872483 177.11140939597314 12.577181208053695H185.9194630872483L181.17315436241608 20.79194630872483ZM206.63892617449662 50.54765100671141Q202.9422818791946 50.54765100671141 199.90738255033554 48.85906040268456Q196.87248322147647 47.17046979865772 195.06979865771808 44.22684563758389Q193.26711409395972 41.283221476510064 193.26711409395972 37.540939597315436Q193.26711409395972 33.75302013422819 195.06979865771808 30.832214765100673Q196.87248322147647 27.911409395973156 199.90738255033554 26.22281879194631Q202.9422818791946 24.534228187919464 206.63892617449662 24.534228187919464Q210.33557046979863 24.534228187919464 213.34765100671137 26.22281879194631Q216.35973154362415 27.911409395973156 218.1624161073825 30.832214765100673Q219.9651006711409 33.75302013422819 219.9651006711409 37.540939597315436Q219.9651006711409 41.283221476510064 218.1624161073825 44.22684563758389Q216.35973154362415 47.17046979865772 213.34765100671137 48.85906040268456Q210.33557046979863 50.54765100671141 206.63892617449662 50.54765100671141ZM206.63892617449662 44.386577181208054Q208.51006711409394 44.386577181208054 209.90201342281875 43.519463087248326Q211.2939597315436 42.65234899328859 212.0926174496644 41.100671140939596Q212.8912751677852 39.54899328859061 212.8912751677852 37.540939597315436Q212.8912751677852 35.53288590604027 212.0926174496644 34.00402684563758Q211.2939597315436 32.4751677852349 209.90201342281875 31.58523489932886Q208.51006711409394 30.69530201342282 206.63892617449662 30.69530201342282Q204.7677852348993 30.69530201342282 203.35302013422816 31.58523489932886Q201.93825503355703 32.4751677852349 201.13959731543622 34.00402684563758Q200.3409395973154 35.53288590604027 200.3409395973154 37.540939597315436Q200.3409395973154 39.54899328859061 201.13959731543622 41.100671140939596Q201.93825503355703 42.65234899328859 203.35302013422816 43.519463087248326Q204.7677852348993 44.386577181208054 206.63892617449662 44.386577181208054Z" fill="#243B7A"/></svg></a><nav><a class="hide" href="#fiches">Les fiches</a><a class="hide" href="#comment">Comment ça marche</a><a class="btn btn-ghost btn-sm" href="/app/">Se connecter</a></nav></div></header>
-<main>
+<link rel="stylesheet" href="/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fichéo", "applicationCategory": "EducationalApplication", "operatingSystem": "Android, Windows, iOS (navigateur web)", "inLanguage": "fr-CI", "description": "Fiches PNAPAS prêtes à imprimer : plan de session hebdomadaire, test ASER, fiche de réflexion hebdomadaire.", "url": "https://ficheo.glaudysamuel.workers.dev/", "offers": [{"@type": "Offer", "name": "1 mois", "price": "1000", "priceCurrency": "XOF"}, {"@type": "Offer", "name": "1 an", "price": "10000", "priceCurrency": "XOF"}], "publisher": {"@type": "Organization", "name": "Fichéo", "url": "https://ficheo.glaudysamuel.workers.dev/"}}</script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header><div class="wrap">
+<a href="/" aria-label="Fichéo, accueil"><img class="logo" src="/logo/ficheo-logo-couleur.svg" alt="Fichéo" width="127" height="36"></a>
+<nav aria-label="Menu principal"><a class="hide" href="/#fiches">Les fiches</a><a class="hide" href="/tarifs.html">Tarifs</a><a class="hide" href="/faq.html">FAQ</a><a class="btn btn-ghost btn-sm" href="/app/">Se connecter</a></nav>
+</div></header>
+<main id="contenu">
 <div class="hero"><div class="wrap">
-<div class="reveal"><span class="pill">Version bêta · Pour les enseignants du primaire</span>
+<div class="reveal"><span class="pill">Essai gratuit 3 jours · Pour les maîtres du primaire</span>
 <h1>Vos fiches PNAPAS prêtes à imprimer, en quelques minutes.</h1>
 <p class="lead">Plan de session hebdomadaire, test ASER, fiche de réflexion : remplissez, vérifiez, imprimez. Fichéo s'occupe de la mise en page.</p>
-<div class="ctas"><a class="btn btn-accent" id="go" href="/app/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.3 3.3a2.4 2.4 0 0 1 3.4 0l1 1a2.4 2.4 0 0 1 0 3.4L9.4 19H5v-4.4L16.3 3.3ZM4 21h16a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2Z"/></svg> Essayer Fichéo</a><a class="btn btn-ghost" href="#comment">Voir comment ça marche</a></div></div>
+<div class="ctas"><a class="btn btn-accent" id="go" href="/app/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.3 3.3a2.4 2.4 0 0 1 3.4 0l1 1a2.4 2.4 0 0 1 0 3.4L9.4 19H5v-4.4L16.3 3.3ZM4 21h16a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2Z"/></svg> Essayer gratuitement 3 jours</a><a class="btn btn-ghost" href="#comment">Voir comment ça marche</a></div>
+<ul class="trust"><li>Fonctionne sans connexion</li><li>Conforme aux canevas PNAPAS</li><li>Wave · Orange · MTN · Moov</li></ul></div>
 <div class="visual reveal"><svg viewBox="0 0 360 260" class="illu" role="img" aria-label="Une enseignante devant le tableau, une fiche Fichéo à la main">
 <rect x="0" y="200" width="360" height="60" rx="20" fill="#F4A621" opacity=".35"/>
 <rect x="30" y="20" width="230" height="140" rx="14" fill="#243B7A"/><rect x="30" y="160" width="230" height="10" rx="5" fill="#8FA8F0"/>
@@ -59,7 +51,7 @@ footer{padding:32px 0;color:var(--muted);font-size:14px;border-top:1px solid var
 <g transform="rotate(-8 222 150)"><rect x="200" y="130" width="44" height="56" rx="4" fill="#fff" stroke="#D6DAE8"/><path d="M208 145h26M208 155h20M208 165h24" stroke="#243B7A" stroke-width="3" stroke-linecap="round"/></g>
 <rect x="268" y="218" width="12" height="30" fill="#161B33"/><rect x="298" y="218" width="12" height="30" fill="#161B33"/>
 </svg>
-<div class="fiche" aria-label="Exemple de fiche"><small>Test ASER · CE2 · Semaine 12</small><div class="score">18/24</div><div class="bar"><i></i></div>
+<div class="fiche" aria-label="Exemple de fiche"><small>Test ASER · CE2 · élèves testés</small><div class="score">18/24</div><div class="bar"><i></i></div>
 <div class="ok"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Prête à imprimer</div></div></div>
 </div></div>
 <section id="fiches"><div class="wrap"><div class="center reveal"><h2>Trois fiches, zéro casse-tête</h2><p>Les documents que vous préparez chaque semaine, déjà mis en forme.</p></div>
@@ -72,13 +64,47 @@ footer{padding:32px 0;color:var(--muted);font-size:14px;border-top:1px solid var
 <div class="grid">
 <div class="step reveal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.3 3.3a2.4 2.4 0 0 1 3.4 0l1 1a2.4 2.4 0 0 1 0 3.4L9.4 19H5v-4.4L16.3 3.3ZM4 21h16a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2Z"/></svg><div class="num">01</div><h3>Remplissez</h3><p>Choisissez la fiche et complétez les cases.</p></div>
 <div class="step reveal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 4c4.9 0 8.6 3.3 10 8-1.4 4.7-5.1 8-10 8S3.4 16.7 2 12c1.4-4.7 5.1-8 10-8Zm0 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg><div class="num">02</div><h3>Vérifiez</h3><p>L'aperçu vous montre la fiche telle qu'elle sera imprimée.</p></div>
-<div class="step reveal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 2h10a1 1 0 0 1 1 1v4h1a3 3 0 0 1 3 3v6a2 2 0 0 1-2 2h-2v3a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-3H4a2 2 0 0 1-2-2v-6a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm1 2v3h8V4H8Zm0 11v5h8v-5H8Z"/></svg><div class="num">03</div><h3>Imprimez</h3><p>Téléchargez le PDF et imprimez-le, chez vous ou au cybercafé.</p></div>
+<div class="step reveal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 2h10a1 1 0 0 1 1 1v4h1a3 3 0 0 1 3 3v6a2 2 0 0 1-2 2h-2v3a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-3H4a2 2 0 0 1-2-2v-6a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm1 2v3h8V4H8Zm0 11v5h8v-5H8Z"/></svg><div class="num">03</div><h3>Imprimez</h3><p>Enregistrez le PDF depuis votre téléphone et imprimez-le, chez vous ou au cybercafé.</p></div>
 </div></div></section>
-<section><div class="wrap"><div class="cta-box reveal"><h2>Préparez moins, enseignez plus.</h2><p class="lead" style="margin:12px auto 24px">Créez votre classe et ajoutez vos élèves dès aujourd'hui. Le test ASER arrive très bientôt.</p><a class="btn btn-accent" id="go2" href="/app/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.3 3.3a2.4 2.4 0 0 1 3.4 0l1 1a2.4 2.4 0 0 1 0 3.4L9.4 19H5v-4.4L16.3 3.3ZM4 21h16a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2Z"/></svg> Essayer Fichéo</a></div></div></section>
+<section id="atouts"><div class="wrap"><div class="center reveal"><h2>Pensé pour votre quotidien</h2><p>Un téléphone, parfois peu de réseau, une semaine chargée : Fichéo est fait pour ça.</p></div>
+<div class="feat">
+<div class="card reveal"><div class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 4c4.4 0 8.4 1.7 11.4 4.6a1 1 0 0 1-1.4 1.4A14.5 14.5 0 0 0 12 6 14.5 14.5 0 0 0 2 10a1 1 0 1 1-1.4-1.4A16.5 16.5 0 0 1 12 4Zm0 5c3 0 5.8 1.2 7.9 3.2a1 1 0 0 1-1.4 1.4A9.3 9.3 0 0 0 12 11a9.3 9.3 0 0 0-6.5 2.6 1 1 0 0 1-1.4-1.4A11.3 11.3 0 0 1 12 9Zm0 5c1.6 0 3.1.6 4.2 1.7a1 1 0 0 1-1.4 1.4 4 4 0 0 0-5.6 0 1 1 0 0 1-1.4-1.4A6 6 0 0 1 12 14Zm0 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/></svg></div><div><h3>Même sans connexion</h3><p>Vos fiches restent sur votre téléphone. Elles s'envoient dès le retour du réseau.</p></div></div>
+<div class="card reveal"><div class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm8 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM9 13c3.9 0 7 2 7 4.5V20a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2.5C2 15 5.1 13 9 13Zm8.6.1c2.5.4 4.4 1.9 4.4 3.9V20a1 1 0 0 1-1 1h-3v-3.5c0-1.6-.5-3.1-1.4-4.4h1Z"/></svg></div><div><h3>Votre classe, vos élèves</h3><p>Renseignez votre classe une seule fois : nom du maître, IEPP, DRENAET et élèves se reportent sur chaque fiche.</p></div></div>
+<div class="card reveal"><div class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M9 2h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-1v1a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h1V5a3 3 0 0 1 3-3Zm0 2a1 1 0 0 0-1 1v1h7a3 3 0 0 1 3 3v7h1a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H9Z"/></svg></div><div><h3>Repartez de la semaine passée</h3><p>Copiez votre plan de session de la semaine précédente, changez ce qui doit l'être, c'est prêt.</p></div></div>
+<div class="card reveal"><div class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M11.4 2.1a1.5 1.5 0 0 1 1.2 0l7 3A1.5 1.5 0 0 1 20.5 6.5V11c0 5-3.4 9.3-8.1 10.9a1.5 1.5 0 0 1-.8 0C6.9 20.3 3.5 16 3.5 11V6.5a1.5 1.5 0 0 1 .9-1.4l7-3Zm4.3 7.2a1 1 0 0 0-1.4 0L11 12.6l-1.3-1.3a1 1 0 0 0-1.4 1.4l2 2a1 1 0 0 0 1.4 0l4-4a1 1 0 0 0 0-1.4Z"/></svg></div><div><h3>Rien ne se perd</h3><p>Chaque saisie est enregistrée automatiquement, sur votre téléphone et dans votre compte.</p></div></div>
+</div></div></section>
+<section id="prix" style="padding-top:0"><div class="wrap"><div class="center reveal"><h2>Un prix simple, en FCFA</h2><p>Essayez 3 jours gratuitement, sans engagement. Ensuite, choisissez votre formule pour continuer à imprimer.</p></div>
+<div class="prices">
+<div class="price reveal"><h3>Gratuit</h3><p class="amount">0 F</p><p class="per">pour toujours</p><ul><li>Remplir et modifier toutes vos fiches</li><li>Voir l'aperçu de chaque fiche</li><li>3 jours d'impression illimitée pour essayer</li></ul><a class="btn btn-ghost" href="/app/">Commencer</a></div>
+<div class="price reveal"><h3>1 mois</h3><p class="amount">1 000 F</p><p class="per">30 jours d'accès</p><ul><li>Impression illimitée</li><li>Les 3 fiches PNAPAS</li><li>Pas de prélèvement automatique</li></ul><a class="btn btn-accent" href="/app/">Choisir 1 mois</a></div>
+<div class="price best reveal"><span class="tag">2 mois offerts</span><h3>1 an</h3><p class="amount">10 000 F</p><p class="per">365 jours d'accès</p><ul><li>Impression illimitée toute l'année</li><li>Les 3 fiches PNAPAS</li><li>Le meilleur prix</li></ul><a class="btn btn-accent" href="/app/">Choisir 1 an</a></div>
+</div>
+<ul class="pay" aria-label="Moyens de paiement"><li>Wave</li><li>Orange Money</li><li>MTN MoMo</li><li>Moov Money</li><li>Carte bancaire</li></ul>
+<p class="note">Paiement sécurisé par SasPay. Nous vous prévenons 3 jours avant la fin de votre accès.</p>
+</div></section>
+<!-- Témoignages : à afficher dès les premiers avis réels (ne jamais inventer d'avis).
+<section id="avis"><div class="wrap"><div class="center reveal"><h2>Ils utilisent Fichéo</h2></div><div class="grid">
+<div class="card reveal"><p>« … »</p><h3>Prénom N., CE1, IEPP …</h3></div>
+</div></div></section> -->
+<section id="faq" style="padding-top:0"><div class="wrap"><div class="center reveal"><h2>Questions fréquentes</h2></div>
+<div class="faq reveal">
+<details><summary>Fichéo est-il une application du ministère ?</summary><p>Non. Fichéo est un service indépendant qui reproduit la mise en page des canevas PNAPAS pour vous faire gagner du temps.</p></details>
+<details><summary>Que se passe-t-il après les 3 jours d'essai ?</summary><p>Vous gardez toutes vos fiches et pouvez continuer à les remplir et à les voir. Pour les imprimer, choisissez une formule : 1 000 F pour 1 mois ou 10 000 F pour 1 an.</p></details>
+<details><summary>Comment payer ?</summary><p>Avec Wave, Orange Money, MTN MoMo, Moov Money ou une carte bancaire, sur la page sécurisée de notre partenaire SasPay.</p></details>
+<details><summary>Puis-je l'utiliser sans internet ?</summary><p>Oui. Une fois connecté, vous pouvez remplir vos fiches sans réseau. Elles s'enregistrent sur votre téléphone et s'envoient dès que la connexion revient.</p></details>
+</div>
+<p class="note"><a href="/faq.html">Toutes les questions</a></p></div></section>
+<section style="padding-top:0"><div class="wrap"><div class="cta-box reveal"><h2>Préparez moins, enseignez plus.</h2><p class="lead" style="margin:12px auto 24px">Créez votre classe et imprimez vos premières fiches dès aujourd'hui. 3 jours gratuits, sans engagement.</p><a class="btn btn-accent" id="go2" href="/app/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.3 3.3a2.4 2.4 0 0 1 3.4 0l1 1a2.4 2.4 0 0 1 0 3.4L9.4 19H5v-4.4L16.3 3.3ZM4 21h16a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2Z"/></svg> Essayer gratuitement</a></div></div></section>
 </main>
-<footer><div class="wrap"><span>© 2026 Fichéo · Fait en Côte d'Ivoire 🇨🇮</span><a href="/confidentialite.html" style="color:inherit">Règles de confidentialité</a></div></footer>
-<script>
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transitionDelay=(i%3)*90+'ms';io.observe(el)});
-function fete(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=['#243B7A','#F4A621','#C2410C','#8FA8F0'];for(let i=0;i<40;i++){const d=document.createElement('i');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=c[i%4];d.style.animationDelay=Math.random()*.4+'s';d.style.animationDuration=1.4+Math.random()+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}
-document.getElementById('go').onclick=fete;document.getElementById('go2').onclick=fete;
-</script></body></html>
+<footer><div class="wrap">
+<div class="cols">
+<div><img src="/logo/ficheo-logo-couleur.svg" alt="Fichéo" width="113" height="32"><p style="margin:10px 0 0;max-width:26em">Vos fiches PNAPAS, prêtes en minutes. Fait en Côte d'Ivoire 🇨🇮</p>
+<p style="margin:14px 0 0"><a class="btn btn-sm wa" href="https://wa.me/2250565107155?text=Bonjour%20Fich%C3%A9o%2C%20j%27ai%20une%20question." rel="noopener" data-lead="whatsapp">WhatsApp : 05 65 10 71 55</a></p></div>
+<div><h4>Fichéo</h4><ul><li><a href="/#fiches">Les fiches</a></li><li><a href="/tarifs.html">Tarifs</a></li><li><a href="/faq.html">Questions fréquentes</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/app/">Se connecter</a></li></ul></div>
+<div><h4>Informations légales</h4><ul><li><a href="/mentions-legales.html">Mentions légales</a></li><li><a href="/cgu.html">Conditions d'utilisation</a></li><li><a href="/cgv.html">Conditions de vente</a></li><li><a href="/confidentialite.html">Confidentialité</a></li><li><a href="/cookies.html">Cookies</a></li></ul></div>
+</div>
+<p class="legal">© 2026 Fichéo. Fichéo est un service indépendant : ce n'est pas une application officielle du ministère de l'Éducation nationale. Les fiches reproduisent la mise en page des canevas PNAPAS.</p>
+</div></footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

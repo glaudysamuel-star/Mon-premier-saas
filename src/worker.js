@@ -114,7 +114,8 @@ async function handleApi(req, env) {
   }
 
   if (path === "/api/config" && method === "GET") {
-    return json({ googleClientId: env.GOOGLE_CLIENT_ID || null, devLogin: env.DEV_LOGIN === "1" });
+    // contactEmail : réglage CONTACT_EMAIL (Cloudflare), puis l'onglet Réglages de l'admin (Phase 5.7)
+    return json({ googleClientId: env.GOOGLE_CLIENT_ID || null, devLogin: env.DEV_LOGIN === "1", contactEmail: env.CONTACT_EMAIL || null });
   }
 
   if (path === "/api/auth/google" && method === "POST") {

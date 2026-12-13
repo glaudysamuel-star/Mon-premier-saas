@@ -5,14 +5,23 @@
 - [x] Phase 1 — recherche (RECHERCHE.md), validée
 - [x] Phase 2 — cahier des charges, validé
 - [x] Phase 3 — architecture, validée
-- [x] Phase 4 — design (charte/maquettes.html), en attente de validation
+- [x] Phase 4 — design, validé
 - [ ] Phase 5 — développement
+  - [x] 5.1 Site public (sur la branche, pas encore en ligne)
+  - [ ] 5.2 Comptes (WhatsApp, CGU, essai)
+  - [ ] 5.3–5.4 Verrou d'impression, filigrane, mention d'essai
+  - [ ] 5.5 Mon compte
+  - [ ] 5.6 Paiement SasPay (doc à lire)
+  - [ ] 5.7 Admin
 - [ ] Phase 6 — tests
 - [ ] Phase 7 — mise en ligne
 
 ## Bloqué / à faire de votre côté
 - [ ] Autoriser docs.saspay.me et sandbox-api.saspay.me pour la session de développement : il faut une version récente de l'application Claude, ou ouvrir la session sur claude.ai depuis un ordinateur. Sans cela, je ne peux pas lire la documentation SasPay.
 - [ ] Clés SasPay sandbox (sk_test_…) et secret webhook sandbox, à saisir plus tard dans l'admin.
+- [ ] Ajouter `CONTACT_EMAIL` (Text) dans Cloudflare pour afficher l'email de contact sur les pages
+- [ ] Informations légales (passages surlignés dans mentions légales, CGV, confidentialité ; déclaration ARTCI)
+- [ ] Faire relire CGU, CGV et confidentialité par un juriste
 - [ ] Informations légales pour les mentions légales et les CGV (nom ou raison sociale, adresse, RCCM s'il existe).
 - [ ] Photos des parties 2 officielles de la fiche de réflexion (autres niveaux et matières).
 - [ ] Plus tard : nom de domaine (ficheo.com), puis activation des emails.

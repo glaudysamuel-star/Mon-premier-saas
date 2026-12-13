@@ -43,3 +43,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Variables hors admin : DB, MASTER_KEY (secret), APP_URL, SUPERADMIN_EMAIL. Tout le reste dans l'admin.
 - `MASTER_KEY` fabriquée sur le téléphone de l'admin (page « Première installation »), jamais transmise par le chat.
 - Sauvegarde : Time Travel D1 (7 jours) + export mensuel depuis l'admin.
+
+## Phase 5.1 — site public
+- Pages publiques fabriquées par `site/build.py` (en-tête et pied de page communs, sitemap et robots.txt automatiques).
+- **Email de contact** : pas écrit dans le code. Il vient de la variable `CONTACT_EMAIL` (puis de l'admin) et s'affiche via `/site.js`.
+- **Pas de bandeau cookies pour l'instant** : seul le cookie de connexion (indispensable) est utilisé. Le bandeau arrivera avec les pixels (V2).
+- **Témoignages** : emplacement prévu mais masqué (commentaire dans `site/pages/index.html`) jusqu'aux premiers avis réels.
+- **En-têtes de sécurité** (CSP, X-Frame-Options…) dans `public/_headers` ; page 404 de Fichéo via `not_found_handling`.
+- Le site public n'est **pas encore mis en ligne** : il annonce l'essai et les prix, à publier en même temps que le paiement.
