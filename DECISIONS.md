@@ -91,3 +91,4 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Facture SasPay** : PDF récupéré par le serveur (`GET /transactions/{id}/invoice/`), seulement pour une commande payée et pour son propriétaire.
 - **Admin minimal en 5.6** : onglets Paiement et Commandes (avec bouton « Vérifier »). Le reste de l'admin arrive en 5.7.
 - **Limite honnête des tests** : la clé de test n'a pas pu être transmise à cette session de développement. Le parcours complet a été testé avec une imitation locale de SasPay qui suit la spécification officielle (36 vérifications). Le test avec la vraie sandbox se fera depuis `/admin/` une fois en ligne.
+- **Secret du webhook** : le tableau de bord SasPay demande de saisir soi-même le nouveau secret (« Changer le secret »). L'admin Fichéo propose donc « Générer un secret » (32 octets aléatoires fabriqués sur l'appareil, préfixe whsec_), copié automatiquement, à coller dans SasPay puis à enregistrer dans Fichéo.

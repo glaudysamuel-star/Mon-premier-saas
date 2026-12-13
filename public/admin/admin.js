@@ -57,7 +57,10 @@ async function vuePaiement() {
     : v ? `<span class="etat-cle ok">Enregistrée : ${esc(v)}</span>` : `<span class="etat-cle">Pas encore enregistrée</span>`;
   const champSecret = (nom, label, aide, valeur, illisible, placeholder) => `<label class="field" id="f-${nom}"><span>${label}</span>
       <input class="input" type="password" name="${nom}" autocomplete="off" spellcheck="false" placeholder="${placeholder}" ${lecture}>
-      <small>${etat(valeur, illisible)}${aide ? " · " + aide : ""}</small><small class="err" hidden></small></label>`;
+      <small>${etat(valeur, illisible)}${aide ? " · " + aide : ""}</small><small class="err" hidden></small></label>
+      ${/Webhook$/.test(nom) && p.superadmin ? `<div class="gen-secret" style="margin:-8px 0 16px"><button type="button" class="btn btn-ghost btn-sm" data-generer="${nom}">Générer un secret</button>
+        <button type="button" class="btn btn-text btn-sm" data-copier-champ="${nom}" hidden>Copier</button>
+        <small class="muted" data-aide="${nom}" hidden style="display:block;margin-top:6px">Collez ce secret dans SasPay (« Nouveau secret » → Enregistrer), puis touchez « Enregistrer » ici. Les deux doivent être identiques.</small></div>` : ""}`;
   const webhooks = p.webhooks.length ? p.webhooks.map((w) => `<tr><td>${dateHeure(w.recu_le)}</td><td>${w.mode === "live" ? "Réel" : "Test"}</td>
       <td>${esc(w.evenement || "—")}</td><td>${w.signature_ok ? "✔ valide" : "✘ refusée"}</td><td>${esc(w.resultat || "")}</td></tr>`).join("")
     : `<tr><td colspan="5" class="muted">Aucun webhook reçu pour l'instant. Dans SasPay, déclenchez l'événement <b>webhook.test</b>.</td></tr>`;
@@ -114,6 +117,15 @@ async function vuePaiement() {
 
   brancherInstallation();
   main.querySelectorAll("[data-copier]").forEach((b) => (b.onclick = () => copier(b.dataset.copier)));
+  // Secret de webhook fabriqué sur cet appareil (SasPay demande de saisir soi-même le nouveau secret)
+  main.querySelectorAll("[data-generer]").forEach((b) => (b.onclick = () => {
+    const champ = $(`[name=${b.dataset.generer}]`);
+    champ.type = "text"; champ.value = "whsec_" + nouvelleCle();
+    main.querySelector(`[data-copier-champ=${b.dataset.generer}]`).hidden = false;
+    main.querySelector(`[data-aide=${b.dataset.generer}]`).hidden = false;
+    copier(champ.value);
+  }));
+  main.querySelectorAll("[data-copier-champ]").forEach((b) => (b.onclick = () => copier($(`[name=${b.dataset.copierChamp}]`).value)));
   main.querySelectorAll(".tester").forEach((b) => (b.onclick = async () => {
     const zone = main.querySelector(`.resultat[data-mode="${b.dataset.mode}"]`);
     b.disabled = true; zone.textContent = "Test en cours…"; zone.style.color = "";
