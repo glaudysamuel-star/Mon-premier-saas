@@ -17,6 +17,6 @@
   ],
   "vars": {
     // Identifiant client OAuth Google (public, ce n'est pas un secret)
-    "GOOGLE_CLIENT_ID": ""
+    "GOOGLE_CLIENT_ID": "772548869656-36pnh43safcummlrb5q9fmdjsu5ih4dg.apps.googleusercontent.com"
   }
 }
