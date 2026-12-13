@@ -12,6 +12,8 @@
   - [x] 5.3–5.4 Verrou d'impression, filigrane, mention d'essai — sur la branche
   - [x] 5.5 Mon compte (statut, paiements, coordonnées, export, suppression) — sur la branche
   - [x] 5.6 Paiement SasPay (imitation locale testée, 36/36) — sur la branche
+    - [x] Mis en ligne (branche main) le 13/12/2026, paiement en mode test réservé aux admins
+    - [ ] Côté propriétaire : MASTER_KEY, SUPERADMIN_EMAIL, APP_URL dans Cloudflare (étapes dans /admin/)
     - [ ] Test avec la vraie sandbox SasPay (clé sk_test_ collée dans /admin/ après mise en ligne), dont `webhook.test`
     - [ ] Vérifier en sandbox que `GET /transactions/{id}/` et le webhook donnent bien `network_code` / `data.id` comme dans la doc
   - [ ] 5.7 Admin
