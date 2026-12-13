@@ -178,6 +178,15 @@ async function vueCommandes() {
   }));
 }
 
+// Sur téléphone, chaque ligne de tableau devient une carte : chaque cellule reçoit le nom de sa colonne
+function etiqueter() {
+  main.querySelectorAll("table.liste").forEach((t) => {
+    const noms = [...t.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    t.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => { if (!td.hasAttribute("data-label")) td.setAttribute("data-label", td.colSpan > 1 ? "" : noms[i] || ""); }));
+  });
+}
+new MutationObserver(etiqueter).observe(main, { childList: true, subtree: true });
+
 // ---------- Navigation ----------
 async function afficher() {
   const tab = (location.hash.match(/^#\/(\w+)/) || [])[1] || "paiement";

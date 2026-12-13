@@ -38,6 +38,18 @@ ol.etapes li { margin: 6px 0; }
   .main { padding: 16px 14px 60px; }
   .grille { grid-template-columns: 1fr; }
   .liste .masquer-mobile { display: none; }
+  body.admin { grid-template-rows: auto 1fr; }
+  .side { gap: 2px 4px; }
+  /* Tableaux en cartes : tout est visible sans faire glisser */
+  .defile table.liste { min-width: 0; }
+  table.liste, .liste tbody, .liste tr, .liste td { display: block; width: 100%; box-sizing: border-box; }
+  .liste thead { display: none; }
+  .liste tr { border-bottom: 1px solid var(--color-border); padding: 8px 4px; }
+  .liste tr:last-child { border-bottom: 0; }
+  .liste td { border: 0; padding: 4px 10px; position: relative; overflow-wrap: anywhere; }
+  .liste td[data-label]:not([data-label=""]) { padding-left: 112px; }
+  .liste td[data-label]:not([data-label=""])::before { content: attr(data-label); position: absolute; left: 10px; top: 6px; width: 94px; font: 700 12px var(--font-title); color: var(--color-text-muted); }
+  .liste td:empty { display: none; }
 }
 .defile { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 16px; }
 .defile table.liste { min-width: 560px; }
