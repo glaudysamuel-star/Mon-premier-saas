@@ -4,7 +4,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Sans+3:wght@400;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{--primary:#243B7A;--primary-light:#8FA8F0;--secondary:#F4A621;--accent:#C2410C;--accent-hover:#A8370A;--bg:#F7F8FC;--surface:#FFFFFF;--text:#161B33;--muted:#545B75;--border:#D6DAE8;--success:#16794A;
---radius-btn:999px;--radius-card:24px;--shadow:0 2px 6px rgba(22,27,51,.08),0 12px 32px rgba(36,59,122,.18);--shadow-hover:0 4px 10px rgba(22,27,51,.10),0 20px 44px rgba(36,59,122,.26);
+--radius-btn:999px;--radius-card:24px;--shadow:0 1px 3px rgba(22,27,51,.06),0 8px 20px rgba(36,59,122,.10);--shadow-hover:0 2px 6px rgba(22,27,51,.08),0 14px 32px rgba(36,59,122,.16);
 --f-title:'Plus Jakarta Sans',sans-serif;--f-text:'Source Sans 3',sans-serif;--f-accent:'DM Mono',monospace;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 var(--f-text)}
 @media(min-width:900px){body{font-size:17px}}
@@ -16,7 +16,7 @@ header{position:sticky;top:0;z-index:10;background:rgba(247,248,252,.92);backdro
 header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}.logo{height:36px;width:auto;display:block}
 nav a{color:var(--muted);text-decoration:none;font-weight:600;margin-left:24px}nav .hide{display:none}@media(min-width:900px){nav .hide{display:inline}}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 24px;border-radius:var(--radius-btn);font:700 16px var(--f-title);text-decoration:none;border:0;cursor:pointer;transition:transform .25s var(--ease),box-shadow .25s var(--ease),background .25s}
-.btn-accent{background:var(--accent);color:#fff;box-shadow:0 8px 20px rgba(194,65,12,.35)}.btn-accent:hover{background:var(--accent-hover);transform:translateY(-2px);box-shadow:0 12px 28px rgba(194,65,12,.45)}
+.btn-accent{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(194,65,12,.25)}.btn-accent:hover{background:var(--accent-hover);transform:translateY(-2px);box-shadow:0 10px 24px rgba(194,65,12,.32)}
 .btn-ghost{background:var(--surface);color:var(--primary);box-shadow:var(--shadow)}.btn-ghost:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover)}
 .btn:active{transform:scale(.96)}.btn-sm{min-height:40px;padding:0 18px;font-size:14px}
 .hero{padding:40px 0 56px}.hero .wrap{display:grid;gap:40px;align-items:center}@media(min-width:900px){.hero{padding:72px 0 96px}.hero .wrap{grid-template-columns:1.1fr 1fr}}
