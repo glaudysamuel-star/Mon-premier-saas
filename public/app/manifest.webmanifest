@@ -1,0 +1,12 @@
+{
+  "name": "Fichéo",
+  "short_name": "Fichéo",
+  "description": "Vos fiches PNAPAS, prêtes en minutes.",
+  "lang": "fr",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#F7F8FC",
+  "theme_color": "#243B7A",
+  "icons": [{ "src": "/logo/ficheo-icone-app.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

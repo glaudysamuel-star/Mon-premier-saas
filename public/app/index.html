@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fichéo — Mon espace</title>
+<meta name="theme-color" content="#243B7A">
+<link rel="icon" href="/logo/ficheo-favicon.svg">
+<link rel="apple-touch-icon" href="/logo/ficheo-icone-app.svg">
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Sans+3:wght@400;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a href="#/" class="brand" aria-label="Fichéo, accueil de mon espace"><img src="/logo/ficheo-favicon.svg" alt="" width="32" height="32"><span>Fichéo</span></a>
+  <div class="topbar-right">
+    <span id="sync" class="sync" hidden></span>
+    <button id="userBtn" class="avatar" hidden aria-label="Mon compte"></button>
+  </div>
+</header>
+<div id="userMenu" class="menu" hidden>
+  <p id="userName" class="menu-name"></p>
+  <p id="userEmail" class="menu-email"></p>
+  <button id="logout" class="btn btn-ghost btn-block">Se déconnecter</button>
+</div>
+<main id="view" class="view" tabindex="-1"></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="/app/app.js" defer></script>
+</body>
+</html>

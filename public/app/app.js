@@ -1,0 +1,340 @@
+// Fichéo — application enseignant (connexion, Mes classes, Ma classe)
+// Les données sont d'abord enregistrées sur le téléphone, puis envoyées
+// au serveur dès que la connexion le permet.
+"use strict";
+
+const $ = (s, el = document) => el.querySelector(s);
+const view = $("#view");
+const NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
+const MAX_ELEVES = 54;
+
+// Icônes pleines (style Tabler « filled »)
+const IC = {
+  plus: '<path d="M12 3a1.5 1.5 0 0 1 1.5 1.5v6h6a1.5 1.5 0 0 1 0 3h-6v6a1.5 1.5 0 0 1-3 0v-6h-6a1.5 1.5 0 0 1 0-3h6v-6A1.5 1.5 0 0 1 12 3Z"/>',
+  users: '<path d="M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm8 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM9 13c3.9 0 7 2 7 4.5V20a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2.5C2 15 5.1 13 9 13Zm8.6.1c2.5.4 4.4 1.9 4.4 3.9V20a1 1 0 0 1-1 1h-3v-3.5c0-1.6-.5-3.1-1.4-4.4h1Z"/>',
+  school: '<path d="M11.4 2.2a1.5 1.5 0 0 1 1.2 0l9 4a1 1 0 0 1 0 1.8L19 9.2V15a1 1 0 0 1-.4.8C17 17 14.6 18 12 18s-5-1-6.6-2.2A1 1 0 0 1 5 15V9.2L2.4 8a1 1 0 0 1 0-1.8l9-4ZM21 10a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1Z"/>',
+  trash: '<path d="M9 2h6a1 1 0 0 1 1 1v1h4a1 1 0 1 1 0 2h-1l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6H4a1 1 0 0 1 0-2h4V3a1 1 0 0 1 1-1Zm1 7a1 1 0 0 0-1 1v7a1 1 0 1 0 2 0v-7a1 1 0 0 0-1-1Zm4 0a1 1 0 0 0-1 1v7a1 1 0 1 0 2 0v-7a1 1 0 0 0-1-1Z"/>',
+  clip: '<path d="M9 2h6a2 2 0 0 1 2 2h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1a2 2 0 0 1 2-2Zm0 2v2h6V4H9Zm-1 8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2H8Zm0 4a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H8Z"/>',
+  chart: '<path d="M5 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5Zm3 9a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0v-4a1 1 0 0 1 1-1Zm4-4a1 1 0 0 1 1 1v8a1 1 0 1 1-2 0V9a1 1 0 0 1 1-1Zm4 2a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1Z"/>',
+  back: '<path d="M14.7 5.3a1 1 0 0 1 0 1.4L9.4 12l5.3 5.3a1 1 0 0 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0Z"/>',
+  chev: '<path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"/>',
+};
+const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/-/g, "");
+const anneeScolaire = () => { const d = new Date(); const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${y + 1}`; };
+
+// ---------- État ----------
+const state = { user: null, config: null, store: { classes: {}, dirty: [] }, syncing: false, online: navigator.onLine };
+const storeKey = () => `ficheo:data:${state.user?.id}`;
+
+function loadStore() {
+  try { state.store = JSON.parse(localStorage.getItem(storeKey())) || { classes: {}, dirty: [] }; }
+  catch { state.store = { classes: {}, dirty: [] }; }
+}
+function saveStore() { localStorage.setItem(storeKey(), JSON.stringify(state.store)); }
+function markDirty(id) { if (!state.store.dirty.includes(id)) state.store.dirty.push(id); saveStore(); setSync(); scheduleSync(); }
+const liveClasses = () => Object.values(state.store.classes).filter((c) => !c.deleted).sort((a, b) => (a.data.creeLe || 0) - (b.data.creeLe || 0));
+
+// ---------- API ----------
+async function api(path, opts = {}) {
+  const res = await fetch(path, { credentials: "same-origin", headers: { "content-type": "application/json" }, ...opts });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(body.error || "Erreur"); e.status = res.status; throw e; }
+  return body;
+}
+
+// ---------- Synchronisation ----------
+let syncTimer = null;
+function scheduleSync(delay = 1200) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, delay); }
+
+async function sync() {
+  if (!state.user || state.syncing || !navigator.onLine) { setSync(); return; }
+  state.syncing = true; setSync();
+  try {
+    for (const id of [...state.store.dirty]) {
+      const c = state.store.classes[id];
+      if (!c) { state.store.dirty = state.store.dirty.filter((x) => x !== id); continue; }
+      await api(`/api/classes/${id}`, { method: c.deleted ? "DELETE" : "PUT", body: JSON.stringify({ updatedAt: c.updatedAt, data: c.data }) });
+      if (state.store.classes[id]?.updatedAt === c.updatedAt) state.store.dirty = state.store.dirty.filter((x) => x !== id);
+    }
+    const { classes } = await api("/api/classes");
+    let changed = false;
+    for (const s of classes) {
+      const local = state.store.classes[s.id];
+      if (state.store.dirty.includes(s.id)) continue;
+      if (!local || s.updatedAt > local.updatedAt) {
+        state.store.classes[s.id] = { id: s.id, updatedAt: s.updatedAt, deleted: s.deleted, data: s.data || {} };
+        changed = true;
+      }
+    }
+    saveStore();
+    state.lastSync = Date.now();
+    if (changed && !isEditing()) render();
+  } catch (e) {
+    if (e.status === 401) { state.user = null; localStorage.removeItem("ficheo:user"); render(); toast("Votre session a expiré. Reconnectez-vous."); }
+  } finally { state.syncing = false; setSync(); }
+}
+const isEditing = () => document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
+
+function setSync() {
+  const el = $("#sync");
+  if (!state.user) { el.hidden = true; return; }
+  el.hidden = false;
+  if (!navigator.onLine) { el.className = "sync offline"; el.textContent = "Hors connexion"; el.title = "Vos modifications sont gardées sur ce téléphone et seront envoyées au retour de la connexion."; }
+  else if (state.syncing || state.store.dirty.length) { el.className = "sync pending"; el.textContent = "Envoi…"; el.title = ""; }
+  else { el.className = "sync ok"; el.textContent = "Enregistré"; el.title = "Tout est enregistré en ligne."; }
+}
+
+// ---------- Interface commune ----------
+let toastTimer;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3200); }
+
+function setView(html) {
+  view.classList.remove("enter"); view.innerHTML = html; void view.offsetWidth; view.classList.add("enter");
+  window.scrollTo(0, 0);
+}
+
+function renderUser() {
+  const b = $("#userBtn");
+  if (!state.user) { b.hidden = true; $("#userMenu").hidden = true; return; }
+  b.hidden = false;
+  const name = state.user.name || state.user.email || "?";
+  if (state.user.picture) { b.style.backgroundImage = `url("${state.user.picture}")`; b.textContent = ""; }
+  else { b.style.backgroundImage = ""; b.textContent = name.trim()[0].toUpperCase(); }
+  $("#userName").textContent = name;
+  $("#userEmail").textContent = state.user.email || "";
+}
+
+// ---------- Écran : connexion ----------
+function renderLogin() {
+  const cfg = state.config || {};
+  setView(`<section class="login">
+    <img class="logo-big" src="/logo/ficheo-icone-app.svg" alt="">
+    <h1>Bienvenue sur Fichéo</h1>
+    <p class="lead">Vos fiches PNAPAS, prêtes en minutes.</p>
+    ${cfg.googleClientId ? '<div id="gbtn" class="gbtn"></div>' : ""}
+    ${cfg.devLogin ? '<button id="devLogin" class="btn btn-ghost">Connexion de test (local)</button>' : ""}
+    ${!cfg.googleClientId && !cfg.devLogin ? '<div class="alert alert-warning">La connexion n’est pas encore activée sur ce site. Revenez très bientôt.</div>' : ""}
+    ${!navigator.onLine ? '<div class="alert alert-info">Vous êtes hors connexion. La première connexion demande internet ; ensuite, Fichéo fonctionne aussi sans réseau.</div>' : ""}
+    <p class="notice">En vous connectant, vous créez votre espace Fichéo. Vos classes et vos résultats ne sont visibles que par vous.</p>
+  </section>`);
+  if (cfg.devLogin) $("#devLogin").onclick = () => api("/api/auth/dev", { method: "POST" }).then(onLogin).catch((e) => toast(e.message));
+  if (cfg.googleClientId) mountGoogle(cfg.googleClientId);
+}
+
+function mountGoogle(clientId, tries = 0) {
+  if (!window.google?.accounts?.id) { if (tries < 50) setTimeout(() => mountGoogle(clientId, tries + 1), 200); return; }
+  google.accounts.id.initialize({
+    client_id: clientId,
+    callback: (r) => api("/api/auth/google", { method: "POST", body: JSON.stringify({ credential: r.credential }) }).then(onLogin).catch((e) => toast(e.message)),
+    ux_mode: "popup",
+  });
+  const el = $("#gbtn");
+  if (el) google.accounts.id.renderButton(el, { theme: "filled_blue", size: "large", shape: "pill", text: "continue_with", locale: "fr", width: Math.min(320, el.clientWidth || 320) });
+}
+
+function onLogin({ user }) {
+  state.user = user;
+  localStorage.setItem("ficheo:user", JSON.stringify(user));
+  loadStore(); renderUser(); setSync();
+  toast(`Bonjour ${user.name?.split(" ")[0] || ""} !`);
+  location.hash = "#/"; render(); sync();
+}
+
+async function logout() {
+  if (state.store.dirty.length && !confirm("Certaines modifications n’ont pas encore été envoyées. Elles resteront sur ce téléphone. Se déconnecter quand même ?")) return;
+  try { await api("/api/auth/logout", { method: "POST" }); } catch {}
+  window.google?.accounts?.id?.disableAutoSelect?.();
+  state.user = null; localStorage.removeItem("ficheo:user");
+  $("#userMenu").hidden = true; renderUser(); setSync(); location.hash = "#/"; render();
+}
+
+// ---------- Écran : mes classes ----------
+function renderHome() {
+  const list = liveClasses();
+  const first = state.user?.name?.split(" ")[0] || "";
+  const cards = list.map((c) => {
+    const d = c.data, n = (d.eleves || []).length;
+    return `<a class="card class-card" href="#/classe/${c.id}">
+      <span class="badge">${ic("school")}</span>
+      <span class="grow"><h2>${esc(d.classe || "Classe sans nom")}${d.annee ? ` <span class="muted" style="font-weight:600;font-size:15px">· ${esc(d.annee)}</span>` : ""}</h2>
+      <span class="muted">${esc(d.ecole || "École non renseignée")} · <span class="num">${n}</span> élève${n > 1 ? "s" : ""}</span></span>
+      ${ic("chev", "ic chev")}</a>`;
+  }).join("");
+  setView(`<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
+    ${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches.</p></div>`}
+    <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>`);
+  $("#newClass").onclick = newClass;
+}
+
+function newClass() {
+  const id = uid();
+  state.store.classes[id] = {
+    id, updatedAt: Date.now(), deleted: false,
+    data: { creeLe: Date.now(), enseignant: state.user?.name || "", iepp: "", ecole: "", classe: "", annee: anneeScolaire(), tauxPassage: "", eleves: [], tests: {} },
+  };
+  markDirty(id);
+  location.hash = `#/classe/${id}`;
+}
+
+// ---------- Écran : ma classe ----------
+function renderClass(id) {
+  const c = state.store.classes[id];
+  if (!c || c.deleted) { location.hash = "#/"; return; }
+  const d = c.data;
+  setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a>
+    <div class="page-head"><h1 id="title">${esc(d.classe || "Nouvelle classe")}</h1></div>
+
+    <section class="card">
+      <div class="card-head"><span class="badge">${ic("school")}</span><h2>Informations de la classe</h2></div>
+      <p class="muted" style="margin:-8px 0 16px">Elles apparaîtront en haut de vos fiches imprimées.</p>
+      <div class="grid2">
+        <label class="field"><span>Nom de l’enseignant</span><input class="input" data-k="enseignant" autocomplete="name" value="${esc(d.enseignant)}"></label>
+        <label class="field"><span>Classe</span><input class="input" data-k="classe" list="niveaux" placeholder="Ex. CE2 B" value="${esc(d.classe)}"></label>
+        <label class="field"><span>École</span><input class="input" data-k="ecole" placeholder="Ex. EPP Yopougon 3" value="${esc(d.ecole)}"></label>
+        <label class="field"><span>IEPP</span><input class="input" data-k="iepp" placeholder="Ex. Yopougon Nord" value="${esc(d.iepp)}"></label>
+        <label class="field"><span>Année scolaire</span><input class="input" data-k="annee" placeholder="2026-2027" value="${esc(d.annee)}"></label>
+        <label class="field"><span>Taux de passage l’année passée</span><span class="input-suffix"><input class="input num" data-k="tauxPassage" inputmode="decimal" placeholder="Ex. 78" value="${esc(d.tauxPassage)}"></span><small>En classe supérieure ou au CEPE.</small></label>
+      </div>
+      <datalist id="niveaux">${NIVEAUX.map((n) => `<option value="${n}">`).join("")}</datalist>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="badge mango">${ic("users")}</span><h2>Élèves</h2></div>
+      <div class="stats" id="stats"></div>
+      <div id="limit"></div>
+      <ol class="pupils" id="pupils"></ol>
+      <div class="row-actions">
+        <button id="addPupil" class="btn btn-accent">${ic("plus")} Ajouter un élève</button>
+        <button id="pasteList" class="btn btn-ghost">${ic("clip")} Coller une liste</button>
+      </div>
+    </section>
+
+    <section class="card soon">
+      <div class="card-head"><span class="badge orange">${ic("chart")}</span><div><h2>Test ASER</h2><span class="pill">Bientôt</span></div></div>
+      <p class="muted">Faites passer le test élève par élève, Fichéo calcule les totaux et prépare la fiche officielle.</p>
+    </section>
+
+    <button id="delClass" class="btn btn-text danger">${ic("trash")} Supprimer cette classe</button>`);
+
+  view.querySelectorAll("[data-k]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      update(id, (d) => { d[inp.dataset.k] = inp.value.trim(); });
+      if (inp.dataset.k === "classe") $("#title").textContent = inp.value.trim() || "Nouvelle classe";
+    });
+  });
+  $("#addPupil").onclick = () => {
+    update(id, (d) => d.eleves.push({ id: uid(), nom: "", sexe: "", ajouteLe: Date.now() }));
+    drawPupils(id, true);
+  };
+  $("#pasteList").onclick = () => openPaste(id);
+  $("#delClass").onclick = () => {
+    if (!confirm(`Supprimer la classe « ${d.classe || "sans nom"} » et tous ses élèves ? Cette action est définitive.`)) return;
+    c.deleted = true; c.updatedAt = Date.now(); markDirty(id); toast("Classe supprimée."); location.hash = "#/";
+  };
+  drawPupils(id);
+}
+
+function update(id, fn) {
+  const c = state.store.classes[id];
+  fn(c.data); c.updatedAt = Date.now(); markDirty(id);
+}
+
+function drawPupils(id, focusLast = false) {
+  const d = state.store.classes[id].data, list = d.eleves;
+  const g = list.filter((e) => e.sexe === "G").length, f = list.filter((e) => e.sexe === "F").length;
+  $("#stats").innerHTML = `<div class="stat"><b>${list.length}</b><span>élèves</span></div><div class="stat"><b>${g}</b><span>garçons</span></div><div class="stat"><b>${f}</b><span>filles</span></div>`;
+  $("#limit").innerHTML = list.length > MAX_ELEVES ? `<div class="alert alert-warning">La fiche officielle ASER prévoit ${MAX_ELEVES} élèves au maximum. Les élèves au-delà ne pourront pas y figurer.</div>` : "";
+  const ol = $("#pupils");
+  ol.innerHTML = list.length ? list.map((e, i) => `<li class="pupil" data-i="${i}">
+      <span class="n">${i + 1}</span>
+      <input class="input" aria-label="Nom et prénom de l’élève ${i + 1}" placeholder="Nom et prénom" value="${esc(e.nom)}" autocapitalize="words">
+      <span class="sex" role="group" aria-label="Sexe"><button type="button" class="g" aria-pressed="${e.sexe === "G"}" title="Garçon">G</button><button type="button" class="f" aria-pressed="${e.sexe === "F"}" title="Fille">F</button></span>
+      <button type="button" class="icon-btn" aria-label="Retirer l’élève ${i + 1}">${ic("trash")}</button>
+    </li>`).join("") : `<li class="empty">Aucun élève pour l’instant. Ajoutez-les un par un ou collez votre liste.</li>`;
+  ol.querySelectorAll(".pupil").forEach((li) => {
+    const i = +li.dataset.i;
+    $("input", li).addEventListener("input", (ev) => update(id, (d) => { d.eleves[i].nom = ev.target.value; }));
+    $("input", li).addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); $("#addPupil").click(); } });
+    li.querySelectorAll(".sex button").forEach((b) => b.addEventListener("click", () => {
+      const s = b.classList.contains("g") ? "G" : "F";
+      update(id, (d) => { d.eleves[i].sexe = d.eleves[i].sexe === s ? "" : s; });
+      drawPupils(id);
+    }));
+    $(".icon-btn", li).addEventListener("click", () => {
+      const e = d.eleves[i];
+      if (e.nom && !confirm(`Retirer ${e.nom} de la classe ?`)) return;
+      update(id, (d) => d.eleves.splice(i, 1)); drawPupils(id);
+    });
+  });
+  if (focusLast) { const inputs = ol.querySelectorAll(".pupil input"); inputs[inputs.length - 1]?.focus(); }
+}
+
+// Lit une liste collée : une ligne par élève, sexe facultatif en fin de ligne
+function parseList(text) {
+  return text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+    l = l.replace(/^\d+\s*[.)\-–:]?\s+/, "");
+    let sexe = "";
+    const m = l.match(/[\s,;\t]+(g|f|garçon|garcon|fille|m|masculin|féminin|feminin)\.?$/i);
+    if (m) { const t = m[1].toLowerCase(); sexe = /^(g|garçon|garcon|m|masculin)$/.test(t) ? "G" : "F"; l = l.slice(0, m.index); }
+    return { id: uid(), nom: l.replace(/[\s,;\t]+$/, "").replace(/\s+/g, " "), sexe, ajouteLe: Date.now() };
+  }).filter((e) => e.nom);
+}
+
+function openPaste(id) {
+  const bg = document.createElement("div");
+  bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+    <h2 id="pasteTitle">Coller une liste d’élèves</h2>
+    <p>Une ligne par élève. Vous pouvez ajouter G ou F à la fin de la ligne.<br><span class="num" style="font-size:14px">KOUASSI Aïcha F<br>YAO Jean-Marc G</span></p>
+    <textarea class="input" id="pasteText" placeholder="Collez ou tapez la liste ici"></textarea>
+    <p id="pasteCount" class="muted" style="margin:8px 0 0"></p>
+    <div class="row-actions"><button class="btn btn-text" id="pasteCancel">Annuler</button><button class="btn btn-accent" id="pasteOk" disabled>Ajouter</button></div>
+  </div>`;
+  document.body.appendChild(bg);
+  const ta = $("#pasteText", bg), ok = $("#pasteOk", bg);
+  const close = () => bg.remove();
+  ta.addEventListener("input", () => { const n = parseList(ta.value).length; $("#pasteCount", bg).textContent = n ? `${n} élève${n > 1 ? "s" : ""} détecté${n > 1 ? "s" : ""}` : ""; ok.disabled = !n; ok.textContent = n ? `Ajouter ${n} élève${n > 1 ? "s" : ""}` : "Ajouter"; });
+  $("#pasteCancel", bg).onclick = close;
+  bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
+  ok.onclick = () => { const l = parseList(ta.value); update(id, (d) => d.eleves.push(...l)); close(); drawPupils(id); toast(`${l.length} élève${l.length > 1 ? "s" : ""} ajouté${l.length > 1 ? "s" : ""}.`); };
+  setTimeout(() => ta.focus(), 50);
+}
+
+// ---------- Navigation ----------
+function render() {
+  renderUser(); setSync();
+  if (!state.user) return renderLogin();
+  const m = location.hash.match(/^#\/classe\/([A-Za-z0-9]+)/);
+  if (m) return renderClass(m[1]);
+  return renderHome();
+}
+
+async function boot() {
+  view.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
+  $("#userBtn").onclick = (e) => { e.stopPropagation(); $("#userMenu").hidden = !$("#userMenu").hidden; };
+  document.addEventListener("click", (e) => { if (!$("#userMenu").contains(e.target)) $("#userMenu").hidden = true; });
+  $("#logout").onclick = logout;
+  window.addEventListener("hashchange", render);
+  window.addEventListener("online", () => { setSync(); sync(); toast("Connexion retrouvée."); });
+  window.addEventListener("offline", () => { setSync(); toast("Hors connexion : vos saisies restent sur ce téléphone."); });
+  setInterval(() => { if (state.store.dirty.length || Date.now() - (state.lastSync || 0) > 60000) sync(); }, 30000);
+
+  const cached = JSON.parse(localStorage.getItem("ficheo:user") || "null");
+  try {
+    state.config = await api("/api/config");
+    localStorage.setItem("ficheo:config", JSON.stringify(state.config));
+    const { user } = await api("/api/me");
+    state.user = user; localStorage.setItem("ficheo:user", JSON.stringify(user));
+  } catch (e) {
+    state.config = state.config || JSON.parse(localStorage.getItem("ficheo:config") || "{}");
+    if (e.status === 401) { state.user = null; localStorage.removeItem("ficheo:user"); }
+    else state.user = cached; // hors connexion : on garde la session connue
+  }
+  if (state.user) loadStore();
+  render();
+  if (state.user) sync();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/app/sw.js", { scope: "/app/" }).catch(() => {});
+}
+boot();

@@ -1,8 +1,22 @@
 {
-  // Site statique Fichéo servi par Cloudflare Workers (fichiers du dossier public/)
+  // Fichéo : site et application (dossier public/) + API (src/worker.js) sur Cloudflare Workers
   "name": "ficheo",
+  "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ficheo-db",
+      "database_id": "A_REMPLACER_PAR_L_ID_DE_LA_BASE_D1"
+    }
+  ],
+  "vars": {
+    // Identifiant client OAuth Google (public, ce n'est pas un secret)
+    "GOOGLE_CLIENT_ID": ""
   }
 }

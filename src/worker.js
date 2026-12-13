@@ -1,0 +1,192 @@
+// Fichéo — API (Cloudflare Worker + D1)
+// Les fichiers statiques (public/) sont servis directement par Cloudflare ;
+// ce Worker ne reçoit que les requêtes /api/*.
+
+const SESSION_DAYS = 60;
+const COOKIE = "ficheo_session";
+let schemaReady = false;
+
+async function ensureSchema(db) {
+  if (schemaReady) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY, email TEXT, name TEXT, picture TEXT,
+      created_at INTEGER NOT NULL, last_login INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS classes (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL, data TEXT NOT NULL,
+      updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS classes_user ON classes(user_id)`),
+  ]);
+  schemaReady = true;
+}
+
+const json = (data, status = 200, headers = {}) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+  });
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function b64urlToBytes(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+}
+
+// --- Vérification du jeton Google (Google Identity Services) ---
+let jwksCache = { keys: null, until: 0 };
+async function googleKeys() {
+  if (jwksCache.keys && Date.now() < jwksCache.until) return jwksCache.keys;
+  const res = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+  if (!res.ok) throw new Error("certs");
+  const { keys } = await res.json();
+  jwksCache = { keys, until: Date.now() + 3600_000 };
+  return keys;
+}
+
+async function verifyGoogleToken(token, clientId) {
+  const [h, p, s] = token.split(".");
+  if (!h || !p || !s) throw new Error("format");
+  const header = JSON.parse(new TextDecoder().decode(b64urlToBytes(h)));
+  const payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(p)));
+  const jwk = (await googleKeys()).find((k) => k.kid === header.kid);
+  if (!jwk || header.alg !== "RS256") throw new Error("key");
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlToBytes(s), new TextEncoder().encode(`${h}.${p}`));
+  if (!ok) throw new Error("signature");
+  if (payload.aud !== clientId) throw new Error("aud");
+  if (!["accounts.google.com", "https://accounts.google.com"].includes(payload.iss)) throw new Error("iss");
+  if (payload.exp * 1000 < Date.now()) throw new Error("exp");
+  return payload;
+}
+
+// --- Sessions ---
+function readCookie(req, name) {
+  const m = (req.headers.get("cookie") || "").match(new RegExp(`(?:^|; )${name}=([^;]+)`));
+  return m ? m[1] : null;
+}
+
+async function currentUser(req, env) {
+  const token = readCookie(req, COOKIE);
+  if (!token) return null;
+  return env.DB.prepare(
+    `SELECT u.id, u.email, u.name, u.picture FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ? AND s.expires_at > ?`
+  ).bind(await sha256(token), Date.now()).first();
+}
+
+async function openSession(env, user, secure) {
+  const now = Date.now();
+  await env.DB.prepare(
+    `INSERT INTO users (id, email, name, picture, created_at, last_login) VALUES (?1, ?2, ?3, ?4, ?5, ?5)
+     ON CONFLICT(id) DO UPDATE SET email = ?2, name = ?3, picture = ?4, last_login = ?5`
+  ).bind(user.id, user.email || "", user.name || "", user.picture || "", now).run();
+  const token = crypto.randomUUID() + crypto.randomUUID();
+  const expires = now + SESSION_DAYS * 86400_000;
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM sessions WHERE expires_at < ?`).bind(now),
+    env.DB.prepare(`INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)`).bind(await sha256(token), user.id, expires),
+  ]);
+  const cookie = `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure ? "; Secure" : ""}`;
+  return json({ user: { id: user.id, email: user.email, name: user.name, picture: user.picture } }, 200, { "set-cookie": cookie });
+}
+
+// --- Routes ---
+async function handleApi(req, env) {
+  const url = new URL(req.url);
+  const path = url.pathname;
+  const method = req.method;
+  const secure = url.protocol === "https:";
+
+  if (!env.DB) return json({ error: "La base de données n'est pas configurée." }, 503);
+  await ensureSchema(env.DB);
+
+  // Protection simple contre les requêtes venant d'autres sites
+  if (method !== "GET") {
+    const origin = req.headers.get("origin");
+    if (origin && origin !== url.origin) return json({ error: "Origine refusée." }, 403);
+  }
+
+  if (path === "/api/config" && method === "GET") {
+    return json({ googleClientId: env.GOOGLE_CLIENT_ID || null, devLogin: env.DEV_LOGIN === "1" });
+  }
+
+  if (path === "/api/auth/google" && method === "POST") {
+    if (!env.GOOGLE_CLIENT_ID) return json({ error: "Connexion Google non configurée." }, 503);
+    const { credential } = await req.json().catch(() => ({}));
+    if (!credential) return json({ error: "Jeton manquant." }, 400);
+    let p;
+    try { p = await verifyGoogleToken(credential, env.GOOGLE_CLIENT_ID); }
+    catch { return json({ error: "Connexion Google refusée. Réessayez." }, 401); }
+    return openSession(env, { id: "g:" + p.sub, email: p.email, name: p.name, picture: p.picture }, secure);
+  }
+
+  // Connexion de test, uniquement en local (variable DEV_LOGIN=1 dans .dev.vars)
+  if (path === "/api/auth/dev" && method === "POST" && env.DEV_LOGIN === "1") {
+    return openSession(env, { id: "dev:1", email: "test@exemple.ci", name: "Enseignant Test", picture: "" }, secure);
+  }
+
+  if (path === "/api/auth/logout" && method === "POST") {
+    const token = readCookie(req, COOKIE);
+    if (token) await env.DB.prepare(`DELETE FROM sessions WHERE token_hash = ?`).bind(await sha256(token)).run();
+    return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}` });
+  }
+
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Non connecté." }, 401);
+
+  if (path === "/api/me" && method === "GET") return json({ user });
+
+  if (path === "/api/classes" && method === "GET") {
+    const { results } = await env.DB.prepare(
+      `SELECT id, data, updated_at, deleted FROM classes WHERE user_id = ?`
+    ).bind(user.id).all();
+    return json({
+      classes: results.map((r) => ({ id: r.id, updatedAt: r.updated_at, deleted: !!r.deleted, data: r.deleted ? null : JSON.parse(r.data) })),
+    });
+  }
+
+  const m = path.match(/^\/api\/classes\/([A-Za-z0-9_-]{8,64})$/);
+  if (m && (method === "PUT" || method === "DELETE")) {
+    const id = m[1];
+    const owner = await env.DB.prepare(`SELECT user_id, updated_at FROM classes WHERE id = ?`).bind(id).first();
+    if (owner && owner.user_id !== user.id) return json({ error: "Classe introuvable." }, 404);
+    const body = await req.json().catch(() => ({}));
+    const updatedAt = Number(body.updatedAt) || Date.now();
+    // La version la plus récente gagne
+    if (owner && owner.updated_at > updatedAt) return json({ ok: true, stale: true, updatedAt: owner.updated_at });
+    if (method === "DELETE") {
+      await env.DB.prepare(
+        `INSERT INTO classes (id, user_id, data, updated_at, deleted) VALUES (?, ?, '{}', ?, 1)
+         ON CONFLICT(id) DO UPDATE SET data = '{}', updated_at = excluded.updated_at, deleted = 1`
+      ).bind(id, user.id, updatedAt).run();
+      return json({ ok: true, updatedAt });
+    }
+    const data = JSON.stringify(body.data || {});
+    if (data.length > 500_000) return json({ error: "Classe trop volumineuse." }, 413);
+    await env.DB.prepare(
+      `INSERT INTO classes (id, user_id, data, updated_at, deleted) VALUES (?, ?, ?, ?, 0)
+       ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, deleted = 0`
+    ).bind(id, user.id, data, updatedAt).run();
+    return json({ ok: true, updatedAt });
+  }
+
+  return json({ error: "Introuvable." }, 404);
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith("/api/")) {
+      try { return await handleApi(req, env); }
+      catch (e) { console.error(e); return json({ error: "Erreur du serveur. Réessayez dans un instant." }, 500); }
+    }
+    return env.ASSETS.fetch(req);
+  },
+};
