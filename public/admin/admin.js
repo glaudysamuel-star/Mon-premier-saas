@@ -110,7 +110,7 @@ async function vuePaiement() {
       <p class="small" style="margin:10px 0 4px"><b>Adresse de retour</b> (envoyée automatiquement à chaque paiement)</p><div class="copie"><code>${esc(p.urls.retour)}</code></div>
     </div>
     <h2 style="margin:22px 0 10px">Derniers webhooks reçus</h2>
-    <table class="liste"><thead><tr><th>Reçu le</th><th>Mode</th><th>Événement</th><th>Signature</th><th>Résultat</th></tr></thead><tbody>${webhooks}</tbody></table>`;
+    <div class="defile"><table class="liste"><thead><tr><th>Reçu le</th><th>Mode</th><th>Événement</th><th>Signature</th><th>Résultat</th></tr></thead><tbody>${webhooks}</tbody></table></div>`;
 
   brancherInstallation();
   main.querySelectorAll("[data-copier]").forEach((b) => (b.onclick = () => copier(b.dataset.copier)));
@@ -152,13 +152,13 @@ const STATUTS = { payee: "Payée", en_attente: "En attente", creation: "Créatio
 async function vueCommandes() {
   const { commandes } = await api("/api/admin/commandes");
   main.innerHTML = `<h1>Commandes</h1><p class="muted" style="margin-bottom:16px">Les 100 dernières. « Vérifier » interroge SasPay ; l'accès n'est accordé que si SasPay confirme le paiement.</p>
-    <table class="liste"><thead><tr><th>Date</th><th>Enseignant</th><th>Formule</th><th>Montant</th><th>Statut</th><th class="masquer-mobile">Détail SasPay</th><th></th></tr></thead><tbody>
+    <div class="defile"><table class="liste"><thead><tr><th>Date</th><th>Enseignant</th><th>Formule</th><th>Montant</th><th>Statut</th><th class="masquer-mobile">Détail SasPay</th><th></th></tr></thead><tbody>
     ${commandes.length ? commandes.map((c) => `<tr><td>${dateHeure(c.cree_le)}</td><td>${esc(c.nom || "")}<br><span class="muted small">${esc(c.email || "compte supprimé")}</span></td>
       <td>${esc(c.offre_nom)}${c.mode === "sandbox" ? ' <span class="st creation">test</span>' : ""}</td><td class="num">${prix(c.montant_xof)}</td>
       <td><span class="st ${esc(c.statut)}">${STATUTS[c.statut] || esc(c.statut)}</span>${c.moyen ? `<br><span class="muted small">${esc(c.moyen)}</span>` : ""}</td>
       <td class="masquer-mobile muted small">${esc(c.dernier_etat || "")}</td>
       <td>${["en_attente", "echouee"].includes(c.statut) ? `<button class="btn btn-ghost btn-sm" data-verifier="${esc(c.id)}">Vérifier</button>` : ""}</td></tr>`).join("")
-      : `<tr><td colspan="7" class="muted">Aucune commande pour l'instant.</td></tr>`}</tbody></table>`;
+      : `<tr><td colspan="7" class="muted">Aucune commande pour l'instant.</td></tr>`}</tbody></table></div>`;
   main.querySelectorAll("[data-verifier]").forEach((b) => (b.onclick = async () => {
     b.disabled = true;
     try { const r = await api(`/api/admin/commandes/${b.dataset.verifier}/verifier`, { method: "POST" }); toast(`Statut : ${STATUTS[r.statut] || r.statut}`); await vueCommandes(); }

@@ -6,7 +6,7 @@ body.admin { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh;
 .side a.on { background: rgba(255,255,255,.14); color: #fff; }
 .side .bientot { color: #9FB0DD; font-size: 13px; padding: 10px 12px; }
 .side .retour { margin-top: auto; font-size: 14px; }
-.main { padding: 24px 28px 60px; max-width: 980px; width: 100%; box-sizing: border-box; }
+.main { min-width: 0; overflow-x: hidden; padding: 24px 28px 60px; max-width: 980px; width: 100%; box-sizing: border-box; }
 .main h1 { font-size: 28px; margin-bottom: 6px; }
 .testbar { background: var(--color-secondary); color: var(--color-text); font: 700 14px var(--font-title); padding: 10px 14px; border-radius: 12px; margin-bottom: 16px; }
 .livebar { background: #E3F3EA; color: var(--color-success); font: 700 14px var(--font-title); padding: 10px 14px; border-radius: 12px; margin-bottom: 16px; }
@@ -39,3 +39,5 @@ ol.etapes li { margin: 6px 0; }
   .grille { grid-template-columns: 1fr; }
   .liste .masquer-mobile { display: none; }
 }
+.defile { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 16px; }
+.defile table.liste { min-width: 560px; }
