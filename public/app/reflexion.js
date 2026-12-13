@@ -13,6 +13,7 @@ const REFLEXION = {
   modeles: {
     "ce-maths": {
       nom: "CE · Mathématiques",
+      matiere: "Mathématiques",
       titre: "FICHE DE REFLEXION HEBDOMADAIRE CE MATHS",
       partie1: [
         { k: "routine", label: "Routine" },
@@ -43,6 +44,15 @@ const REFLEXION = {
   },
 };
 
+// En-tête : informations de la classe (renseignées une fois dans « Ma classe »)
+const enteteReflexion = (d, r) => [
+  ["Nom du maître", d.enseignant],
+  ["Classe tenue", d.classe],
+  ["Matière", REFLEXION.modeles[r.modele].matiere],
+  ["Semaine", r.semaine ? `n° ${r.semaine}${r.du ? ` du ${dateFr(r.du)} au ${dateFr(r.au)}` : ""}` : ""],
+  ["Inspection (IEPP)", d.iepp],
+  ["DRENAET", d.drena],
+];
 const reflexionsDe = (d) => (d.reflexions = d.reflexions || []);
 const lignesModele = (m) => [...m.partie1, ...m.partie2.flatMap((g) => g.rubriques)];
 const ligneRemplie = (r) => r && (r.pos || r.ame || r.sug);
@@ -99,6 +109,9 @@ function renderReflexion(id, rid) {
   setView(`<a href="#/classe/${id}/reflexions" class="btn btn-text back">${ic("back")} Fiches de réflexion</a>
     <div class="page-head"><div><h1 id="rtitle">Semaine ${esc(r.semaine || "?")}</h1><p class="muted">${esc(m.nom)}</p></div></div>
     <section class="card">
+      <div class="card-head"><span class="badge">${ic("school")}</span><h2>En-tête de la fiche</h2></div>
+      <dl class="rf-info">${enteteReflexion(c.data, r).map(([k, v]) => `<div><dt>${k}</dt><dd>${v ? esc(v) : '<span class="manque">À renseigner</span>'}</dd></div>`).join("")}</dl>
+      ${enteteReflexion(c.data, r).some(([, v]) => !v) ? `<p class="muted small" style="margin:8px 0 12px">Ces informations viennent de <a href="#/classe/${id}">Ma classe</a>. Complétez-les une fois : elles s’afficheront sur toutes vos fiches.</p>` : ""}
       <div class="grid2">
         <label class="field"><span>Semaine n°</span><input class="input num" data-h="semaine" inputmode="numeric" value="${esc(r.semaine)}"></label>
         <label class="field"><span>Du (lundi)</span><input class="input" type="date" data-h="du" value="${esc(r.du)}"></label>
@@ -150,6 +163,7 @@ function renderReflexionFiche(id, rid) {
     </div>
     <div class="fiche-wrap"><div class="fiche rf-fiche" id="fiche">
       <h1 class="rf-title">${esc(m.titre)}</h1>
+      <table class="rf-head">${(() => { const e = enteteReflexion(c.data, r); return [0, 2, 4].map((i) => `<tr><td><b>${e[i][0]} :</b> ${esc(e[i][1] || "")}</td><td><b>${e[i + 1][0]} :</b> ${esc(e[i + 1][1] || "")}</td></tr>`).join(""); })()}</table>
       <table class="rf"><colgroup><col style="width:16%"><col style="width:28%"><col style="width:28%"><col style="width:28%"></colgroup>
         <thead><tr><th>RUBRIQUES</th>${REFLEXION.colonnes.map((col) => `<th>${col.label.toUpperCase()}</th>`).join("")}</tr></thead>
         <tbody>${p1}</tbody></table>

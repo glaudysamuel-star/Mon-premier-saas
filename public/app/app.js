@@ -178,7 +178,7 @@ function newClass() {
   const id = uid();
   state.store.classes[id] = {
     id, updatedAt: Date.now(), deleted: false,
-    data: { creeLe: Date.now(), enseignant: state.user?.name || "", iepp: "", ecole: "", classe: "", annee: anneeScolaire(), tauxPassage: "", eleves: [], tests: {} },
+    data: { creeLe: Date.now(), enseignant: state.user?.name || "", iepp: "", drena: "", ecole: "", classe: "", annee: anneeScolaire(), tauxPassage: "", eleves: [], tests: {} },
   };
   markDirty(id);
   location.hash = `#/classe/${id}`;
@@ -199,7 +199,8 @@ function renderClass(id) {
         <label class="field"><span>Nom de l’enseignant</span><input class="input" data-k="enseignant" autocomplete="name" value="${esc(d.enseignant)}"></label>
         <label class="field"><span>Classe</span><input class="input" data-k="classe" list="niveaux" placeholder="Ex. CE2 B" value="${esc(d.classe)}"></label>
         <label class="field"><span>École</span><input class="input" data-k="ecole" placeholder="Ex. EPP Yopougon 3" value="${esc(d.ecole)}"></label>
-        <label class="field"><span>IEPP</span><input class="input" data-k="iepp" placeholder="Ex. Yopougon Nord" value="${esc(d.iepp)}"></label>
+        <label class="field"><span>Inspection (IEPP)</span><input class="input" data-k="iepp" placeholder="Ex. Yopougon Nord" value="${esc(d.iepp)}"></label>
+        <label class="field"><span>DRENAET</span><input class="input" data-k="drena" placeholder="Ex. Abidjan 4" value="${esc(d.drena)}"><small>Direction régionale (ex-DRENA).</small></label>
         <label class="field"><span>Année scolaire</span><input class="input" data-k="annee" placeholder="2026-2027" value="${esc(d.annee)}"></label>
         <label class="field"><span>Taux de passage l’année passée</span><span class="input-suffix"><input class="input num" data-k="tauxPassage" inputmode="decimal" placeholder="Ex. 78" value="${esc(d.tauxPassage)}"></span><small>En classe supérieure ou au CEPE.</small></label>
       </div>

@@ -310,3 +310,12 @@ textarea.input.short { min-height: 64px; }
 .rf .rf-det { font: italic 7.5pt 'Times New Roman', serif; margin-top: 2mm; }
 .rf .rf-dom { font: 700 7.5pt 'Times New Roman', serif; text-align: center; vertical-align: middle; }
 @media print { body.print-mode .rf-fiche { width: 198mm; padding: 0; } .rf thead { display: table-header-group; } }
+.rf-info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0 0 12px; }
+.rf-info div { min-width: 0; }
+.rf-info dt { font-size: 13px; color: var(--color-text-muted); }
+.rf-info dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.rf-info .manque { color: var(--color-warning); font-weight: 600; }
+.rf-head { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 3mm; }
+.rf-head td { border: 0.75pt solid #000; padding: 1mm 1.5mm; font: 8.5pt Arial, Arimo, sans-serif; color: #000; }
+.rf-head b { font-weight: 700; }
+@media print { *, *::before, *::after { animation: none !important; transition: none !important; } .enter > * { opacity: 1 !important; transform: none !important; } }
