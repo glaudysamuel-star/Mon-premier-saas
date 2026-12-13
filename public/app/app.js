@@ -22,6 +22,7 @@ const IC = {
   check: '<path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm4.7 6.3a1 1 0 0 0-1.4 0L11 12.6l-1.3-1.3a1 1 0 0 0-1.4 1.4l2 2a1 1 0 0 0 1.4 0l5-5a1 1 0 0 0 0-1.4Z"/>',
   cal: '<path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm13 8H4v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9Z"/>',
   copy: '<path d="M9 2h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-1v1a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h1V5a3 3 0 0 1 3-3Zm0 2a1 1 0 0 0-1 1v1h7a3 3 0 0 1 3 3v7h1a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H9Z"/>',
+  bulb: '<path d="M12 2a7 7 0 0 1 4 12.75V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.25A7 7 0 0 1 12 2Zm-2 19h4a1 1 0 1 1 0 2h-4a1 1 0 1 1 0-2Z"/>',
   chev: '<path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"/>',
 };
 const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
@@ -220,6 +221,10 @@ function renderClass(id) {
       <span class="badge">${ic("cal")}</span>
       <span class="grow"><h2>Plans de session</h2><span class="muted">Préparez votre semaine, repartez de la précédente et imprimez la fiche.</span></span>
       ${ic("chev", "ic chev")}</a>
+    <a class="card class-card" href="#/classe/${id}/reflexions">
+      <span class="badge mango">${ic("bulb")}</span>
+      <span class="grow"><h2>Fiches de réflexion</h2><span class="muted">Faites le point sur votre semaine : aspects positifs, à améliorer, suggestions.</span></span>
+      ${ic("chev", "ic chev")}</a>
     <a class="card class-card" href="#/classe/${id}/aser">
       <span class="badge orange">${ic("chart")}</span>
       <span class="grow"><h2>Test ASER</h2><span class="muted">Faites passer le test élève par élève, Fichéo calcule les totaux et prépare la fiche officielle.</span></span>
@@ -317,6 +322,7 @@ function render() {
   if (!state.user) return renderLogin();
   if (routeAser(location.hash)) return;
   if (routePlans(location.hash)) return;
+  if (routeReflexion(location.hash)) return;
   const m = location.hash.match(/^#\/classe\/([A-Za-z0-9]+)/);
   if (m) return renderClass(m[1]);
   return renderHome();

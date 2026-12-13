@@ -292,3 +292,21 @@ textarea.input.short { min-height: 64px; }
 .ps tr.ps-cols th { height: auto; }
 @media print { body.print-mode .plan-fiche { width: 198mm; padding: 0; } }
 .ps td.ps-sec { font: 700 10.5pt "Times New Roman", serif; text-align: center; }
+
+/* ---------- Fiche de réflexion ---------- */
+.part { margin: 28px 0 12px; font-size: 18px; }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--color-border); flex: none; transition: background .25s, border-color .25s; }
+.dot.on { background: var(--color-success); border-color: var(--color-success); }
+.rf-fiche { padding: 8mm; }
+.rf-title { font: 700 11pt Arial, Arimo, sans-serif; color: #000; text-align: center; margin: 0 0 3mm; }
+.rf-title2 { font: 700 9pt 'Times New Roman', serif; color: #000; margin: 6mm 0 2mm 4mm; }
+.rf { width: 100%; border-collapse: collapse; table-layout: fixed; font-family: 'Times New Roman', serif; }
+.rf th { background: #D9D9D9; border: 0.75pt solid #000; font-size: 7.5pt; font-weight: 700; padding: .5mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rf td { border: 0.75pt solid #000; padding: 1.2mm; vertical-align: top; font-size: 8.5pt; line-height: 1.25; word-wrap: break-word; font-family: Arial, Arimo, sans-serif; }
+.rf tr.rf-row td { height: 15mm; }
+.rf tr.rf-row { break-inside: avoid; }
+.rf .rf-rub b, .rf .rf-rub2 b { font: 700 8pt 'Times New Roman', serif; }
+.rf .rf-rub2 { text-align: center; vertical-align: middle; }
+.rf .rf-det { font: italic 7.5pt 'Times New Roman', serif; margin-top: 2mm; }
+.rf .rf-dom { font: 700 7.5pt 'Times New Roman', serif; text-align: center; vertical-align: middle; }
+@media print { body.print-mode .rf-fiche { width: 198mm; padding: 0; } .rf thead { display: table-header-group; } }
