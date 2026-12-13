@@ -19,7 +19,10 @@ const PLAN = {
     { k: "com", label: "Commentaires / observations" },
   ],
   seances: 2,
+  niveaux: ["CP1", "CP2", "CE1", "CE2"],
 };
+// Retrouve le niveau (CP1 à CE2) dans un texte comme « CE2 B »
+const niveauPlan = (t) => (String(t || "").toUpperCase().replace(/\s+/g, "").match(/CP1|CP2|CE1|CE2/) || [""])[0];
 
 const seanceVide = () => ({ obj: "", act: "", strat: "", mat: "", duree: "", com: "" });
 const joursVides = () => Object.fromEntries(PLAN.jours.map((j) => [j.k, Array.from({ length: PLAN.seances }, seanceVide)]));
@@ -43,7 +46,7 @@ function nouveauPlan(id, copier) {
     id: uid(), creeLe: Date.now(),
     semaine: prec?.semaine && /^\d+$/.test(prec.semaine) ? String(+prec.semaine + 1) : "",
     du, au: ajouterJours(du, 4),
-    niveau: d.classe || "",
+    niveau: niveauPlan(d.classe),
     objMensuel: prec?.objMensuel || "",
     objSemaine: copier && prec ? prec.objSemaine : "",
     jours: copier && prec ? JSON.parse(JSON.stringify(prec.jours)) : joursVides(),
@@ -99,13 +102,12 @@ function renderPlan(id, pid) {
       <div class="card-head"><span class="badge">${ic("cal")}</span><h2>En-tête</h2></div>
       <div class="grid2">
         <label class="field"><span>Semaine n°</span><input class="input num" data-h="semaine" inputmode="numeric" value="${esc(p.semaine)}"></label>
-        <label class="field"><span>Niveau</span><input class="input" data-h="niveau" list="niveaux" value="${esc(p.niveau)}"></label>
+        <label class="field"><span>Niveau</span><select class="input" data-h="niveau"><option value="">Choisir le niveau…</option>${PLAN.niveaux.map((n) => `<option value="${n}" ${niveauPlan(p.niveau) === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
         <label class="field"><span>Du (lundi)</span><input class="input" type="date" data-h="du" value="${esc(p.du)}"></label>
         <label class="field"><span>Au</span><input class="input" type="date" data-h="au" value="${esc(p.au)}"></label>
       </div>
       <label class="field"><span>Objectif mensuel</span><textarea class="input short" rows="2" data-h="objMensuel">${esc(p.objMensuel)}</textarea></label>
       <label class="field"><span>Objectif de la semaine</span><textarea class="input short" rows="2" data-h="objSemaine">${esc(p.objSemaine)}</textarea></label>
-      <datalist id="niveaux">${NIVEAUX.map((n) => `<option value="${n}">`).join("")}</datalist>
     </section>
     ${PLAN.jours.map(jour).join("")}
     <div class="pass-nav">
@@ -156,7 +158,7 @@ function renderPlanFiche(id, pid) {
         <tr><td colspan="7" class="ps-head">
           <div class="ps-sec">En-tête</div>
           <p><b>Semaine :</b> n° ${esc(p.semaine)} du ${dateFr(p.du)} <span class="ps-au">au ${dateFr(p.au)}</span></p>
-          <p><b>Niveau :</b> ${esc(p.niveau)}</p>
+          <p><b>Niveau :</b> ${esc(niveauPlan(p.niveau) || p.niveau)}</p>
           <p><b>Objectif mensuel :</b> ${cell(p.objMensuel)}</p>
           <p><b>Objectif de la semaine :</b> ${cell(p.objSemaine)}</p>
         </td></tr>
