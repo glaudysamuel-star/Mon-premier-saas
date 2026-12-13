@@ -19,6 +19,8 @@
   ],
   // Toutes les 10 minutes : vérification des paiements restés en attente
   "triggers": { "crons": ["*/10 * * * *"] },
+  // Garder les variables ajoutées dans le tableau de bord Cloudflare (CONTACT_EMAIL, APP_URL, SUPERADMIN_EMAIL)
+  "keep_vars": true,
   "vars": {
     // Identifiant client OAuth Google (public, ce n'est pas un secret)
     "GOOGLE_CLIENT_ID": "772548869656-36pnh43safcummlrb5q9fmdjsu5ih4dg.apps.googleusercontent.com"
