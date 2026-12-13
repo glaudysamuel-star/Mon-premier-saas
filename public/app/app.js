@@ -117,7 +117,7 @@ function renderLogin() {
     ${cfg.devLogin ? '<button id="devLogin" class="btn btn-ghost">Connexion de test (local)</button>' : ""}
     ${!cfg.googleClientId && !cfg.devLogin ? '<div class="alert alert-warning">La connexion n’est pas encore activée sur ce site. Revenez très bientôt.</div>' : ""}
     ${!navigator.onLine ? '<div class="alert alert-info">Vous êtes hors connexion. La première connexion demande internet ; ensuite, Fichéo fonctionne aussi sans réseau.</div>' : ""}
-    <p class="notice">En vous connectant, vous créez votre espace Fichéo. Vos classes et vos résultats ne sont visibles que par vous.</p>
+    <p class="notice">En vous connectant, vous créez votre espace Fichéo. Vos classes et vos résultats ne sont visibles que par vous. <a href="/confidentialite.html">Règles de confidentialité</a></p>
   </section>`);
   if (cfg.devLogin) $("#devLogin").onclick = () => api("/api/auth/dev", { method: "POST" }).then(onLogin).catch((e) => toast(e.message));
   if (cfg.googleClientId) mountGoogle(cfg.googleClientId);

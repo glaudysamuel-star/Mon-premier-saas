@@ -46,11 +46,11 @@
 | Alerte | `--color-warning` | `#9A5B00` | Avertissements (« Il manque 3 scores ») |
 | Info | `--color-info` | `#2557C7` | Messages d'information |
 
-**Contrastes vérifiés (WCAG AA, minimum 4,5:1 pour le texte) :** texte/fond 16:1 · texte secondaire/fond 6,3:1 · blanc sur bleu encre 10,6:1 · blanc sur orange 5,2:1 · texte sur mangue 8,3:1 · succès 5,1:1 · erreur 6,2:1 · alerte 5,1:1 · info 6,1:1. Blanc sur mangue = 2:1 → **interdit**.
+**Contrastes vérifiés (WCAG AA, minimum 4,5:1 pour le texte) :** texte/fond 16:1 · texte secondaire/fond 6,3:1 · blanc sur bleu encre 10,6:1 · blanc sur orange 5,2:1 · blanc sur orange foncé 6,5:1 · texte sur mangue 8,3:1 · succès 5,1:1 · erreur 6,2:1 · alerte 5,1:1 · info 6,1:1. Blanc sur mangue = 2:1 → **interdit**.
 
 **Mode sombre :** aucun pour l'instant.
 
-**Fiches imprimées (PDF) :** noir et blanc uniquement (noir `#000000`, gris `#555555` et `#BBBBBB` pour les traits de tableau), sans logo Fichéo, pour rester neutres à l'inspection.
+**Fiches imprimées (PDF) :** noir et blanc uniquement (noir `#000000`, gris `#555555` et `#BBBBBB` pour les traits de tableau), sans logo Fichéo, pour rester neutres à l'inspection.  Mise en page officielle reproduite à l'identique.
 
 ## 4. Typographies
 
