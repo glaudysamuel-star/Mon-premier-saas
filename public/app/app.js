@@ -218,13 +218,13 @@ function banniereAcces() {
   const s = statutAcces(), now = heureFiable().now;
   if (s.statut === "essai") {
     const r = resteTexte(s.fin - now), part = Math.max(4, Math.min(100, ((s.fin - now) / (72 * 3600_000)) * 100));
-    return `<div class="trial" role="status"><div class="trial-n num">${r.n}</div><div class="grow"><b>${r.u} d’essai gratuit</b><span>Imprimez toutes vos fiches, sans limite.</span><div class="trial-bar"><i style="width:${part}%"></i></div></div></div>`;
+    return `<div class="trial" role="status"><div class="trial-n num">${r.n}</div><div class="grow"><b>${r.u} d’essai gratuit</b><span>Imprimez toutes vos fiches, sans limite.</span><div class="trial-bar"><i style="width:${part}%"></i></div><a class="trial-lien" href="#/abonnement">S’abonner dès maintenant · dès 1&nbsp;000&nbsp;F</a></div></div>`;
   }
   if (s.statut === "abonne" && s.fin - now < 3 * 86400_000) {
-    return `<div class="alert alert-warning"><b>Votre accès se termine le ${new Date(s.fin).toLocaleDateString("fr-FR")}</b> Renouvelez pour continuer à imprimer. Les jours restants ne sont pas perdus.</div>`;
+    return `<div class="alert alert-warning"><b>Votre accès se termine le ${new Date(s.fin).toLocaleDateString("fr-FR")}</b> Renouvelez pour continuer à imprimer. Les jours restants ne sont pas perdus.<a class="btn btn-accent btn-sm" href="#/abonnement" style="margin-top:10px">Renouveler</a></div>`;
   }
   if (s.statut === "expire") {
-    return `<div class="alert alert-warning"><b>Votre essai gratuit est terminé</b> Vos fiches sont toujours là : vous pouvez les remplir et voir leur aperçu. Abonnez-vous pour les imprimer, dès 1 000 F.</div>`;
+    return `<div class="alert alert-warning"><b>Votre essai gratuit est terminé</b> Vos fiches sont toujours là : vous pouvez les remplir et voir leur aperçu. Abonnez-vous pour les imprimer, dès 1 000 F.<a class="btn btn-accent btn-sm" href="#/abonnement" style="margin-top:10px">S’abonner</a></div>`;
   }
   if (s.statut === "suspendu") return `<div class="alert alert-error"><b>Compte suspendu</b> Écrivez-nous sur WhatsApp pour en savoir plus.</div>`;
   if (s.statut === "horloge") return `<div class="alert alert-warning"><b>L’heure de votre téléphone semble incorrecte</b> Corrigez la date et l’heure, puis connectez-vous à internet pour vérifier votre accès.</div>`;

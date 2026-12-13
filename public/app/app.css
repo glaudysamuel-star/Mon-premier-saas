@@ -390,3 +390,4 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
 
 /* Vérification d’un paiement */
 #etatPaiement .spinner { margin: 8px auto 4px; }
+.trial-lien { display: inline-block; margin-top: 10px; color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
