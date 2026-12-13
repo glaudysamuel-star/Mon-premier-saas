@@ -9,7 +9,11 @@ En ligne : https://ficheo.glaudysamuel.workers.dev
 |---|---|
 | `public/` | Tout ce que voit le visiteur : site public (`index.html`, `tarifs.html`…), application (`app/`), logos |
 | `site/` | **Source** des pages publiques : `site/pages/*.html` + le fabricant `site/build.py` |
-| `src/worker.js` | Le serveur (API) : connexion, synchronisation, bientôt paiement et admin |
+| `src/worker.js` | Le serveur (API) : connexion, synchronisation, compte, routes de paiement et d'admin, tâche planifiée |
+| `src/paiement.js`, `src/saspay.js` | Paiement SasPay : commandes, vérification, webhooks (voir `AGENTS.md`) |
+| `src/secrets.js` | Réglages de l'admin et chiffrement des secrets avec `MASTER_KEY` |
+| `public/admin/` | Administration (`/admin/`), réservée aux comptes admin |
+| `AGENTS.md`, `CLAUDE.md`, `.claude/skills/` | Règles pour les assistants de code, dont les règles officielles SasPay |
 | `charte/` | Charte graphique, logos, maquettes |
 | `wrangler.jsonc` | Réglages Cloudflare (nom, base de données, variables) |
 | `*.md` | Documents du projet : RECHERCHE, CAHIER_DES_CHARGES, ARCHITECTURE, DECISIONS, TODO |
@@ -23,7 +27,13 @@ En ligne : https://ficheo.glaudysamuel.workers.dev
 ```
 npx wrangler@4 dev
 ```
-Pour tester sans Google, créez un fichier `.dev.vars` contenant `DEV_LOGIN=1` (jamais en production).
+Pour tester sans Google, créez un fichier `.dev.vars` (jamais envoyé sur GitHub, jamais en production) contenant :
+```
+DEV_LOGIN=1
+MASTER_KEY=<43 caractères, fabriquée par la page « Première installation » de /admin/>
+SUPERADMIN_EMAIL=test@exemple.ci
+```
+`SASPAY_TEST_BASE` (facultatif, seulement avec `DEV_LOGIN=1`) fait viser au mode test une imitation locale de SasPay. Ajoutez `--test-scheduled` à `wrangler dev` pour déclencher la tâche planifiée avec `/cdn-cgi/handler/scheduled`.
 
 ## Mettre en ligne
 Chaque envoi sur la branche `main` de GitHub est déployé automatiquement par Cloudflare (Workers Builds, commande de déploiement `npx wrangler deploy`, commande de construction vide).
@@ -34,4 +44,9 @@ Dans Cloudflare → Workers & Pages → ficheo → Settings → Variables and Se
 |---|---|---|
 | `GOOGLE_CLIENT_ID` | dans `wrangler.jsonc` | Connexion Google |
 | `CONTACT_EMAIL` | Text | Email de contact affiché sur les pages (passera dans l'admin) |
-| `MASTER_KEY`, `APP_URL`, `SUPERADMIN_EMAIL` | voir ARCHITECTURE.md | À ajouter au début du paiement et de l'admin |
+| `MASTER_KEY` | **Secret** | Chiffre les clés SasPay enregistrées dans l'admin. Fabriquée par /admin/ (page « Première installation ») |
+| `SUPERADMIN_EMAIL` | Text | Votre adresse Gmail : ce compte devient super-administrateur |
+| `APP_URL` | Text | `https://ficheo.glaudysamuel.workers.dev` (adresses de retour et de webhook) |
+
+Les clés SasPay **ne vont pas** dans Cloudflare : elles se collent dans `/admin/` → Paiement, où elles sont chiffrées.
+Une tâche planifiée (toutes les 10 minutes, dans `wrangler.jsonc`) vérifie les paiements restés en attente.

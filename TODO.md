@@ -11,7 +11,9 @@
   - [x] 5.2 Comptes (WhatsApp, CGU, essai) — sur la branche
   - [x] 5.3–5.4 Verrou d'impression, filigrane, mention d'essai — sur la branche
   - [x] 5.5 Mon compte (statut, paiements, coordonnées, export, suppression) — sur la branche
-  - [ ] 5.6 Paiement SasPay (doc à lire)
+  - [x] 5.6 Paiement SasPay (imitation locale testée, 36/36) — sur la branche
+    - [ ] Test avec la vraie sandbox SasPay (clé sk_test_ collée dans /admin/ après mise en ligne), dont `webhook.test`
+    - [ ] Vérifier en sandbox que `GET /transactions/{id}/` et le webhook donnent bien `network_code` / `data.id` comme dans la doc
   - [ ] 5.7 Admin
 - [ ] Phase 6 — tests
 - [ ] Phase 7 — mise en ligne

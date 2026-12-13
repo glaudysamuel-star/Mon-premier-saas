@@ -148,6 +148,7 @@ function renderUser() {
   else { b.style.backgroundImage = ""; b.textContent = name.trim()[0].toUpperCase(); }
   $("#userName").textContent = name;
   $("#userEmail").textContent = state.user.email || "";
+  $("#menuAdmin").hidden = !["admin", "superadmin"].includes(state.user.role); // simple raccourci : l'admin vérifie le rôle côté serveur
 }
 
 // ---------- Écran : connexion ----------
@@ -190,7 +191,7 @@ async function logout() {
   if (state.store.dirty.length && !confirm("Certaines modifications n’ont pas encore été envoyées. Elles resteront sur ce téléphone. Se déconnecter quand même ?")) return;
   try { await api("/api/auth/logout", { method: "POST" }); } catch {}
   window.google?.accounts?.id?.disableAutoSelect?.();
-  state.user = null; state.acces = null; localStorage.removeItem("ficheo:user"); localStorage.removeItem("ficheo:acces");
+  state.user = null; state.acces = null; localStorage.removeItem("ficheo:user"); localStorage.removeItem("ficheo:acces"); localStorage.removeItem("ficheo:commande");
   $("#userMenu").hidden = true; renderUser(); setSync(); location.hash = "#/"; render();
 }
 
@@ -206,7 +207,7 @@ function renderHome() {
       <span class="muted">${esc(d.ecole || "École non renseignée")} · <span class="num">${n}</span> élève${n > 1 ? "s" : ""}</span></span>
       ${ic("chev", "ic chev")}</a>`;
   }).join("");
-  setView(`${banniereAcces()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
+  setView(`${bandeauPaiement()}${banniereAcces()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
     ${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches.</p></div>`}
     <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>`);
   $("#newClass").onclick = newClass;
@@ -278,10 +279,11 @@ const OFFRES = [
 const prixTexte = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0F"; // 10 000 F, espaces insécables
 function renderAbonnement() {
   const s = statutAcces();
-  let choix = "an";
+  let choix = "an", offres = OFFRES, ouvert = false;
   setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a>
     <div class="page-head"><div><h1>Imprimez sans limite</h1><p class="muted">Toutes vos fiches ASER, plans de session et fiches de réflexion, pour toutes vos classes.</p></div></div>
     ${s.statut === "abonne" ? `<div class="alert alert-success"><b>Vous êtes abonné jusqu’au ${new Date(s.fin).toLocaleDateString("fr-FR")}</b> Un nouvel achat s’ajoute à cette date.</div>` : ""}
+    <div id="modeTest"></div>
     <div id="offres">${OFFRES.map((o) => `<button type="button" class="offre ${o.code === choix ? "on" : ""}" data-o="${o.code}" aria-pressed="${o.code === choix}">
       ${o.tag ? `<span class="tag">${o.tag}</span>` : ""}<span class="radio" aria-hidden="true"></span>
       <span class="grow"><b>${o.nom}</b><span class="muted small">${o.jours} jours d’impression illimitée</span></span><span class="prix num">${prixTexte(o.prix)}</span></button>`).join("")}</div>
@@ -290,11 +292,79 @@ function renderAbonnement() {
     <p class="muted small" style="margin-bottom:16px">Pas de prélèvement automatique. Nous vous prévenons 3 jours avant la fin.</p>
     <button class="btn btn-accent btn-block" id="payer"></button>
     <p class="muted small" style="text-align:center;margin-top:16px"><a href="${waLien("Bonjour Fichéo, j'ai une question sur l'abonnement.")}" target="_blank" rel="noopener">Une question ? Écrivez-nous sur WhatsApp</a></p>`);
-  const maj = () => { const o = OFFRES.find((x) => x.code === choix); $("#payer").textContent = `Payer ${prixTexte(o.prix)}`;
+  const maj = () => { const o = offres.find((x) => x.code === choix) || offres[0]; $("#payer").textContent = ouvert ? `Payer ${prixTexte(o.prix)}` : "Paiement bientôt disponible";
     view.querySelectorAll(".offre").forEach((b) => { const on = b.dataset.o === choix; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
   view.querySelectorAll(".offre").forEach((b) => b.onclick = () => { choix = b.dataset.o; maj(); });
   maj();
-  $("#payer").onclick = () => toast("Le paiement en ligne arrive très bientôt. En attendant, écrivez-nous sur WhatsApp.");
+  // Prix et disponibilité : c'est le serveur qui fait foi
+  if (navigator.onLine) api("/api/paiement/offres").then((r) => {
+    if (!$("#payer")) return;
+    offres = OFFRES.map((o) => { const x = r.offres.find((y) => y.id === o.code); return x ? { ...o, prix: x.prix_xof, jours: x.duree_jours, nom: x.nom } : o; });
+    view.querySelectorAll(".offre").forEach((b) => { const o = offres.find((x) => x.code === b.dataset.o); if (o) $(".prix", b).textContent = prixTexte(o.prix); });
+    ouvert = r.ouvert;
+    if (r.ouvert && r.modeTest) $("#modeTest").innerHTML = `<div class="alert alert-warning"><b>Mode test</b> Visible seulement par les administrateurs : aucun vrai argent n’est débité.</div>`;
+    maj();
+  }).catch(() => {});
+  $("#payer").onclick = async () => {
+    if (!navigator.onLine) return toast("Connectez-vous à internet pour payer.");
+    if (!ouvert) return toast("Le paiement en ligne arrive très bientôt. En attendant, écrivez-nous sur WhatsApp.");
+    const b = $("#payer"); b.disabled = true; b.textContent = "Ouverture du paiement…";
+    try {
+      const r = await api("/api/paiement/commande", { method: "POST", body: JSON.stringify({ offre: choix }) });
+      localStorage.setItem("ficheo:commande", r.commande.id);
+      location.href = r.checkoutUrl; // page de paiement SasPay (Wave, Orange Money, MTN, Moov, carte)
+    } catch (e) { toast(e.message || "Le paiement n’a pas pu démarrer. Réessayez."); b.disabled = false; maj(); }
+  };
+}
+
+// ---------- Écran : vérification d'un paiement (retour de SasPay, ou paiement resté en cours) ----------
+function renderPaiement(id) {
+  let essais = 0, timer = null;
+  setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a><div id="etatPaiement" class="card" style="text-align:center;padding:28px 20px"></div>`);
+  const box = $("#etatPaiement");
+  const afficher = (html) => { if (box.isConnected) box.innerHTML = html; };
+  const fini = () => localStorage.removeItem("ficheo:commande");
+  async function verifier() {
+    if (!box.isConnected) return;
+    if (!navigator.onLine) { afficher(`<h1>Paiement en cours</h1><p class="muted" style="margin-top:8px">Connectez-vous à internet : nous vérifierons votre paiement automatiquement.</p>`); return; }
+    essais++;
+    try {
+      const r = await api(`/api/paiement/commande/${encodeURIComponent(id)}`);
+      const c = r.commande;
+      if (r.acces) setAcces(r.acces);
+      if (c.statut === "payee") {
+        fini();
+        afficher(`<span class="badge" style="margin:0 auto 12px;background:#E3F3EA;color:var(--color-success)">${ic("check")}</span>
+          <h1>Merci, c’est payé !</h1><p style="margin-top:8px">Impression illimitée jusqu’au <b class="num">${jourFr(r.acces.abonneJusqua)}</b>.</p>
+          <a class="btn btn-accent btn-block" href="#/" style="margin-top:18px">Retour à mes classes</a>`);
+        fete(); return;
+      }
+      if (c.statut === "echouee" || c.statut === "erreur") {
+        fini();
+        afficher(`<h1>Paiement non abouti</h1><p class="muted" style="margin-top:8px">Aucun accès n’a été débloqué et rien ne vous a été facturé pour cette tentative.</p>
+          <a class="btn btn-accent btn-block" href="#/abonnement" style="margin-top:18px">Réessayer</a>
+          <a class="btn btn-text btn-block" href="${waLien("Bonjour Fichéo, mon paiement n'a pas abouti (" + id + ").")}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`);
+        return;
+      }
+      // Toujours en attente
+      afficher(`<div class="spinner" aria-hidden="true"></div><h1 style="margin-top:12px">Vérification du paiement…</h1>
+        ${c.echecRecent ? `<div class="alert alert-error" style="margin-top:12px;text-align:left">Le dernier essai de paiement a échoué (solde insuffisant ou refus). Vous pouvez réessayer.</div>` : `<p class="muted" style="margin-top:8px">Si vous avez validé sur votre téléphone, cela prend parfois une minute.</p>`}
+        ${r.checkoutUrl ? `<a class="btn btn-accent btn-block" href="${esc(r.checkoutUrl)}" style="margin-top:18px">Reprendre le paiement</a>` : ""}
+        <a class="btn btn-text btn-block" href="#/abonnement">Choisir une autre formule</a>`);
+    } catch (e) {
+      if (e.status === 404) { fini(); afficher(`<h1>Paiement introuvable</h1><a class="btn btn-accent btn-block" href="#/abonnement" style="margin-top:18px">Voir les formules</a>`); return; }
+      afficher(`<h1>Vérification impossible pour le moment</h1><p class="muted" style="margin-top:8px">Nous réessayons. Votre paiement, s’il a réussi, ne sera pas perdu.</p>`);
+    }
+    // On revérifie : souvent au début, puis plus calmement (3G, forfait)
+    clearTimeout(timer);
+    if (essais < 40) timer = setTimeout(verifier, essais < 10 ? 3000 : 15000);
+  }
+  verifier();
+}
+// Bandeau sur l'accueil : un paiement commencé mais pas encore confirmé
+function bandeauPaiement() {
+  const id = localStorage.getItem("ficheo:commande");
+  return id ? `<a class="alert alert-info" href="#/paiement/${esc(id)}" style="display:block;text-decoration:none">Un paiement est en cours de vérification. <b>Voir</b></a>` : "";
 }
 
 // ---------- Écran : mon compte ----------
@@ -339,7 +409,8 @@ function renderCompte() {
       if (!box.isConnected) return;
       box.innerHTML = paiements.length ? paiements.map((p) => `<div class="lst"><div class="grow"><b>${esc(p.offre_nom)}</b>
           <div class="muted num small">${jourFr(p.payee_le || p.cree_le)}${p.moyen ? " · " + esc(MOYENS[p.moyen] || p.moyen) : ""}${p.statut === "en_attente" ? " · en attente" : p.statut === "remboursee" ? " · remboursé" : ""}</div></div>
-          <b class="num prix">${prixTexte(p.montant_xof)}</b></div>`).join("")
+          <b class="num prix">${prixTexte(p.montant_xof)}</b></div>
+          ${p.statut === "payee" ? `<a class="btn btn-text btn-sm" style="padding:0;margin:-4px 0 6px" href="/api/me/paiements/${esc(p.id)}/facture" target="_blank" rel="noopener">Facture SasPay (PDF)</a>` : ""}`).join("")
         : `<p class="muted small" style="margin-top:8px">Aucun paiement pour l’instant.</p>`;
     } catch { if (box.isConnected) box.innerHTML = `<p class="muted small" style="margin-top:8px">Impossible d’afficher vos paiements pour le moment. Réessayez plus tard.</p>`; }
   })();
@@ -389,7 +460,7 @@ function renderCompte() {
       localStorage.removeItem(storeKey());
       window.google?.accounts?.id?.disableAutoSelect?.();
       state.user = null; state.acces = null; state.store = { classes: {}, dirty: [] };
-      localStorage.removeItem("ficheo:user"); localStorage.removeItem("ficheo:acces");
+      localStorage.removeItem("ficheo:user"); localStorage.removeItem("ficheo:acces"); localStorage.removeItem("ficheo:commande");
       renderUser(); setSync(); location.hash = "#/"; render();
       toast("Votre compte a été supprimé. Au revoir !");
     } catch (e) { toast(e.message || "La suppression n’a pas pu se faire. Réessayez."); b.disabled = false; }
@@ -586,6 +657,8 @@ function render() {
   document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove();
   if (location.hash === "#/abonnement") return renderAbonnement();
   if (location.hash === "#/compte") return renderCompte();
+  const mp = location.hash.match(/^#\/paiement\/(cmd_[a-f0-9]{20})$/);
+  if (mp) return renderPaiement(mp[1]);
   if (routeAser(location.hash)) return;
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;
@@ -595,6 +668,8 @@ function render() {
 }
 
 async function boot() {
+  const retour = new URLSearchParams(location.search).get("paiement");
+  if (retour && /^cmd_[a-f0-9]{20}$/.test(retour)) history.replaceState(null, "", `/app/#/paiement/${retour}`);
   view.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
   $("#userBtn").onclick = (e) => { e.stopPropagation(); $("#userMenu").hidden = !$("#userMenu").hidden; };
   document.addEventListener("click", (e) => { if (!$("#userMenu").contains(e.target)) $("#userMenu").hidden = true; });

@@ -17,6 +17,8 @@
       "database_id": "f05ed44a-b9dc-4ad3-ad28-73a4c82d2bb6"
     }
   ],
+  // Toutes les 10 minutes : vérification des paiements restés en attente
+  "triggers": { "crons": ["*/10 * * * *"] },
   "vars": {
     // Identifiant client OAuth Google (public, ce n'est pas un secret)
     "GOOGLE_CLIENT_ID": "772548869656-36pnh43safcummlrb5q9fmdjsu5ih4dg.apps.googleusercontent.com"

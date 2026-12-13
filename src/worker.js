@@ -2,6 +2,10 @@
 // Les fichiers statiques (public/) sont servis directement par Cloudflare ;
 // ce Worker ne reçoit que les requêtes /api/*.
 
+import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } from "./secrets.js";
+import { signatureValide } from "./saspay.js";
+import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp } from "./paiement.js";
+
 const SESSION_DAYS = 60;
 const ESSAI_MS = 72 * 3600_000; // essai gratuit : 3 jours à partir de la fin de l'inscription
 const COOKIE = "ficheo_session";
@@ -36,15 +40,28 @@ async function ensureSchema(db) {
       commande_id TEXT UNIQUE, debut INTEGER NOT NULL, fin INTEGER NOT NULL, origine TEXT NOT NULL, motif TEXT, admin_id TEXT, cree_le INTEGER NOT NULL)`),
     // Empreinte (non réversible) des comptes supprimés qui ont déjà eu leur essai : pas de second essai gratuit
     db.prepare(`CREATE TABLE IF NOT EXISTS essais_utilises (empreinte TEXT PRIMARY KEY, cree_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS commandes_tx ON commandes(saspay_transaction_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS commandes_statut ON commandes(statut, cree_le)`),
+    // Réglages de l'admin (les secrets y sont chiffrés avec MASTER_KEY)
+    db.prepare(`CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT, maj_le INTEGER, maj_par TEXT)`),
+    // Journal des actions admin (jamais de secret dedans)
+    db.prepare(`CREATE TABLE IF NOT EXISTS journal_admin (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT, admin_email TEXT,
+      action TEXT NOT NULL, detail TEXT, cree_le INTEGER NOT NULL)`),
+    // Webhooks SasPay reçus (pour le suivi dans l'admin ; purgés après 90 jours)
+    db.prepare(`CREATE TABLE IF NOT EXISTS webhooks_recus (id INTEGER PRIMARY KEY AUTOINCREMENT, mode TEXT NOT NULL, evenement TEXT,
+      transaction_id TEXT, signature_ok INTEGER NOT NULL, resultat TEXT, recu_le INTEGER NOT NULL)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
-  const cols = new Set((await db.prepare(`PRAGMA table_info(users)`).all()).results.map((c) => c.name));
   const ajouts = {
-    nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
-    essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT",
+    users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
+      essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT" },
+    commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT" },
   };
-  const manquants = Object.entries(ajouts).filter(([c]) => !cols.has(c));
-  if (manquants.length) await db.batch(manquants.map(([c, t]) => db.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`)));
+  for (const [table, colonnes] of Object.entries(ajouts)) {
+    const cols = new Set((await db.prepare(`PRAGMA table_info(${table})`).all()).results.map((c) => c.name));
+    const manquants = Object.entries(colonnes).filter(([c]) => !cols.has(c));
+    if (manquants.length) await db.batch(manquants.map(([c, t]) => db.prepare(`ALTER TABLE ${table} ADD COLUMN ${c} ${t}`)));
+  }
   schemaReady = true;
 }
 
@@ -181,7 +198,50 @@ async function openSession(env, user, secure) {
 }
 
 // --- Routes ---
-async function handleApi(req, env) {
+const estAdmin = (u) => u && (u.role === "admin" || u.role === "superadmin");
+const estSuperAdmin = (u) => u && u.role === "superadmin";
+const journal = (env, admin, action, detail = null) =>
+  env.DB.prepare(`INSERT INTO journal_admin (admin_id, admin_email, action, detail, cree_le) VALUES (?, ?, ?, ?, ?)`)
+    .bind(admin.id, admin.email || "", action, detail ? JSON.stringify(detail).slice(0, 1000) : null, Date.now()).run();
+
+// Webhook SasPay : signature vérifiée sur le corps brut, puis vérification de la commande en tâche de fond
+async function recevoirWebhook(req, env, ctx, mode) {
+  if (!(await limite(env, "wh:" + ipDe(req), 300, 600_000))) return tropDeTentatives();
+  const reglages = await lireReglages(env);
+  const secret = await lireSecret(env, reglages, `saspay.${mode}.webhook`);
+  if (!secret) return json({ error: "Webhook non configuré." }, 503);
+  const brut = await req.arrayBuffer();
+  if (brut.byteLength > 65536) return json({ error: "Trop volumineux." }, 413);
+  const ok = await signatureValide(secret, brut, req.headers.get("x-webhook-signature"), req.headers.get("x-webhook-timestamp"));
+  const now = Date.now();
+  if (!ok) {
+    await env.DB.prepare(`INSERT INTO webhooks_recus (mode, evenement, signature_ok, resultat, recu_le) VALUES (?, ?, 0, 'refuse', ?)`)
+      .bind(mode, String(req.headers.get("x-webhook-event") || "").slice(0, 60), now).run();
+    return json({ error: "Signature invalide." }, 401);
+  }
+  let ev = null;
+  try { ev = JSON.parse(new TextDecoder().decode(brut)); } catch { return json({ error: "Corps invalide." }, 400); }
+  const evenement = String((ev && ev.event) || req.headers.get("x-webhook-event") || "").slice(0, 60);
+  const txId = ev && ev.data && ev.data.id ? String(ev.data.id).slice(0, 80) : null;
+  const ligne = await env.DB.prepare(`INSERT INTO webhooks_recus (mode, evenement, transaction_id, signature_ok, resultat, recu_le)
+    VALUES (?, ?, ?, 1, ?, ?) RETURNING id`).bind(mode, evenement, txId, evenement === "webhook.test" ? "test_ok" : "recu", now).first();
+  if (["transaction.success", "transaction.failed", "transaction.cancelled"].includes(evenement)) {
+    const travail = traiterWebhook(env, mode, ev)
+      .then((r) => env.DB.prepare(`UPDATE webhooks_recus SET resultat = ? WHERE id = ?`).bind(r, ligne.id).run())
+      .catch(() => env.DB.prepare(`UPDATE webhooks_recus SET resultat = 'erreur_verification' WHERE id = ?`).bind(ligne.id).run());
+    if (ctx && ctx.waitUntil) ctx.waitUntil(travail); else await travail;
+  }
+  return json({ ok: true });
+}
+
+// Ce que l'enseignant voit d'une commande
+const vueCommande = (c) => ({ id: c.id, offre: c.offre_nom, montant: c.montant_xof, statut: c.statut, mode: c.mode,
+  moyen: c.moyen, creeLe: c.cree_le, payeeLe: c.payee_le,
+  echecRecent: /FAILED/.test(c.dernier_etat || "") && c.statut === "en_attente" });
+
+const MSG_PAIEMENT_INDISPO = "Le paiement en ligne est momentanément indisponible. Réessayez plus tard ou écrivez-nous sur WhatsApp.";
+
+async function handleApi(req, env, ctx) {
   const url = new URL(req.url);
   const path = url.pathname;
   const method = req.method;
@@ -189,6 +249,10 @@ async function handleApi(req, env) {
 
   if (!env.DB) return json({ error: "La base de données n'est pas configurée." }, 503);
   await ensureSchema(env.DB);
+
+  // Webhooks SasPay : une adresse par mode, chacune avec son propre secret
+  const wh = path.match(/^\/api\/saspay\/webhook\/(sandbox|live)$/);
+  if (wh && method === "POST") return recevoirWebhook(req, env, ctx, wh[1]);
 
   // Protection simple contre les requêtes venant d'autres sites
   if (method !== "GET") {
@@ -217,7 +281,9 @@ async function handleApi(req, env) {
 
   // Connexion de test, uniquement en local (variable DEV_LOGIN=1 dans .dev.vars)
   if (path === "/api/auth/dev" && method === "POST" && env.DEV_LOGIN === "1") {
-    return openSession(env, { id: "dev:1", email: "test@exemple.ci", name: "Enseignant Test", picture: "" }, secure);
+    const n = url.searchParams.get("n") === "2" ? 2 : 1;
+    return openSession(env, { id: `dev:${n}`, email: n === 2 ? "test2@exemple.ci" : "test@exemple.ci", emailVerifie: true,
+      name: n === 2 ? "Second Enseignant" : "Enseignant Test", picture: "" }, secure);
   }
 
   if (path === "/api/auth/logout" && method === "POST") {
@@ -272,8 +338,8 @@ async function handleApi(req, env) {
   if (path === "/api/me/paiements" && method === "GET") {
     const { results } = await env.DB.prepare(
       `SELECT id, offre_nom, montant_xof, duree_jours, statut, moyen, cree_le, payee_le FROM commandes
-       WHERE user_id = ? AND statut IN ('payee', 'remboursee', 'en_attente') ORDER BY cree_le DESC LIMIT 100`
-    ).bind(user.id).all();
+       WHERE user_id = ? AND (statut IN ('payee', 'remboursee') OR (statut = 'en_attente' AND cree_le > ?)) ORDER BY cree_le DESC LIMIT 100`
+    ).bind(user.id, Date.now() - 86400_000).all();
     return json({ paiements: results });
   }
 
@@ -318,6 +384,143 @@ async function handleApi(req, env) {
     return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}` });
   }
 
+  // ---------- Paiement ----------
+  // Offres et disponibilité du paiement. En mode test, seuls les administrateurs peuvent payer (aucun enseignant ne paie « pour de faux »).
+  if (path === "/api/paiement/offres" && method === "GET") {
+    const { results } = await env.DB.prepare(`SELECT id, nom, prix_xof, duree_jours, mise_en_avant FROM offres WHERE active = 1 ORDER BY ordre`).all();
+    const cfg = await configPaiement(env);
+    const ouvert = cfg.pret && (cfg.mode === "live" || estAdmin(user));
+    return json({ offres: results, ouvert, modeTest: cfg.mode === "sandbox" });
+  }
+
+  if (path === "/api/paiement/commande" && method === "POST") {
+    if (!(await limite(env, "cmd:" + user.id, 10, 600_000))) return tropDeTentatives();
+    if (!user.whatsapp || !user.cgu_at) return json({ error: "Terminez d'abord votre inscription." }, 400);
+    if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
+    const b = await req.json().catch(() => ({}));
+    const offre = typeof b.offre === "string" && /^[a-z0-9_-]{1,30}$/.test(b.offre)
+      ? await env.DB.prepare(`SELECT * FROM offres WHERE id = ? AND active = 1`).bind(b.offre).first() : null;
+    if (!offre) return json({ error: "Cette formule n'existe pas." }, 400);
+    const cfg = await configPaiement(env);
+    if (!cfg.pret || (cfg.mode === "sandbox" && !estAdmin(user))) return json({ error: MSG_PAIEMENT_INDISPO, indisponible: true }, 503);
+    try {
+      const c = await creerCommande(env, req, user, offre);
+      return json({ commande: vueCommande(c), checkoutUrl: c.checkout_url });
+    } catch (e) {
+      console.error("paiement:creation", e.status || 0, e.code || "");
+      return json({ error: "Le paiement n'a pas pu démarrer. Réessayez dans un instant." }, 502);
+    }
+  }
+
+  const mc = path.match(/^\/api\/paiement\/commande\/(cmd_[a-f0-9]{20})$/);
+  if (mc && method === "GET") {
+    if (!(await limite(env, "verif:" + user.id, 120, 600_000))) return tropDeTentatives();
+    let c = await env.DB.prepare(`SELECT * FROM commandes WHERE id = ? AND user_id = ?`).bind(mc[1], user.id).first();
+    if (!c) return json({ error: "Commande introuvable." }, 404);
+    if (c.statut === "en_attente") { try { c = await verifierCommande(env, c); } catch (e) { console.error("paiement:verif", e.status || 0, e.code || ""); } }
+    const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
+    return json({ commande: vueCommande(c), checkoutUrl: c.statut === "en_attente" ? c.checkout_url : null, acces: vueAcces(u) });
+  }
+
+  // Facture SasPay (PDF) d'un paiement réussi : récupérée par le serveur, la clé ne quitte jamais le serveur
+  const mf = path.match(/^\/api\/me\/paiements\/(cmd_[a-f0-9]{20})\/facture$/);
+  if (mf && method === "GET") {
+    if (!(await limite(env, "facture:" + user.id, 20, 3600_000))) return tropDeTentatives();
+    const c = await env.DB.prepare(`SELECT * FROM commandes WHERE id = ? AND user_id = ? AND statut = 'payee'`).bind(mf[1], user.id).first();
+    if (!c) return json({ error: "Facture introuvable." }, 404);
+    try {
+      const res = await factureSasPay(env, c);
+      return new Response(res.body, { headers: { "content-type": "application/pdf", "cache-control": "no-store",
+        "content-disposition": `inline; filename="facture-ficheo-${c.id}.pdf"` } });
+    } catch { return json({ error: "La facture n'est pas disponible pour le moment. Réessayez plus tard." }, 502); }
+  }
+
+  // ---------- Admin ----------
+  if (path.startsWith("/api/admin/")) {
+    if (!estAdmin(user)) return json({ error: "Accès réservé." }, 403);
+    if (method !== "GET" && !(await limite(env, "admin:" + user.id, 60, 600_000))) return tropDeTentatives();
+
+    if (path === "/api/admin/moi" && method === "GET") {
+      return json({ email: user.email, nom: user.nom || user.name, role: user.role, superadmin: estSuperAdmin(user) });
+    }
+
+    if (path === "/api/admin/paiement" && method === "GET") {
+      const r = await lireReglages(env);
+      const app = urlApp(env, req);
+      const cles = {};
+      for (const m of MODES) cles[m] = { cle: masquer(await lireSecret(env, r, `saspay.${m}.cle`)), webhook: masquer(await lireSecret(env, r, `saspay.${m}.webhook`)),
+        illisible: !!(r[`saspay.${m}.cle`] && !(await lireSecret(env, r, `saspay.${m}.cle`))) };
+      const { results: webhooks } = await env.DB.prepare(`SELECT mode, evenement, signature_ok, resultat, recu_le FROM webhooks_recus ORDER BY id DESC LIMIT 8`).all();
+      const cfg = await configPaiement(env, null, r);
+      return json({ mode: cfg.actif, pays: cfg.pays, devise: cfg.devise, frais: cfg.frais, cles, masterKey: masterKeyPresente(env),
+        superadmin: estSuperAdmin(user), webhooks,
+        urls: { webhookSandbox: `${app}/api/saspay/webhook/sandbox`, webhookLive: `${app}/api/saspay/webhook/live`, retour: `${app}/app/?paiement=…` } });
+    }
+
+    if (path === "/api/admin/paiement" && method === "POST") {
+      if (!estSuperAdmin(user)) return json({ error: "Seul le super-administrateur peut modifier le paiement." }, 403);
+      const b = await req.json().catch(() => ({}));
+      const erreurs = {}, aEcrire = [];
+      const secret = (champ, nom, motif, message) => {
+        if (b[champ] == null || b[champ] === "") return;
+        const v = String(b[champ]).trim();
+        if (!motif.test(v)) erreurs[champ] = message; else aEcrire.push([nom, v]);
+      };
+      secret("sandboxCle", "saspay.sandbox.cle", /^sk_test_[A-Za-z0-9_-]{8,200}$/, "La clé de test commence par sk_test_.");
+      secret("liveCle", "saspay.live.cle", /^sk_live_[A-Za-z0-9_-]{8,200}$/, "La clé réelle commence par sk_live_.");
+      secret("sandboxWebhook", "saspay.sandbox.webhook", /^[\x21-\x7E]{8,200}$/, "Secret invalide (8 caractères au moins, sans espace).");
+      secret("liveWebhook", "saspay.live.webhook", /^[\x21-\x7E]{8,200}$/, "Secret invalide (8 caractères au moins, sans espace).");
+      if (aEcrire.length && !masterKeyPresente(env)) return json({ error: "Ajoutez d'abord MASTER_KEY dans Cloudflare (page « Première installation »)." }, 400);
+      if (b.frais != null && !["ADD_ON", "DEDUCTED"].includes(b.frais)) erreurs.frais = "Choix invalide.";
+      if (b.pays != null && !/^[A-Z]{2}$/.test(b.pays)) erreurs.pays = "Code pays à 2 lettres (ex. CI).";
+      if (b.mode != null && !MODES.includes(b.mode)) erreurs.mode = "Choix invalide.";
+      if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+      for (const [nom, v] of aEcrire) await ecrireReglage(env, nom, v, user.id);
+      if (b.frais != null) await ecrireReglage(env, "paiement.frais", b.frais, user.id);
+      if (b.pays != null) await ecrireReglage(env, "paiement.pays", b.pays, user.id);
+      if (b.mode != null) {
+        if (b.mode === "live") {
+          const r = await lireReglages(env);
+          if (!(await lireSecret(env, r, "saspay.live.cle")) || !(await lireSecret(env, r, "saspay.live.webhook")))
+            return json({ error: "Enregistrez d'abord la clé réelle et le secret du webhook réel.", erreurs: { mode: "Clé réelle manquante." } }, 400);
+          if (b.confirmation !== "REEL") return json({ error: "Confirmation manquante.", erreurs: { mode: "Confirmez le passage en mode réel." } }, 400);
+        }
+        await ecrireReglage(env, "paiement.mode", b.mode, user.id);
+      }
+      await journal(env, user, "paiement:reglages", { modifies: [...aEcrire.map(([n]) => n), ...["frais", "pays", "mode"].filter((k) => b[k] != null).map((k) => "paiement." + k + "=" + b[k])] });
+      return json({ ok: true });
+    }
+
+    if (path === "/api/admin/paiement/tester" && method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      if (!MODES.includes(b.mode)) return json({ error: "Mode inconnu." }, 400);
+      const r = await testerConnexion(env, b.mode);
+      await journal(env, user, "paiement:test_connexion", { mode: b.mode, ok: r.ok });
+      return json(r);
+    }
+
+    if (path === "/api/admin/commandes" && method === "GET") {
+      const { results } = await env.DB.prepare(
+        `SELECT c.id, c.offre_nom, c.montant_xof, c.statut, c.mode, c.moyen, c.cree_le, c.payee_le, c.dernier_etat,
+                u.email, COALESCE(u.nom, u.name) AS nom
+         FROM commandes c LEFT JOIN users u ON u.id = c.user_id ORDER BY c.cree_le DESC LIMIT 100`).all();
+      return json({ commandes: results });
+    }
+
+    const av = path.match(/^\/api\/admin\/commandes\/(cmd_[a-f0-9]{20})\/verifier$/);
+    if (av && method === "POST") {
+      const c = await env.DB.prepare(`SELECT * FROM commandes WHERE id = ?`).bind(av[1]).first();
+      if (!c) return json({ error: "Commande introuvable." }, 404);
+      try {
+        const apres = await verifierCommande(env, c);
+        await journal(env, user, "commande:verifier", { id: c.id, avant: c.statut, apres: apres.statut });
+        return json({ statut: apres.statut, etat: apres.dernier_etat });
+      } catch (e) { return json({ error: `SasPay n'a pas pu répondre (${e.status || "réseau"}).` }, 502); }
+    }
+
+    return json({ error: "Introuvable." }, 404);
+  }
+
   // Statistique d'impression (l'impression elle-même se fait sur le téléphone)
   if (path === "/api/impressions" && method === "POST") {
     if (!(await limite(env, "impr:" + user.id, 200, 3600_000))) return tropDeTentatives();
@@ -360,12 +563,18 @@ async function handleApi(req, env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/")) {
-      try { return await handleApi(req, env); }
-      catch (e) { console.error(e); return json({ error: "Erreur du serveur. Réessayez dans un instant." }, 500); }
+      try { return await handleApi(req, env, ctx); }
+      catch (e) { console.error("api", e && e.message); return json({ error: "Erreur du serveur. Réessayez dans un instant." }, 500); }
     }
     return env.ASSETS.fetch(req);
+  },
+  // Toutes les 10 minutes : vérifie les paiements restés en attente (si l'enseignant a fermé la page, si un webhook s'est perdu)
+  async scheduled(event, env, ctx) {
+    if (!env.DB) return;
+    await ensureSchema(env.DB);
+    ctx.waitUntil(verifierEnAttente(env));
   },
 };

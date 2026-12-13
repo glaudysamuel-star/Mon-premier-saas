@@ -387,3 +387,6 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
 .lst:last-child { border: 0; }
 .lst .grow { flex: 1; }
 .sep { border: 0; border-top: 1px solid var(--color-border); margin: 16px 0 8px; }
+
+/* Vérification d’un paiement */
+#etatPaiement .spinner { margin: 8px auto 4px; }

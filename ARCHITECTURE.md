@@ -60,7 +60,7 @@ Flux imposé par le Prompt 3 :
 
 Mode test ou réel : c'est **l'URL de base** qui décide (sandbox ou api), et l'interrupteur de l'admin change l'URL et la clé ensemble.
 
-> ⚠️ **Je n'ai pas encore pu lire la documentation officielle de SasPay** : le réseau de cette session la bloque. Les noms ci-dessus viennent de votre Prompt 3. Avant d'écrire le module de paiement, je lirai `llms-full.txt` et `openapi.json` en entier, et je vous ferai le résumé en 15 lignes demandé.
+> ✅ Documentation officielle SasPay lue en entier le 13/12/2026 (llms-full.txt, openapi.json, skill, agents-md). Les règles sont dans `AGENTS.md`. Différence avec le Prompt 3 : le webhook ne contient pas `metadata`, la commande est donc retrouvée par l'identifiant de transaction (voir DECISIONS.md, phase 5.6).
 
 ### L'impression bloquée (protection)
 - Le serveur donne `essai_fin`, `abonne_jusqua` et l'heure du serveur.

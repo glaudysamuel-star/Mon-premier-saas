@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Fichéo — Administration</title>
+<meta name="theme-color" content="#243B7A">
+<link rel="icon" href="/logo/ficheo-favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Sans+3:wght@400;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app/app.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body class="admin">
+<nav class="side" aria-label="Menu de l'administration">
+  <a class="brand" href="#/paiement"><img src="/logo/ficheo-logo-blanc.svg" height="34" alt="Fichéo"></a>
+  <a href="#/paiement" data-tab="paiement">Paiement</a>
+  <a href="#/commandes" data-tab="commandes">Commandes</a>
+  <span class="bientot">Utilisateurs, offres, réglages, journaux : étape 5.7</span>
+  <a href="/app/" class="retour">← Mon espace enseignant</a>
+</nav>
+<main class="main" id="main"><div class="spinner" aria-label="Chargement"></div></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="/admin/admin.js"></script>
+</body>
+</html>
