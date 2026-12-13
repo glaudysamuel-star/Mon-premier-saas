@@ -292,22 +292,31 @@ function renderAbonnement() {
     <p class="muted small" style="margin-bottom:16px">Pas de prélèvement automatique. Nous vous prévenons 3 jours avant la fin.</p>
     <button class="btn btn-accent btn-block" id="payer"></button>
     <p class="muted small" style="text-align:center;margin-top:16px"><a href="${waLien("Bonjour Fichéo, j'ai une question sur l'abonnement.")}" target="_blank" rel="noopener">Une question ? Écrivez-nous sur WhatsApp</a></p>`);
-  const maj = () => { const o = offres.find((x) => x.code === choix) || offres[0]; $("#payer").textContent = ouvert ? `Payer ${prixTexte(o.prix)}` : "Paiement bientôt disponible";
+  // etat : "charge" (on attend le serveur), "ouvert", "ferme" (paiement pas encore ouvert), "erreur" (pas de réponse)
+  let etat = "charge";
+  const maj = () => { const o = offres.find((x) => x.code === choix) || offres[0]; const b = $("#payer");
+    b.textContent = etat === "ouvert" ? `Payer ${prixTexte(o.prix)}` : etat === "charge" ? "Chargement…" : etat === "erreur" ? "Réessayer" : "Paiement bientôt disponible";
+    b.disabled = etat === "charge";
     view.querySelectorAll(".offre").forEach((b) => { const on = b.dataset.o === choix; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
   view.querySelectorAll(".offre").forEach((b) => b.onclick = () => { choix = b.dataset.o; maj(); });
-  maj();
   // Prix et disponibilité : c'est le serveur qui fait foi
-  if (navigator.onLine) api("/api/paiement/offres").then((r) => {
-    if (!$("#payer")) return;
-    offres = OFFRES.map((o) => { const x = r.offres.find((y) => y.id === o.code); return x ? { ...o, prix: x.prix_xof, jours: x.duree_jours, nom: x.nom } : o; });
-    view.querySelectorAll(".offre").forEach((b) => { const o = offres.find((x) => x.code === b.dataset.o); if (o) $(".prix", b).textContent = prixTexte(o.prix); });
-    ouvert = r.ouvert;
-    if (r.ouvert && r.modeTest) $("#modeTest").innerHTML = `<div class="alert alert-warning"><b>Mode test</b> Visible seulement par les administrateurs : aucun vrai argent n’est débité.</div>`;
-    maj();
-  }).catch(() => {});
+  const charger = () => {
+    if (!navigator.onLine) { etat = "erreur"; return maj(); }
+    etat = "charge"; maj();
+    api("/api/paiement/offres", { signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }).then((r) => {
+      if (!$("#payer")) return;
+      offres = OFFRES.map((o) => { const x = r.offres.find((y) => y.id === o.code); return x ? { ...o, prix: x.prix_xof, jours: x.duree_jours, nom: x.nom } : o; });
+      view.querySelectorAll(".offre").forEach((b) => { const o = offres.find((x) => x.code === b.dataset.o); if (o) $(".prix", b).textContent = prixTexte(o.prix); });
+      etat = r.ouvert ? "ouvert" : "ferme";
+      if (r.ouvert && r.modeTest) $("#modeTest").innerHTML = `<div class="alert alert-warning"><b>Mode test</b> Visible seulement par les administrateurs : aucun vrai argent n’est débité.</div>`;
+      maj();
+    }).catch(() => { if (!$("#payer")) return; etat = "erreur"; maj(); toast("Connexion trop lente. Appuyez sur « Réessayer »."); });
+  };
+  charger();
   $("#payer").onclick = async () => {
+    if (etat === "erreur") return navigator.onLine ? charger() : toast("Connectez-vous à internet pour payer.");
+    if (etat !== "ouvert") return toast("Le paiement en ligne arrive très bientôt. En attendant, écrivez-nous sur WhatsApp.");
     if (!navigator.onLine) return toast("Connectez-vous à internet pour payer.");
-    if (!ouvert) return toast("Le paiement en ligne arrive très bientôt. En attendant, écrivez-nous sur WhatsApp.");
     const b = $("#payer"); b.disabled = true; b.textContent = "Ouverture du paiement…";
     try {
       const r = await api("/api/paiement/commande", { method: "POST", body: JSON.stringify({ offre: choix }) });
