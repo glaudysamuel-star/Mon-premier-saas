@@ -31,3 +31,15 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Nom officiel du programme** : PNAPAS = Programme National d'Amélioration des Premiers Apprentissages Scolaires (documents DPFC). Charte corrigée.
 - **Première version de l'admin réduite** : utilisateurs, paiements, offres, réglages paiement. Les pixels publicitaires viendront avant les premières publicités.
 - **Pas d'IA** dans la première version (voir RECHERCHE.md).
+
+## Phase 2 — réponses du 13/12/2026 (cahier des charges validé)
+- **Remboursement** : seulement en cas de double paiement, ou d'argent débité sans activation possible. Demande par WhatsApp sous 7 jours.
+- **Offre annuelle** affichée « 1 an – 10 000 F (2 mois offerts) ».
+- **Comptes déjà créés** : leur essai de 3 jours commence le jour de la mise en ligne du paiement.
+- **Mention d'essai** en bas des fiches : « Imprimé avec Fichéo – essai gratuit ».
+
+## Phase 3 — architecture (proposée)
+- Cloudflare Workers + D1 + JavaScript sans framework (voir ARCHITECTURE.md).
+- Variables hors admin : DB, MASTER_KEY (secret), APP_URL, SUPERADMIN_EMAIL. Tout le reste dans l'admin.
+- `MASTER_KEY` fabriquée sur le téléphone de l'admin (page « Première installation »), jamais transmise par le chat.
+- Sauvegarde : Time Travel D1 (7 jours) + export mensuel depuis l'admin.

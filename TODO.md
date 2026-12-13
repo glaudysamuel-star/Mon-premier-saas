@@ -3,8 +3,8 @@
 ## En cours
 - [x] Phase 0 — questions
 - [x] Phase 1 — recherche (RECHERCHE.md), validée
-- [x] Phase 2 — cahier des charges (CAHIER_DES_CHARGES.md), en attente de validation
-- [ ] Phase 3 — architecture
+- [x] Phase 2 — cahier des charges, validé
+- [x] Phase 3 — architecture (ARCHITECTURE.md), en attente de validation
 - [ ] Phase 4 — design (maquettes)
 - [ ] Phase 5 — développement
 - [ ] Phase 6 — tests
