@@ -21,8 +21,7 @@
 - [ ] Phase 7 — mise en ligne
 
 ## Bloqué / à faire de votre côté
-- [ ] Autoriser docs.saspay.me et sandbox-api.saspay.me pour la session de développement : il faut une version récente de l'application Claude, ou ouvrir la session sur claude.ai depuis un ordinateur. Sans cela, je ne peux pas lire la documentation SasPay.
-- [ ] Clés SasPay sandbox (sk_test_…) et secret webhook sandbox, à saisir plus tard dans l'admin.
+- [ ] SasPay : activer « Autoriser le choix du mode de frais par l'API » (sandbox ET réel). Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).
 - [ ] Ajouter `CONTACT_EMAIL` (Text) dans Cloudflare pour afficher l'email de contact sur les pages
 - [ ] Informations légales (passages surlignés dans mentions légales, CGV, confidentialité ; déclaration ARTCI)
 - [ ] Faire relire CGU, CGV et confidentialité par un juriste
