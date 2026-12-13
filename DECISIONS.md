@@ -60,3 +60,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Limites de tentatives** : 20 connexions par 10 min par adresse IP, 10 envois d'inscription par 10 min par compte, 600 synchronisations par 10 min par compte.
 - **Les droits d'impression voyagent avec chaque synchronisation** (`acces` dans /api/me et /api/classes) et sont gardés sur le téléphone pour le hors ligne.
 - **Salutation avec le nom complet** (« Bonjour KOUAMÉ Awa ») car le nom de famille vient souvent en premier.
+
+## Phase 5.3–5.4 — verrou d'impression
+- **Une seule règle pour les 3 fiches** (`porteImpression` dans app.js) : imprimer, imprimer avec la mention d'essai, ou verrouiller.
+- **Mention d'essai** imprimée dans la marge du bas de la page (`@page @bottom-center`), donc sans déplacer le tableau ni ajouter de page. Les vieux navigateurs (Chrome antérieur à la version 131) peuvent ne pas l'afficher : c'est accepté, la mention n'est pas une protection.
+- **Verrouillé** : filigrane « APERÇU – FICHÉO » sur l'aperçu, bouton « Débloquer l'impression » vers #/abonnement, impression forcée (menu du navigateur) remplacée par « Abonnez-vous pour imprimer cette fiche », clic long, copie et glisser désactivés sur l'aperçu.
+- **Horloge** : le téléphone garde l'heure du serveur ; hors ligne, si l'heure recule de plus d'1 h par rapport à la dernière heure constatée, l'impression est bloquée jusqu'au retour du réseau. Dès que le serveur répond, son heure fait foi (un téléphone avancé par erreur n'est pas bloqué).
+- **Journal des impressions** (`/api/impressions`) : statistique seulement, n'empêche jamais d'imprimer hors ligne.
+- **Limite honnête** : le verrou est dans l'application (choix 5A). Une personne très habile peut le contourner ; le filigrane et le prix bas en limitent l'intérêt.

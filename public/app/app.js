@@ -43,18 +43,32 @@ function markDirty(id) { if (!state.store.dirty.includes(id)) state.store.dirty.
 const liveClasses = () => Object.values(state.store.classes).filter((c) => !c.deleted).sort((a, b) => (a.data.creeLe || 0) - (b.data.creeLe || 0));
 
 // ---------- Droits d'impression (décidés par le serveur, gardés pour le hors ligne) ----------
+const SUPPORT_WA = "2250565107155";
+const waLien = (t = "Bonjour Fichéo, j'ai une question.") => `https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent(t)}`;
+const HORLOGE_TOLERANCE = 3600_000; // 1 h : au-delà, l'horloge du téléphone a été reculée
+
 function setAcces(acces) {
   if (!acces) return;
-  // décalage entre l'horloge du téléphone et celle du serveur, au moment de la réponse
-  state.acces = { ...acces, recuLe: Date.now(), dernierServeur: Math.max(acces.maintenant, JSON.parse(localStorage.getItem("ficheo:acces") || "{}").dernierServeur || 0) };
+  // decalage : heure du serveur moins heure du téléphone. dernierVu : l'heure la plus tardive constatée depuis
+  // la dernière réponse du serveur (l'heure du serveur fait foi : elle remet le compteur à zéro).
+  state.acces = { ...acces, decalage: acces.maintenant - Date.now(), dernierVu: acces.maintenant };
   localStorage.setItem("ficheo:acces", JSON.stringify(state.acces));
 }
 function chargerAcces() { try { state.acces = JSON.parse(localStorage.getItem("ficheo:acces")); } catch { state.acces = null; } }
+// Heure estimée du serveur, et contrôle de l'horloge (hors ligne, on ne peut pas revenir avant l'heure déjà constatée)
+function heureFiable() {
+  const a = state.acces; if (!a) return { now: Date.now(), ok: true };
+  const now = Date.now() + (a.decalage || 0);
+  if (now < (a.dernierVu || 0) - HORLOGE_TOLERANCE) return { now, ok: false };
+  if (now > (a.dernierVu || 0)) { a.dernierVu = now; localStorage.setItem("ficheo:acces", JSON.stringify(a)); }
+  return { now, ok: true };
+}
 // Statut recalculé à l'instant présent (l'essai peut finir pendant que l'application est ouverte)
-function statutAcces(now = Date.now()) {
-  const a = state.acces;
+function statutAcces() {
+  const a = state.acces, h = heureFiable(), now = h.now;
   if (!a) return { statut: "inconnu", peutImprimer: false };
   if (a.statut === "suspendu") return { statut: "suspendu", peutImprimer: false };
+  if (!h.ok) return { statut: "horloge", peutImprimer: false };
   const abonne = a.abonneJusqua && now < a.abonneJusqua, essai = !abonne && a.essaiFin && now < a.essaiFin;
   return { statut: abonne ? "abonne" : essai ? "essai" : a.essaiFin ? "expire" : "nouveau", peutImprimer: !!(abonne || essai), fin: abonne ? a.abonneJusqua : a.essaiFin };
 }
@@ -199,7 +213,7 @@ function renderHome() {
 
 // Bandeau d'état de l'accès : essai en cours, fin proche, essai terminé
 function banniereAcces() {
-  const s = statutAcces(), now = Date.now();
+  const s = statutAcces(), now = heureFiable().now;
   if (s.statut === "essai") {
     const r = resteTexte(s.fin - now), part = Math.max(4, Math.min(100, ((s.fin - now) / (72 * 3600_000)) * 100));
     return `<div class="trial" role="status"><div class="trial-n num">${r.n}</div><div class="grow"><b>${r.u} d’essai gratuit</b><span>Imprimez toutes vos fiches, sans limite.</span><div class="trial-bar"><i style="width:${part}%"></i></div></div></div>`;
@@ -211,7 +225,75 @@ function banniereAcces() {
     return `<div class="alert alert-warning"><b>Votre essai gratuit est terminé</b> Vos fiches sont toujours là : vous pouvez les remplir et voir leur aperçu. Abonnez-vous pour les imprimer, dès 1 000 F.</div>`;
   }
   if (s.statut === "suspendu") return `<div class="alert alert-error"><b>Compte suspendu</b> Écrivez-nous sur WhatsApp pour en savoir plus.</div>`;
+  if (s.statut === "horloge") return `<div class="alert alert-warning"><b>L’heure de votre téléphone semble incorrecte</b> Corrigez la date et l’heure, puis connectez-vous à internet pour vérifier votre accès.</div>`;
   return "";
+}
+
+// ---------- Impression : autorisée, avec mention d'essai, ou verrouillée ----------
+// Appelée par chaque écran « Fiche à imprimer » (ASER, plan de session, réflexion), après l'affichage.
+const RAISONS = {
+  expire: ["Votre essai gratuit est terminé", "Votre fiche est prête et enregistrée. Abonnez-vous pour l’imprimer, dès 1 000 F."],
+  nouveau: ["Terminez votre inscription", "Votre essai gratuit de 3 jours commence à la fin de l’inscription."],
+  suspendu: ["Compte suspendu", "Écrivez-nous sur WhatsApp pour en savoir plus."],
+  horloge: ["L’heure de votre téléphone semble incorrecte", "Corrigez la date et l’heure, puis connectez-vous à internet."],
+  inconnu: ["Connexion nécessaire", "Connectez-vous à internet une fois pour vérifier votre accès."],
+};
+function porteImpression(type) {
+  const s = statutAcces(), btn = $("#print"), wrap = $(".fiche-wrap"), fiche = $("#fiche");
+  $("#essai-page")?.remove(); document.body.classList.remove("print-locked");
+  if (s.peutImprimer) {
+    // Pendant l'essai : petite mention en bas de chaque page imprimée (marge de la page, hors du tableau)
+    if (s.statut === "essai") document.head.insertAdjacentHTML("beforeend",
+      `<style id="essai-page">@page { @bottom-center { content: "Imprimé avec Fichéo – essai gratuit"; font: 6pt Arial, sans-serif; color: #555; } }</style>`);
+    btn.onclick = () => { journalImpression(type, s.statut); window.print(); };
+    return true;
+  }
+  // Verrouillé : aperçu avec filigrane, impression remplacée par un message
+  const [titre, texte] = RAISONS[s.statut] || RAISONS.inconnu;
+  document.body.classList.add("print-locked");
+  fiche.insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true">${"<span>APERÇU – FICHÉO</span>".repeat(60)}</div>`);
+  const actions = btn.closest(".row-actions");
+  actions.innerHTML = s.statut === "expire"
+    ? `<a class="btn btn-accent btn-block" href="#/abonnement">${ic("print")} Débloquer l’impression</a><p class="muted small" style="text-align:center;margin-top:6px;width:100%">Dès 1 000 F par mois</p>`
+    : `<a class="btn btn-ghost btn-block" href="${waLien()}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`;
+  actions.insertAdjacentHTML("beforebegin", `<div class="alert alert-warning"><b>${titre}</b> ${texte}</div>`);
+  actions.nextElementSibling?.remove(); // consignes d'impression, inutiles ici
+  view.insertAdjacentHTML("beforeend", `<div class="print-locked-msg"><h1>Abonnez-vous pour imprimer cette fiche</h1><p>Votre fiche est enregistrée dans Fichéo. Pour l’imprimer, choisissez une formule dans l’application, dès 1 000 F.</p></div>`);
+  // Le filigrane reste la vraie protection ; on évite aussi la copie trop facile de l'aperçu
+  ["contextmenu", "dragstart", "selectstart", "copy"].forEach((ev) => wrap.addEventListener(ev, (e) => e.preventDefault()));
+  return false;
+}
+// Statistique : est-ce que les maîtres impriment ? (sans bloquer l'impression si le réseau manque)
+function journalImpression(type, pendant) {
+  if (!navigator.onLine) return;
+  fetch("/api/impressions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ type, pendant }), keepalive: true }).catch(() => {});
+}
+
+// ---------- Écran : abonnement (le paiement arrive à l'étape 5.6) ----------
+const OFFRES = [
+  { code: "mois", nom: "1 mois", jours: 30, prix: 1000 },
+  { code: "an", nom: "1 an", jours: 365, prix: 10000, tag: "2 mois offerts" },
+];
+const prixTexte = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0F"; // 10 000 F, espaces insécables
+function renderAbonnement() {
+  const s = statutAcces();
+  let choix = "an";
+  setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a>
+    <div class="page-head"><div><h1>Imprimez sans limite</h1><p class="muted">Toutes vos fiches ASER, plans de session et fiches de réflexion, pour toutes vos classes.</p></div></div>
+    ${s.statut === "abonne" ? `<div class="alert alert-success"><b>Vous êtes abonné jusqu’au ${new Date(s.fin).toLocaleDateString("fr-FR")}</b> Un nouvel achat s’ajoute à cette date.</div>` : ""}
+    <div id="offres">${OFFRES.map((o) => `<button type="button" class="offre ${o.code === choix ? "on" : ""}" data-o="${o.code}" aria-pressed="${o.code === choix}">
+      ${o.tag ? `<span class="tag">${o.tag}</span>` : ""}<span class="radio" aria-hidden="true"></span>
+      <span class="grow"><b>${o.nom}</b><span class="muted small">${o.jours} jours d’impression illimitée</span></span><span class="prix num">${prixTexte(o.prix)}</span></button>`).join("")}</div>
+    <p class="muted small" style="margin:4px 0 6px">Payez avec :</p>
+    <div class="moyens"><span>Wave</span><span>Orange Money</span><span>MTN MoMo</span><span>Moov Money</span><span>Carte bancaire</span></div>
+    <p class="muted small" style="margin-bottom:16px">Pas de prélèvement automatique. Nous vous prévenons 3 jours avant la fin.</p>
+    <button class="btn btn-accent btn-block" id="payer"></button>
+    <p class="muted small" style="text-align:center;margin-top:16px"><a href="${waLien("Bonjour Fichéo, j'ai une question sur l'abonnement.")}" target="_blank" rel="noopener">Une question ? Écrivez-nous sur WhatsApp</a></p>`);
+  const maj = () => { const o = OFFRES.find((x) => x.code === choix); $("#payer").textContent = `Payer ${prixTexte(o.prix)}`;
+    view.querySelectorAll(".offre").forEach((b) => { const on = b.dataset.o === choix; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
+  view.querySelectorAll(".offre").forEach((b) => b.onclick = () => { choix = b.dataset.o; maj(); });
+  maj();
+  $("#payer").onclick = () => toast("Le paiement en ligne arrive très bientôt. En attendant, écrivez-nous sur WhatsApp.");
 }
 
 // ---------- Écran : bienvenue (fin d'inscription) ----------
@@ -401,6 +483,8 @@ function render() {
   renderUser(); setSync();
   if (!state.user) return renderLogin();
   if (!state.user.onboarded) return renderBienvenue();
+  document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove();
+  if (location.hash === "#/abonnement") return renderAbonnement();
   if (routeAser(location.hash)) return;
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;
@@ -414,6 +498,7 @@ async function boot() {
   $("#userBtn").onclick = (e) => { e.stopPropagation(); $("#userMenu").hidden = !$("#userMenu").hidden; };
   document.addEventListener("click", (e) => { if (!$("#userMenu").contains(e.target)) $("#userMenu").hidden = true; });
   $("#logout").onclick = logout;
+  $("#menuAbo").onclick = () => { $("#userMenu").hidden = true; };
   window.addEventListener("hashchange", render);
   window.addEventListener("online", () => { setSync(); sync(); toast("Connexion retrouvée."); });
   window.addEventListener("offline", () => { setSync(); toast("Hors connexion : vos saisies restent sur ce téléphone."); });

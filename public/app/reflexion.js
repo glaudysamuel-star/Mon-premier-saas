@@ -251,7 +251,7 @@ function renderReflexionFiche(id, rid) {
         <thead><tr><th></th><th>RUBRIQUES</th>${REFLEXION.colonnes.map((col) => `<th>${col.label.toUpperCase()}</th>`).join("")}</tr></thead>
         <tbody>${p2}</tbody></table>
     </div></div>`);
-  $("#print").onclick = () => window.print();
+  porteImpression("reflexion");
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }

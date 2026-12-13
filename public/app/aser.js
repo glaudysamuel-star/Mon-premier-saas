@@ -261,7 +261,7 @@ function renderAserFiche(id) {
       <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b> pour l’envoyer au cybercafé. Format A4, orientation portrait.</p>
     </div>
     <div class="fiche-wrap"><div class="fiche" id="fiche">${ficheTable(d, 1, 26, 1)}${ficheTable(d, 27, 54, 2)}</div></div>`);
-  $("#print").onclick = () => window.print();
+  porteImpression("aser");
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }

@@ -1,5 +1,5 @@
 // Fichéo — service worker : l'application s'ouvre même sans connexion.
-const CACHE = "ficheo-app-v9";
+const CACHE = "ficheo-app-v10";
 const SHELL = ["/app/", "/app/app.css", "/app/app.js", "/app/aser.js", "/app/plans.js", "/app/reflexion.js", "/app/manifest.webmanifest", "/logo/ficheo-favicon.svg", "/logo/ficheo-icone-app.svg"];
 
 self.addEventListener("install", (e) => {

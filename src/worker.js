@@ -20,6 +20,8 @@ async function ensureSchema(db) {
       updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS classes_user ON classes(user_id)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS impressions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, pendant TEXT NOT NULL, cree_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS impressions_user ON impressions(user_id, cree_le)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const cols = new Set((await db.prepare(`PRAGMA table_info(users)`).all()).results.map((c) => c.name));
@@ -235,6 +237,18 @@ async function handleApi(req, env) {
       acces: vueAcces(user), // les droits voyagent avec chaque synchronisation
       classes: results.map((r) => ({ id: r.id, updatedAt: r.updated_at, deleted: !!r.deleted, data: r.deleted ? null : JSON.parse(r.data) })),
     });
+  }
+
+  // Statistique d'impression (l'impression elle-même se fait sur le téléphone)
+  if (path === "/api/impressions" && method === "POST") {
+    if (!(await limite(env, "impr:" + user.id, 200, 3600_000))) return tropDeTentatives();
+    const b = await req.json().catch(() => ({}));
+    const type = ["aser", "plan", "reflexion"].includes(b.type) ? b.type : null;
+    if (!type) return json({ error: "Type de fiche inconnu." }, 400);
+    const a = vueAcces(user);
+    await env.DB.prepare(`INSERT INTO impressions (user_id, type, pendant, cree_le) VALUES (?, ?, ?, ?)`)
+      .bind(user.id, type, a.peutImprimer ? a.statut : "refuse", Date.now()).run();
+    return json({ ok: true, peutImprimer: a.peutImprimer });
   }
 
   const m = path.match(/^\/api\/classes\/([A-Za-z0-9_-]{8,64})$/);

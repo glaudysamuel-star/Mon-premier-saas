@@ -344,3 +344,28 @@ textarea.input.short { min-height: 64px; }
 .check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 15px; line-height: 1.5; }
 .check input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--color-primary); }
 .check a { color: var(--color-info); font-weight: 600; }
+/* Impression verrouillée, filigrane, offres (Phase 5.3–5.4) */
+.fiche { position: relative; }
+.filigrane { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 46px 34px; padding: 20px; z-index: 5; }
+.filigrane span { font: 800 30px var(--font-title); color: rgba(36,59,122,.16); white-space: nowrap; transform: rotate(-30deg); }
+body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.print-locked-msg { display: none; }
+@media print {
+  body.print-locked .view > *:not(.print-locked-msg) { display: none !important; }
+  body.print-locked .print-locked-msg { display: block !important; text-align: center; padding-top: 60mm; font-family: Arial, sans-serif; color: #000; }
+  body.print-locked .print-locked-msg h1 { font: 700 20pt Arial, sans-serif; color: #000; margin-bottom: 8mm; }
+}
+.row-actions .btn-block { width: 100%; }
+.alert-success { background: #E3F3EA; color: #0E5233; border: 1px solid #B5DEC6; }
+.small { font-size: 14px; }
+.offre { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--color-surface); border: 2px solid var(--color-border); border-radius: 22px; padding: 18px 16px; margin-bottom: 14px; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.offre.on { border-color: var(--color-accent); box-shadow: 0 0 0 4px rgba(194,65,12,.12); }
+.offre .grow { flex: 1; display: flex; flex-direction: column; }
+.offre b { font: 700 17px var(--font-title); color: var(--color-primary); }
+.offre .prix { font-size: 22px; color: var(--color-primary); white-space: nowrap; }
+.offre .tag { position: absolute; top: -12px; right: 14px; background: var(--color-secondary); color: var(--color-text); font: 800 12px var(--font-title); padding: 4px 10px; border-radius: 99px; }
+.offre .radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--color-border); flex: none; }
+.offre.on .radio { border: 7px solid var(--color-accent); }
+.moyens { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.moyens span { font: 700 12px var(--font-title); padding: 5px 10px; border-radius: 99px; background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text-muted); }
+.offre .prix, .num.prix { word-spacing: -.4em; }

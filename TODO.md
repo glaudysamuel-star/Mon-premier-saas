@@ -9,7 +9,7 @@
 - [ ] Phase 5 — développement
   - [x] 5.1 Site public (sur la branche, pas encore en ligne)
   - [x] 5.2 Comptes (WhatsApp, CGU, essai) — sur la branche
-  - [ ] 5.3–5.4 Verrou d'impression, filigrane, mention d'essai
+  - [x] 5.3–5.4 Verrou d'impression, filigrane, mention d'essai — sur la branche
   - [ ] 5.5 Mon compte
   - [ ] 5.6 Paiement SasPay (doc à lire)
   - [ ] 5.7 Admin
