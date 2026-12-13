@@ -1,0 +1,8 @@
+{
+  // Site statique Fichéo servi par Cloudflare Workers (fichiers du dossier public/)
+  "name": "ficheo",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
