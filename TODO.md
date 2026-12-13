@@ -2,8 +2,8 @@
 
 ## En cours
 - [x] Phase 0 — questions
-- [x] Phase 1 — recherche (RECHERCHE.md), en attente de validation
-- [ ] Phase 2 — cahier des charges
+- [x] Phase 1 — recherche (RECHERCHE.md), validée
+- [x] Phase 2 — cahier des charges (CAHIER_DES_CHARGES.md), en attente de validation
 - [ ] Phase 3 — architecture
 - [ ] Phase 4 — design (maquettes)
 - [ ] Phase 5 — développement
