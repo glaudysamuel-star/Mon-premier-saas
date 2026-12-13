@@ -78,7 +78,7 @@ HEAD = """<!DOCTYPE html>
 <a class="skip" href="#contenu">Aller au contenu</a>
 <header><div class="wrap">
 <a href="/" aria-label="Fichéo, accueil"><img class="logo" src="/logo/ficheo-logo-couleur.svg" alt="Fichéo" width="127" height="36"></a>
-<nav aria-label="Menu principal"><a class="hide" href="/#fiches">Les fiches</a><a class="hide" href="/tarifs.html">Tarifs</a><a class="hide" href="/faq.html">FAQ</a><a class="btn btn-ghost btn-sm" href="/app/">Se connecter</a></nav>
+<nav aria-label="Menu principal"><a class="hide" href="/#fiches">Les fiches</a><a class="hide" href="/tarifs">Tarifs</a><a class="hide" href="/faq">FAQ</a><a class="btn btn-ghost btn-sm" href="/app/">Se connecter</a></nav>
 </div></header>
 <main id="contenu">
 """
@@ -88,8 +88,8 @@ FOOT = """</main>
 <div class="cols">
 <div><img src="/logo/ficheo-logo-couleur.svg" alt="Fichéo" width="113" height="32"><p style="margin:10px 0 0;max-width:26em">Vos fiches PNAPAS, prêtes en minutes. Fait en Côte d'Ivoire 🇨🇮</p>
 <p style="margin:14px 0 0"><a class="btn btn-sm wa" href="{wa}" rel="noopener" data-lead="whatsapp">WhatsApp : {wa_affiche}</a></p></div>
-<div><h4>Fichéo</h4><ul><li><a href="/#fiches">Les fiches</a></li><li><a href="/tarifs.html">Tarifs</a></li><li><a href="/faq.html">Questions fréquentes</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/app/">Se connecter</a></li></ul></div>
-<div><h4>Informations légales</h4><ul><li><a href="/mentions-legales.html">Mentions légales</a></li><li><a href="/cgu.html">Conditions d'utilisation</a></li><li><a href="/cgv.html">Conditions de vente</a></li><li><a href="/confidentialite.html">Confidentialité</a></li><li><a href="/cookies.html">Cookies</a></li></ul></div>
+<div><h4>Fichéo</h4><ul><li><a href="/#fiches">Les fiches</a></li><li><a href="/tarifs">Tarifs</a></li><li><a href="/faq">Questions fréquentes</a></li><li><a href="/contact">Contact</a></li><li><a href="/app/">Se connecter</a></li></ul></div>
+<div><h4>Informations légales</h4><ul><li><a href="/mentions-legales">Mentions légales</a></li><li><a href="/cgu">Conditions d'utilisation</a></li><li><a href="/cgv">Conditions de vente</a></li><li><a href="/confidentialite">Confidentialité</a></li><li><a href="/cookies">Cookies</a></li></ul></div>
 </div>
 <p class="legal">© {year} Fichéo. Fichéo est un service indépendant : ce n'est pas une application officielle du ministère de l'Éducation nationale. Les fiches reproduisent la mise en page des canevas PNAPAS.</p>
 </div></footer>
@@ -104,7 +104,8 @@ def build():
         meta_txt, body = f.read_text(encoding="utf-8").split("\n---\n", 1)
         meta = {k.strip(): v.strip() for k, v in (l.split(":", 1) for l in meta_txt.strip().splitlines())}
         path = meta["path"]
-        url = SITE_URL + ("/" if path == "index.html" else "/" + path)
+        # Adresses courtes (/tarifs) : Cloudflare redirige /tarifs.html vers /tarifs, on évite ce détour
+        url = SITE_URL + ("/" if path == "index.html" else "/" + path.removesuffix(".html"))
         jl = "".join('<script type="application/ld+json">' + json.dumps(JSONLD[n.strip()], ensure_ascii=False) + "</script>\n"
                      for n in filter(None, meta.get("jsonld", "").split(",")))
         robots = meta.get("robots", "index,follow")

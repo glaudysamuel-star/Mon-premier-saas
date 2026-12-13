@@ -162,7 +162,7 @@ function renderLogin() {
     ${cfg.devLogin ? '<button id="devLogin" class="btn btn-ghost">Connexion de test (local)</button>' : ""}
     ${!cfg.googleClientId && !cfg.devLogin ? '<div class="alert alert-warning">La connexion n’est pas encore activée sur ce site. Revenez très bientôt.</div>' : ""}
     ${!navigator.onLine ? '<div class="alert alert-info">Vous êtes hors connexion. La première connexion demande internet ; ensuite, Fichéo fonctionne aussi sans réseau.</div>' : ""}
-    <p class="notice">En vous connectant, vous créez votre espace Fichéo. Vos classes et vos résultats ne sont visibles que par vous. <a href="/confidentialite.html">Règles de confidentialité</a></p>
+    <p class="notice">En vous connectant, vous créez votre espace Fichéo. Vos classes et vos résultats ne sont visibles que par vous. <a href="/confidentialite">Règles de confidentialité</a></p>
   </section>`);
   if (cfg.devLogin) $("#devLogin").onclick = () => api("/api/auth/dev", { method: "POST" }).then(onLogin).catch((e) => toast(e.message));
   if (cfg.googleClientId) mountGoogle(cfg.googleClientId);
@@ -480,7 +480,7 @@ function renderBienvenue() {
       <label class="field" id="f-nom"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}" required><small class="err" hidden></small></label>
       <label class="field" id="f-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="07 12 34 56 78" value="${esc((u.whatsapp || "").replace(/^\+225/, ""))}" required>
         <small class="aide">Pour vous aider en cas de besoin. Jamais de publicité.</small><small class="err" hidden></small></label>
-      <div class="field" id="f-cgu"><label class="check"><input type="checkbox" name="cgu"><span>J’accepte les <a href="/cgu.html" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label><small class="err" hidden></small></div>
+      <div class="field" id="f-cgu"><label class="check"><input type="checkbox" name="cgu"><span>J’accepte les <a href="/cgu" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label><small class="err" hidden></small></div>
       <button class="btn btn-accent btn-block" type="submit">Commencer mon essai gratuit</button>
     </form>`);
   const f = $("#bienvenue");
