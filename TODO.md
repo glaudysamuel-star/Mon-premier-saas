@@ -4,8 +4,8 @@
 - [x] Phase 0 — questions
 - [x] Phase 1 — recherche (RECHERCHE.md), validée
 - [x] Phase 2 — cahier des charges, validé
-- [x] Phase 3 — architecture (ARCHITECTURE.md), en attente de validation
-- [ ] Phase 4 — design (maquettes)
+- [x] Phase 3 — architecture, validée
+- [x] Phase 4 — design (charte/maquettes.html), en attente de validation
 - [ ] Phase 5 — développement
 - [ ] Phase 6 — tests
 - [ ] Phase 7 — mise en ligne

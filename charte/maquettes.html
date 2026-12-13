@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fichéo — Système de design et maquettes (Phase 4)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Sans+3:wght@400;600&family=DM+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="../public/app/app.css">
+<style>
+  body { background: #EEF1F8; }
+  .num, .prix, .kpi b, .big { word-spacing: -.4em; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 40px 20px 80px; }
+  .page > h1 { font-size: 34px; margin-bottom: 6px; }
+  .sec { margin-top: 56px; }
+  .sec > h2 { font-size: 26px; margin-bottom: 4px; }
+  .sec > p.muted { margin-bottom: 20px; max-width: 60em; }
+  .ds { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+  .ds .card h3 { margin-bottom: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .sw { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .sw div { height: 44px; border-radius: 10px; }
+  .sw small { font: 500 10px var(--font-accent); color: var(--color-text-muted); }
+  /* Étiquettes de statut */
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font: 700 13px var(--font-title); }
+  .pill.essai { background: #FDF3E1; color: #6B4000; }
+  .pill.abonne { background: #E3F3EA; color: var(--color-success); }
+  .pill.expire { background: #FBE9E7; color: var(--color-error); }
+  .pill.attente { background: #EAF0FC; color: var(--color-info); }
+  .alert-success { background: #E3F3EA; color: #0E5233; border: 1px solid #B5DEC6; }
+  .alert-error { background: #FBE9E7; color: #7A1810; border: 1px solid #F0C2BC; }
+  .alert b { display: block; font-family: var(--font-title); }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tbl th { text-align: left; font: 700 12px var(--font-title); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px; border-bottom: 1.5px solid var(--color-border); }
+  .tbl td { padding: 10px 8px; border-bottom: 1px solid var(--color-border); }
+  .skel { height: 14px; border-radius: 8px; background: linear-gradient(90deg, #E6E9F2 25%, #F2F4F9 50%, #E6E9F2 75%); background-size: 200% 100%; animation: sk 1.4s linear infinite; margin-bottom: 10px; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  .spin { width: 44px; height: 44px; border-radius: 50%; border: 4px solid #DCE3F7; border-top-color: var(--color-primary); animation: spin 1s linear infinite; margin: 0 auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .modal-demo { background: rgba(22,27,51,.45); border-radius: 20px; padding: 24px 14px; }
+  .modal-demo .card { margin: 0; border-radius: 28px; }
+  .field-err .input { border-color: var(--color-error); }
+  .field-err small { color: var(--color-error); }
+
+  /* Téléphones */
+  .phones { display: flex; flex-wrap: wrap; gap: 32px; }
+  .shot { width: 340px; }
+  .shot > p { font: 700 15px var(--font-title); color: var(--color-primary); margin: 0 0 4px; }
+  .shot > small { display: block; color: var(--color-text-muted); margin-bottom: 10px; min-height: 40px; font-size: 14px; }
+  .phone { width: 340px; height: 720px; border-radius: 40px; border: 10px solid #161B33; background: var(--color-bg); overflow: hidden; position: relative; box-shadow: var(--shadow-raised); }
+  .phone .topbar { position: static; height: 56px; }
+  .phone .brand { font-size: 19px; }
+  .scr { padding: 16px 14px 90px; height: calc(100% - 56px); overflow: hidden; }
+  .scr h1 { font-size: 23px; }
+  .scr .card { padding: 16px; margin-bottom: 14px; border-radius: 22px; }
+  .sticky { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px 16px; background: linear-gradient(transparent, var(--color-bg) 30%); }
+  .trial { display: flex; gap: 12px; align-items: center; background: var(--color-primary); color: #fff; border-radius: 20px; padding: 14px; margin-bottom: 16px; }
+  .trial b { font-family: var(--font-title); }
+  .trial .big { font: 500 28px var(--font-accent); color: var(--color-secondary); line-height: 1; }
+  .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.18); margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 66%; background: var(--color-secondary); border-radius: 99px; }
+  /* Fiche miniature + filigrane */
+  .mini { position: relative; background: #fff; border-radius: 6px; box-shadow: var(--shadow-card); padding: 12px 10px; font: 400 7px/1.3 Arial, sans-serif; color: #000; overflow: hidden; }
+  .mini h4 { margin: 0 0 6px; text-align: center; font: 700 8.5px Arial; }
+  .mini table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  .mini td, .mini th { border: .6px solid #555; padding: 2px 3px; height: 13px; font-size: 6.5px; }
+  .mini th { background: #ddd; }
+  .wm { position: absolute; inset: -40%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 34px 10px; transform: rotate(-30deg); pointer-events: none; }
+  .wm span { font: 800 17px var(--font-title); color: rgba(36,59,122,.13); white-space: nowrap; }
+  .foot-essai { text-align: center; font: 400 6px Arial; color: #555; margin-top: 4px; }
+  /* Offres */
+  .offre { position: relative; border: 2px solid var(--color-border); border-radius: 22px; padding: 16px; background: #fff; margin-bottom: 12px; }
+  .offre.on { border-color: var(--color-accent); box-shadow: 0 0 0 4px rgba(194,65,12,.12); }
+  .offre .prix { font: 500 30px var(--font-accent); color: var(--color-primary); }
+  .offre .tag { position: absolute; top: -12px; right: 14px; background: var(--color-secondary); color: var(--color-text); font: 800 12px var(--font-title); padding: 4px 10px; border-radius: 99px; }
+  .radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--color-border); flex: none; }
+  .on .radio { border: 7px solid var(--color-accent); }
+  .moyens { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 14px; }
+  .moyens span { font: 700 11px var(--font-title); padding: 4px 9px; border-radius: 99px; background: #fff; border: 1px solid var(--color-border); color: var(--color-text-muted); }
+  .state { text-align: center; padding: 26px 16px; }
+  .state .badge { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 14px; }
+  .state .badge .ic { width: 36px; height: 36px; }
+  .kv { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--color-border); font-size: 15px; }
+  .kv:last-child { border: 0; }
+  .lst { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+  .lst:last-child { border: 0; }
+  .lst .grow { flex: 1; }
+  .wa { background: #1E8F4E; color: #fff; }
+  /* Admin (ordinateur) */
+  .desk { width: 100%; max-width: 1180px; border-radius: 18px; border: 10px solid #161B33; background: var(--color-bg); overflow: hidden; box-shadow: var(--shadow-raised); display: grid; grid-template-columns: 210px 1fr; min-height: 640px; }
+  .side { background: var(--color-primary); color: #fff; padding: 18px 12px; }
+  .side .brand { color: #fff; margin-bottom: 22px; }
+  .side a { display: block; color: #DCE3F7; text-decoration: none; padding: 10px 12px; border-radius: 12px; font: 600 15px var(--font-body); }
+  .side a.on { background: rgba(255,255,255,.12); color: #fff; }
+  .main { padding: 20px 24px; }
+  .testbar { background: var(--color-secondary); color: var(--color-text); font: 700 14px var(--font-title); padding: 8px 14px; border-radius: 12px; margin-bottom: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 14px 0; }
+  .kpi { background: #fff; border-radius: 20px; box-shadow: var(--shadow-card); padding: 14px 16px; }
+  .kpi small { color: var(--color-text-muted); font-size: 13px; }
+  .kpi b { display: block; font: 500 26px var(--font-accent); color: var(--color-primary); }
+  .kpi em { font-style: normal; font-size: 13px; color: var(--color-success); font-weight: 600; }
+  .chart { display: flex; align-items: flex-end; gap: 5px; height: 140px; padding-top: 8px; }
+  .chart i { flex: 1; background: var(--color-primary-light); border-radius: 5px 5px 0 0; }
+  .chart i.hi { background: var(--color-primary); }
+  .two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Fichéo · Système de design et maquettes</h1>
+  <p class="muted">Phase 4. Mobile d'abord (écran de 360 px), puis ordinateur. Tous les éléments respectent la charte « Encre & Mangue ». Les textes affichés sont ceux prévus dans l'application.</p>
+
+  <!-- ===================== SYSTÈME DE DESIGN ===================== -->
+  <section class="sec">
+    <h2>1. Système de design</h2>
+    <p class="muted">Les briques de tous les écrans. Zones tactiles de 44 px minimum, contrastes AA vérifiés, focus clavier visible (contour bleu).</p>
+    <div class="ds">
+      <div class="card"><h3>Couleurs</h3>
+        <div class="sw">
+          <div style="background:#243B7A"></div><div style="background:#8FA8F0"></div><div style="background:#F4A621"></div><div style="background:#C2410C"></div><div style="background:#16794A"></div><div style="background:#B42318"></div><div style="background:#2557C7"></div>
+          <small>Encre</small><small>Ciel</small><small>Mangue</small><small>Orange</small><small>Succès</small><small>Erreur</small><small>Info</small>
+        </div>
+      </div>
+      <div class="card"><h3>Typographies</h3>
+        <h1 style="font-size:28px">Titre 28 px</h1><h2>Sous-titre 22 px</h2>
+        <p>Texte courant 16 px, Source Sans 3.</p><p class="muted small" style="font-size:13px">Petit texte 13 px minimum</p>
+        <p class="num" style="font-size:24px;color:var(--color-primary)">1 000 F · 12/01/2027</p>
+      </div>
+      <div class="card"><h3>Boutons</h3>
+        <div class="row" style="margin-bottom:10px"><button class="btn btn-accent"><i data-ic="print"></i> Imprimer</button><button class="btn btn-ghost">Secondaire</button></div>
+        <div class="row"><button class="btn btn-accent btn-sm">Petit</button><button class="btn btn-text">Lien</button><button class="btn btn-accent" disabled>Désactivé</button></div>
+      </div>
+      <div class="card"><h3>Champs</h3>
+        <label class="field"><span>Numéro WhatsApp</span><input class="input" value="07 00 00 00 00"><small>10 chiffres, par exemple 07 12 34 56 78.</small></label>
+        <label class="field field-err" style="margin:0"><span>Nom</span><input class="input" value=""><small>Indiquez votre nom pour vos fiches.</small></label>
+      </div>
+      <div class="card"><h3>Alertes</h3>
+        <div class="alert alert-success"><b>Fiche prête</b>Votre plan de session est prêt. Vous pouvez l'imprimer.</div>
+        <div class="alert alert-warning"><b>Il manque 3 scores</b>Complétez-les pour finaliser le test ASER.</div>
+        <div class="alert alert-error"><b>Paiement non abouti</b>Aucun montant n'a été débité. Réessayez.</div>
+        <div class="alert alert-info" style="margin-bottom:0"><b>Hors connexion</b>Vos fiches sont enregistrées sur ce téléphone.</div>
+      </div>
+      <div class="card"><h3>Étiquettes (statut)</h3>
+        <div class="row"><span class="pill essai">Essai · 2 jours</span><span class="pill abonne">Abonné</span><span class="pill expire">Expiré</span><span class="pill attente">En attente</span></div>
+        <h3 style="margin:18px 0 10px">Pastilles d'icônes</h3>
+        <div class="row"><span class="badge"><i data-ic="clip"></i></span><span class="badge mango"><i data-ic="bulb"></i></span><span class="badge orange"><i data-ic="chart"></i></span></div>
+      </div>
+      <div class="card"><h3>Tableau</h3>
+        <table class="tbl"><tr><th>Date</th><th>Offre</th><th>Montant</th></tr>
+          <tr><td class="num">13/12/2026</td><td>1 mois</td><td class="num">1 000 F</td></tr>
+          <tr><td class="num">13/11/2026</td><td>1 mois</td><td class="num">1 000 F</td></tr></table>
+      </div>
+      <div class="card"><h3>Fenêtre (confirmation)</h3>
+        <div class="modal-demo"><div class="card"><h3>Supprimer cette fiche ?</h3><p class="muted" style="margin:6px 0 16px">Cette action est définitive.</p>
+          <div class="row"><button class="btn btn-ghost btn-sm">Annuler</button><button class="btn btn-sm" style="background:var(--color-error);color:#fff">Supprimer</button></div></div></div>
+      </div>
+      <div class="card"><h3>État vide</h3>
+        <div style="text-align:center;padding:8px"><span class="badge mango" style="margin:0 auto 10px"><i data-ic="bulb"></i></span><b style="font-family:var(--font-title);color:var(--color-primary)">Aucune fiche pour l'instant</b><p class="muted" style="font-size:15px">À la fin de la semaine, notez ce qui a marché.</p></div>
+      </div>
+      <div class="card"><h3>Chargement</h3>
+        <div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:45%;margin-bottom:18px"></div>
+        <div class="spin"></div>
+      </div>
+      <div class="card"><h3>Messages d'erreur (ton Fichéo)</h3>
+        <p style="font-size:15px">✅ « La connexion est coupée. Vos fiches sont enregistrées sur ce téléphone et seront envoyées dès le retour du réseau. »</p>
+        <p style="font-size:15px;margin-top:8px">❌ <s>« Error 500 : fetch failed »</s> n'est jamais affiché au client.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ÉCRANS CLÉS ===================== -->
+  <section class="sec">
+    <h2>2. Écrans clés (téléphone)</h2>
+    <p class="muted">L'accueil public est l'aperçu déjà validé (charte/apercu-accueil.html), avec en plus le bloc « Prix » montré ici.</p>
+    <div class="phones">
+
+      <!-- Accueil : bloc prix -->
+      <div class="shot"><p>A · Accueil, bloc « Prix »</p><small>Le maître sait avant de commencer ce qui est gratuit et ce qui est payant.</small>
+        <div class="phone"><div class="topbar"><a class="brand"><img src="../public/logo/ficheo-icone-app.svg" width="30" height="30" alt="">Fichéo</a><button class="btn btn-accent btn-sm">Essayer</button></div>
+          <div class="scr">
+            <h1 style="text-align:center">Un prix simple</h1><p class="muted" style="text-align:center;margin:6px 0 16px">Essayez 3 jours, gratuitement. Sans carte, sans engagement.</p>
+            <div class="card"><span class="pill essai">Gratuit</span><h2 style="margin:8px 0 4px">Pour toujours</h2><p class="muted" style="font-size:15px">Remplir et modifier toutes vos fiches, voir les aperçus. Rien n'est jamais perdu.</p></div>
+            <div class="offre"><b style="font-family:var(--font-title);color:var(--color-primary)">1 mois</b><div class="prix">1 000 F</div><p class="muted" style="font-size:14px">Impression illimitée pendant 30 jours</p></div>
+            <div class="offre on"><span class="tag">2 mois offerts</span><b style="font-family:var(--font-title);color:var(--color-primary)">1 an</b><div class="prix">10 000 F</div><p class="muted" style="font-size:14px">Impression illimitée pendant 365 jours</p></div>
+            <div class="moyens"><span>Wave</span><span>Orange Money</span><span>MTN</span><span>Moov</span><span>Carte</span></div>
+          </div>
+          <div class="sticky"><button class="btn btn-accent btn-block">Essayer gratuitement 3 jours</button></div>
+        </div></div>
+
+      <!-- Bienvenue -->
+      <div class="shot"><p>B · Bienvenue (fin d'inscription)</p><small>Une seule fois, juste après « Continuer avec Google ».</small>
+        <div class="phone"><div class="topbar"><a class="brand"><img src="../public/logo/ficheo-icone-app.svg" width="30" height="30" alt="">Fichéo</a></div>
+          <div class="scr">
+            <h1>Bienvenue, Awa !</h1><p class="muted" style="margin:6px 0 18px">Encore une étape, et votre essai gratuit de 3 jours commence.</p>
+            <div class="card">
+              <label class="field"><span>Votre nom (sur vos fiches)</span><input class="input" value="KOUAMÉ Awa"></label>
+              <label class="field"><span>Numéro WhatsApp</span><input class="input" value="07 12 34 56 78" inputmode="tel"><small>Pour vous aider en cas de besoin. Jamais de publicité.</small></label>
+              <label style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><span style="width:24px;height:24px;border-radius:7px;background:var(--color-primary);flex:none;display:grid;place-items:center;color:#fff;font-weight:700">✓</span><span>J'accepte les <a href="#" style="color:var(--color-info)">conditions d'utilisation</a> et la <a href="#" style="color:var(--color-info)">politique de confidentialité</a>.</span></label>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn btn-accent btn-block">Commencer mon essai gratuit</button></div>
+        </div></div>
+
+      <!-- Mes classes + essai -->
+      <div class="shot"><p>C · Écran principal pendant l'essai</p><small>Le compteur d'essai est visible sans gêner.</small>
+        <div class="phone"><div class="topbar"><a class="brand"><img src="../public/logo/ficheo-icone-app.svg" width="30" height="30" alt="">Fichéo</a><span class="sync ok">Enregistré</span></div>
+          <div class="scr">
+            <div class="trial"><div class="big">2</div><div style="flex:1"><b>jours d'essai gratuit</b><div style="font-size:14px;opacity:.85">Imprimez toutes vos fiches.</div><div class="bar"><i></i></div></div></div>
+            <h1 style="margin-bottom:14px">Mes classes</h1>
+            <div class="card class-card"><span class="badge"><i data-ic="school"></i></span><span class="grow"><h2>CE2 B</h2><span class="muted" style="font-size:14px">EPP Yopougon 3 · <span class="num">42</span> élèves</span></span><i data-ic="chev" class="chev"></i></div>
+            <div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px">
+              <div><span class="badge orange" style="width:40px;height:40px"><i data-ic="chart"></i></span><b style="display:block;font-family:var(--font-title);color:var(--color-primary);margin-top:6px">Test ASER</b></div>
+              <div><span class="badge" style="width:40px;height:40px"><i data-ic="cal"></i></span><b style="display:block;font-family:var(--font-title);color:var(--color-primary);margin-top:6px">Plan de session</b></div>
+              <div><span class="badge mango" style="width:40px;height:40px"><i data-ic="bulb"></i></span><b style="display:block;font-family:var(--font-title);color:var(--color-primary);margin-top:6px">Réflexion</b></div>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn btn-accent btn-block"><i data-ic="plus"></i> Nouvelle classe</button></div>
+        </div></div>
+
+      <!-- Aperçu verrouillé -->
+      <div class="shot"><p>D · Aperçu après l'essai (verrouillé)</p><small>Filigrane sur l'aperçu, bouton « Débloquer ». La saisie reste libre.</small>
+        <div class="phone"><div class="topbar"><a class="brand"><img src="../public/logo/ficheo-icone-app.svg" width="30" height="30" alt="">Fichéo</a><span class="pill expire">Essai terminé</span></div>
+          <div class="scr">
+            <a class="btn btn-text" style="padding:0;margin-bottom:6px"><i data-ic="back"></i> Semaine 14</a>
+            <h1 style="margin-bottom:10px">Fiche à imprimer</h1>
+            <div class="mini">
+              <h4>FICHE DE REFLEXION HEBDOMADAIRE CE2 MATHÉMATIQUES</h4>
+              <table><tr><td><b>Nom du maître :</b> KOUAMÉ Awa</td><td><b>Classe tenue :</b> CE2 B</td></tr><tr><td><b>Matière :</b> Mathématiques</td><td><b>Semaine :</b> n° 14</td></tr></table>
+              <table><tr><th>RUBRIQUES</th><th>POSITIFS</th><th>À AMÉLIORER</th><th>SUGGESTIONS</th></tr>
+                <tr><td>Routine</td><td>Élèves attentifs</td><td></td><td></td></tr><tr><td>Prérequis</td><td></td><td>Rappel trop court</td><td></td></tr><tr><td>Situation</td><td></td><td></td><td></td></tr><tr><td>J'apprends</td><td></td><td></td><td></td></tr><tr><td>Je fais le point</td><td></td><td></td><td></td></tr><tr><td>Je suis capable</td><td></td><td></td><td></td></tr><tr><td>Renforcement</td><td></td><td></td><td></td></tr><tr><td>Remédiation</td><td></td><td></td><td></td></tr></table>
+              <div class="wm"><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span><span>APERÇU – FICHÉO</span></div>
+            </div>
+            <div class="alert alert-warning" style="margin-top:14px"><b>Votre essai est terminé</b>Vos fiches sont toujours là. Abonnez-vous pour les imprimer.</div>
+          </div>
+          <div class="sticky"><button class="btn btn-accent btn-block">Débloquer l'impression</button><p class="muted" style="text-align:center;font-size:13px;margin-top:6px">Dès 1 000 F par mois</p></div>
+        </div></div>
+
+      <!-- Abonnement -->
+      <div class="shot"><p>E · Choisir son offre (paiement)</p><small>Une offre présélectionnée, un seul bouton. Le paiement se fait sur la page sécurisée de SasPay.</small>
+        <div class="phone"><div class="topbar"><a class="brand"><img src="../public/logo/ficheo-icone-app.svg" width="30" height="30" alt="">Fichéo</a></div>
+          <div class="scr">
+            <a class="btn btn-text" style="padding:0;margin-bottom:6px"><i data-ic="back"></i> Retour</a>
+            <h1>Imprimez sans limite</h1><p class="muted" style="margin:6px 0 16px">Toutes vos fiches ASER, plans de session et fiches de réflexion.</p>
+            <div class="offre"><div class="row" style="gap:12px"><span class="radio"></span><div style="flex:1"><b style="font-family:var(--font-title);color:var(--color-primary)">1 mois</b><div class="muted" style="font-size:14px">30 jours</div></div><div class="prix" style="font-size:22px">1 000 F</div></div></div>
+            <div class="offre on"><span class="tag">2 mois offerts</span><div class="row" style="gap:12px"><span class="radio"></span><div style="flex:1"><b style="font-family:var(--font-title);color:var(--color-primary)">1 an</b><div class="muted" style="font-size:14px">365 jours</div></div><div class="prix" style="font-size:22px">10 000 F</div></div></div>
+            <p class="muted" style="font-size:14px">Payez avec :</p>
+            <div class="moyens"><span>Wave</span><span>Orange Money</span><span>MTN MoMo</span><span>Moov Money</span><span>Carte bancaire</span></div>
+            <p class="muted" style="font-size:13px">Pas de prélèvement automatique. Nous vous prévenons 3 jours avant la fin.</p>
+          </div>
+          <div class="sticky"><button class="btn btn-accent btn-block">Payer 10 000 F</button></div>
+        </div></div>
+
+      <!-- Paiement en cours / succès / échec -->
+      <div class="shot"><p>F · Paiement : en cours, réussi, échoué</p><small>Mise à jour automatique. Si le maître ferme la page, son achat l'attend.</small>
+        <div class="phone"><div class="topbar"><a class="brand"><img src="../public/logo/ficheo-icone-app.svg" width="30" height="30" alt="">Fichéo</a></div>
+          <div class="scr" style="padding-top:10px">
+            <div class="card state" style="padding:16px"><div class="spin" style="margin-bottom:10px"></div><h2 style="font-size:18px">Vérification du paiement…</h2><p class="muted" style="font-size:14px">Cela prend quelques secondes. Ne fermez pas cette page.</p></div>
+            <div class="card state" style="padding:16px"><span class="badge" style="background:var(--color-success);width:56px;height:56px"><i data-ic="check"></i></span><h2 style="font-size:18px">Merci, c'est payé !</h2><p class="muted" style="font-size:14px;margin-bottom:10px">Vous pouvez imprimer jusqu'au <b class="num" style="color:var(--color-text)">13/12/2027</b>.</p><button class="btn btn-accent btn-sm"><i data-ic="print"></i> Imprimer mes fiches</button></div>
+            <div class="card state" style="padding:16px"><span class="badge" style="background:var(--color-error);width:56px;height:56px;font:800 26px var(--font-title)">!</span><h2 style="font-size:18px">Le paiement n'a pas abouti</h2><p class="muted" style="font-size:14px;margin-bottom:10px">Aucun montant n'a été débité.</p><div class="row" style="justify-content:center"><button class="btn btn-accent btn-sm">Réessayer</button><button class="btn btn-sm wa">WhatsApp</button></div></div>
+          </div>
+        </div></div>
+
+      <!-- Mon compte -->
+      <div class="shot"><p>G · Mon compte (espace client)</p><small>Statut, paiements, reçus, aide. Export et suppression en bas.</small>
+        <div class="phone"><div class="topbar"><a class="brand"><img src="../public/logo/ficheo-icone-app.svg" width="30" height="30" alt="">Fichéo</a><span class="avatar" style="display:grid;place-items:center">A</span></div>
+          <div class="scr">
+            <h1 style="margin-bottom:14px">Mon compte</h1>
+            <div class="card"><div class="row" style="justify-content:space-between"><b style="font-family:var(--font-title);color:var(--color-primary)">Abonnement</b><span class="pill abonne">Abonné</span></div>
+              <div class="kv"><span class="muted">Impression jusqu'au</span><b class="num">13/12/2027</b></div>
+              <button class="btn btn-ghost btn-sm" style="margin-top:8px">Prolonger</button></div>
+            <div class="card"><b style="font-family:var(--font-title);color:var(--color-primary)">Mes paiements</b>
+              <div class="lst"><div class="grow"><b>1 an</b><div class="muted num" style="font-size:13px">13/12/2026 · Wave</div></div><b class="num">10 000 F</b></div>
+              <div class="row" style="gap:6px"><button class="btn btn-text btn-sm" style="padding:0 6px">Reçu Fichéo</button><button class="btn btn-text btn-sm" style="padding:0 6px">Facture SasPay</button></div></div>
+            <div class="card"><div class="kv"><span class="muted">WhatsApp</span><span>07 12 34 56 78</span></div><div class="kv"><span class="muted">Email</span><span>awa.k@gmail.com</span></div></div>
+            <button class="btn btn-block wa" style="margin-bottom:10px">Besoin d'aide ? WhatsApp</button>
+          </div>
+        </div></div>
+    </div>
+  </section>
+
+  <!-- ===================== ADMIN ===================== -->
+  <section class="sec">
+    <h2>3. Admin · vue d'ensemble (ordinateur)</h2>
+    <p class="muted">Bandeau mangue tant que le paiement est en mode test. Sur téléphone, le menu passe en haut.</p>
+    <div class="desk">
+      <nav class="side"><a class="brand"><img src="logo/ficheo-logo-blanc.svg" height="34" alt="Fichéo" style="border-radius:0"></a>
+        <a class="on">Vue d'ensemble</a><a>Utilisateurs</a><a>Paiements</a><a>Offres</a><a>Réglages</a><a>Journaux</a></nav>
+      <div class="main">
+        <div class="testbar">⚠ Mode TEST (sandbox) : aucun vrai paiement n'est encaissé. Passez en mode réel dans Réglages → Paiement.</div>
+        <div class="row" style="justify-content:space-between"><h1 style="font-size:28px">Vue d'ensemble</h1><span class="muted">13 décembre 2026</span></div>
+        <div class="kpis">
+          <div class="kpi"><small>Chiffre d'affaires (mois)</small><b>184 000 F</b><em>+18 % vs novembre</em></div>
+          <div class="kpi"><small>Ventes (mois)</small><b>94</b><em>dont 8 annuels</em></div>
+          <div class="kpi"><small>Nouveaux inscrits (mois)</small><b>412</b><em>+52 cette semaine</em></div>
+          <div class="kpi"><small>Inscrit → payant</small><b>22,8 %</b><em>Panier moyen 1 957 F</em></div>
+        </div>
+        <div class="two">
+          <div class="card" style="margin:0"><b style="font-family:var(--font-title);color:var(--color-primary)">Ventes sur 30 jours</b>
+            <div class="chart"><i style="height:20%"></i><i style="height:35%"></i><i style="height:28%"></i><i style="height:50%"></i><i style="height:44%"></i><i style="height:30%"></i><i style="height:62%"></i><i style="height:55%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:66%"></i><i style="height:48%"></i><i style="height:58%"></i><i style="height:80%"></i><i style="height:72%"></i><i style="height:60%"></i><i style="height:52%"></i><i style="height:75%"></i><i style="height:84%"></i><i style="height:68%"></i><i style="height:90%"></i><i style="height:78%"></i><i style="height:64%"></i><i style="height:88%"></i><i style="height:94%"></i><i style="height:70%"></i><i style="height:82%"></i><i style="height:76%"></i><i style="height:92%"></i><i class="hi" style="height:100%"></i></div></div>
+          <div class="card" style="margin:0"><b style="font-family:var(--font-title);color:var(--color-primary)">Derniers paiements</b>
+            <table class="tbl" style="margin-top:6px"><tr><th>Maître</th><th>Offre</th><th>Statut</th></tr>
+              <tr><td>KOUAMÉ Awa</td><td>1 an</td><td><span class="pill abonne">Payé</span></td></tr>
+              <tr><td>N'GUESSAN Paul</td><td>1 mois</td><td><span class="pill attente">En attente</span></td></tr>
+              <tr><td>TRAORÉ Mariam</td><td>1 mois</td><td><span class="pill expire">Échoué</span></td></tr></table>
+            <div class="alert alert-warning" style="margin:12px 0 0;font-size:14px"><b>1 paiement en attente depuis 2 h</b>Revérification automatique toutes les 10 minutes.</div></div>
+        </div>
+        <p class="muted" style="font-size:13px;margin-top:12px">Chiffres d'exemple.</p>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+// Icônes (mêmes tracés que l'application)
+const IC = {
+  plus: 'M12 3a1.5 1.5 0 0 1 1.5 1.5v6h6a1.5 1.5 0 0 1 0 3h-6v6a1.5 1.5 0 0 1-3 0v-6h-6a1.5 1.5 0 0 1 0-3h6v-6A1.5 1.5 0 0 1 12 3Z',
+  school: 'M11.4 2.2a1.5 1.5 0 0 1 1.2 0l9 4a1 1 0 0 1 0 1.8L19 9.2V15a1 1 0 0 1-.4.8C17 17 14.6 18 12 18s-5-1-6.6-2.2A1 1 0 0 1 5 15V9.2L2.4 8a1 1 0 0 1 0-1.8l9-4ZM21 10a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1Z',
+  clip: 'M9 2h6a2 2 0 0 1 2 2h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1a2 2 0 0 1 2-2Zm0 2v2h6V4H9Zm-1 8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2H8Zm0 4a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H8Z',
+  chart: 'M5 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5Zm3 9a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0v-4a1 1 0 0 1 1-1Zm4-4a1 1 0 0 1 1 1v8a1 1 0 1 1-2 0V9a1 1 0 0 1 1-1Zm4 2a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1Z',
+  back: 'M14.7 5.3a1 1 0 0 1 0 1.4L9.4 12l5.3 5.3a1 1 0 0 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0Z',
+  print: 'M7 2h10a1 1 0 0 1 1 1v4h1a3 3 0 0 1 3 3v6a2 2 0 0 1-2 2h-2v3a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-3H4a2 2 0 0 1-2-2v-6a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm1 2v3h8V4H8Zm0 11v5h8v-5H8Z',
+  check: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm4.7 6.3a1 1 0 0 0-1.4 0L11 12.6l-1.3-1.3a1 1 0 0 0-1.4 1.4l2 2a1 1 0 0 0 1.4 0l5-5a1 1 0 0 0 0-1.4Z',
+  cal: 'M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm13 8H4v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9Z',
+  bulb: 'M12 2a7 7 0 0 1 4 12.75V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.25A7 7 0 0 1 12 2Zm-2 19h4a1 1 0 1 1 0 2h-4a1 1 0 1 1 0-2Z',
+  chev: 'M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z',
+};
+document.querySelectorAll("i[data-ic]").forEach((el) => {
+  el.outerHTML = `<svg class="ic ${el.className}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${IC[el.dataset.ic]}"/></svg>`;
+});
+</script>
+</body>
+</html>
