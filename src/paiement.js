@@ -141,12 +141,21 @@ export async function traiterWebhook(env, mode, evenement) {
   const txId = data && data.id ? String(data.id) : null;
   if (!txId) return "sans_transaction";
   let cmd = await env.DB.prepare(`SELECT * FROM commandes WHERE saspay_transaction_id = ? AND mode = ?`).bind(txId, mode).first();
-  if (!cmd) {
-    // Le webhook ne porte pas notre numéro de commande : on interroge les sessions en attente récentes
-    const cfg = await configPaiement(env, mode);
+  const cfg = await configPaiement(env, mode);
+  if (!cmd && cfg.cle) {
+    // Le webhook ne porte pas notre numéro de commande, mais la description de la transaction le contient
+    // (« … (commande cmd_…) », voir creerCommande). GET /transactions/{id}/ renvoie ce champ.
+    try {
+      const tx = await appel(cfg.base, cfg.cle, "GET", `/transactions/${encodeURIComponent(txId)}/`);
+      const m = String((tx && tx.description) || "").match(/\(commande (cmd_[0-9a-f]{20})\)/);
+      if (m) cmd = await env.DB.prepare(`SELECT * FROM commandes WHERE id = ? AND mode = ?`).bind(m[1], mode).first();
+    } catch {}
+  }
+  if (!cmd && cfg.cle) {
+    // Sinon : on interroge les sessions en attente récentes (y compris celles qui ont déjà eu une tentative échouée)
     const { results } = await env.DB.prepare(
       `SELECT * FROM commandes WHERE mode = ? AND statut = 'en_attente' AND saspay_session_id IS NOT NULL
-         AND saspay_transaction_id IS NULL AND cree_le > ? ORDER BY cree_le DESC LIMIT 15`
+         AND cree_le > ? ORDER BY cree_le DESC LIMIT 15`
     ).bind(mode, Date.now() - 72 * 3600_000).all();
     for (const c of results) {
       try {

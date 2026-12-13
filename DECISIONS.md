@@ -92,3 +92,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Admin minimal en 5.6** : onglets Paiement et Commandes (avec bouton « Vérifier »). Le reste de l'admin arrive en 5.7.
 - **Limite honnête des tests** : la clé de test n'a pas pu être transmise à cette session de développement. Le parcours complet a été testé avec une imitation locale de SasPay qui suit la spécification officielle (36 vérifications). Le test avec la vraie sandbox se fera depuis `/admin/` une fois en ligne.
 - **Secret du webhook** : le tableau de bord SasPay demande de saisir soi-même le nouveau secret (« Changer le secret »). L'admin Fichéo propose donc « Générer un secret » (32 octets aléatoires fabriqués sur l'appareil, préfixe whsec_), copié automatiquement, à coller dans SasPay puis à enregistrer dans Fichéo.
+
+## 13/12/2026 — Premiers paiements de test réels (sandbox SasPay)
+- Paiement réussi (numéro finissant par 0) : accès accordé, commande payée. Paiement refusé (finissant par 1) : aucun accès, commande en attente, SasPay laisse l'enseignant réessayer sur la même page.
+- Frais : SasPay ignore `fee_charge_mode` si l'option « Autoriser le choix du mode de frais par l'API » n'est pas activée. Le mode « Déduits » a été choisi dans le compte SasPay sandbox (à refaire en réel).
+- Webhook `transaction.failed` : SasPay ne relie pas toujours la tentative échouée à la session, d'où « commande_introuvable ». La commande est maintenant retrouvée par la description de la transaction (champ `description` de `GET /transactions/{id}/`, qui contient le numéro de commande). Le webhook ne fait toujours que déclencher une vérification.
+- Écran d'abonnement : « Chargement… » puis « Réessayer » sur connexion lente, au lieu d'un faux « bientôt disponible ». Admin sur téléphone : tableaux en cartes.
+
