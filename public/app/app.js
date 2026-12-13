@@ -17,6 +17,9 @@ const IC = {
   clip: '<path d="M9 2h6a2 2 0 0 1 2 2h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1a2 2 0 0 1 2-2Zm0 2v2h6V4H9Zm-1 8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2H8Zm0 4a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H8Z"/>',
   chart: '<path d="M5 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5Zm3 9a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0v-4a1 1 0 0 1 1-1Zm4-4a1 1 0 0 1 1 1v8a1 1 0 1 1-2 0V9a1 1 0 0 1 1-1Zm4 2a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1Z"/>',
   back: '<path d="M14.7 5.3a1 1 0 0 1 0 1.4L9.4 12l5.3 5.3a1 1 0 0 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0Z"/>',
+  edit: '<path d="M16.3 3.3a2.4 2.4 0 0 1 3.4 0l1 1a2.4 2.4 0 0 1 0 3.4L9.4 19H5v-4.4L16.3 3.3ZM4 21h16a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2Z"/>',
+  print: '<path d="M7 2h10a1 1 0 0 1 1 1v4h1a3 3 0 0 1 3 3v6a2 2 0 0 1-2 2h-2v3a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-3H4a2 2 0 0 1-2-2v-6a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm1 2v3h8V4H8Zm0 11v5h8v-5H8Z"/>',
+  check: '<path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm4.7 6.3a1 1 0 0 0-1.4 0L11 12.6l-1.3-1.3a1 1 0 0 0-1.4 1.4l2 2a1 1 0 0 0 1.4 0l5-5a1 1 0 0 0 0-1.4Z"/>',
   chev: '<path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"/>',
 };
 const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
@@ -211,10 +214,10 @@ function renderClass(id) {
       </div>
     </section>
 
-    <section class="card soon">
-      <div class="card-head"><span class="badge orange">${ic("chart")}</span><div><h2>Test ASER</h2><span class="pill">Bientôt</span></div></div>
-      <p class="muted">Faites passer le test élève par élève, Fichéo calcule les totaux et prépare la fiche officielle.</p>
-    </section>
+    <a class="card class-card" href="#/classe/${id}/aser">
+      <span class="badge orange">${ic("chart")}</span>
+      <span class="grow"><h2>Test ASER</h2><span class="muted">Faites passer le test élève par élève, Fichéo calcule les totaux et prépare la fiche officielle.</span></span>
+      ${ic("chev", "ic chev")}</a>
 
     <button id="delClass" class="btn btn-text danger">${ic("trash")} Supprimer cette classe</button>`);
 
@@ -306,6 +309,7 @@ function openPaste(id) {
 function render() {
   renderUser(); setSync();
   if (!state.user) return renderLogin();
+  if (routeAser(location.hash)) return;
   const m = location.hash.match(/^#\/classe\/([A-Za-z0-9]+)/);
   if (m) return renderClass(m[1]);
   return renderHome();
