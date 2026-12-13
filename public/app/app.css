@@ -319,3 +319,13 @@ textarea.input.short { min-height: 64px; }
 .rf-head td { border: 0.75pt solid #000; padding: 1mm 1.5mm; font: 8.5pt Arial, Arimo, sans-serif; color: #000; }
 .rf-head b { font-weight: 700; }
 @media print { *, *::before, *::after { animation: none !important; transition: none !important; } .enter > * { opacity: 1 !important; transform: none !important; } }
+/* Fiche de réflexion : partie 2 modifiable */
+.p2-edit summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.p2-edit summary::-webkit-details-marker { display: none; }
+.p2-edit summary .grow { display: flex; flex-direction: column; }
+.p2-edit[open] .day-chev { transform: rotate(90deg); }
+.p2-dom { border-top: 1px solid var(--color-border, #e2e6ef); padding: 12px 0 4px; }
+.p2-line { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.p2-line .input { flex: 1; min-width: 0; }
+.p2-line > .input[data-dom] { font-weight: 700; }
+.p2-rub { padding-left: 16px; }
