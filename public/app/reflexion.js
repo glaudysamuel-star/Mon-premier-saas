@@ -1,6 +1,6 @@
 // Fichéo — module Fiche de réflexion hebdomadaire.
-// Chaque version officielle (niveau + matière) est décrite dans REFLEXION.modeles :
-// pour ajouter une version, il suffit d'ajouter un modèle.
+// Une seule fiche pour tous les niveaux (CP1 à CE2) et toutes les matières :
+// le maître choisit lui-même le niveau et la matière (facultatifs).
 // Utilise app.js ($, ic, esc, update, state…) et plans.js (dates, plansDe).
 "use strict";
 
@@ -11,10 +11,9 @@ const REFLEXION = {
     { k: "sug", label: "Suggestions" },
   ],
   modeles: {
+    // clé historique conservée pour les fiches déjà créées
     "ce-maths": {
-      nom: "CE · Mathématiques",
-      matiere: "Mathématiques",
-      titre: "FICHE DE REFLEXION HEBDOMADAIRE CE MATHS",
+      titre: "FICHE DE REFLEXION HEBDOMADAIRE",
       partie1: [
         { k: "routine", label: "Routine" },
         { k: "prerequis", label: "Prérequis" },
@@ -42,13 +41,18 @@ const REFLEXION = {
       ],
     },
   },
+  niveaux: ["CP1", "CP2", "CE1", "CE2"],
+  matieres: ["Mathématiques", "Français", "Lecture", "Écriture", "Expression orale", "Sciences et technologie", "Histoire et géographie", "EDHC", "Éducation artistique", "EPS"],
 };
+// Titre : « FICHE DE REFLEXION HEBDOMADAIRE » + niveau et matière seulement s'ils sont renseignés
+const titreReflexion = (m, r) => [m.titre, r.niveau, (r.matiere || "").toUpperCase()].filter(Boolean).join(" ");
+const sousTitreReflexion = (r) => [r.niveau, r.matiere].filter(Boolean).join(" · ") || "Niveau et matière à choisir";
 
 // En-tête : informations de la classe (renseignées une fois dans « Ma classe »)
 const enteteReflexion = (d, r) => [
   ["Nom du maître", d.enseignant],
   ["Classe tenue", d.classe],
-  ["Matière", REFLEXION.modeles[r.modele].matiere],
+  ["Matière", r.matiere],
   ["Semaine", r.semaine ? `n° ${r.semaine}${r.du ? ` du ${dateFr(r.du)} au ${dateFr(r.au)}` : ""}` : ""],
   ["Inspection (IEPP)", d.iepp],
   ["DRENAET", d.drena],
@@ -65,7 +69,7 @@ function nouvelleReflexion(id, modele) {
   let semaine = "", du = lundiProchain();
   if (plan && !reflexionsDe(d).some((r) => r.du === plan.du)) { semaine = plan.semaine; du = plan.du; }
   else if (prec?.du) { du = ajouterJours(prec.du, 7); semaine = /^\d+$/.test(prec.semaine || "") ? String(+prec.semaine + 1) : ""; }
-  const r = { id: uid(), creeLe: Date.now(), modele, semaine, du, au: ajouterJours(du, 4), rep: {} };
+  const r = { id: uid(), creeLe: Date.now(), modele, niveau: niveauPlan(d.classe), matiere: prec?.matiere || "", semaine, du, au: ajouterJours(du, 4), rep: {} };
   update(id, (d) => reflexionsDe(d).push(r));
   location.hash = `#/classe/${id}/reflexion/${r.id}`;
 }
@@ -82,12 +86,11 @@ function renderReflexions(id) {
       const m = REFLEXION.modeles[r.modele], n = lignesModele(m).filter((l) => ligneRemplie(r.rep[l.k])).length, tot = lignesModele(m).length;
       return `<a class="card class-card" href="#/classe/${id}/reflexion/${r.id}">
         <span class="badge mango">${ic("bulb")}</span>
-        <span class="grow"><h2>Semaine ${esc(r.semaine || "?")}</h2><span class="muted">${esc(m.nom)} · ${r.du ? `du ${dateCourte(r.du)} au ${dateCourte(r.au)}` : "Dates à préciser"} · <span class="num">${n}</span>/${tot} rubriques</span></span>
+        <span class="grow"><h2>Semaine ${esc(r.semaine || "?")}</h2><span class="muted">${esc(sousTitreReflexion(r))} · ${r.du ? `du ${dateCourte(r.du)} au ${dateCourte(r.au)}` : "Dates à préciser"} · <span class="num">${n}</span>/${tot} rubriques</span></span>
         ${ic("chev", "ic chev")}</a>`;
     }).join("") || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("bulb")}</span><h2>Aucune fiche pour l’instant</h2><p style="margin-top:6px">À la fin de la semaine, notez ce qui a marché, ce qui est à améliorer et vos idées.</p></div>`}
-    ${modeles.length > 1 ? `<label class="field"><span>Version de la fiche</span><select class="input" id="modele">${modeles.map(([k, m]) => `<option value="${k}">${esc(m.nom)}</option>`).join("")}</select></label>` : `<p class="muted small" style="margin-bottom:12px">Version disponible : ${esc(modeles[0][1].nom)}. Les autres niveaux et matières arrivent bientôt.</p>`}
     <button id="newRef" class="btn btn-accent">${ic("plus")} Nouvelle fiche de réflexion</button>`);
-  $("#newRef").onclick = () => nouvelleReflexion(id, $("#modele")?.value || modeles[0][0]);
+  $("#newRef").onclick = () => nouvelleReflexion(id, modeles[0][0]);
 }
 
 // ---------- Écran : saisie ----------
@@ -107,12 +110,14 @@ function renderReflexion(id, rid) {
   };
 
   setView(`<a href="#/classe/${id}/reflexions" class="btn btn-text back">${ic("back")} Fiches de réflexion</a>
-    <div class="page-head"><div><h1 id="rtitle">Semaine ${esc(r.semaine || "?")}</h1><p class="muted">${esc(m.nom)}</p></div></div>
+    <div class="page-head"><div><h1 id="rtitle">Semaine ${esc(r.semaine || "?")}</h1><p class="muted" id="rsub">${esc(sousTitreReflexion(r))}</p></div></div>
     <section class="card">
       <div class="card-head"><span class="badge">${ic("school")}</span><h2>En-tête de la fiche</h2></div>
       <dl class="rf-info">${enteteReflexion(c.data, r).map(([k, v]) => `<div><dt>${k}</dt><dd>${v ? esc(v) : '<span class="manque">À renseigner</span>'}</dd></div>`).join("")}</dl>
       ${enteteReflexion(c.data, r).some(([, v]) => !v) ? `<p class="muted small" style="margin:8px 0 12px">Ces informations viennent de <a href="#/classe/${id}">Ma classe</a>. Complétez-les une fois : elles s’afficheront sur toutes vos fiches.</p>` : ""}
       <div class="grid2">
+        <label class="field"><span>Niveau</span><select class="input" data-h="niveau"><option value="">Choisir le niveau…</option>${REFLEXION.niveaux.map((n) => `<option ${r.niveau === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        <label class="field"><span>Matière</span><input class="input" data-h="matiere" list="rf-matieres" placeholder="Ex. Mathématiques, Français…" value="${esc(r.matiere)}"><datalist id="rf-matieres">${REFLEXION.matieres.map((x) => `<option value="${x}">`).join("")}</datalist></label>
         <label class="field"><span>Semaine n°</span><input class="input num" data-h="semaine" inputmode="numeric" value="${esc(r.semaine)}"></label>
         <label class="field"><span>Du (lundi)</span><input class="input" type="date" data-h="du" value="${esc(r.du)}"></label>
       </div>
@@ -129,6 +134,11 @@ function renderReflexion(id, rid) {
   view.querySelectorAll("[data-h]").forEach((el) => el.addEventListener("input", () => {
     save((x) => { x[el.dataset.h] = el.value; if (el.dataset.h === "du" && el.value) x.au = ajouterJours(el.value, 4); });
     if (el.dataset.h === "semaine") $("#rtitle").textContent = `Semaine ${el.value || "?"}`;
+    if (el.dataset.h === "niveau" || el.dataset.h === "matiere") {
+      const x = reflexionsDe(c.data).find((y) => y.id === rid);
+      $("#rsub").textContent = sousTitreReflexion(x);
+      const dd = view.querySelectorAll(".rf-info dd")[2]; if (dd) dd.innerHTML = x.matiere ? esc(x.matiere) : '<span class="manque">À renseigner</span>';
+    }
   }));
   view.querySelectorAll("textarea[data-c]").forEach((el) => el.addEventListener("input", () => {
     save((x) => { x.rep[el.dataset.l] = x.rep[el.dataset.l] || {}; x.rep[el.dataset.l][el.dataset.c] = el.value; });
@@ -162,7 +172,7 @@ function renderReflexionFiche(id, rid) {
       <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>. Format A4, orientation portrait.</p>
     </div>
     <div class="fiche-wrap"><div class="fiche rf-fiche" id="fiche">
-      <h1 class="rf-title">${esc(m.titre)}</h1>
+      <h1 class="rf-title">${esc(titreReflexion(m, r))}</h1>
       <table class="rf-head">${(() => { const e = enteteReflexion(c.data, r); return [0, 2, 4].map((i) => `<tr><td><b>${e[i][0]} :</b> ${esc(e[i][1] || "")}</td><td><b>${e[i + 1][0]} :</b> ${esc(e[i + 1][1] || "")}</td></tr>`).join(""); })()}</table>
       <table class="rf"><colgroup><col style="width:16%"><col style="width:28%"><col style="width:28%"><col style="width:28%"></colgroup>
         <thead><tr><th>RUBRIQUES</th>${REFLEXION.colonnes.map((col) => `<th>${col.label.toUpperCase()}</th>`).join("")}</tr></thead>
