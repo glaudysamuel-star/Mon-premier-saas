@@ -4,10 +4,10 @@
 
 - **Nom :** Fichéo (avec accent dans les textes et le logo ; `ficheo` sans accent dans les adresses web et les pseudos : ficheo.ci, @ficheo)
 - **Slogan :** Vos fiches PNAPAS, prêtes en minutes.
-- **Promesse :** Les enseignants du primaire de Côte d'Ivoire préparent et impriment leurs fiches PNAPAS (plan de section hebdomadaire, test ASER, fiche de réflexion hebdomadaire) en quelques minutes, bien présentées et conformes.
+- **Promesse :** Les enseignants du primaire de Côte d'Ivoire préparent et impriment leurs fiches PNAPAS (plan de session hebdomadaire, test ASER, fiche de réflexion hebdomadaire) en quelques minutes, bien présentées et conformes.
 - **Titre de la page d'accueil :** Vos fiches PNAPAS prêtes à imprimer, en quelques minutes.
-- **Sous-titre :** Plan de section hebdomadaire, test ASER, fiche de réflexion : remplissez, vérifiez, imprimez. Fichéo s'occupe de la mise en page.
-- **Bio réseaux (≤ 150 caractères) :** Préparez moins, enseignez plus. Plans de section, tests ASER et fiches de réflexion PNAPAS, prêts à imprimer. 🇨🇮
+- **Sous-titre :** Plan de session hebdomadaire, test ASER, fiche de réflexion : remplissez, vérifiez, imprimez. Fichéo s'occupe de la mise en page.
+- **Bio réseaux (≤ 150 caractères) :** Préparez moins, enseignez plus. Plans de session, tests ASER et fiches de réflexion PNAPAS, prêts à imprimer. 🇨🇮
 - **Note :** le programme officiel s'écrit **PNAPAS** (Programme National d'Appui à l'Apprentissage Scolaire). Fichéo n'est pas une application officielle du ministère ; ne jamais le laisser croire.
 - **Cible :** enseignants du primaire en Côte d'Ivoire (plus tard : autres pays francophones). Usage majoritaire sur téléphone d'entrée de gamme, connexion lente, impression au cybercafé.
 
@@ -18,7 +18,7 @@
 - **Ton :** vouvoiement, français standard (pas de nouchi), phrases courtes, verbes d'action, pas de jargon technique, encourageant sans être familier.
 
 **À dire (bon ton) :**
-1. « Votre plan de section est prêt. Vous pouvez l'imprimer. »
+1. « Votre plan de session est prêt. Vous pouvez l'imprimer. »
 2. « Il manque le score de 3 élèves. Complétez-les pour finaliser le test ASER. »
 3. « Bravo, votre première fiche est prête ! Elle est aussi enregistrée dans votre espace. »
 
