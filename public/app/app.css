@@ -369,3 +369,21 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
 .moyens { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .moyens span { font: 700 12px var(--font-title); padding: 5px 10px; border-radius: 99px; background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text-muted); }
 .offre .prix, .num.prix { word-spacing: -.4em; }
+
+/* Mon compte */
+.btn-primary { background: var(--color-primary); color: #fff; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-raised); }
+.btn-danger { background: var(--color-error); color: #fff; }
+.btn.wa { background: #1F9D55; color: #fff; }
+.card-t { font-family: var(--font-title); color: var(--color-primary); font-size: 17px; }
+.pill.etat { font: 700 13px var(--font-title); padding: 4px 12px; margin-left: auto; }
+.pill.etat.essai { background: #FDF3E1; color: #6B4000; }
+.pill.etat.abonne { background: #E3F3EA; color: var(--color-success); }
+.pill.etat.expire { background: #FBE9E7; color: var(--color-error); }
+.pill.etat.attente { background: #EAF0FC; color: var(--color-primary); }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--color-border); font-size: 15px; }
+.kv:last-child { border: 0; }
+.lst { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+.lst:last-child { border: 0; }
+.lst .grow { flex: 1; }
+.sep { border: 0; border-top: 1px solid var(--color-border); margin: 16px 0 8px; }

@@ -22,6 +22,20 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS impressions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, pendant TEXT NOT NULL, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS impressions_user ON impressions(user_id, cree_le)`),
+    // Paiement (utilisé à partir de l'étape 5.6) — montants en francs CFA entiers, jamais de nombres à virgule
+    db.prepare(`CREATE TABLE IF NOT EXISTS offres (id TEXT PRIMARY KEY, nom TEXT NOT NULL, prix_xof INTEGER NOT NULL,
+      duree_jours INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1, mise_en_avant INTEGER NOT NULL DEFAULT 0, ordre INTEGER NOT NULL DEFAULT 0)`),
+    db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, mise_en_avant, ordre) VALUES
+      ('mois', '1 mois', 1000, 30, 0, 1), ('an', '1 an', 10000, 365, 1, 2)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS commandes (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, offre_id TEXT NOT NULL,
+      offre_nom TEXT NOT NULL, montant_xof INTEGER NOT NULL, duree_jours INTEGER NOT NULL, statut TEXT NOT NULL, mode TEXT NOT NULL,
+      saspay_session_id TEXT, saspay_transaction_id TEXT, moyen TEXT, cree_le INTEGER NOT NULL, payee_le INTEGER,
+      verifiee_le INTEGER, tentatives_verif INTEGER NOT NULL DEFAULT 0)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS commandes_user ON commandes(user_id, cree_le)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS droits (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL,
+      commande_id TEXT UNIQUE, debut INTEGER NOT NULL, fin INTEGER NOT NULL, origine TEXT NOT NULL, motif TEXT, admin_id TEXT, cree_le INTEGER NOT NULL)`),
+    // Empreinte (non réversible) des comptes supprimés qui ont déjà eu leur essai : pas de second essai gratuit
+    db.prepare(`CREATE TABLE IF NOT EXISTS essais_utilises (empreinte TEXT PRIMARY KEY, cree_le INTEGER NOT NULL)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const cols = new Set((await db.prepare(`PRAGMA table_info(users)`).all()).results.map((c) => c.name));
@@ -128,6 +142,14 @@ function normaliserWhatsapp(v) {
   if (d.length === 13 && d.startsWith("225")) d = d.slice(3);
   return /^0[157]\d{8}$/.test(d) ? "+225" + d : null;
 }
+function validerProfil(b) {
+  const nom = String(b.nom || "").replace(/\s+/g, " ").trim();
+  const erreurs = {};
+  if (nom.length < 2 || nom.length > 80 || /[<>{}]/.test(nom)) erreurs.nom = "Indiquez votre nom tel qu'il doit apparaître sur vos fiches.";
+  const whatsapp = normaliserWhatsapp(b.whatsapp);
+  if (!whatsapp) erreurs.whatsapp = "Numéro invalide : 10 chiffres commençant par 01, 05 ou 07 (ex. 07 12 34 56 78).";
+  return { nom, whatsapp, erreurs };
+}
 // Source de la visite (publicité, lien) : seulement des champs connus, courts
 function nettoyerSource(src) {
   if (!src || typeof src !== "object") return null;
@@ -213,18 +235,15 @@ async function handleApi(req, env) {
   if (path === "/api/me/inscription" && method === "POST") {
     if (!(await limite(env, "insc:" + user.id, 10, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const nom = String(b.nom || "").replace(/\s+/g, " ").trim();
-    const erreurs = {};
-    if (nom.length < 2 || nom.length > 80 || /[<>{}]/.test(nom)) erreurs.nom = "Indiquez votre nom tel qu'il doit apparaître sur vos fiches.";
-    const whatsapp = normaliserWhatsapp(b.whatsapp);
-    if (!whatsapp) erreurs.whatsapp = "Numéro invalide : 10 chiffres commençant par 01, 05 ou 07 (ex. 07 12 34 56 78).";
+    const { nom, whatsapp, erreurs } = validerProfil(b);
     if (b.cgu !== true) erreurs.cgu = "Cochez la case pour accepter les conditions d'utilisation.";
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     const now = Date.now();
+    const dejaEu = await env.DB.prepare(`SELECT 1 FROM essais_utilises WHERE empreinte = ?`).bind(await sha256("essai:" + user.id)).first();
     await env.DB.prepare(
       `UPDATE users SET nom = ?1, whatsapp = ?2, cgu_at = COALESCE(cgu_at, ?3),
          essai_fin = COALESCE(essai_fin, ?4), source = COALESCE(source, ?5) WHERE id = ?6`
-    ).bind(nom, whatsapp, now, now + ESSAI_MS, nettoyerSource(b.source), user.id).run();
+    ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS, nettoyerSource(b.source), user.id).run();
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: vueAcces(u, now) });
   }
@@ -237,6 +256,66 @@ async function handleApi(req, env) {
       acces: vueAcces(user), // les droits voyagent avec chaque synchronisation
       classes: results.map((r) => ({ id: r.id, updatedAt: r.updated_at, deleted: !!r.deleted, data: r.deleted ? null : JSON.parse(r.data) })),
     });
+  }
+
+  // Mon compte : modifier son nom et son numéro WhatsApp
+  if (path === "/api/me/profil" && method === "POST") {
+    if (!(await limite(env, "profil:" + user.id, 20, 600_000))) return tropDeTentatives();
+    const { nom, whatsapp, erreurs } = validerProfil(await req.json().catch(() => ({})));
+    if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+    await env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ? WHERE id = ?`).bind(nom, whatsapp, user.id).run();
+    const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
+    return json({ user: vueUser(u), acces: vueAcces(u) });
+  }
+
+  // Mes paiements (reçus à l'étape 5.6)
+  if (path === "/api/me/paiements" && method === "GET") {
+    const { results } = await env.DB.prepare(
+      `SELECT id, offre_nom, montant_xof, duree_jours, statut, moyen, cree_le, payee_le FROM commandes
+       WHERE user_id = ? AND statut IN ('payee', 'remboursee', 'en_attente') ORDER BY cree_le DESC LIMIT 100`
+    ).bind(user.id).all();
+    return json({ paiements: results });
+  }
+
+  // Export de mes données (droit d'accès et de portabilité)
+  if (path === "/api/me/export" && method === "GET") {
+    if (!(await limite(env, "export:" + user.id, 10, 3600_000))) return tropDeTentatives();
+    const [classes, commandes, impressions] = await Promise.all([
+      env.DB.prepare(`SELECT id, data, updated_at FROM classes WHERE user_id = ? AND deleted = 0`).bind(user.id).all(),
+      env.DB.prepare(`SELECT id, offre_nom, montant_xof, duree_jours, statut, moyen, cree_le, payee_le FROM commandes WHERE user_id = ?`).bind(user.id).all(),
+      env.DB.prepare(`SELECT type, pendant, cree_le FROM impressions WHERE user_id = ?`).bind(user.id).all(),
+    ]);
+    const iso = (t) => (t ? new Date(t).toISOString() : null);
+    const donnees = {
+      service: "Fichéo", exporte_le: new Date().toISOString(),
+      compte: { email: user.email, nom: user.nom || user.name, nom_google: user.name, whatsapp: user.whatsapp, cree_le: iso(user.created_at),
+        cgu_acceptees_le: iso(user.cgu_at), essai_fin: iso(user.essai_fin), acces_jusqua: iso(user.abonne_jusqua), source: user.source ? JSON.parse(user.source) : null },
+      classes: classes.results.map((c) => ({ ...JSON.parse(c.data), modifiee_le: iso(c.updated_at) })),
+      paiements: commandes.results.map((c) => ({ ...c, cree_le: iso(c.cree_le), payee_le: iso(c.payee_le) })),
+      impressions: impressions.results.map((i) => ({ ...i, cree_le: iso(i.cree_le) })),
+    };
+    return new Response(JSON.stringify(donnees, null, 2), { headers: {
+      "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
+      "content-disposition": `attachment; filename="ficheo-mes-donnees-${new Date().toISOString().slice(0, 10)}.json"` } });
+  }
+
+  // Suppression du compte : classes, élèves, fiches, sessions effacés ; commandes gardées sans nom ni numéro (comptabilité)
+  if (path === "/api/me" && method === "DELETE") {
+    const b = await req.json().catch(() => ({}));
+    if (String(b.confirmation || "").trim().toUpperCase() !== "SUPPRIMER") return json({ error: "Tapez SUPPRIMER pour confirmer." }, 400);
+    const anonyme = "supprime:" + (await sha256("compte:" + user.id)).slice(0, 16);
+    const ops = [
+      env.DB.prepare(`DELETE FROM classes WHERE user_id = ?`).bind(user.id),
+      env.DB.prepare(`DELETE FROM impressions WHERE user_id = ?`).bind(user.id),
+      env.DB.prepare(`DELETE FROM droits WHERE user_id = ?`).bind(user.id),
+      env.DB.prepare(`UPDATE commandes SET user_id = ? WHERE user_id = ?`).bind(anonyme, user.id),
+      env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(user.id),
+      env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(user.id),
+    ];
+    if (user.essai_fin) ops.unshift(env.DB.prepare(`INSERT OR IGNORE INTO essais_utilises (empreinte, cree_le) VALUES (?, ?)`)
+      .bind(await sha256("essai:" + user.id), Date.now()));
+    await env.DB.batch(ops);
+    return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}` });
   }
 
   // Statistique d'impression (l'impression elle-même se fait sur le téléphone)

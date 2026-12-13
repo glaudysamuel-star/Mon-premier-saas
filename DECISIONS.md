@@ -68,3 +68,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Horloge** : le téléphone garde l'heure du serveur ; hors ligne, si l'heure recule de plus d'1 h par rapport à la dernière heure constatée, l'impression est bloquée jusqu'au retour du réseau. Dès que le serveur répond, son heure fait foi (un téléphone avancé par erreur n'est pas bloqué).
 - **Journal des impressions** (`/api/impressions`) : statistique seulement, n'empêche jamais d'imprimer hors ligne.
 - **Limite honnête** : le verrou est dans l'application (choix 5A). Une personne très habile peut le contourner ; le filigrane et le prix bas en limitent l'intérêt.
+
+## Phase 5.5 — Mon compte
+- **Écran #/compte** (menu → « Mon compte ») : statut et date de fin, bouton S'abonner/Prolonger, liste des paiements, nom et WhatsApp modifiables (mêmes règles qu'à l'inscription, contrôlées par le serveur), email Google en lecture seule, aide WhatsApp.
+- **Export** (`GET /api/me/export`) : un fichier JSON avec compte, classes (élèves et fiches compris), paiements et impressions. Limité à 10 par heure.
+- **Suppression** (`DELETE /api/me`) : il faut taper SUPPRIMER. Classes, élèves, fiches, sessions et compte sont effacés ; les commandes restent pour la comptabilité mais sans lien avec la personne (identifiant remplacé par une empreinte). Un abonnement en cours est perdu, sans remboursement (annoncé avant la confirmation).
+- **Pas de second essai gratuit** : une empreinte non réversible du compte Google (SHA-256) est gardée après suppression ; si le même compte se réinscrit, son essai est déjà terminé. Mentionné dans la politique de confidentialité.
+- **Tables de paiement créées dès maintenant** (`offres`, `commandes`, `droits`) pour que la suppression et l'historique soient prêts ; elles seront remplies à l'étape 5.6.

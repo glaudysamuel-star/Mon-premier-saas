@@ -23,6 +23,7 @@ const IC = {
   cal: '<path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm13 8H4v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9Z"/>',
   copy: '<path d="M9 2h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-1v1a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h1V5a3 3 0 0 1 3-3Zm0 2a1 1 0 0 0-1 1v1h7a3 3 0 0 1 3 3v7h1a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H9Z"/>',
   bulb: '<path d="M12 2a7 7 0 0 1 4 12.75V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.25A7 7 0 0 1 12 2Zm-2 19h4a1 1 0 1 1 0 2h-4a1 1 0 1 1 0-2Z"/>',
+  wa: '<path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.3A10 10 0 1 0 12 2Zm-3.2 5.5c.3 0 .5 0 .7.5l.9 2.1c.1.2 0 .5-.1.7l-.6.7c-.1.2-.2.4 0 .6.6 1 1.9 2.3 3.3 2.9.2.1.4 0 .6-.1l.8-1c.2-.2.4-.2.6-.1l2 1c.3.1.4.3.3.6-.2 1.1-1.2 1.9-2.3 1.9-3.4-.3-7.3-4.1-7.5-7.4 0-1 .6-1.9 1.3-2.4Z"/>',
   chev: '<path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"/>',
 };
 const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
@@ -296,6 +297,105 @@ function renderAbonnement() {
   $("#payer").onclick = () => toast("Le paiement en ligne arrive très bientôt. En attendant, écrivez-nous sur WhatsApp.");
 }
 
+// ---------- Écran : mon compte ----------
+const MOYENS = { WAVE: "Wave", ORANGE: "Orange Money", MTN: "MTN MoMo", MOOV: "Moov Money", CARD: "Carte bancaire" };
+const jourFr = (t) => new Date(t).toLocaleDateString("fr-FR");
+const telAffiche = (w) => (w || "").replace(/^\+225/, "").replace(/(\d{2})(?=\d)/g, "$1 ");
+function renderCompte() {
+  const u = state.user, s = statutAcces();
+  const PILL = { abonne: ["abonne", "Abonné"], essai: ["essai", "Essai gratuit"], expire: ["expire", "Expiré"], suspendu: ["expire", "Suspendu"], horloge: ["attente", "À vérifier"], nouveau: ["attente", "Nouveau"], inconnu: ["attente", "—"] }[s.statut];
+  const ligneFin = s.statut === "abonne" ? `<div class="kv"><span class="muted">Impression jusqu’au</span><b class="num">${jourFr(s.fin)}</b></div>`
+    : s.statut === "essai" ? `<div class="kv"><span class="muted">Fin de l’essai</span><b class="num">${jourFr(s.fin)}</b></div>`
+    : s.statut === "expire" ? `<div class="kv"><span class="muted">Impression bloquée depuis le</span><b class="num">${jourFr(s.fin)}</b></div>` : "";
+  setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a>
+    <div class="page-head"><div><h1>Mon compte</h1></div></div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:4px"><b class="card-t">Abonnement</b><span class="pill etat ${PILL[0]}">${PILL[1]}</span></div>
+      ${ligneFin}
+      ${s.statut === "suspendu" ? "" : `<a class="btn ${s.statut === "abonne" ? "btn-ghost" : "btn-accent"} btn-sm" href="#/abonnement" style="margin-top:10px">${s.statut === "abonne" ? "Prolonger" : "S’abonner"}</a>`}</div>
+    <div class="card"><b class="card-t">Mes paiements</b><div id="paiements"><p class="muted small" style="margin-top:8px">Chargement…</p></div></div>
+    <form class="card" id="profil" novalidate><b class="card-t">Mes coordonnées</b>
+      <label class="field" id="p-nom" style="margin-top:10px"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}"><small class="err" hidden></small></label>
+      <label class="field" id="p-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" value="${esc(telAffiche(u.whatsapp))}"><small class="err" hidden></small></label>
+      <div class="kv"><span class="muted">Email (Google)</span><span style="overflow-wrap:anywhere;text-align:right">${esc(u.email || "")}</span></div>
+      <button class="btn btn-primary btn-sm" type="submit" style="margin-top:10px">Enregistrer</button></form>
+    <a class="btn btn-block wa" href="${waLien("Bonjour Fichéo, j'ai besoin d'aide.")}" target="_blank" rel="noopener" style="margin-bottom:22px">${ic("wa")} Besoin d’aide ? WhatsApp</a>
+    <div class="card"><b class="card-t">Mes données</b>
+      <p class="muted small" style="margin:6px 0 10px">Téléchargez tout ce que Fichéo garde sur vous : compte, classes, élèves, fiches, paiements.</p>
+      <button class="btn btn-ghost btn-sm" id="exporter">Télécharger mes données</button>
+      <hr class="sep">
+      <button class="btn btn-text btn-sm danger" id="supprimer" style="padding:0">Supprimer mon compte</button>
+      <div id="zoneSuppr" hidden>
+        <div class="alert alert-error" style="margin-top:10px"><b>Action définitive.</b> Vos classes, élèves et fiches seront effacés de nos serveurs et de ce téléphone.${s.statut === "abonne" ? " Votre abonnement en cours sera perdu, sans remboursement." : ""} Les reçus de paiement sont gardés sans votre nom (obligation comptable).</div>
+        <label class="field"><span>Pour confirmer, tapez SUPPRIMER</span><input class="input" id="confSuppr" autocomplete="off" autocapitalize="characters"></label>
+        <button class="btn btn-danger btn-block" id="confirmerSuppr" disabled>Supprimer définitivement</button>
+      </div></div>`);
+
+  // Paiements
+  (async () => {
+    const box = $("#paiements");
+    if (!navigator.onLine) { box.innerHTML = `<p class="muted small" style="margin-top:8px">Connectez-vous à internet pour voir vos paiements.</p>`; return; }
+    try {
+      const { paiements } = await api("/api/me/paiements");
+      if (!box.isConnected) return;
+      box.innerHTML = paiements.length ? paiements.map((p) => `<div class="lst"><div class="grow"><b>${esc(p.offre_nom)}</b>
+          <div class="muted num small">${jourFr(p.payee_le || p.cree_le)}${p.moyen ? " · " + esc(MOYENS[p.moyen] || p.moyen) : ""}${p.statut === "en_attente" ? " · en attente" : p.statut === "remboursee" ? " · remboursé" : ""}</div></div>
+          <b class="num prix">${prixTexte(p.montant_xof)}</b></div>`).join("")
+        : `<p class="muted small" style="margin-top:8px">Aucun paiement pour l’instant.</p>`;
+    } catch { if (box.isConnected) box.innerHTML = `<p class="muted small" style="margin-top:8px">Impossible d’afficher vos paiements pour le moment. Réessayez plus tard.</p>`; }
+  })();
+
+  // Coordonnées
+  const f = $("#profil");
+  const montrer = (erreurs = {}) => ["nom", "whatsapp"].forEach((k) => {
+    const box = $("#p-" + k), e = $(".err", box);
+    box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
+  });
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (!navigator.onLine) return toast("Connectez-vous à internet pour modifier vos coordonnées.");
+    const b = $("button[type=submit]", f); b.disabled = true;
+    try {
+      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value }) });
+      state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
+      montrer(); f.whatsapp.value = telAffiche(r.user.whatsapp); renderUser(); toast("Coordonnées enregistrées.");
+    } catch (e) { montrer(e.erreurs || {}); toast(e.message || "Vérifiez votre connexion puis réessayez."); }
+    b.disabled = false;
+  };
+
+  // Export
+  $("#exporter").onclick = async () => {
+    if (!navigator.onLine) return toast("Connectez-vous à internet pour télécharger vos données.");
+    const b = $("#exporter"); b.disabled = true;
+    try {
+      const res = await fetch("/api/me/export", { credentials: "same-origin" });
+      if (!res.ok) throw new Error();
+      const nom = (res.headers.get("content-disposition") || "").match(/filename="([^"]+)"/)?.[1] || "ficheo-mes-donnees.json";
+      const url = URL.createObjectURL(await res.blob());
+      const a = Object.assign(document.createElement("a"), { href: url, download: nom });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast("Fichier téléchargé.");
+    } catch { toast("Le téléchargement n’a pas pu se faire. Réessayez dans un moment."); }
+    b.disabled = false;
+  };
+
+  // Suppression
+  $("#supprimer").onclick = () => { $("#zoneSuppr").hidden = false; $("#confSuppr").focus(); };
+  $("#confSuppr").oninput = (e) => { $("#confirmerSuppr").disabled = e.target.value.trim().toUpperCase() !== "SUPPRIMER"; };
+  $("#confirmerSuppr").onclick = async () => {
+    if (!navigator.onLine) return toast("Connectez-vous à internet pour supprimer votre compte.");
+    const b = $("#confirmerSuppr"); b.disabled = true;
+    try {
+      await api("/api/me", { method: "DELETE", body: JSON.stringify({ confirmation: $("#confSuppr").value }) });
+      localStorage.removeItem(storeKey());
+      window.google?.accounts?.id?.disableAutoSelect?.();
+      state.user = null; state.acces = null; state.store = { classes: {}, dirty: [] };
+      localStorage.removeItem("ficheo:user"); localStorage.removeItem("ficheo:acces");
+      renderUser(); setSync(); location.hash = "#/"; render();
+      toast("Votre compte a été supprimé. Au revoir !");
+    } catch (e) { toast(e.message || "La suppression n’a pas pu se faire. Réessayez."); b.disabled = false; }
+  };
+}
+
 // ---------- Écran : bienvenue (fin d'inscription) ----------
 function renderBienvenue() {
   const u = state.user, prenom = u.name || "";
@@ -485,6 +585,7 @@ function render() {
   if (!state.user.onboarded) return renderBienvenue();
   document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove();
   if (location.hash === "#/abonnement") return renderAbonnement();
+  if (location.hash === "#/compte") return renderCompte();
   if (routeAser(location.hash)) return;
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;
@@ -498,7 +599,7 @@ async function boot() {
   $("#userBtn").onclick = (e) => { e.stopPropagation(); $("#userMenu").hidden = !$("#userMenu").hidden; };
   document.addEventListener("click", (e) => { if (!$("#userMenu").contains(e.target)) $("#userMenu").hidden = true; });
   $("#logout").onclick = logout;
-  $("#menuAbo").onclick = () => { $("#userMenu").hidden = true; };
+  $("#menuCompte").onclick = () => { $("#userMenu").hidden = true; };
   window.addEventListener("hashchange", render);
   window.addEventListener("online", () => { setSync(); sync(); toast("Connexion retrouvée."); });
   window.addEventListener("offline", () => { setSync(); toast("Hors connexion : vos saisies restent sur ce téléphone."); });
