@@ -1,0 +1,33 @@
+# DECISIONS — Fichéo
+
+Les choix faits et pourquoi. Les plus récents en bas.
+
+## Avant le Prompt 2 (déjà en ligne)
+- **Hébergement** : Cloudflare Workers (gratuit), base D1, adresse ficheo.glaudysamuel.workers.dev.
+- **Connexion** : Google uniquement. Pas de mot de passe, donc aucun mot de passe à stocker.
+- **Hors ligne d'abord** : les données sont sur le téléphone puis synchronisées (le plus récent gagne).
+- **Fiches imprimées** en noir et blanc, A4 portrait, à l'identique du canevas officiel, sans logo Fichéo.
+- **Fiche de réflexion** : une seule fiche pour tous les niveaux (CP1 à CE2) et toutes les matières. La partie 2 (domaines et rubriques) est écrite par le maître et reprise d'une semaine à l'autre.
+
+## Phase 0 — réponses du 13/12/2026
+| # | Question | Choix |
+|---|---|---|
+| 1 | Début de l'essai de 3 jours | À l'inscription |
+| 2 | Fiches imprimées pendant l'essai | Mention en bas : « Imprimé avec Fichéo – essai gratuit » |
+| 3 | Après l'essai sans abonnement | Saisie et aperçu (filigrane) possibles, impression bloquée |
+| 4 | Renouvellement | Pass 30 jours (1 000 F) ou 1 an (10 000 F), sans prélèvement automatique, rappel 3 jours avant la fin |
+| 5 | Protection | Impression bloquée dans l'application et aperçu avec filigrane (pas de PDF côté serveur) |
+| 6 | Hors connexion | Un abonné peut imprimer jusqu'à la date de fin enregistrée sur son téléphone |
+| 7 | Numéro WhatsApp | Obligatoire à l'inscription, sans code de vérification |
+| 8 | Messages automatiques | Emails automatiques + boutons WhatsApp support ; WhatsApp automatique plus tard |
+| 9 | Nom de domaine | Pas pour l'instant |
+| 10 | SasPay | Compte marchand déjà vérifié |
+
+## Décisions prises par moi (détails mineurs)
+- **Emails (8a et 9c)** : sans nom de domaine, un service d'envoi ne peut pas envoyer d'emails fiables. Tant qu'il n'y a pas de domaine, **pas d'email automatique**. Les rappels se font **dans l'application** (bandeau « Votre abonnement finit dans 3 jours ») et le support passe par WhatsApp (0565107155). Les emails seront activés dès l'achat d'un domaine, sans changer le reste.
+- **Un seul abonnement par maître**, valable pour toutes ses classes.
+- **« 1 an » = 365 jours** ; **« 1 mois » = 30 jours**. Un nouveau pass acheté avant la fin **s'ajoute** à la date de fin (pas de jours perdus).
+- **Pays par défaut** : Côte d'Ivoire (CI), devise XOF. Loi applicable : loi n° 2013-450 (ARTCI).
+- **Nom officiel du programme** : PNAPAS = Programme National d'Amélioration des Premiers Apprentissages Scolaires (documents DPFC). Charte corrigée.
+- **Première version de l'admin réduite** : utilisateurs, paiements, offres, réglages paiement. Les pixels publicitaires viendront avant les premières publicités.
+- **Pas d'IA** dans la première version (voir RECHERCHE.md).

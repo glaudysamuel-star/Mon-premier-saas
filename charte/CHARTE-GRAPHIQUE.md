@@ -8,7 +8,7 @@
 - **Titre de la page d'accueil :** Vos fiches PNAPAS prêtes à imprimer, en quelques minutes.
 - **Sous-titre :** Plan de session hebdomadaire, test ASER, fiche de réflexion : remplissez, vérifiez, imprimez. Fichéo s'occupe de la mise en page.
 - **Bio réseaux (≤ 150 caractères) :** Préparez moins, enseignez plus. Plans de session, tests ASER et fiches de réflexion PNAPAS, prêts à imprimer. 🇨🇮
-- **Note :** le programme officiel s'écrit **PNAPAS** (Programme National d'Appui à l'Apprentissage Scolaire). Fichéo n'est pas une application officielle du ministère ; ne jamais le laisser croire.
+- **Note :** le programme officiel s'écrit **PNAPAS** (Programme National d'Amélioration des Premiers Apprentissages Scolaires). Fichéo n'est pas une application officielle du ministère ; ne jamais le laisser croire.
 - **Cible :** enseignants du primaire en Côte d'Ivoire (plus tard : autres pays francophones). Usage majoritaire sur téléphone d'entrée de gamme, connexion lente, impression au cybercafé.
 
 ## 2. Personnalité et ton de voix
