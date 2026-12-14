@@ -1,12 +1,16 @@
 # Bande son d'une vidéo de navigation : voix off (MiniMax) + musique marimba + un son à chaque toucher.
 # Les moments des touchers viennent de marques-<video>.json (écrit pendant l'enregistrement de la vidéo).
-# Utilisation : python3 montage.py VOIX.mp3 classe|aser2|plan2|reflex2  → videos/navigation-…-voix.mp4 (vidéo + voix + musique + sons)
+# Utilisation : python3 montage.py VOIX.mp3 classe|aser2|plan2|reflex2|dictee [VOIX-ENSEIGNANTE.mp3]  → videos/navigation-…-voix.mp4 (vidéo + voix + musique + sons)
 import numpy as np, wave, json, subprocess, sys, os
 
 SR = 44100
 nom = sys.argv[2]
 voix_src, marques = sys.argv[1], json.load(open(f"marques-{nom}.json"))
-M = marques["marques"]
+# Si l'enregistrement contient une marque « debut », la vidéo finale commence là : toutes les marques sont décalées
+DEBUT = next((x["t"] for x in marques["marques"] if x["k"] == "debut"), 0.0)
+M = [{"k": x["k"], "t": x["t"] - DEBUT} for x in marques["marques"]]
+marques["duree"] -= DEBUT
+VOIX = {"pres": voix_src, "ens": sys.argv[3] if len(sys.argv) > 3 else None}   # présentatrice, et enseignante qui dicte (vidéo dictée)
 def quand(k, n=0): return [x["t"] for x in M if x["k"] == k][n]
 def apres(t0, k="tap", n=0): return [x["t"] for x in M if x["k"] == k and x["t"] >= t0][n]
 
@@ -31,6 +35,22 @@ if nom == "classe":
         ((16.04, 16.58), DEBUT_FIN + FONDU + 0.3),            # « Fichéo. »  (sur l'image de fin)
         ((17.42, 18.39), None),                               # « Vos fiches PNAPAS, »
         ((18.78, 19.74), None),                               # « prêtes en quelques minutes. »
+    ]
+elif nom == "dictee":
+    # Présentatrice « Female Anchor » (17,0 s) et enseignante « Manibe » (9,6 s) du 14/12/2026
+    SORTIE, IMAGE_FIN = "videos/dictee-vocale-voix.mp4", True
+    PROLONGE = quand("loupe") + 3.8
+    DEBUT_FIN = PROLONGE - FONDU
+    PLACEMENT = [
+        ((0.15, 2.74), quand("debut") + 0.3),                 # « Vous n'aimez pas écrire sur le téléphone ? Parlez ! »
+        ((3.17, 5.92), quand("case0") - 0.2),                 # « Touchez une case, puis le micro de votre clavier. »
+        ((0.14, 3.28), quand("dicte0") - 0.25, "ens"),        # enseignante : « Les élèves ont chanté la comptine… »
+        ((6.38, 7.34), quand("fin0") + 0.15),                 # « Le texte s'écrit tout seul. »
+        ((8.00, 9.80), quand("case1")),                       # « Case suivante : même geste. »
+        ((3.69, 6.30), quand("dicte1") - 0.25, "ens"),        # enseignante : « Quelques élèves arrivent en retard… »
+        ((6.73, 9.38), quand("dicte2") - 0.25, "ens"),        # enseignante : « Commencer la routine à l'heure… »
+        ((10.25, 12.87), quand("zoom") + 0.3),                # « Et voilà : vos phrases sont déjà sur la fiche officielle. »
+        ((13.34, 16.78), DEBUT_FIN + FONDU + 0.3),            # « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. »
     ]
 elif nom == "plan2":
     # Voix « Female Anchor » du 14/12/2026 (28,6 s), 7 phrases
@@ -90,8 +110,8 @@ def ecrire(nom, x):
 
 # ---------- Voix ----------
 morceaux, fin_prec, b_prec = [], 0.0, None
-for (a, b), t in PLACEMENT:
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(max(0, a - MARGE)), "-to", str(b + MARGE), "-i", voix_src,
+for (a, b), t, *qui in PLACEMENT:
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(max(0, a - MARGE)), "-to", str(b + MARGE), "-i", VOIX[qui[0] if qui else "pres"],
                     "-ac", "1", "-ar", str(SR), "-af", EGALISEUR, "_m.wav"], check=True)
     x = lire("_m.wav"); os.remove("_m.wav")
     f = int(0.012 * SR); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f)
@@ -135,6 +155,12 @@ if nom == "classe":
     poser(fx, pop(500, 1000, 0.14), quand("colle") + 0.02, 0.55)                                    # la liste se colle
     for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.35), apres(quand("ajout")) + 0.25 + i * 0.07)  # élèves ajoutés
     poser(fx, souffle(0.7), quand("defile"), 0.25)
+elif nom == "dictee":
+    for x in M:
+        if x["k"].startswith("mic"): poser(fx, pop(600, 1200, 0.1), x["t"] + 0.12, 0.45); poser(fx, cloche(1318.5, 0.5, 0.25), x["t"] + 0.2)   # le micro s'allume
+        if x["k"].startswith("fin"): poser(fx, pop(1100, 700, 0.08), x["t"] + 0.45, 0.3)                                                    # le micro s'éteint
+    poser(fx, souffle(0.8), quand("zoom"), 0.3)
+    for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), quand("loupe") + 0.2 + i * 0.07)  # gros plan sur la ligne dictée
 elif nom in ("plan2", "reflex2"):
     for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), quand("p6") + 0.3 + i * 0.07)  # la fiche officielle apparaît
 if nom == "aser2":
@@ -167,17 +193,17 @@ for i, p in enumerate(parle):
     g += (p - g) * (att if p > g else rel); duck[i] = g
 mix = mus / np.abs(mus).max() * 0.40 * (1 - 0.65 * duck) + fx / np.abs(fx).max() * 0.55 * (1 - 0.30 * duck) + voix / np.abs(voix).max()
 ecrire("_bande-son.wav", mix)
-video = f"videos/navigation-{nom}.mp4"
+video = f"videos/navigation-{nom}.mp4"   # enregistrement sans son de l'application
 if IMAGE_FIN:
     prolonge = max(0, PROLONGE - marques["duree"])
     n_fin = int(round((DUREE - DEBUT_FIN) * 30)) + 2
     filtre = (f"[0:v]tpad=stop_mode=clone:stop_duration={prolonge + 0.1:.2f},trim=0:{PROLONGE:.3f},setpts=PTS-STARTPTS,fps=30,format=yuv420p[a];"
               f"[1:v]scale=2160:3840,zoompan=z='1+0.04*on/{n_fin}':d={n_fin}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30,format=yuv420p,setpts=PTS-STARTPTS[b];"
               f"[a][b]xfade=transition=fade:duration={FONDU}:offset={DEBUT_FIN:.3f}[v]")
-    entrees = ["-i", video, "-i", FIN_IMAGE]
+    entrees = ["-ss", f"{DEBUT:.3f}", "-i", video, "-i", FIN_IMAGE]
 else:
     filtre = f"[0:v]tpad=stop_mode=clone:stop_duration={max(0, DUREE - marques['duree']) + 0.1:.2f}[v]"
-    entrees = ["-i", video]
+    entrees = ["-ss", f"{DEBUT:.3f}", "-i", video]
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *entrees, "-i", "_bande-son.wav", "-filter_complex", filtre, "-map", "[v]", "-map", f"{entrees.count('-i')}:a",
                 "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
                 "-t", f"{DUREE:.3f}", "-movflags", "+faststart", SORTIE], check=True)

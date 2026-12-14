@@ -14,6 +14,7 @@ Captures faites sur l'application réelle, en local (`wrangler dev`), avec un co
   - `navigation-aser-voix.mp4` (≈ 41 s) : test ASER **avec voix off**, musique, sons, et l'image de fin de la vidéo motion (logo + « Vos fiches PNAPAS, prêtes en quelques minutes ») ; `navigation-aser2.mp4` est l'enregistrement sans son qui lui sert de base ;
   - `navigation-plan-voix.mp4` (≈ 32 s) : plan de session **avec voix off**, musique, sons et image de fin ; `navigation-plan2.mp4` est l'enregistrement sans son qui lui sert de base ;
   - `navigation-reflexion-voix.mp4` (≈ 34 s) : fiche de réflexion **avec voix off**, musique, sons et image de fin ; `navigation-reflex2.mp4` est l'enregistrement sans son qui lui sert de base ;
+  - `dictee-vocale-voix.mp4` (≈ 39 s) : démo de la **dictée vocale** du clavier (présentatrice + enseignante qui dicte), fiche qui arrive en zoom, ligne dictée en gros plan, image de fin. Le clavier est dessiné (`clavier.js`, sans marque) : la dictée est une fonction du téléphone, les mots s'écrivent vraiment dans l'application. `navigation-dictee.mp4` est l'enregistrement sans son ;
   - `navigation-reflexion.mp4` (≈ 17 s) : ouvrir la fiche de réflexion, la parcourir, voir la fiche à imprimer.
 
 Pour refaire les captures : remplir une classe de démonstration en local, puis Playwright (téléphone 390 × 844, échelle 3, `locale: fr-FR` et `LANG=fr_FR.UTF-8` pour les dates au format 14/12/2026).
@@ -28,6 +29,7 @@ Pendant l'enregistrement, le script note le moment de chaque toucher et de chaqu
     python3 montage.py VOIX-ASER.mp3 aser2      # → videos/navigation-aser-voix.mp4 (avec l'image de fin de ../video/ficheo-tiktok-voix.mp4)
     python3 montage.py VOIX-PLAN.mp3 plan2      # → videos/navigation-plan-voix.mp4 (avec l'image de fin)
     python3 montage.py VOIX-REFLEXION.mp3 reflex2  # → videos/navigation-reflexion-voix.mp4 (avec l'image de fin)
+    python3 montage.py VOIX-PRESENTATRICE.mp3 dictee VOIX-ENSEIGNANTE.mp3  # → videos/dictee-vocale-voix.mp4
 
 Le placement de chaque phrase est écrit dans `montage.py` (une liste par vidéo).
 
