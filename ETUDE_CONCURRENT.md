@@ -109,10 +109,20 @@ Demande du 14/12/2026 : à l'inscription, chacun choisit son profil, et chaque p
 - **Le prix par profil** : par exemple une formule « école » payée par le directeur pour tous ses enseignants, et une formule pour le conseiller.
 - Un même compte peut-il avoir deux profils (un directeur qui tient aussi une classe, ce qui est fréquent) ?
 
+## Décisions prises (14/12/2026)
+
+| Étape | Décision |
+|---|---|
+| 1. Modules | **Notes et moyennes** en premier. Présences, tableau récapitulatif, groupes d'EPS : non retenus pour l'instant. Répartition mensuelle : **plus tard** (quand les progressions officielles seront disponibles). |
+| 2. Abonnement | **Saisie gratuite** pour tous ; imprimer et exporter demandent un abonnement. **Année scolaire : 2 500 F**, valable jusqu'au 31 août. **Au mois : 500 F**. **Essai gratuit : 14 jours**. Le parrainage est gardé. |
+| 3. Slogan | **« Moins de paperasse, plus de temps pour vos élèves. »** Charte graphique inchangée. |
+| 4. Moyennes | **CP1 à CM2** dès la première version. On part des **barèmes vus chez HDM** (section 1) ; un enseignant vérifie chaque classe avant la mise en ligne. |
+| 5. Passage | Les inscrits dont l'essai est fini ou en cours reçoivent **un nouvel essai de 14 jours** ; les abonnés gardent tous leurs jours. Parrainage : **1 mois** (collègue au mois) / **2 mois** (collègue à l'année scolaire). Payant : **imprimer et exporter** (fiches de notes, bilans, fiches PNAPAS) ; saisie, calculs et aperçu gratuits. |
+
 ## 6. Les décisions à prendre ensemble
 
 1. Les modules : tous ceux du tableau, ou seulement certains ? Faut-il la répartition mensuelle ?
 2. Les documents officiels (photos) pour les moyennes, le récapitulatif et les présences.
 3. La formule d'abonnement (A, B, C, ou A + C) et le prix.
 4. Le slogan (1, 2, 3, 4 ou un autre).
-5. Ensuite : je réécris `CAHIER_DES_CHARGES.md` (avec les trois profils de la section 5, pour l'étape suivante), puis on développe module par module, avec des tests à chaque étape.
+5. Fait : `CAHIER_DES_CHARGES.md` version 2 (à valider) ; les trois profils viendront dans une version 3.

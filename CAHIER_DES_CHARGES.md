@@ -1,206 +1,198 @@
-# CAHIER DES CHARGES — Fichéo (Phase 2)
+# CAHIER DES CHARGES — Fichéo, version 2 : l'application complète de l'enseignant
 
-Version 1 du 13/12/2026, **en attente de validation**.
-Les choix de la Phase 0 sont dans DECISIONS.md, la recherche dans RECHERCHE.md.
-
----
-
-## 1. Les fonctionnalités
-
-### MVP : indispensable pour lancer
-**Déjà en ligne**
-- Connexion Google, mode hors ligne, synchronisation.
-- « Ma classe » : maître, classe, école, IEPP, DRENAET, liste des élèves.
-- Test ASER (3 périodes, groupes, progression), fiche officielle.
-- Plan de session hebdomadaire (CP1 à CE2), copie de la semaine précédente, fiche officielle.
-- Fiche de réflexion hebdomadaire, tous niveaux et toutes matières, partie 2 modifiable.
-
-**À construire**
-1. **Fin de l'inscription** : numéro WhatsApp obligatoire (et nom, si Google ne le donne pas), acceptation des CGU.
-2. **Essai gratuit de 3 jours** dès l'inscription, avec un compteur visible (« Essai gratuit : il reste 2 jours »).
-3. **Verrou d'impression** après l'essai : aperçu avec filigrane, bouton « Débloquer l'impression ».
-4. **Page Abonnement** : 2 offres (1 mois 1 000 F, 1 an 10 000 F), paiement SasPay (Wave, Orange, MTN, Moov, carte).
-5. **Page « Paiement en cours »** : suivi automatique, succès ou échec, bouton « Réessayer », lien WhatsApp.
-6. **Webhook SasPay**, revérification du statut, déblocage une seule fois par paiement.
-7. **Vérification automatique** des commandes en attente (toutes les 10 minutes).
-8. **Espace client** :
-   - statut (essai, abonné jusqu'au…, expiré) ;
-   - historique des paiements, reçu Fichéo, facture SasPay ;
-   - profil (WhatsApp) ;
-   - export de mes données ;
-   - suppression du compte ;
-   - bouton WhatsApp.
-9. **Rappels dans l'application** : 3 jours avant la fin, puis le jour de la fin.
-10. **Site public** : accueil, Tarifs, FAQ, Contact (WhatsApp), Mentions légales, CGU, CGV (avec remboursement), Confidentialité, Cookies, page 404.
-11. **SEO de base** : titres, descriptions, aperçu de partage WhatsApp et Facebook, sitemap, robots.txt.
-12. **Admin (version réduite)** :
-    - vue d'ensemble (chiffre d'affaires, ventes, inscrits, conversions) ;
-    - utilisateurs (fiche, ajouter des jours avec un motif, suspendre) ;
-    - paiements (liste, détail, « Revérifier », marquer remboursé, export CSV) ;
-    - offres et prix ;
-    - réglages : Général, Paiement SasPay avec « Tester la connexion », Connexion et sécurité, SEO, Légal ;
-    - journaux (admin, webhooks, erreurs).
-
-### V2 : après les premiers clients
-- **Emails automatiques** : bienvenue, confirmation de paiement, rappels. Dès qu'un nom de domaine est acheté.
-- **Pixels** Meta, TikTok et GA4, plus le bandeau cookies, avant les premières publicités.
-- **Codes promo** (pourcentage ou montant, date limite, nombre d'utilisations).
-- **Parrainage** : « Invitez un collègue : 7 jours offerts à chacun quand il paie ».
-- **Nouvelles fiches** : fiche de progression, fiche de présence.
-- **Parties 2 officielles** de la fiche de réflexion proposées selon le niveau et la matière (à partir de vos photos).
-- **Rôles Admin et Support** dans l'admin (au lancement, il n'y a que vous, super-admin).
-
-### Plus tard
-- Notifications WhatsApp automatiques (API WhatsApp Business, payante).
-- Suggestions de rédaction par IA.
-- CM1 et CM2, autres pays francophones.
-- Compte « école » : un directeur paie pour plusieurs maîtres.
+Version 2 du 14/12/2026, **en attente de validation**.
+- La version 1 (fiches PNAPAS, essai, paiement SasPay, admin, parrainage) est réalisée et en ligne : `CAHIER_DES_CHARGES_V1.md`.
+- Ce document décrit **ce qui change**. Ce qui n'est pas mentionné ici reste comme aujourd'hui.
+- Les raisons de ces choix sont dans `ETUDE_CONCURRENT.md` (étude du concurrent HDM et décisions du 14/12/2026).
 
 ---
 
-## 2. Les parcours
+## 1. Positionnement
 
-### a) Visiteur → inscription
-1. Il arrive sur l'accueil (souvent depuis un lien WhatsApp). On mémorise la source de la visite (`utm_*`, `fbclid`…) pour savoir plus tard quelle publicité a amené quelle vente.
-2. Il clique sur « Essayer gratuitement 3 jours », puis « Continuer avec Google ».
-3. **Écran « Bienvenue »** : nom (prérempli par Google), numéro WhatsApp (obligatoire, format ivoirien à 10 chiffres), case « J'accepte les CGU ».
-4. **L'essai démarre** : bandeau « Essai gratuit : 3 jours pour imprimer toutes vos fiches ».
-5. Il remplit sa classe, puis sa première fiche. Confettis : « Bravo, votre première fiche est prête ! »
+- **Avant** : « Vos fiches PNAPAS, prêtes en quelques minutes ».
+- **Maintenant** : Fichéo devient l'application de travail de l'enseignant du primaire. Une seule liste d'élèves sert à tous les modules.
+- **Nouveau slogan** : **« Moins de paperasse, plus de temps pour vos élèves. »**
+- **Charte graphique inchangée** : couleurs, logo, polices.
 
-### b) Essai gratuit (72 heures après l'inscription)
-- Il peut tout faire : saisir, voir les aperçus, imprimer en illimité.
-- Chaque fiche imprimée porte en bas, en petit : « Imprimé avec Fichéo – essai gratuit ».
-- Compteur visible sur l'accueil de l'application.
-
-### c) Fin de l'essai, sans abonnement
-- Il peut toujours **saisir, modifier et voir** ses fiches. Rien n'est perdu.
-- L'aperçu porte un **filigrane** « APERÇU – FICHÉO ».
-- Le bouton « Imprimer » devient « **Débloquer l'impression – dès 1 000 F** ».
-- Même si on force l'impression du navigateur (menu ⋮ → Imprimer), la page imprimée affiche seulement : « Abonnez-vous pour imprimer cette fiche ».
-
-### d) Paiement
-1. Il choisit une offre : « 1 mois – 1 000 F » ou « 1 an – 10 000 F (2 mois offerts) ».
-2. Il clique sur « Payer 1 000 F ». Le serveur :
-   - crée une **commande en attente** ;
-   - crée la session de paiement SasPay (avec le numéro de commande et l'identifiant du client) ;
-   - redirige le client vers la page SasPay.
-3. Sur SasPay, il paie avec Wave, Orange Money, MTN, Moov ou une carte bancaire.
-4. Retour sur Fichéo, page « **Paiement en cours** » : le statut se met à jour tout seul.
-   - **Réussi** : « Merci ! Vous pouvez imprimer jusqu'au 12/01/2027. » avec le bouton « Imprimer mes fiches ».
-   - **Échoué** : « Le paiement n'a pas abouti. Aucun montant n'a été débité. » avec « Réessayer » et « Besoin d'aide ? WhatsApp ».
-   - **Toujours en attente après 2 minutes** : « Votre paiement est en cours de vérification. Vous pouvez fermer cette page : l'impression se débloquera dès la confirmation. »
-5. **S'il ne revient jamais sur le site**, le webhook et la vérification automatique débloquent quand même son abonnement. Il le voit à sa prochaine visite.
-
-### e) Abonné
-- Impression illimitée, sans mention « essai ».
-- Sans connexion, il peut imprimer jusqu'à la date de fin enregistrée sur son téléphone.
-- Rappel 3 jours avant la fin : « Votre abonnement se termine le 12/01. Renouvelez pour continuer à imprimer. »
-
-### f) Renouvellement (nouvel achat)
-- Même parcours que le paiement.
-- **Les jours s'ajoutent** : s'il reste 5 jours et qu'il paie 1 mois, la nouvelle fin = ancienne fin + 30 jours.
+**Nos avantages face au concurrent** (à mettre en avant sur le site) :
+1. **Rien ne se perd.** Tout est enregistré sur le téléphone et sur le serveur : un téléphone perdu ou changé ne fait rien perdre.
+2. **Paiement automatique** par Mobile Money : l'accès s'ouvre tout seul, sans attendre un administrateur.
+3. **Les fiches PNAPAS** (ASER, plan de session, fiche de réflexion) sont incluses.
+4. **Le parrainage** : des jours offerts quand on invite des collègues.
 
 ---
 
-## 3. Arborescence
+## 2. Les fonctionnalités
 
-### Site public
-| Adresse | Page |
-|---|---|
-| `/` | Accueil : promesse, démonstration, 3 étapes, exemples, témoignages (emplacements), prix, FAQ |
-| `/tarifs.html` | Tarifs |
-| `/faq.html` | FAQ |
-| `/contact.html` | Contact, bouton WhatsApp |
-| `/mentions-legales.html` | Mentions légales |
-| `/cgu.html` | Conditions générales d'utilisation |
-| `/cgv.html` | Conditions générales de vente, remboursement |
-| `/confidentialite.html` | Confidentialité (existe, à mettre à jour) |
-| `/cookies.html` | Politique cookies |
-| `/404.html` | Page introuvable |
-| `/sitemap.xml`, `/robots.txt` | SEO |
+### 2.1 Ce qui existe et reste
+Tout reste en place :
+- connexion Google, mode hors ligne, synchronisation ;
+- Ma classe ;
+- les fiches PNAPAS ;
+- Mon compte, le parrainage, l'installation sur l'écran d'accueil ;
+- l'admin et le paiement SasPay.
 
-### Espace client (`/app/`)
-| Adresse | Écran |
-|---|---|
-| `#/` | Connexion, puis Mes classes |
-| `#/bienvenue` | Fin d'inscription (WhatsApp, CGU) |
-| `#/classe/…` | Classe, ASER, plans, réflexions, fiches à imprimer (existent) |
-| `#/abonnement` | Offres et bouton Payer |
-| `#/paiement/:commande` | Paiement en cours, succès ou échec |
-| `#/compte` | Mon compte : statut, paiements et reçus, WhatsApp, export, suppression, aide |
-| `#/recu/:commande` | Reçu Fichéo imprimable |
+### 2.2 À construire : étape 1
 
-### Administration (`/admin/`, réservée aux administrateurs)
-| Écran | Contenu |
-|---|---|
-| Vue d'ensemble | CA du jour, de la semaine et du mois ; ventes ; inscrits ; conversion inscrit → payant ; revenus par offre ; graphique sur 30 jours ; derniers paiements ; alertes |
-| Utilisateurs | Liste, recherche, fiche détaillée, ajouter des jours (avec motif), suspendre ou réactiver, export CSV |
-| Paiements | Liste filtrable, détail, « Revérifier auprès de SasPay », « Marquer remboursé », export CSV |
-| Offres | Nom, prix, durée, active ou non, mise en avant, ordre |
-| Réglages | Onglets Général, Paiement, Connexion et sécurité, SEO, Légal (Emails et Pixels grisés : V2) |
-| Journaux | Actions admin, webhooks reçus, erreurs |
+**A. Ma classe, enrichie**
+- **Niveau de la classe** choisi dans une liste (CP1, CP2, CE1, CE2, CM1, CM2). C'est lui qui fixe les matières et le barème des moyennes.
+- Pour chaque élève, deux champs facultatifs : **matricule** et **date de naissance**. L'âge est alors calculé tout seul.
+- Rien d'autre n'est obligatoire : on garde la saisie rapide d'aujourd'hui (coller une liste, dictée).
 
----
+**B. Notes et moyennes (nouveau module)**
 
-## 4. Modèle de données (base D1)
+1. **Les compositions**
+   - 4 compositions dans l'année.
+   - Au CM2, elles s'appellent Composition 1, Composition 2, Examen blanc 1 et Examen blanc 2.
 
-**Tables existantes, conservées :**
-- `users` (complétée, voir plus bas) ;
-- `sessions` ;
-- `classes` : un document JSON par classe (élèves, ASER, plans, réflexions).
+2. **La saisie des notes, pensée pour le téléphone**
+   - On choisit la composition, puis la matière, puis on tape les notes élève par élève, avec le clavier numérique. On passe à l'élève suivant tout seul.
+   - Une vue « par élève » permet de corriger.
+   - Une note au-dessus du maximum de la matière, ou négative, est refusée avec un message clair.
+   - Un élève absent peut être marqué « absent » : il n'est pas classé pour cette composition.
 
-| Table | Champs principaux | Rôle |
+3. **Les calculs automatiques**
+   - Total de l'élève.
+   - Moyenne = total ÷ diviseur de la classe, arrondie à 2 décimales.
+   - **Rang**, avec les ex aequo : deux élèves à 7,50 sont tous les deux 3ᵉ, le suivant est 5ᵉ.
+   - **Appréciation** : Insuffisant, Passable, Assez bien, Bien ou Excellent.
+   - **Admis ou refusé**.
+   - **Statistiques de la classe** : moyenne de la classe, plus forte et plus faible moyenne, nombre d'admis filles, garçons et total, taux de réussite.
+
+4. **Le bilan annuel**
+   - La moyenne annuelle de chaque élève, son rang annuel, et la décision admis ou refusé.
+   - Deux formules au choix, à confirmer avec un enseignant :
+     - « officielle » = (moyenne des compositions + composition de passage × 2) ÷ 3 ;
+     - « de l'IEPP » = moyenne pondérée des compositions.
+
+5. **Les fiches à imprimer (A4)**
+   - **Fiche de résultats d'une composition** : élèves × matières, total, moyenne, rang, appréciation, statistiques en bas.
+   - **Bilan annuel** : moyennes des compositions, moyenne annuelle, rang, décision.
+   - **Liste des admis**.
+
+6. **L'export Excel** des notes et des moyennes.
+
+7. **Les barèmes par classe** : on part de ceux du concurrent (`ETUDE_CONCURRENT.md`, section 1). Un enseignant **vérifie chaque classe** avant la mise en ligne.
+
+| Classe | Notes sur | Admis à partir de | Matières | Diviseur |
+|---|---|---|---|---|
+| CP1 | 10 | 5 | Composition 1 : Graphisme, Discrimination visuelle, Maths, EDHC, Dessin, Poésie-chant. Compositions 2 à 4 : Écriture, Copie, Expression écrite, Dictée, EDHC, Maths, Dessin, Poésie-chant, Lecture | 6, puis 9 |
+| CP2 | 10 | 5 | Écriture, Copie, Expression écrite, Dictée, EDHC, Maths, Dessin, Poésie-chant, Lecture | 9 |
+| CE1 | 10 | 5 | Exploitation de texte (/30), Dictée (/20), Éveil au milieu (/30), Maths (/30) | 11 |
+| CE2, CM1 | 20 | 10 | Exploitation de texte, Dictée, Éveil au milieu, Maths | 8,5 |
+| CM2 | 20 | 10 | Mêmes matières ; EPS en plus aux examens blancs | 8,5, puis 9 |
+
+Les barèmes sont écrits **dans un seul fichier**, avec un test automatique par classe. Les corriger ne demande qu'une petite modification.
+
+**C. Le nouvel abonnement**
+
+| Formule | Prix | Durée |
 |---|---|---|
-| **users** | id, google_sub (unique), email, nom, photo, **whatsapp**, **cgu_acceptees_le**, **role** (`user` / `support` / `admin` / `superadmin`), **essai_fin**, **abonne_jusqua**, **suspendu**, **source** (utm et identifiants de clic, JSON), cree_le, vu_le | Le compte du maître |
-| **offres** | id, code (`mois`, `an`), nom, prix_xof (entier), duree_jours, active, mise_en_avant, ordre | Les offres modifiables depuis l'admin |
-| **commandes** | id (aléatoire, non devinable), user_id, offre_id, montant_xof (entier, figé au moment de l'achat), statut (`en_attente` / `payee` / `echouee` / `expiree` / `remboursee`), mode (`sandbox` / `live`), saspay_session_id, saspay_transaction_id, moyen (Wave, Orange…), cree_le, payee_le, verifiee_le, tentatives_verif | Une commande = un achat |
-| **droits** | id, user_id, **commande_id (UNIQUE)**, debut, fin, origine (`paiement` / `manuel` / `parrainage`), motif, admin_id, cree_le | Chaque période d'accès accordée. L'unicité de `commande_id` garantit qu'**un paiement ne débloque qu'une seule fois** |
-| **reglages** | cle, valeur, secret (oui/non), modifie_le, modifie_par | Tous les réglages de l'admin. Les secrets sont chiffrés |
-| **journal_admin** | id, admin_id, action, cible, details (sans aucun secret), cree_le | Qui a fait quoi, et quand |
-| **webhooks** | id, fournisseur, evenement, signature_ok, horodatage, corps (sans données sensibles), commande_id, resultat, cree_le | Les notifications SasPay reçues |
-| **erreurs** | id, lieu, message, user_id, cree_le | Les erreurs de l'application |
-| **impressions** | id, user_id, type (`aser` / `plan` / `reflexion`), pendant (`essai` / `abonnement`), cree_le | Statistiques : est-ce que les maîtres impriment vraiment ? |
-| **evenements** (V2) | id, user_id, nom, event_id, envoye_a, cree_le | Suivi des pixels |
-| **codes_promo** (V2) | code, type, valeur, fin, max_utilisations, utilisations | Codes promo |
+| **Année scolaire** (mise en avant) | **2 500 F** | Jusqu'au **31 août** qui suit |
+| **Au mois** | **500 F** | 30 jours |
 
-**Relations :**
-- un **user** a plusieurs classes, commandes et droits ;
-- une **commande** donne **au plus un** droit.
+- **Essai gratuit : 14 jours** dès l'inscription (au lieu de 3).
+- **Gratuit, toujours** : saisir, calculer, voir les aperçus, exporter ses données personnelles.
+- **Avec l'essai ou l'abonnement seulement** : **imprimer et exporter** les fiches de notes, les bilans, l'export Excel et les fiches PNAPAS.
+- **Parrainage gardé** : 1 mois offert au parrain si le collègue prend le mois, 2 mois s'il prend l'année scolaire.
+- **Le jour du passage** :
+  - les inscrits dont l'essai est fini ou en cours reçoivent **un nouvel essai de 14 jours**, une seule fois ;
+  - les abonnés gardent tous leurs jours ;
+  - les offres actuelles (1 000 F par mois, 10 000 F par an) ne sont plus proposées, mais les paiements passés ne changent pas.
 
-Le champ `users.abonne_jusqua` est recalculé à partir des `droits` à chaque nouveau droit : c'est la date de fin la plus lointaine.
+**D. Site public**
+- Nouvel accueil : nouveau slogan, présentation des modules (notes et moyennes, fiches PNAPAS), nos 4 avantages, nouveaux prix, essai de 14 jours.
+- Pages Tarifs, FAQ, CGU et CGV mises à jour : prix, durée de l'année scolaire, essai, ce qui est payant.
+- Image d'aperçu pour WhatsApp et Facebook refaite avec le slogan.
+
+**E. Admin**
+- Offres : prise en charge de l'offre « Année scolaire » (date de fin au 31 août).
+- Statistiques d'usage : nombre de compositions saisies, de fiches de notes imprimées.
+
+### 2.3 Étape suivante : trois profils
+Ces trois profils seront détaillés dans une version 3 de ce document, avant d'être développés :
+- à l'inscription, on choisit **enseignant tenant de classe**, **directeur d'école** ou **conseiller pédagogique** ;
+- chacun a son espace, son tableau de bord et ses fiches à imprimer.
+
+Les questions à régler sont listées dans `ETUDE_CONCURRENT.md`, section 5 :
+- le lien entre les comptes par un code d'école ;
+- la vérification du profil ;
+- les documents officiels de chaque profil ;
+- le prix par profil ;
+- les doubles profils.
+
+### 2.4 Plus tard
+- Présences et taux de fréquentation.
+- Tableau récapitulatif officiel.
+- Groupes d'EPS.
+- Répartition mensuelle des leçons, quand les progressions officielles seront disponibles.
+- Bulletin individuel de l'élève, sur modèle officiel.
+- Emails automatiques (après le nom de domaine), pixels publicitaires, codes promo.
 
 ---
 
-## 5. Règles métier
+## 3. Les parcours qui changent
+
+### a) Inscription
+- Même parcours qu'aujourd'hui.
+- L'essai dure **14 jours**, ou 18 jours pour un collègue invité, avec le bonus de parrainage réglable dans l'admin.
+- Après l'inscription, l'accueil propose : « Créez votre classe », puis « Saisissez vos premières notes » ou « Préparez une fiche PNAPAS ».
+
+### b) Saisir une composition
+1. Ma classe → **Notes et moyennes** → Composition 1.
+2. Choisir une matière, puis taper les notes à la suite.
+3. Les moyennes, les rangs et les appréciations apparaissent tout de suite.
+4. Toucher **« Fiche de résultats »** pour voir l'aperçu, puis imprimer (avec l'essai ou l'abonnement).
+5. Tout fonctionne **sans connexion**. La synchronisation se fait au retour du réseau.
+
+### c) Fin de l'essai
+- Comme aujourd'hui : tout reste visible et modifiable.
+- L'impression et l'export demandent un abonnement : « Débloquer l'impression : 2 500 F pour toute l'année scolaire ».
+
+### d) Paiement de l'année scolaire
+- **Date de fin** : le 31 août qui suit.
+- **Achat entre le 1ᵉʳ juin et le 31 août** : la fin est le 31 août de l'année suivante, pour couvrir la nouvelle année scolaire.
+- **Abonné qui rachète** : la nouvelle fin est calculée à partir de sa date de fin actuelle.
+
+---
+
+## 4. Données
+
+- **Aucune nouvelle table pour les notes.** Elles sont rangées dans le document de la classe (`classes.data`), comme les fiches PNAPAS, donc synchronisées et disponibles hors ligne.
+  - Forme prévue : `data.niveau` ;
+  - `data.notes = { formuleAnnuelle, compositions: { 1: { date, matieres: { idMatiere: { idEleve: note | "abs" } } }, … } }`.
+- **Élèves** : ajout de `matricule` et `dateNaissance`, tous deux facultatifs.
+- **Offres** :
+  - nouveau champ `type` : `duree` (nombre de jours) ou `annee_scolaire` (fin au 31 août) ;
+  - nouvelles offres `annee` (2 500 F) et `mois` (500 F) ;
+  - les anciennes offres sont désactivées, pas supprimées, car l'historique des paiements en dépend.
+- **Impressions** : nouveaux types `notes-compo` et `notes-bilan` pour les statistiques.
+
+---
+
+## 5. Règles métier qui changent
 
 | Règle | Détail |
 |---|---|
-| **Gratuit, toujours** | Créer un compte, saisir sa classe et ses élèves, remplir et modifier toutes les fiches, voir les aperçus, exporter ses données |
-| **Essai** | `essai_fin` = date d'inscription + 72 heures. Une seule fois par compte Google (pas de nouvel essai après suppression et nouvelle inscription : le compte Google est reconnu) |
-| **Imprimer est permis si** | maintenant < `essai_fin` **ou** maintenant < `abonne_jusqua`, et compte non suspendu |
-| **Qui décide** | **Le serveur** : il donne au téléphone `essai_fin`, `abonne_jusqua` et l'heure du serveur. Le téléphone les garde pour le mode hors ligne |
-| **Hors ligne** | Impression permise jusqu'à la date enregistrée. Si l'horloge du téléphone est **avant** la dernière heure serveur vue (horloge reculée), l'impression est bloquée jusqu'à la prochaine connexion |
-| **Mention d'essai** | Pendant l'essai, chaque fiche imprimée porte « Imprimé avec Fichéo – essai gratuit » en bas |
-| **Paiement** | Montant pris dans l'offre **côté serveur**, jamais envoyé par le navigateur. Format SasPay : chaîne décimale (`"1000.00"`) construite à partir d'un entier |
-| **Déblocage** | Uniquement si SasPay répond `SUCCESS` à notre revérification (jamais sur la seule parole du navigateur ou du webhook). Une seule fois par commande (contrainte d'unicité) |
-| **Durée** | 1 mois = 30 jours, 1 an = 365 jours, ajoutés à `max(maintenant, abonne_jusqua)` |
-| **Commande abandonnée** | Toujours en attente après 24 h : statut `expiree`. Si SasPay la confirme plus tard, elle est quand même débloquée |
-| **Échec** | Rien n'est débloqué. Message clair, bouton « Réessayer » (nouvelle commande) |
-| **Suspension** | Un compte suspendu peut se connecter et exporter ses données, mais pas imprimer |
-| **Ajout manuel (admin)** | L'admin ajoute X jours avec un motif obligatoire, enregistré dans le journal |
-| **Remboursement (proposé)** | Remboursé : **double paiement**, ou **paiement débité mais abonnement impossible à activer**. Pas de remboursement une fois l'impression débloquée (service numérique utilisé immédiatement). Demande par WhatsApp sous 7 jours. L'admin rembourse sur SasPay puis « Marque remboursé » : l'accès lié à ce paiement est retiré |
-| **Suppression du compte** | Efface le compte, les classes et les élèves. Les commandes sont gardées **sans nom ni numéro** pendant la durée légale comptable (anonymisées) |
-| **Données** | Minimum collecté : nom, email, photo Google, numéro WhatsApp, données de classe. Les noms des élèves restent dans le compte du maître |
-
-### Messages (exemples, ton Fichéo)
-- « Essai gratuit : il vous reste **2 jours** pour imprimer toutes vos fiches. »
-- « Votre essai est terminé. Vos fiches sont toujours là : abonnez-vous pour les imprimer, dès 1 000 F. »
-- « Merci ! Vous pouvez imprimer jusqu'au **12/01/2027**. »
-- « Le paiement n'a pas abouti. Aucun montant n'a été débité. Réessayez ou écrivez-nous sur WhatsApp. »
+| **Essai** | 14 jours après la fin de l'inscription, une seule fois par compte Google. Plus le bonus de parrainage. |
+| **Nouvel essai au passage** | Une seule fois, pour les comptes inscrits avant la mise en ligne de la version 2 et non abonnés : essai remis à 14 jours à partir du jour du passage. |
+| **Payant** | Imprimer et exporter, avec essai ou abonnement en cours, comme aujourd'hui pour les fiches PNAPAS. L'export de ses données personnelles (Mon compte) reste gratuit. |
+| **Moyennes** | Calculées sur le téléphone, avec le barème du niveau de la classe. Arrondi à 2 décimales. Un élève absent à une composition n'est pas classé pour cette composition. |
+| **Notes valides** | Entre 0 et le maximum de la matière, avec 2 décimales au plus. Une virgule ou un point sont acceptés (« 7,5 » ou « 7.5 »). |
+| **Année scolaire** | Fin au 31 août qui suit. Achat du 1ᵉʳ juin au 31 août : 31 août de l'année suivante. Calculée par le serveur. |
+| **Parrainage** | Inchangé : récompense au premier paiement confirmé. 30 jours (collègue au mois), 60 jours (collègue à l'année scolaire). |
 
 ---
 
-## 6. Ce qui reste hors de la première version (rappel)
-- Emails : attendent un nom de domaine.
-- Pixels et bandeau cookies : avant les premières publicités. Aujourd'hui, Fichéo n'utilise qu'un cookie de connexion indispensable, qui ne demande pas de bandeau.
-- Codes promo, parrainage, rôles Admin et Support.
+## 6. Validation
+
+- **Tests automatiques**, pour chaque classe :
+  - calcul des moyennes sur des exemples ;
+  - rangs avec ex aequo ;
+  - appréciations ;
+  - admis ou refusé ;
+  - date de fin de l'année scolaire.
+- **Un enseignant testeur** vérifie les barèmes de chaque classe et les fiches imprimées avant l'annonce publique.
+- **Mise en ligne en deux temps** :
+  1. le module « Notes et moyennes » pour tous, avec la mention « nouveau » ;
+  2. les nouveaux prix et l'essai de 14 jours, le même jour que le nouveau site.
