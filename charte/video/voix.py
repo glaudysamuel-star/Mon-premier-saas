@@ -7,17 +7,18 @@ import sys, subprocess, wave, os, numpy as np
 
 SR = 44100
 DUREE = 26.5
-# Vocal MiniMax du 14/12/2026 (21,5 s, 9 blocs repérés par le niveau sonore)
+# Voix MiniMax « Female Anchor » du 14/12/2026 (14,9 s, 9 blocs repérés par le niveau sonore).
+# Voix rapide : ralentie de 5 % pour rester claire sur un haut-parleur de téléphone, hauteur inchangée.
 PLACEMENT = [
-    ((0.17, 2.39), 0.6, 1.08, 1.09),    # « Encore une soirée à remplir vos fiches ? »  (la plus « plate » : plus remontée)
-    ((2.89, 4.04), 5.9, 1.07, 1.08),    # « Et si c'était plus simple ? »
-    ((4.54, 5.52), 8.7, 1.06, 1.06),    # « Avec Fichéo, »
-    ((5.83, 11.02), None, 1.06, 1.06),  # « le plan de session, le test ASER et la fiche de réflexion… »  (None : suit le bloc précédent)
-    ((11.50, 15.47), 15.0, 1.06, 1.06), # « Vous remplissez, vous imprimez… c'est prêt. »
-    ((16.04, 16.81), 19.9, 1.05, 1.06), # « Fichéo. »  (au moment où le logo apparaît)
-    ((17.12, 17.66), None, 1.05, 1.06), # « Vos fiches PNAPAS, prêtes en minutes. »
-    ((18.38, 19.71), None, 1.05, 1.06),
-    ((20.02, 21.21), None, 1.05, 1.06),
+    ((0.13, 1.67), 0.7, 0.95, 1.0),     # « Encore une soirée à remplir vos fiches ? »
+    ((2.11, 3.00), 6.0, 0.95, 1.0),     # « Et si c'était plus simple ? »
+    ((3.40, 7.02), 8.9, 0.95, 1.0),     # « Avec Fichéo, le plan de session, le test ASER et la fiche de réflexion se remplissent sur le téléphone. »
+    ((7.41, 9.67), 15.3, 0.95, 1.0),    # « Vous remplissez, vous imprimez… c'est prêt. »
+    ((9.87, 10.52), 19.9, 0.95, 1.0),   # « Fichéo. »  (au moment où le logo apparaît)
+    ((10.74, 11.18), None, 0.95, 1.0),  # « Vos fiches PNAPAS, prêtes en quelques minutes. »  (None : garde la pause naturelle)
+    ((11.59, 11.99), None, 0.95, 1.0),
+    ((12.47, 13.50), None, 0.95, 1.0),
+    ((13.90, 14.70), None, 0.95, 1.0),
 ]
 MARGE = 0.06
 EGALISEUR = "highpass=f=90,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=3,equalizer=f=10000:t=q:w=1:g=2,acompressor=threshold=-20dB:ratio=3:attack=5:release=120"
