@@ -1,6 +1,6 @@
 # CAHIER DES CHARGES — Fichéo, version 2 : l'application complète de l'enseignant
 
-Version 2 du 14/12/2026, **en attente de validation**.
+Version 2 du 14/12/2026, **validée le 14/12/2026**.
 - La version 1 (fiches PNAPAS, essai, paiement SasPay, admin, parrainage) est réalisée et en ligne : `CAHIER_DES_CHARGES_V1.md`.
 - Ce document décrit **ce qui change**. Ce qui n'est pas mentionné ici reste comme aujourd'hui.
 - Les raisons de ces choix sont dans `ETUDE_CONCURRENT.md` (étude du concurrent HDM et décisions du 14/12/2026).

@@ -162,3 +162,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Le bouton Imprimer attend que ces polices soient chargées (4 s au plus) ; elles sont gardées dans le cache de l'application (service worker v20) pour imprimer hors connexion.
 - Les fichiers « latin étendu » ne se téléchargent que si un caractère rare l'exige (`unicode-range`) : environ 80 Ko pour l'usage normal.
 - Fiche ASER : la hauteur des lignes passe de 2,95 à 2,85 mm. Les 2 pages officielles tiennent sur une seule feuille A4 (avant, 1 mm de trop créait une 2ᵉ feuille presque vide).
+
+## 14/12/2026 — Version 2, étape 1 : niveau de la classe et détails des élèves
+- Ma classe : champ **Niveau** (CP1 à CM2). Tant qu'il n'est pas choisi, il suit le nom de la classe (« CE1 A » → CE1). Il servira aux matières et barèmes des moyennes, et préremplit le niveau des plans de session.
+- Chaque élève a une fiche détail (bouton ⋯ à la place de la corbeille, pour garder la ligne lisible sur un petit écran) : matricule et date de naissance facultatifs, âge calculé, et « Retirer de la classe ».

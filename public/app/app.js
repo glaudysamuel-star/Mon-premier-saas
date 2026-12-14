@@ -6,6 +6,18 @@
 const $ = (s, el = document) => el.querySelector(s);
 const view = $("#view");
 const NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
+// Niveau de la classe : choisi dans la liste, sinon déduit du nom (« CE2 B » → CE2). Il fixe matières et barème des moyennes.
+const niveauDuTexte = (t) => (String(t || "").toUpperCase().replace(/\s+/g, "").match(/CP1|CP2|CE1|CE2|CM1|CM2/) || [""])[0];
+const niveauClasse = (d) => (NIVEAUX.includes(d.niveau) ? d.niveau : niveauDuTexte(d.classe));
+// Âge en années révolues à une date donnée (par défaut aujourd'hui) ; null si la date de naissance est absente ou invalide
+function ageEleve(dateNaissance, le = new Date()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateNaissance || "");
+  if (!m) return null;
+  const [a, mo, j] = [+m[1], +m[2], +m[3]];
+  let age = le.getFullYear() - a;
+  if (le.getMonth() + 1 < mo || (le.getMonth() + 1 === mo && le.getDate() < j)) age--;
+  return age >= 0 && age < 30 ? age : null;
+}
 const MAX_ELEVES = 54;
 
 // Icônes pleines (style Tabler « filled »)
@@ -680,6 +692,7 @@ function renderClass(id) {
       <div class="grid2">
         <label class="field"><span>Nom de l’enseignant</span><input class="input" data-k="enseignant" autocomplete="name" value="${esc(d.enseignant)}"></label>
         <label class="field"><span>Classe</span><input class="input" data-k="classe" list="niveaux" placeholder="Ex. CE2 B" value="${esc(d.classe)}"></label>
+        <label class="field"><span>Niveau</span><select class="input" id="niveau"><option value="">Choisir…</option>${NIVEAUX.map((n) => `<option value="${n}" ${niveauClasse(d) === n ? "selected" : ""}>${n}</option>`).join("")}</select><small>Fixe les matières et le barème des moyennes.</small></label>
         <label class="field"><span>École</span><input class="input" data-k="ecole" placeholder="Ex. EPP Yopougon 3" value="${esc(d.ecole)}"></label>
         <label class="field"><span>Inspection (IEPP)</span><input class="input" data-k="iepp" placeholder="Ex. Yopougon Nord" value="${esc(d.iepp)}"></label>
         <label class="field"><span>DRENAET</span><input class="input" data-k="drena" placeholder="Ex. Abidjan 4" value="${esc(d.drena)}"><small>Direction régionale (ex-DRENA).</small></label>
@@ -718,9 +731,14 @@ function renderClass(id) {
   view.querySelectorAll("[data-k]").forEach((inp) => {
     inp.addEventListener("input", () => {
       update(id, (d) => { d[inp.dataset.k] = inp.value.trim(); });
-      if (inp.dataset.k === "classe") $("#title").textContent = inp.value.trim() || "Nouvelle classe";
+      if (inp.dataset.k === "classe") {
+        $("#title").textContent = inp.value.trim() || "Nouvelle classe";
+        // Tant qu'aucun niveau n'a été choisi, il suit le nom de la classe
+        if (!c.data.niveau) $("#niveau").value = niveauDuTexte(inp.value);
+      }
     });
   });
+  $("#niveau").onchange = (ev) => update(id, (d) => { d.niveau = ev.target.value; });
   $("#addPupil").onclick = () => {
     update(id, (d) => d.eleves.push({ id: uid(), nom: "", sexe: "", ajouteLe: Date.now() }));
     drawPupils(id, true);
@@ -748,7 +766,7 @@ function drawPupils(id, focusLast = false) {
       <span class="n">${i + 1}</span>
       <input class="input" aria-label="Nom et prénom de l’élève ${i + 1}" placeholder="Nom et prénom" value="${esc(e.nom)}" autocapitalize="words">
       <span class="sex" role="group" aria-label="Sexe"><button type="button" class="g" aria-pressed="${e.sexe === "G"}" title="Garçon">G</button><button type="button" class="f" aria-pressed="${e.sexe === "F"}" title="Fille">F</button></span>
-      <button type="button" class="icon-btn" aria-label="Retirer l’élève ${i + 1}">${ic("trash")}</button>
+      <button type="button" class="icon-btn details${e.matricule || e.dateNaissance ? " rempli" : ""}" aria-label="Détails de l’élève ${i + 1}">${ic("dots")}</button>
     </li>`).join("") : `<li class="empty">Aucun élève pour l’instant. Ajoutez-les un par un ou collez votre liste.</li>`;
   ol.querySelectorAll(".pupil").forEach((li) => {
     const i = +li.dataset.i;
@@ -759,13 +777,38 @@ function drawPupils(id, focusLast = false) {
       update(id, (d) => { d.eleves[i].sexe = d.eleves[i].sexe === s ? "" : s; });
       drawPupils(id);
     }));
-    $(".icon-btn", li).addEventListener("click", () => {
-      const e = d.eleves[i];
-      if (e.nom && !confirm(`Retirer ${e.nom} de la classe ?`)) return;
-      update(id, (d) => d.eleves.splice(i, 1)); drawPupils(id);
-    });
+    $(".details", li).addEventListener("click", () => detailsEleve(id, i));
   });
   if (focusLast) { const inputs = ol.querySelectorAll(".pupil input"); inputs[inputs.length - 1]?.focus(); }
+}
+
+// Fiche d'un élève : matricule, date de naissance (âge calculé), retirer de la classe
+function detailsEleve(id, i) {
+  const e = state.store.classes[id].data.eleves[i];
+  if (!e) return;
+  const bg = document.createElement("div");
+  bg.className = "sheet-bg";
+  const ageTexte = (v) => { const a = ageEleve(v); return a == null ? "" : `${a} an${a > 1 ? "s" : ""} aujourd’hui`; };
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="detTitle">
+    <h2 id="detTitle">${esc(e.nom || `Élève ${i + 1}`)}</h2>
+    <label class="field"><span>Matricule (facultatif)</span><input class="input num" id="detMat" maxlength="20" autocapitalize="characters" value="${esc(e.matricule || "")}"></label>
+    <label class="field"><span>Date de naissance (facultatif)</span><input class="input num" id="detNai" type="date" min="1995-01-01" max="${new Date().toISOString().slice(0, 10)}" value="${esc(e.dateNaissance || "")}"><small id="detAge">${ageTexte(e.dateNaissance)}</small></label>
+    <div class="row-actions"><button class="btn btn-text danger" id="detSuppr">${ic("trash")} Retirer de la classe</button><button class="btn btn-accent" id="detOk">Enregistrer</button></div>
+  </div>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  $("#detNai", bg).addEventListener("input", (ev) => { $("#detAge", bg).textContent = ageTexte(ev.target.value); });
+  bg.addEventListener("click", (ev) => { if (ev.target === bg) close(); });
+  $("#detOk", bg).onclick = () => {
+    const mat = $("#detMat", bg).value.trim().toUpperCase().slice(0, 20), nai = $("#detNai", bg).value;
+    if (nai && ageEleve(nai) == null) return toast("Vérifiez la date de naissance.");
+    update(id, (d) => { const el = d.eleves[i]; if (mat) el.matricule = mat; else delete el.matricule; if (nai) el.dateNaissance = nai; else delete el.dateNaissance; });
+    close(); drawPupils(id); toast("Élève enregistré.");
+  };
+  $("#detSuppr", bg).onclick = () => {
+    if (e.nom && !confirm(`Retirer ${e.nom} de la classe ?`)) return;
+    update(id, (d) => d.eleves.splice(i, 1)); close(); drawPupils(id);
+  };
 }
 
 // Lit une liste collée : une ligne par élève, sexe facultatif en fin de ligne

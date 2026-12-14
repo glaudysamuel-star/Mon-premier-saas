@@ -62,6 +62,15 @@ const { ok, section, fin } = suite("01-parcours");
       await p.click("#pasteList"); await p.fill("#pasteText", "1. KOUASSI Aïcha F\n2. YAO Jean-Marc, G\nTRAORÉ Fatou fille\nBAMBA Ibrahim");
       await p.click("#pasteOk"); await sleep(300);
       ok((await p.$$(".pupil")).length === 5, "5 élèves ajoutés (saisie + liste collée)");
+      ok(await p.$eval("#niveau", (e) => e.value) === "CE1", "niveau CE1 déduit du nom de la classe « CE1 A »");
+      await p.click(".pupil:first-child .details"); await p.waitForSelector("#detMat");
+      await p.fill("#detMat", "ab123"); await p.fill("#detNai", `${new Date().getFullYear() - 7}-01-01`);
+      ok(/7 ans/.test(await p.textContent("#detAge")), "détails d'un élève : l'âge se calcule à partir de la date de naissance");
+      await p.click("#detOk"); await sleep(300);
+      ok(await p.isVisible(".pupil:first-child .details.rempli"), "matricule et date enregistrés (bouton coloré)");
+      await p.click("#addPupil"); await p.keyboard.type("À RETIRER"); await p.click(".pupil:last-child .details");
+      p.once("dialog", (d) => d.accept()); await p.click("#detSuppr"); await sleep(300);
+      ok((await p.$$(".pupil")).length === 5, "un élève se retire depuis sa fiche détail");
       await p.waitForFunction(() => /Enregistré/.test(document.querySelector("#sync")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
       ok(/Enregistré/.test(await p.textContent("#sync")), "classe enregistrée sur le serveur");
 
@@ -73,6 +82,7 @@ const { ok, section, fin } = suite("01-parcours");
       await p.waitForFunction(() => /Enregistré/.test(document.querySelector("#sync")?.textContent || ""), null, { timeout: 20000 }).catch(() => {});
       const serveur = (await appel(cookie, "/api/classes")).j.classes.find((c) => !c.deleted);
       ok(serveur && serveur.data.eleves.length === 6, "connexion revenue : les 6 élèves sont sur le serveur");
+      ok(serveur && serveur.data.eleves[0].matricule === "AB123" && /^\d{4}-01-01$/.test(serveur.data.eleves[0].dateNaissance), "matricule et date de naissance synchronisés");
       const idClasse = serveur.id;
 
       // Un autre appareil retrouve les données

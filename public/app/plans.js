@@ -46,7 +46,7 @@ function nouveauPlan(id, copier) {
     id: uid(), creeLe: Date.now(),
     semaine: prec?.semaine && /^\d+$/.test(prec.semaine) ? String(+prec.semaine + 1) : "",
     du, au: ajouterJours(du, 4),
-    niveau: niveauPlan(d.classe),
+    niveau: niveauPlan(niveauClasse(d)),
     objMensuel: prec?.objMensuel || "",
     objSemaine: copier && prec ? prec.objSemaine : "",
     jours: copier && prec ? JSON.parse(JSON.stringify(prec.jours)) : joursVides(),
