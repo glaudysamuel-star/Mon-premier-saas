@@ -2,10 +2,10 @@
 #   - effets sonores calés sur l'animation de video.html (tic-tac, feuilles, envolée, touches, imprimante, « ding »…)
 #   - une petite musique de marimba douce (do majeur, 100 battements par minute)
 # Utilisation : python3 sons.py  → effets.wav, musique.wav, bande-son.wav (mélange)
-import numpy as np, wave
+import numpy as np, wave, os
 
 SR = 44100
-DUREE = 23.5
+DUREE = float(os.environ.get("DUREE", "23.5"))  # 26.5 pour la version avec voix off
 rng = np.random.default_rng(7)  # même son à chaque fabrication
 
 def vide(d=DUREE): return np.zeros(int(d * SR))
