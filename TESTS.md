@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **14/12/2026**. Résultat : **252 vérifications réussies, 0 échec**, en 6 minutes (245 en phase 6, plus 7 pour la sauvegarde ajoutée en phase 7).
+Dernier passage complet : **14/12/2026**. Résultat : **264 vérifications réussies, 0 échec**, en 6 minutes (245 en phase 6, plus 7 pour la sauvegarde ajoutée en phase 7, plus 12 pour l'installation sur l'écran d'accueil).
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
@@ -15,10 +15,10 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 
 | Fichier | Ce qu'il teste | Résultat |
 |---|---|---|
-| `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 53 / 53 |
+| `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 65 / 65 |
 | `tests/02-paiement.js` | Tous les scénarios de paiement en mode test | ✅ 41 / 41 |
 | `tests/03-protection.js` | Pas de fiche imprimable sans droit, un paiement = un seul droit | ✅ 34 / 34 |
-| `tests/04-securite.js` | Admin sans droits, données des autres, entrées invalides, attaques courantes | ✅ 46 / 46 |
+| `tests/04-securite.js` | Admin sans droits, données des autres, entrées invalides, attaques courantes | ✅ 45 / 45 |
 | `tests/05-admin.js` | Toutes les fonctions de l'admin, écrans téléphone et ordinateur | ✅ 79 / 79 |
 
 ## Ce qui passe
