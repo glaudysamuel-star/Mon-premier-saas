@@ -92,10 +92,27 @@ Le slogan actuel, « Vos fiches PNAPAS, prêtes en quelques minutes », est trop
 
 ---
 
-## 5. Les décisions à prendre ensemble
+## 5. Étape suivante (après les modules de classe) : trois profils
+
+Demande du 14/12/2026 : à l'inscription, chacun choisit son profil, et chaque profil a **son espace, son tableau de bord et ses fiches à imprimer**. Ce sera intégré au nouveau cahier des charges.
+
+| Profil | Son espace (première idée, à compléter avec vous) |
+|---|---|
+| **Enseignant tenant de classe** | Ce qui existe et les modules ci-dessus : sa classe, notes et moyennes, présences, récapitulatif, groupes d'EPS, fiches PNAPAS |
+| **Directeur d'école** | Son école : liste des classes et des enseignants, effectifs par classe et par sexe, taux de présence, résultats des compositions par classe, tableau récapitulatif de l'école, synthèse ASER de l'école ; documents à transmettre à l'IEPP |
+| **Conseiller pédagogique** | Ses écoles ou son secteur : fiches de visite de classe et d'observation, suivi des enseignants visités, synthèses (ASER, résultats) par école ; documents de son rapport à l'IEPP |
+
+**Points à régler à ce moment-là** :
+- **Le lien entre les comptes** : un enseignant rejoint son école avec un code donné par le directeur ; une école rejoint le secteur d'un conseiller de la même façon. Personne ne voit les données d'un autre sans ce lien accepté, et le directeur ou le conseiller ne voit que des **résultats et des synthèses**, pas les fiches personnelles de l'enseignant, sauf si l'enseignant les partage.
+- **La vérification du profil** : n'importe qui peut se dire directeur ; il faudra une validation (par exemple par l'admin de Fichéo, ou parce que les enseignants de l'école l'ont rejoint).
+- **Les fiches officielles** de chaque profil (rapport de rentrée, statistiques d'école, fiche de visite de classe…) : il me faudra des photos des vrais modèles, comme pour les fiches PNAPAS.
+- **Le prix par profil** : par exemple une formule « école » payée par le directeur pour tous ses enseignants, et une formule pour le conseiller.
+- Un même compte peut-il avoir deux profils (un directeur qui tient aussi une classe, ce qui est fréquent) ?
+
+## 6. Les décisions à prendre ensemble
 
 1. Les modules : tous ceux du tableau, ou seulement certains ? Faut-il la répartition mensuelle ?
 2. Les documents officiels (photos) pour les moyennes, le récapitulatif et les présences.
 3. La formule d'abonnement (A, B, C, ou A + C) et le prix.
 4. Le slogan (1, 2, 3, 4 ou un autre).
-5. Ensuite : je réécris `CAHIER_DES_CHARGES.md`, puis on développe module par module, avec des tests à chaque étape.
+5. Ensuite : je réécris `CAHIER_DES_CHARGES.md` (avec les trois profils de la section 5, pour l'étape suivante), puis on développe module par module, avec des tests à chaque étape.
