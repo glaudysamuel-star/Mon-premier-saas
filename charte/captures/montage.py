@@ -10,12 +10,15 @@ M = marques["marques"]
 def quand(k, n=0): return [x["t"] for x in M if x["k"] == k][n]
 def apres(t0, k="tap", n=0): return [x["t"] for x in M if x["k"] == k and x["t"] >= t0][n]
 
-# Image de fin reprise de la vidéo motion (logo + « Vos fiches PNAPAS, prêtes en quelques minutes »)
-FIN_SOURCE, FIN_DEBUT, FIN_DUREE, FONDU = "../video/ficheo-tiktok-voix.mp4", 19.95, 6.55, 0.4
+# Image de fin de toutes les vidéos : le visuel vertical publicite/statut-whatsapp.jpg (photo, logo, slogan),
+# avec un léger zoom avant. Elle reste FIN_DUREE secondes ; FONDU = fondu enchaîné depuis l'application.
+FIN_IMAGE, FIN_DUREE, FONDU = "publicite/statut-whatsapp.jpg", 5.0, 0.5
 
 if nom == "classe":
     # Voix « Female Anchor » du 14/12/2026 (19,9 s) : (début, fin) dans le fichier, moment dans la vidéo
-    SORTIE, IMAGE_FIN, PROLONGE = "videos/navigation-classe-voix.mp4", False, None
+    SORTIE, IMAGE_FIN = "videos/navigation-classe-voix.mp4", True
+    PROLONGE = apres(quand("retour")) + 1.3   # on voit « Mes classes » avec les deux classes, puis l'image de fin
+    DEBUT_FIN = PROLONGE - FONDU
     PLACEMENT = [
         ((0.15, 1.06), 0.4),                                  # « Une nouvelle classe ? »
         ((1.82, 2.86), apres(quand("nouvelle")) - 1.15),      # « Touchez “Nouvelle classe”. »  (finit juste avant le toucher)
@@ -25,7 +28,7 @@ if nom == "classe":
         ((10.22, 11.00), quand("colle")),                     # « Collez-la d'un seul coup. »
         ((11.46, 13.24), apres(quand("ajout")) + 0.35),       # « Fichéo reconnaît les garçons et les filles. »
         ((13.54, 15.60), quand("defile") + 0.25),             # « Votre classe est prête pour toutes vos fiches. »
-        ((16.04, 16.58), apres(quand("retour")) + 0.5),       # « Fichéo. »
+        ((16.04, 16.58), DEBUT_FIN + FONDU + 0.3),            # « Fichéo. »  (sur l'image de fin)
         ((17.42, 18.39), None),                               # « Vos fiches PNAPAS, »
         ((18.78, 19.74), None),                               # « prêtes en quelques minutes. »
     ]
@@ -96,7 +99,7 @@ for (a, b), t in PLACEMENT:
     t = max(t, fin_prec + 0.15)  # jamais deux phrases l'une sur l'autre
     morceaux.append((t, x)); fin_prec = t + (b - a); b_prec = b
     print(f"{t:6.2f} s → {fin_prec:6.2f} s")
-DUREE = DEBUT_FIN + FIN_DUREE if IMAGE_FIN else max(marques["duree"], fin_prec + 1.6)
+DUREE = max(DEBUT_FIN + FIN_DUREE, fin_prec + 1.5) if IMAGE_FIN else max(marques["duree"], fin_prec + 1.6)
 voix = np.zeros(int(DUREE * SR))
 for t, x in morceaux:
     i = int((t - MARGE) * SR); voix[i:i + len(x)] += x[: len(voix) - i]
@@ -132,7 +135,6 @@ if nom == "classe":
     poser(fx, pop(500, 1000, 0.14), quand("colle") + 0.02, 0.55)                                    # la liste se colle
     for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.35), apres(quand("ajout")) + 0.25 + i * 0.07)  # élèves ajoutés
     poser(fx, souffle(0.7), quand("defile"), 0.25)
-    for i, f in enumerate((523.25, 659.25, 783.99, 1046.5)): poser(fx, cloche(f, 2.0, 0.4), apres(quand("retour")) + 0.45 + i * 0.07)  # fin, avec « Fichéo »
 elif nom in ("plan2", "reflex2"):
     for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), quand("p6") + 0.3 + i * 0.07)  # la fiche officielle apparaît
 if nom == "aser2":
@@ -168,9 +170,11 @@ ecrire("_bande-son.wav", mix)
 video = f"videos/navigation-{nom}.mp4"
 if IMAGE_FIN:
     prolonge = max(0, PROLONGE - marques["duree"])
+    n_fin = int(round((DUREE - DEBUT_FIN) * 30)) + 2
     filtre = (f"[0:v]tpad=stop_mode=clone:stop_duration={prolonge + 0.1:.2f},trim=0:{PROLONGE:.3f},setpts=PTS-STARTPTS,fps=30,format=yuv420p[a];"
-              f"[1:v]fps=30,format=yuv420p,setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration={FONDU}:offset={DEBUT_FIN:.3f}[v]")
-    entrees = ["-i", video, "-ss", str(FIN_DEBUT), "-t", str(FIN_DUREE), "-i", FIN_SOURCE]
+              f"[1:v]scale=2160:3840,zoompan=z='1+0.04*on/{n_fin}':d={n_fin}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30,format=yuv420p,setpts=PTS-STARTPTS[b];"
+              f"[a][b]xfade=transition=fade:duration={FONDU}:offset={DEBUT_FIN:.3f}[v]")
+    entrees = ["-i", video, "-i", FIN_IMAGE]
 else:
     filtre = f"[0:v]tpad=stop_mode=clone:stop_duration={max(0, DUREE - marques['duree']) + 0.1:.2f}[v]"
     entrees = ["-i", video]

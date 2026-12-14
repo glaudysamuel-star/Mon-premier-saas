@@ -31,5 +31,11 @@ Pendant l'enregistrement, le script note le moment de chaque toucher et de chaqu
 
 Le placement de chaque phrase est écrit dans `montage.py` (une liste par vidéo).
 
-La dernière image est prolongée si besoin pour laisser finir « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. ».
+Toutes les vidéos avec voix finissent sur l'image `publicite/statut-whatsapp.jpg` (léger zoom avant), en fondu, pour laisser finir « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. ».
 Le fichier de voix lui-même n'est pas dans Git.
+
+## Visuels publicitaires (`publicite/`)
+
+- `enseignante-ficheo.jpg` : photo d'une enseignante, l'écran du téléphone remplacé par Fichéo (`incruste.py`).
+- `affiche-ficheo.jpg` (2428 × 3296), `statut-whatsapp.jpg` (1080 × 1920, aussi image de fin des vidéos), `carre-facebook.jpg` (1080 × 1080).
+  Fabriqués par `node publicite/fabriquer.js` à partir de `affiche.html`, `statut.html` et `carre.html`. Ni prix, ni adresse du site.

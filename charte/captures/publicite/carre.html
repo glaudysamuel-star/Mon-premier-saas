@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Visuel carré Fichéo</title>
+<style>
+/* 1080 × 1080 pour Facebook : photo en pleine largeur, bandeau bleu en bas avec logo et slogan */
+@font-face { font-family: PJS; src: url(../../video/pjs.ttf); font-weight: 200 800; }
+* { margin: 0; box-sizing: border-box; }
+body { width: 1080px; height: 1080px; background: #243B7A; position: relative; overflow: hidden; color: #fff; }
+.photo { position: absolute; top: -55px; left: 0; width: 1080px; height: 1152px; background: url(enseignante-ficheo.jpg) 0 0 / 1080px 1152px; }
+.fondu { position: absolute; left: 0; right: 0; top: 880px; bottom: 0; background: linear-gradient(rgba(36,59,122,0), rgba(36,59,122,.9) 30%, #243B7A 50%); }
+.bande { position: absolute; left: 56px; right: 56px; bottom: 36px; display: flex; justify-content: center; align-items: center; gap: 34px; }
+.logo { height: 66px; flex: none; }
+.trait { width: 3px; height: 86px; background: #F4A621; border-radius: 2px; flex: none; }
+h1 { font-family: PJS; font-weight: 800; font-size: 42px; line-height: 1.06; white-space: nowrap; letter-spacing: -0.4px; }
+h1 b { color: #F4A621; font-weight: 800; }
+</style></head>
+<body>
+  <div class="photo"></div>
+  <div class="fondu"></div>
+  <div class="bande">
+    <img class="logo" src="../../video/ficheo-logo-blanc.svg" alt="Fichéo">
+    <span class="trait"></span>
+    <h1>Vos fiches PNAPAS,<br><b>prêtes en quelques minutes</b></h1>
+  </div>
+</body></html>
