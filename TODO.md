@@ -22,7 +22,7 @@
 - [x] Phase 6 — tests : 245/245 en local (`bash tests/lancer.sh`), bilan dans TESTS.md
   - [ ] Côté propriétaire : les 6 vérifications à la main de TESTS.md (téléphone, Orange Money ou MTN réel)
 - [x] Phase 7 — mise en ligne : GUIDE_MISE_EN_LIGNE.md (hébergement, base, sauvegardes, HTTPS, domaine, liste de contrôle) et GUIDE_ADMIN.md ; bouton « Télécharger la sauvegarde » (super-admin)
-  - [ ] Côté propriétaire : cocher la liste de contrôle de GUIDE_MISE_EN_LIGNE.md (2 étapes Google/Cloudflare/GitHub/SasPay, pages légales, ARTCI, paiement Orange Money ou MTN)
+  - [ ] Côté propriétaire : cocher la liste de contrôle de GUIDE_MISE_EN_LIGNE.md (2 étapes Cloudflare/GitHub/SasPay — Google fait le 14/12/2026, pages légales, ARTCI, paiement Orange Money ou MTN)
   - [x] 1ʳᵉ sauvegarde téléchargée et rangée dans Google Drive (14/12/2026)
   - [ ] Sauvegarde mensuelle : prochaine vers le 14/01/2027
   - [ ] Plus tard : offre Workers Paid (5 $/mois) dès les premiers revenus réguliers (Time Travel 30 jours, plus de temps de calcul)

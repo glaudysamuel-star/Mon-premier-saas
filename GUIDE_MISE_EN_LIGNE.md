@@ -94,7 +94,7 @@ Cochez chaque ligne. ✅ = déjà vérifié.
 - [ ] Déclaration auprès de l'**ARTCI** : données personnelles des enseignants, et noms d'élèves.
 
 **Comptes et sécurité**
-- [ ] **Validation en 2 étapes** sur le compte Google super-admin. C'est la porte d'entrée de `/admin/`.
+- [x] ✅ **Validation en 2 étapes** sur le compte Google super-admin et sur le compte Google « Ficheo », avec codes de secours sur papier (14/12/2026).
 - [ ] Validation en 2 étapes aussi sur **Cloudflare**, **GitHub** et **SasPay**.
 - [ ] Ne jamais partager l'accès super-admin. Pour une aide, donner un rôle « admin » simple, qui ne peut modifier ni les prix, ni les réglages, ni SasPay.
 - [x] ✅ Connexion de test fermée en production, admin inaccessible sans droits, aucune clé visible dans le navigateur (vérifié en ligne le 14/12/2026).
