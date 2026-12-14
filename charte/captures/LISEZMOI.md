@@ -12,6 +12,7 @@ Captures faites sur l'application réelle, en local (`wrangler dev`), avec un co
   - `navigation-classe.mp4` (≈ 29 s) : créer une classe, remplir l'en-tête, coller une liste de 18 élèves (garçons et filles reconnus), revenir à « Mes classes » ;
   - `navigation-classe-voix.mp4` (≈ 33 s) : la même, **avec voix off** (MiniMax « Female Anchor »), musique marimba et un son à chaque toucher ;
   - `navigation-aser-voix.mp4` (≈ 41 s) : test ASER **avec voix off**, musique, sons, et l'image de fin de la vidéo motion (logo + « Vos fiches PNAPAS, prêtes en quelques minutes ») ; `navigation-aser2.mp4` est l'enregistrement sans son qui lui sert de base ;
+  - `navigation-plan-voix.mp4` (≈ 32 s) : plan de session **avec voix off**, musique, sons et image de fin ; `navigation-plan2.mp4` est l'enregistrement sans son qui lui sert de base ;
   - `navigation-reflexion.mp4` (≈ 17 s) : ouvrir la fiche de réflexion, la parcourir, voir la fiche à imprimer.
 
 Pour refaire les captures : remplir une classe de démonstration en local, puis Playwright (téléphone 390 × 844, échelle 3, `locale: fr-FR` et `LANG=fr_FR.UTF-8` pour les dates au format 14/12/2026).
@@ -24,6 +25,7 @@ Pendant l'enregistrement, le script note le moment de chaque toucher et de chaqu
     cd charte/captures
     python3 montage.py VOIX-CLASSE.mp3 classe   # → videos/navigation-classe-voix.mp4
     python3 montage.py VOIX-ASER.mp3 aser2      # → videos/navigation-aser-voix.mp4 (avec l'image de fin de ../video/ficheo-tiktok-voix.mp4)
+    python3 montage.py VOIX-PLAN.mp3 plan2      # → videos/navigation-plan-voix.mp4 (avec l'image de fin)
 
 Le placement de chaque phrase est écrit dans `montage.py` (une liste par vidéo).
 
