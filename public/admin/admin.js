@@ -167,6 +167,24 @@ const jour = (t) => (t ? new Date(t).toLocaleDateString("fr-FR") : "—");
 const nombre = (n) => String(n ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 + " %" : "—");
 const waUser = (w) => (w ? `https://wa.me/${String(w).replace(/^\+/, "")}` : null);
+// ---------- Contacter un enseignant : modèles de messages (WhatsApp ou email), à relire avant l'envoi ----------
+// Le numéro WhatsApp a été donné « pour vous aider en cas de besoin, jamais de publicité » : les modèles restent des messages d'aide.
+function modelesContact(u, statut, appUrl, support) {
+  const nom = (u.nom || "").trim(), bonjour = nom ? `Bonjour ${nom},` : "Bonjour,";
+  const aide = `Une difficulté ? Écrivez-nous sur WhatsApp au ${support}.`;
+  const m = [];
+  if (statut === "nouveau") m.push({ id: "relance", titre: "Terminer l'inscription", objet: "Votre espace Fichéo vous attend",
+    texte: `${bonjour}\n\nVous vous êtes connecté(e) à Fichéo, mais votre inscription n'est pas tout à fait terminée.\n\nIl ne reste qu'une étape, moins d'une minute :\n1. Ouvrez Fichéo : ${appUrl}\n2. Connectez-vous avec le même compte Google.\n3. Indiquez votre nom (celui qui sera écrit sur vos fiches) et votre numéro WhatsApp, puis cochez les conditions d'utilisation.\n\nVotre essai gratuit de 3 jours commence alors. Vous pourrez préparer et imprimer vos fiches PNAPAS : test ASER, plan de session et fiche de réflexion.\n\nVotre numéro WhatsApp sert uniquement à vous aider en cas de besoin. Jamais de publicité.\n\n${aide}\n\nL'équipe Fichéo` });
+  if (statut === "essai") {
+    m.push({ id: "demarrer", titre: "Aide au démarrage", objet: "Bien démarrer avec Fichéo",
+      texte: `${bonjour.replace(/,$/, "")} 👋\nIci l'équipe Fichéo. Merci de vous être inscrit(e) !\n\nPour bien démarrer votre essai :\n1️⃣ Créez votre classe et ajoutez vos élèves (vous pouvez coller ou dicter la liste).\n2️⃣ Choisissez une fiche : test ASER, plan de session ou fiche de réflexion.\n3️⃣ Remplissez les cases, puis touchez « Imprimer ».\n\nAvez-vous réussi à préparer votre première fiche ? Si quelque chose bloque, répondez simplement à ce message, nous vous aidons pas à pas. 🙂` });
+    m.push({ id: "finessai", titre: "Fin de l'essai", objet: "Votre essai Fichéo se termine bientôt",
+      texte: `${bonjour}\nVotre essai gratuit Fichéo se termine bientôt. Toutes vos fiches restent enregistrées dans votre espace, rien n'est perdu.\n\nAvez-vous rencontré une difficulté pendant l'essai ? Votre avis nous aide à améliorer Fichéo pour tous les enseignants. 🙏` });
+  }
+  m.push({ id: "libre", titre: "Message libre", objet: "Fichéo", texte: `${bonjour}\n\n\n\nL'équipe Fichéo` });
+  return m;
+}
+const emailValide = (e) => /^[^\s@?&#<>"']+@[^\s@?&#<>"']+\.[^\s@?&#<>"']+$/.test(e || "");
 // Petit formulaire dans une fenêtre : renvoie les valeurs, ou null si annulé
 function demander({ titre, texte = "", champs, bouton = "Valider", danger = false }) {
   return new Promise((resolve) => {
@@ -278,6 +296,15 @@ async function vueUtilisateur(id) {
         <div class="kv"><span class="muted">Fiches imprimées</span><b>ASER ${impr("aser")} · Plans ${impr("plan")} · Réflexions ${impr("reflexion")}</b></div>
         <div class="kv"><span class="muted">Venu par</span><b>${u.source ? esc(u.source.utm_source || u.source.referrer || "lien direct") : "—"}</b></div></div>
     </div>
+    <div class="card" id="contact" style="margin-top:16px"><h2>Contacter</h2>
+      <p class="small muted" style="margin-bottom:10px">Choisissez un modèle, relisez ou modifiez le message, puis ouvrez WhatsApp ou votre messagerie : il ne reste qu'à envoyer.</p>
+      <label class="small muted" for="cModele">Modèle</label>
+      <select class="input" id="cModele" style="margin:4px 0 10px"></select>
+      <label class="small muted" for="cTexte">Message</label>
+      <textarea class="input" id="cTexte" rows="9" style="margin-top:4px;width:100%;font:inherit;line-height:1.45;resize:vertical"></textarea>
+      <div class="actions">${u.whatsapp ? `<a class="btn btn-accent btn-sm" id="cWa" target="_blank" rel="noopener">Ouvrir WhatsApp</a>` : ""}
+        ${emailValide(u.email) ? `<a class="btn btn-ghost btn-sm" id="cMail">Ouvrir l'email</a>` : ""}</div>
+      ${u.whatsapp ? "" : `<p class="small muted" style="margin-top:8px">Pas de numéro WhatsApp : l'inscription n'est pas terminée. Passez par l'email.</p>`}</div>
     <h2 style="margin:20px 0 10px">Paiements</h2>
     <div class="defile"><table class="liste"><thead><tr><th>Date</th><th>Formule</th><th>Montant</th><th>Statut</th></tr></thead><tbody>
       ${r.commandes.length ? r.commandes.map((c) => `<tr><td>${dateHeure(c.cree_le)}</td><td>${esc(c.offre_nom)}${c.mode === "sandbox" ? ' <span class="st creation">test</span>' : ""}</td><td>${prix(c.montant_xof)}</td>
@@ -288,6 +315,22 @@ async function vueUtilisateur(id) {
       ${r.droits.length ? r.droits.map((d) => `<tr><td>${dateHeure(d.cree_le)}${d.admin_email ? `<br><span class="muted small">par ${esc(d.admin_email)}</span>` : ""}</td><td>${ORIGINES[d.origine] || esc(d.origine)}</td>
         <td>${d.fin > d.debut ? `${jour(d.debut)} → ${jour(d.fin)}` : "retiré"}</td><td>${esc(d.motif || "")}</td></tr>`).join("")
         : `<tr><td colspan="4" class="muted">Aucune période (essai gratuit seulement).</td></tr>`}</tbody></table></div>`;
+
+  // Contacter : liens WhatsApp et email préremplis avec le message affiché (rien n'est envoyé sans l'admin)
+  const cfg = await api("/api/config").catch(() => ({}));
+  const wa = /^225\d{10}$/.test(cfg.whatsapp || "") ? cfg.whatsapp : "2250565107155";
+  const support = wa.slice(3).replace(/(\d{2})(?=\d)/g, "$1 ");
+  const modeles = modelesContact(u, a.statut, location.origin + "/app/", support);
+  const sel = $("#cModele"), zone = $("#cTexte");
+  sel.innerHTML = modeles.map((m) => `<option value="${m.id}">${esc(m.titre)}</option>`).join("");
+  const majLiens = () => {
+    const m = modeles.find((x) => x.id === sel.value), t = zone.value;
+    if ($("#cWa")) $("#cWa").href = `${waUser(u.whatsapp)}?text=${encodeURIComponent(t)}`;
+    if ($("#cMail")) $("#cMail").href = `mailto:${u.email}?subject=${encodeURIComponent(m.objet)}&body=${encodeURIComponent(t)}`;
+  };
+  sel.onchange = () => { zone.value = modeles.find((x) => x.id === sel.value).texte; majLiens(); };
+  zone.oninput = majLiens;
+  sel.onchange();
 
   $("#ajJours").onclick = async () => {
     const v = await demander({ titre: "Ajouter des jours d'accès", texte: `Les jours s'ajoutent à la fin de l'accès en cours (ou à partir d'aujourd'hui).`,
