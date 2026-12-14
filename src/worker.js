@@ -4,6 +4,7 @@
 
 import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } from "./secrets.js";
 import { signatureValide } from "./saspay.js";
+import { routesAdmin } from "./admin.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -50,6 +51,9 @@ async function ensureSchema(db) {
     // Webhooks SasPay reçus (pour le suivi dans l'admin ; purgés après 90 jours)
     db.prepare(`CREATE TABLE IF NOT EXISTS webhooks_recus (id INTEGER PRIMARY KEY AUTOINCREMENT, mode TEXT NOT NULL, evenement TEXT,
       transaction_id TEXT, signature_ok INTEGER NOT NULL, resultat TEXT, recu_le INTEGER NOT NULL)`),
+    // Erreurs du serveur (message court, jamais de secret ; purgées après 90 jours)
+    db.prepare(`CREATE TABLE IF NOT EXISTS erreurs (id INTEGER PRIMARY KEY AUTOINCREMENT, lieu TEXT, message TEXT, cree_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS users_cree ON users(created_at)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
@@ -261,8 +265,11 @@ async function handleApi(req, env, ctx) {
   }
 
   if (path === "/api/config" && method === "GET") {
-    // contactEmail : réglage CONTACT_EMAIL (Cloudflare), puis l'onglet Réglages de l'admin (Phase 5.7)
-    return json({ googleClientId: env.GOOGLE_CLIENT_ID || null, devLogin: env.DEV_LOGIN === "1", contactEmail: env.CONTACT_EMAIL || null });
+    // WhatsApp et email de contact : onglet Réglages de l'admin (sinon CONTACT_EMAIL dans Cloudflare)
+    const { results } = await env.DB.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.whatsapp', 'general.email')`).all();
+    const r = Object.fromEntries(results.map((x) => [x.cle, x.valeur]));
+    return json({ googleClientId: env.GOOGLE_CLIENT_ID || null, devLogin: env.DEV_LOGIN === "1",
+      contactEmail: r["general.email"] || env.CONTACT_EMAIL || null, whatsapp: r["general.whatsapp"] ? r["general.whatsapp"].replace(/^\+/, "") : null });
   }
 
   if (path.startsWith("/api/auth/") && method === "POST" && path !== "/api/auth/logout") {
@@ -408,6 +415,7 @@ async function handleApi(req, env, ctx) {
       return json({ commande: vueCommande(c), checkoutUrl: c.checkout_url });
     } catch (e) {
       console.error("paiement:creation", e.status || 0, e.code || "");
+      await noterErreur(env, "paiement:creation", `SasPay ${e.status || "réseau"} ${e.code || ""}`);
       return json({ error: "Le paiement n'a pas pu démarrer. Réessayez dans un instant." }, 502);
     }
   }
@@ -503,14 +511,6 @@ async function handleApi(req, env, ctx) {
       return json(r);
     }
 
-    if (path === "/api/admin/commandes" && method === "GET") {
-      const { results } = await env.DB.prepare(
-        `SELECT c.id, c.offre_nom, c.montant_xof, c.statut, c.mode, c.moyen, c.cree_le, c.payee_le, c.dernier_etat,
-                u.email, COALESCE(u.nom, u.name) AS nom
-         FROM commandes c LEFT JOIN users u ON u.id = c.user_id ORDER BY c.cree_le DESC LIMIT 100`).all();
-      return json({ commandes: results });
-    }
-
     const av = path.match(/^\/api\/admin\/commandes\/(cmd_[a-f0-9]{20})\/verifier$/);
     if (av && method === "POST") {
       const c = await env.DB.prepare(`SELECT * FROM commandes WHERE id = ?`).bind(av[1]).first();
@@ -522,6 +522,8 @@ async function handleApi(req, env, ctx) {
       } catch (e) { return json({ error: `SasPay n'a pas pu répondre (${e.status || "réseau"}).` }, 502); }
     }
 
+    const r = await routesAdmin({ req, env, user, path, method, url, json, journal, vueAcces, estSuperAdmin, normaliserWhatsapp });
+    if (r) return r;
     return json({ error: "Introuvable." }, 404);
   }
 
@@ -566,12 +568,24 @@ async function handleApi(req, env, ctx) {
   return json({ error: "Introuvable." }, 404);
 }
 
+// Erreur enregistrée pour l'onglet Journaux de l'admin : lieu et message courts, sans en-têtes ni corps de requête
+async function noterErreur(env, lieu, e) {
+  try {
+    const msg = String((e && (e.message || e.code)) || e || "erreur").replace(/(sk_(test|live)_|whsec_)[A-Za-z0-9_-]+/g, "$1•••").slice(0, 300);
+    await env.DB.prepare(`INSERT INTO erreurs (lieu, message, cree_le) VALUES (?, ?, ?)`).bind(String(lieu).slice(0, 120), msg, Date.now()).run();
+  } catch {}
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/")) {
       try { return await handleApi(req, env, ctx); }
-      catch (e) { console.error("api", e && e.message); return json({ error: "Erreur du serveur. Réessayez dans un instant." }, 500); }
+      catch (e) {
+        console.error("api", e && e.message);
+        await noterErreur(env, url.pathname, e);
+        return json({ error: "Erreur du serveur. Réessayez dans un instant." }, 500);
+      }
     }
     return env.ASSETS.fetch(req);
   },
@@ -579,6 +593,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (!env.DB) return;
     await ensureSchema(env.DB);
-    ctx.waitUntil(verifierEnAttente(env));
+    ctx.waitUntil(verifierEnAttente(env).catch((e) => noterErreur(env, "tache:verification", e)));
+    ctx.waitUntil(env.DB.prepare(`DELETE FROM erreurs WHERE cree_le < ?`).bind(Date.now() - 90 * 86400_000).run());
   },
 };

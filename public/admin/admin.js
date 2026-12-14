@@ -107,7 +107,7 @@ async function vuePaiement() {
       ${p.superadmin ? `<button class="btn btn-accent" type="submit" style="margin:4px 0 24px">Enregistrer</button>` : ""}
     </form>
     <div class="card"><h2>Adresses à copier dans SasPay</h2>
-      <p class="small muted" style="margin-bottom:8px">Tableau de bord SasPay → Développeur → Webhooks : créez un webhook par mode, cochez <b>transaction.success</b>, <b>transaction.failed</b> et <b>webhook.test</b>, puis copiez le secret affiché (une seule fois) dans le champ ci-dessus.</p>
+      <p class="small muted" style="margin-bottom:8px">Pour chaque mode : 1) touchez « Générer un secret » ci-dessus puis « Enregistrer » ; 2) dans SasPay → Développeur → Webhooks, collez l'adresse ci-dessous et ce même secret dans « Secret de signature », cochez tous les événements, puis « Ajouter ». SasPay vérifie l'adresse à la création : le secret doit déjà être enregistré ici.</p>
       <p class="small" style="margin:10px 0 4px"><b>Webhook test</b></p><div class="copie"><code>${esc(p.urls.webhookSandbox)}</code><button class="btn btn-ghost btn-sm" data-copier="${esc(p.urls.webhookSandbox)}">Copier</button></div>
       <p class="small" style="margin:10px 0 4px"><b>Webhook réel</b></p><div class="copie"><code>${esc(p.urls.webhookLive)}</code><button class="btn btn-ghost btn-sm" data-copier="${esc(p.urls.webhookLive)}">Copier</button></div>
       <p class="small" style="margin:10px 0 4px"><b>Adresse de retour</b> (envoyée automatiquement à chaque paiement)</p><div class="copie"><code>${esc(p.urls.retour)}</code></div>
@@ -159,23 +159,264 @@ async function vuePaiement() {
   };
 }
 
-// ---------- Onglet Commandes ----------
+// ---------- Outils communs ----------
 const STATUTS = { payee: "Payée", en_attente: "En attente", creation: "Création", echouee: "Échouée", erreur: "Erreur", remboursee: "Remboursée" };
-async function vueCommandes() {
-  const { commandes } = await api("/api/admin/commandes");
-  main.innerHTML = `<h1>Commandes</h1><p class="muted" style="margin-bottom:16px">Les 100 dernières. « Vérifier » interroge SasPay ; l'accès n'est accordé que si SasPay confirme le paiement.</p>
+const STATUTS_USER = { essai: "Essai", abonne: "Abonné", expire: "Expiré", nouveau: "Nouveau", suspendu: "Suspendu" };
+const CLASSE_USER = { essai: "en_attente", abonne: "payee", expire: "creation", nouveau: "creation", suspendu: "echouee" };
+const jour = (t) => (t ? new Date(t).toLocaleDateString("fr-FR") : "—");
+const nombre = (n) => String(n ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 + " %" : "—");
+const waUser = (w) => (w ? `https://wa.me/${String(w).replace(/^\+/, "")}` : null);
+// Petit formulaire dans une fenêtre : renvoie les valeurs, ou null si annulé
+function demander({ titre, texte = "", champs, bouton = "Valider", danger = false }) {
+  return new Promise((resolve) => {
+    const d = document.createElement("dialog");
+    d.className = "dlg";
+    d.innerHTML = `<form method="dialog" novalidate><h2>${titre}</h2>${texte ? `<p class="small" style="margin:6px 0 12px">${texte}</p>` : ""}
+      ${champs.map((c) => `<label class="field" data-champ="${c.nom}"><span>${c.label}</span>
+        <input class="input" name="${c.nom}" type="${c.type || "text"}" ${c.min != null ? `min="${c.min}"` : ""} ${c.max != null ? `max="${c.max}"` : ""}
+          ${c.inputmode ? `inputmode="${c.inputmode}"` : ""} value="${esc(c.valeur ?? "")}" placeholder="${esc(c.placeholder || "")}" autocomplete="off">
+        <small class="err" hidden></small></label>`).join("")}
+      <div class="dlg-actions"><button type="button" class="btn btn-text" value="annuler">Annuler</button>
+        <button type="submit" class="btn ${danger ? "btn-danger" : "btn-accent"}">${bouton}</button></div></form>`;
+    document.body.append(d);
+    const fin = (v) => { d.close(); d.remove(); resolve(v); };
+    d.querySelector("[value=annuler]").onclick = () => fin(null);
+    d.addEventListener("cancel", () => fin(null));
+    d.querySelector("form").onsubmit = (ev) => {
+      ev.preventDefault();
+      const v = {}; for (const c of champs) v[c.nom] = d.querySelector(`[name=${c.nom}]`).value.trim();
+      d.erreurs = (errs) => { for (const [k, m] of Object.entries(errs || {})) { const e = d.querySelector(`[data-champ=${k}] .err`); if (e) { e.hidden = false; e.textContent = m; } } };
+      fin(v);
+    };
+    d.showModal();
+    const premier = d.querySelector("input"); if (premier) premier.focus();
+  });
+}
+
+// ---------- Vue d'ensemble ----------
+async function vueVue() {
+  const v = await api("/api/admin/vue");
+  const tuile = (titre, valeur, sous) => `<div class="tuile"><span class="t">${titre}</span><b class="num">${valeur}</b>${sous ? `<span class="s">${sous}</span>` : ""}</div>`;
+  const max = Math.max(1, ...v.serie.map((j) => j.brut));
+  const alertes = [];
+  if (v.alertes.enAttente) alertes.push(`<a href="#/commandes?statut=en_attente&mode=live">${v.alertes.enAttente} paiement(s) réel(s) en attente depuis plus d'une heure</a>`);
+  if (v.alertes.webhooksRefuses) alertes.push(`<a href="#/journaux">${v.alertes.webhooksRefuses} webhook(s) refusé(s) (signature) en 24 h</a>`);
+  if (v.alertes.erreurs) alertes.push(`<a href="#/journaux">${v.alertes.erreurs} erreur(s) du serveur en 24 h</a>`);
+  main.innerHTML = `<h1>Vue d'ensemble</h1><p class="muted" style="margin-bottom:16px">Paiements réels uniquement (les tests ne comptent pas). Heure d'Abidjan.</p>
+    ${alertes.length ? `<div class="alert alert-warning" style="margin-bottom:16px"><b>À regarder</b><ul class="lst">${alertes.map((a) => `<li>${a}</li>`).join("")}</ul></div>` : ""}
+    <div class="tuiles">
+      ${tuile("Aujourd'hui", prix(v.ca.jour.brut), `${v.ca.jour.ventes} vente(s) · reçu ${prix(v.ca.jour.net)}`)}
+      ${tuile("7 jours", prix(v.ca.semaine.brut), `${v.ca.semaine.ventes} vente(s) · reçu ${prix(v.ca.semaine.net)}`)}
+      ${tuile("30 jours", prix(v.ca.mois.brut), `${v.ca.mois.ventes} vente(s) · reçu ${prix(v.ca.mois.net)}`)}
+      ${tuile("Depuis le début", prix(v.ca.total.brut), `${v.ca.total.ventes} vente(s) · reçu ${prix(v.ca.total.net)}`)}
+      ${tuile("Inscrits", nombre(v.inscrits.total), `+${v.inscrits.jour} aujourd'hui · +${v.inscrits.semaine} en 7 j · +${v.inscrits.mois} en 30 j`)}
+      ${tuile("Abonnés actifs", nombre(v.actifs.abonnes), `${nombre(v.actifs.essais)} en essai gratuit`)}
+      ${tuile("Conversion", pct(v.conversion.payeurs, v.conversion.inscrits), `${v.conversion.payeurs} payeur(s) sur ${v.conversion.inscrits} inscrit(s) · 30 j : ${pct(v.conversion.payeurs30, v.conversion.inscrits30)}`)}
+    </div>
+    <div class="card"><h2>Ventes des 30 derniers jours</h2>
+      <p class="small muted" style="margin-bottom:10px">Touchez une barre pour voir le détail du jour.</p>
+      <div class="barres" role="img" aria-label="Montant des ventes par jour sur 30 jours">
+        ${v.serie.map((j) => `<button type="button" class="barre" style="--h:${j.brut ? Math.max(3, (j.brut / max) * 100) : 0}%"
+          data-info="${esc(jour(j.jour))} : ${esc(prix(j.brut))} · ${j.ventes} vente(s) · ${j.inscrits} inscrit(s)" aria-label="${esc(jour(j.jour))} : ${esc(prix(j.brut))}"></button>`).join("")}
+      </div>
+      <div class="axe"><span>${jour(v.serie[0].jour)}</span><span>max ${prix(max)}</span><span>${jour(v.serie[29].jour)}</span></div>
+      <p class="small" id="infoBarre" aria-live="polite" style="margin-top:8px;min-height:1.4em"></p>
+    </div>
+    <div class="grille" style="margin-top:16px">
+      <div class="card"><h2>Revenus par formule</h2>${v.parOffre.length ? `<ul class="lst">${v.parOffre.map((o) => `<li><b>${esc(o.offre_nom)}</b> : ${prix(o.brut)} (${o.ventes} vente(s))</li>`).join("")}</ul>` : `<p class="muted small">Aucune vente pour l'instant.</p>`}</div>
+      <div class="card"><h2>Derniers paiements</h2>${v.derniers.length ? `<ul class="lst">${v.derniers.map((c) => `<li>${dateHeure(c.payee_le)} · <b>${esc(c.nom || "compte supprimé")}</b> · ${esc(c.offre_nom)} · ${prix(c.montant_xof)}${c.moyen ? " · " + esc(c.moyen) : ""}</li>`).join("")}</ul>` : `<p class="muted small">Aucun paiement pour l'instant.</p>`}</div>
+    </div>`;
+  main.querySelectorAll(".barre").forEach((b) => (b.onclick = b.onmouseenter = () => {
+    main.querySelectorAll(".barre.on").forEach((x) => x.classList.remove("on")); b.classList.add("on"); $("#infoBarre").textContent = b.dataset.info;
+  }));
+}
+
+// ---------- Utilisateurs ----------
+async function vueUtilisateurs(params) {
+  const q = params.get("q") || "", statut = params.get("statut") || "", page = parseInt(params.get("page"), 10) || 0;
+  const qs = new URLSearchParams(); if (q) qs.set("q", q); if (statut) qs.set("statut", statut);
+  const r = await api(`/api/admin/utilisateurs?${qs}&page=${page}`);
+  main.innerHTML = `<h1>Utilisateurs</h1>
+    <form class="filtres" id="fFiltre"><input class="input" name="q" type="search" placeholder="Nom, email ou WhatsApp" value="${esc(q)}">
+      <select class="input" name="statut"><option value="">Tous les statuts</option>${Object.entries(STATUTS_USER).map(([k, l]) => `<option value="${k}" ${k === statut ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <button class="btn btn-primary btn-sm">Chercher</button>
+      <a class="btn btn-ghost btn-sm" href="/api/admin/utilisateurs?${qs}&format=csv">Exporter (CSV)</a></form>
+    <div class="defile"><table class="liste"><thead><tr><th>Enseignant</th><th>Statut</th><th>Inscrit le</th><th>Achats</th><th></th></tr></thead><tbody>
+    ${r.utilisateurs.length ? r.utilisateurs.map((u) => `<tr><td><b>${esc(u.nom || "—")}</b>${u.role !== "user" ? ` <span class="st creation">${esc(u.role)}</span>` : ""}<br><span class="muted small">${esc(u.email || "")}</span>${u.whatsapp ? `<br><span class="muted small">${esc(u.whatsapp)}</span>` : ""}</td>
+      <td><span class="st ${CLASSE_USER[u.statut]}">${STATUTS_USER[u.statut] || esc(u.statut)}</span>${u.statut === "abonne" ? `<br><span class="muted small">jusqu'au ${jour(u.abonne_jusqua)}</span>` : u.statut === "essai" ? `<br><span class="muted small">fin ${dateHeure(u.essai_fin)}</span>` : ""}</td>
+      <td>${jour(u.cgu_at || u.created_at)}</td><td>${u.achats ? `${u.achats} · ${prix(u.total)}` : "—"}</td>
+      <td><a class="btn btn-ghost btn-sm" href="#/utilisateurs/${encodeURIComponent(u.id)}">Ouvrir</a></td></tr>`).join("")
+      : `<tr><td colspan="5" class="muted">Aucun utilisateur trouvé.</td></tr>`}</tbody></table></div>
+    <div class="pages">${page > 0 ? `<a class="btn btn-ghost btn-sm" href="#/utilisateurs?${qs}&page=${page - 1}">← Précédents</a>` : ""}
+      ${r.suite ? `<a class="btn btn-ghost btn-sm" href="#/utilisateurs?${qs}&page=${page + 1}">Suivants →</a>` : ""}</div>`;
+  $("#fFiltre").onsubmit = (ev) => { ev.preventDefault(); const f = ev.target; const n = new URLSearchParams();
+    if (f.q.value.trim()) n.set("q", f.q.value.trim()); if (f.statut.value) n.set("statut", f.statut.value); location.hash = "#/utilisateurs?" + n; };
+}
+
+async function vueUtilisateur(id) {
+  const r = await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}`);
+  const u = r.utilisateur, a = r.acces;
+  const impr = (type) => r.impressions.filter((i) => i.type === type).reduce((s, i) => s + i.n, 0);
+  const ORIGINES = { paiement: "Paiement", manuel: "Ajout manuel", parrainage: "Parrainage" };
+  main.innerHTML = `<a href="#/utilisateurs" class="btn btn-text back">← Utilisateurs</a>
+    <h1>${esc(u.nom || "—")}</h1>
+    <p class="muted" style="margin-bottom:14px">${esc(u.email || "")}${u.role !== "user" ? ` · ${esc(u.role)}` : ""}</p>
+    <div class="grille">
+      <div class="card"><h2>Accès</h2>
+        <div class="kv"><span class="muted">Statut</span><span class="st ${CLASSE_USER[a.statut]}">${STATUTS_USER[a.statut] || esc(a.statut)}</span></div>
+        <div class="kv"><span class="muted">Fin de l'essai</span><b>${dateHeure(a.essaiFin)}</b></div>
+        <div class="kv"><span class="muted">Accès jusqu'au</span><b>${dateHeure(a.abonneJusqua)}</b></div>
+        <div class="actions"><button class="btn btn-accent btn-sm" id="ajJours">Ajouter des jours</button>
+          ${u.role === "superadmin" ? "" : `<button class="btn ${u.suspendu ? "btn-primary" : "btn-danger"} btn-sm" id="suspendre">${u.suspendu ? "Réactiver le compte" : "Suspendre le compte"}</button>`}</div>
+        <p class="small muted" style="margin-top:8px">Un compte suspendu peut se connecter et exporter ses données, mais ne peut plus imprimer ni payer.</p></div>
+      <div class="card"><h2>Compte</h2>
+        <div class="kv"><span class="muted">WhatsApp</span>${u.whatsapp ? `<a href="${waUser(u.whatsapp)}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : "<b>—</b>"}</div>
+        <div class="kv"><span class="muted">Inscrit le</span><b>${dateHeure(u.inscritLe || u.creeLe)}</b></div>
+        <div class="kv"><span class="muted">Dernière connexion</span><b>${dateHeure(u.vuLe)}</b></div>
+        <div class="kv"><span class="muted">Classes</span><b>${r.classes}</b></div>
+        <div class="kv"><span class="muted">Fiches imprimées</span><b>ASER ${impr("aser")} · Plans ${impr("plan")} · Réflexions ${impr("reflexion")}</b></div>
+        <div class="kv"><span class="muted">Venu par</span><b>${u.source ? esc(u.source.utm_source || u.source.referrer || "lien direct") : "—"}</b></div></div>
+    </div>
+    <h2 style="margin:20px 0 10px">Paiements</h2>
+    <div class="defile"><table class="liste"><thead><tr><th>Date</th><th>Formule</th><th>Montant</th><th>Statut</th></tr></thead><tbody>
+      ${r.commandes.length ? r.commandes.map((c) => `<tr><td>${dateHeure(c.cree_le)}</td><td>${esc(c.offre_nom)}${c.mode === "sandbox" ? ' <span class="st creation">test</span>' : ""}</td><td>${prix(c.montant_xof)}</td>
+        <td><span class="st ${esc(c.statut)}">${STATUTS[c.statut] || esc(c.statut)}</span>${c.moyen ? ` <span class="muted small">${esc(c.moyen)}</span>` : ""}</td></tr>`).join("")
+        : `<tr><td colspan="4" class="muted">Aucun paiement.</td></tr>`}</tbody></table></div>
+    <h2 style="margin:20px 0 10px">Périodes d'accès accordées</h2>
+    <div class="defile"><table class="liste"><thead><tr><th>Accordé le</th><th>Origine</th><th>Période</th><th>Motif</th></tr></thead><tbody>
+      ${r.droits.length ? r.droits.map((d) => `<tr><td>${dateHeure(d.cree_le)}${d.admin_email ? `<br><span class="muted small">par ${esc(d.admin_email)}</span>` : ""}</td><td>${ORIGINES[d.origine] || esc(d.origine)}</td>
+        <td>${d.fin > d.debut ? `${jour(d.debut)} → ${jour(d.fin)}` : "retiré"}</td><td>${esc(d.motif || "")}</td></tr>`).join("")
+        : `<tr><td colspan="4" class="muted">Aucune période (essai gratuit seulement).</td></tr>`}</tbody></table></div>`;
+
+  $("#ajJours").onclick = async () => {
+    const v = await demander({ titre: "Ajouter des jours d'accès", texte: `Les jours s'ajoutent à la fin de l'accès en cours (ou à partir d'aujourd'hui).`,
+      champs: [{ nom: "jours", label: "Nombre de jours", type: "number", inputmode: "numeric", min: 1, max: 3650, valeur: 30 },
+        { nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Paiement Wave reçu sur WhatsApp le 14/12" }], bouton: "Ajouter" });
+    if (!v) return;
+    try { const res = await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/jours`, { method: "POST", body: JSON.stringify({ jours: parseInt(v.jours, 10), motif: v.motif }) });
+      toast(`Accès prolongé jusqu'au ${jour(res.abonneJusqua)}.`); await vueUtilisateur(id); }
+    catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
+  };
+  const bs = $("#suspendre");
+  if (bs) bs.onclick = async () => {
+    const v = await demander({ titre: u.suspendu ? "Réactiver ce compte" : "Suspendre ce compte",
+      texte: u.suspendu ? "L'enseignant pourra de nouveau imprimer selon son accès." : "L'enseignant ne pourra plus imprimer ni payer. Ses fiches restent enregistrées.",
+      champs: [{ nom: "motif", label: "Motif (obligatoire)" }], bouton: u.suspendu ? "Réactiver" : "Suspendre", danger: !u.suspendu });
+    if (!v) return;
+    try { await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/suspension`, { method: "POST", body: JSON.stringify({ suspendu: !u.suspendu, motif: v.motif }) });
+      toast(u.suspendu ? "Compte réactivé." : "Compte suspendu."); await vueUtilisateur(id); }
+    catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
+  };
+}
+
+// ---------- Paiements ----------
+async function vueCommandes(params) {
+  const statut = params.get("statut") || "", mode = params.get("mode") || "", q = params.get("q") || "";
+  const qs = new URLSearchParams(); if (statut) qs.set("statut", statut); if (mode) qs.set("mode", mode); if (q) qs.set("q", q);
+  const { commandes } = await api(`/api/admin/commandes?${qs}`);
+  main.innerHTML = `<h1>Paiements</h1><p class="muted" style="margin-bottom:12px">Les 100 derniers. « Vérifier » interroge SasPay ; l'accès n'est accordé que si SasPay confirme le paiement.</p>
+    <form class="filtres" id="fFiltre"><input class="input" name="q" type="search" placeholder="Nom, email ou n° de commande" value="${esc(q)}">
+      <select class="input" name="statut"><option value="">Tous les statuts</option>${Object.entries(STATUTS).map(([k, l]) => `<option value="${k}" ${k === statut ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <select class="input" name="mode"><option value="">Test et réel</option><option value="live" ${mode === "live" ? "selected" : ""}>Réel</option><option value="sandbox" ${mode === "sandbox" ? "selected" : ""}>Test</option></select>
+      <button class="btn btn-primary btn-sm">Filtrer</button>
+      <a class="btn btn-ghost btn-sm" href="/api/admin/commandes?${qs}&format=csv">Exporter (CSV)</a></form>
     <div class="defile"><table class="liste"><thead><tr><th>Date</th><th>Enseignant</th><th>Formule</th><th>Montant</th><th>Statut</th><th class="masquer-mobile">Détail SasPay</th><th></th></tr></thead><tbody>
-    ${commandes.length ? commandes.map((c) => `<tr><td>${dateHeure(c.cree_le)}</td><td>${esc(c.nom || "")}<br><span class="muted small">${esc(c.email || "compte supprimé")}</span></td>
-      <td>${esc(c.offre_nom)}${c.mode === "sandbox" ? ' <span class="st creation">test</span>' : ""}</td><td class="num">${prix(c.montant_xof)}</td>
+    ${commandes.length ? commandes.map((c) => `<tr><td>${dateHeure(c.cree_le)}</td><td>${c.email ? `<a href="#/utilisateurs/${encodeURIComponent(c.user_id)}">${esc(c.nom || "")}</a>` : esc(c.nom || "")}<br><span class="muted small">${esc(c.email || "compte supprimé")}</span></td>
+      <td>${esc(c.offre_nom)}${c.mode === "sandbox" ? ' <span class="st creation">test</span>' : ""}</td>
+      <td class="num">${prix(c.montant_xof)}${c.net ? `<br><span class="muted small">reçu ${prix(parseInt(c.net, 10))}</span>` : ""}</td>
       <td><span class="st ${esc(c.statut)}">${STATUTS[c.statut] || esc(c.statut)}</span>${c.moyen ? `<br><span class="muted small">${esc(c.moyen)}</span>` : ""}</td>
       <td class="masquer-mobile muted small">${esc(c.dernier_etat || "")}</td>
-      <td>${["en_attente", "echouee"].includes(c.statut) ? `<button class="btn btn-ghost btn-sm" data-verifier="${esc(c.id)}">Vérifier</button>` : ""}</td></tr>`).join("")
-      : `<tr><td colspan="7" class="muted">Aucune commande pour l'instant.</td></tr>`}</tbody></table></div>`;
+      <td>${["en_attente", "echouee"].includes(c.statut) ? `<button class="btn btn-ghost btn-sm" data-verifier="${esc(c.id)}">Vérifier</button>` : ""}
+        ${c.statut === "payee" ? `<button class="btn btn-text btn-sm" data-rembourser="${esc(c.id)}" data-montant="${c.montant_xof}">Marquer remboursé</button>` : ""}</td></tr>`).join("")
+      : `<tr><td colspan="7" class="muted">Aucune commande.</td></tr>`}</tbody></table></div>`;
+  $("#fFiltre").onsubmit = (ev) => { ev.preventDefault(); const f = ev.target; const n = new URLSearchParams();
+    for (const k of ["q", "statut", "mode"]) if (f[k].value.trim()) n.set(k, f[k].value.trim()); location.hash = "#/commandes?" + n; };
   main.querySelectorAll("[data-verifier]").forEach((b) => (b.onclick = async () => {
     b.disabled = true;
-    try { const r = await api(`/api/admin/commandes/${b.dataset.verifier}/verifier`, { method: "POST" }); toast(`Statut : ${STATUTS[r.statut] || r.statut}`); await vueCommandes(); }
+    try { const r = await api(`/api/admin/commandes/${b.dataset.verifier}/verifier`, { method: "POST" }); toast(`Statut : ${STATUTS[r.statut] || r.statut}`); await vueCommandes(params); }
     catch (e) { toast(e.message); b.disabled = false; }
   }));
+  main.querySelectorAll("[data-rembourser]").forEach((b) => (b.onclick = async () => {
+    const v = await demander({ titre: "Marquer ce paiement remboursé",
+      texte: `À faire seulement APRÈS avoir remboursé ${prix(b.dataset.montant)} depuis SasPay. L'accès acheté avec ce paiement sera retiré à l'enseignant.`,
+      champs: [{ nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Double paiement" }], bouton: "Marquer remboursé", danger: true });
+    if (!v) return;
+    try { await api(`/api/admin/commandes/${b.dataset.rembourser}/rembourser`, { method: "POST", body: JSON.stringify({ motif: v.motif }) });
+      toast("Paiement marqué remboursé, accès retiré."); await vueCommandes(params); }
+    catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
+  }));
+}
+
+// ---------- Offres ----------
+async function vueOffres() {
+  const { offres, superadmin } = await api("/api/admin/offres");
+  const lecture = superadmin ? "" : "disabled";
+  main.innerHTML = `<h1>Offres et prix</h1>
+    <p class="muted" style="margin-bottom:6px">Un nouveau prix s'applique aux prochains achats ; les paiements passés gardent leur montant.</p>
+    <p class="small muted" style="margin-bottom:16px">Les pages publiques (accueil, Tarifs) affichent encore 1 000 F et 10 000 F écrits en dur : prévenez-moi si vous changez un prix pour que je les mette à jour.</p>
+    ${offres.map((o) => `<form class="card offre-f" data-id="${esc(o.id)}" novalidate><h2>${esc(o.nom)} <span class="muted small">(${o.ventes} vente(s) réelle(s))</span></h2>
+      <div class="grille" style="gap:12px">
+        <label class="field" data-champ="nom"><span>Nom affiché</span><input class="input" name="nom" value="${esc(o.nom)}" maxlength="40" ${lecture}><small class="err" hidden></small></label>
+        <label class="field" data-champ="prix_xof"><span>Prix (F CFA)</span><input class="input" name="prix_xof" type="number" inputmode="numeric" min="100" step="1" value="${o.prix_xof}" ${lecture}><small class="err" hidden></small></label>
+        <label class="field" data-champ="duree_jours"><span>Durée (jours)</span><input class="input" name="duree_jours" type="number" inputmode="numeric" min="1" value="${o.duree_jours}" ${lecture}><small class="err" hidden></small></label>
+        <label class="field" data-champ="ordre"><span>Ordre d'affichage</span><input class="input" name="ordre" type="number" inputmode="numeric" min="0" max="99" value="${o.ordre}" ${lecture}><small class="err" hidden></small></label>
+      </div>
+      <label class="coche" data-champ="active"><input type="checkbox" name="active" ${o.active ? "checked" : ""} ${lecture}> Proposée aux enseignants<small class="err" hidden></small></label>
+      <label class="coche"><input type="checkbox" name="mise_en_avant" ${o.mise_en_avant ? "checked" : ""} ${lecture}> Mise en avant</label>
+      ${superadmin ? `<button class="btn btn-accent btn-sm" style="margin-top:12px">Enregistrer</button>` : ""}</form>`).join("")}`;
+  main.querySelectorAll(".offre-f").forEach((f) => (f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
+    const corps = { nom: f.nom.value.trim(), prix_xof: Number(f.prix_xof.value), duree_jours: Number(f.duree_jours.value), ordre: Number(f.ordre.value),
+      active: f.active.checked, mise_en_avant: f.mise_en_avant.checked };
+    try { await api(`/api/admin/offres/${f.dataset.id}`, { method: "POST", body: JSON.stringify(corps) }); toast("Offre enregistrée."); await vueOffres(); }
+    catch (e) { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); }
+  }));
+}
+
+// ---------- Réglages ----------
+async function vueReglages() {
+  const r = await api("/api/admin/reglages");
+  const lecture = r.superadmin ? "" : "disabled";
+  main.innerHTML = `<h1>Réglages</h1>
+    <form class="card" id="fReglages" novalidate><h2>Général</h2>
+      <label class="field" data-champ="whatsapp"><span>Numéro WhatsApp du support</span>
+        <input class="input" name="whatsapp" inputmode="tel" placeholder="05 65 10 71 55" value="${esc(r.whatsapp || "")}" ${lecture}>
+        <small>Utilisé par tous les boutons « WhatsApp » de l'application.${r.whatsapp ? "" : " Vide : 05 65 10 71 55 (valeur de départ)."}</small><small class="err" hidden></small></label>
+      <label class="field" data-champ="email"><span>Email de contact</span>
+        <input class="input" name="email" type="email" inputmode="email" placeholder="contact@…" value="${esc(r.email || "")}" ${lecture}>
+        <small>Affiché sur les pages Contact et légales.${r.emailDepuisCloudflare ? " Valeur actuelle venue de Cloudflare (CONTACT_EMAIL)." : ""}</small><small class="err" hidden></small></label>
+      ${r.superadmin ? `<button class="btn btn-accent btn-sm">Enregistrer</button>` : ""}</form>
+    <div class="card"><h2>Bientôt</h2><p class="small muted">Connexion et sécurité, SEO et textes légaux : ces contenus sont aujourd'hui dans les pages du site. Le paiement se règle dans l'onglet <a href="#/paiement">Paiement</a>.</p>
+      <p class="small muted" style="margin-top:6px">Les pages publiques du site (accueil, tarifs, contact) gardent pour l'instant le numéro WhatsApp écrit dans le site : prévenez-moi s'il change.</p></div>`;
+  $("#fReglages").onsubmit = async (ev) => {
+    ev.preventDefault(); const f = ev.target;
+    f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
+    try { await api("/api/admin/reglages", { method: "POST", body: JSON.stringify({ whatsapp: f.whatsapp.value.trim(), email: f.email.value.trim() }) }); toast("Réglages enregistrés."); await vueReglages(); }
+    catch (e) { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); }
+  };
+}
+
+// ---------- Journaux ----------
+const ACTIONS = { "paiement:reglages": "Réglages de paiement", "paiement:test_connexion": "Test de connexion SasPay", "commande:verifier": "Vérification d'un paiement",
+  "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
+  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements" };
+async function vueJournaux(params) {
+  const onglet = params.get("voir") || "actions";
+  const j = await api("/api/admin/journaux");
+  const detail = (d) => { try { const o = JSON.parse(d || "null"); return o ? Object.entries(o).map(([k, v]) => `${esc(k)} : ${esc(typeof v === "object" ? JSON.stringify(v) : v)}`).join(" · ") : ""; } catch { return esc(d || ""); } };
+  const tables = {
+    actions: `<table class="liste"><thead><tr><th>Date</th><th>Admin</th><th>Action</th><th>Détail</th></tr></thead><tbody>${j.actions.length ? j.actions.map((a) =>
+      `<tr><td>${dateHeure(a.cree_le)}</td><td>${esc(a.admin_email || "")}</td><td>${esc(ACTIONS[a.action] || a.action)}</td><td class="small">${detail(a.detail)}</td></tr>`).join("") : `<tr><td colspan="4" class="muted">Rien pour l'instant.</td></tr>`}</tbody></table>`,
+    webhooks: `<table class="liste"><thead><tr><th>Reçu le</th><th>Mode</th><th>Événement</th><th>Signature</th><th>Résultat</th></tr></thead><tbody>${j.webhooks.length ? j.webhooks.map((w) =>
+      `<tr><td>${dateHeure(w.recu_le)}</td><td>${w.mode === "live" ? "Réel" : "Test"}</td><td>${esc(w.evenement || "—")}</td><td>${w.signature_ok ? "✔ valide" : "✘ refusée"}</td><td>${esc(w.resultat || "")}</td></tr>`).join("") : `<tr><td colspan="5" class="muted">Aucun webhook reçu.</td></tr>`}</tbody></table>`,
+    erreurs: `<table class="liste"><thead><tr><th>Date</th><th>Lieu</th><th>Message</th></tr></thead><tbody>${j.erreurs.length ? j.erreurs.map((e) =>
+      `<tr><td>${dateHeure(e.cree_le)}</td><td>${esc(e.lieu || "")}</td><td class="small">${esc(e.message || "")}</td></tr>`).join("") : `<tr><td colspan="3" class="muted">Aucune erreur. Tant mieux !</td></tr>`}</tbody></table>`,
+  };
+  main.innerHTML = `<h1>Journaux</h1><p class="muted" style="margin-bottom:12px">Les 100 dernières lignes. Aucun secret n'y est jamais écrit.</p>
+    <div class="onglets">${[["actions", "Actions admin"], ["webhooks", "Webhooks"], ["erreurs", "Erreurs"]].map(([k, l]) => `<a class="btn btn-sm ${k === onglet ? "btn-primary" : "btn-ghost"}" href="#/journaux?voir=${k}">${l}</a>`).join("")}</div>
+    <div class="defile">${tables[onglet] || tables.actions}</div>`;
 }
 
 // Sur téléphone, chaque ligne de tableau devient une carte : chaque cellule reçoit le nom de sa colonne
@@ -189,10 +430,14 @@ new MutationObserver(etiqueter).observe(main, { childList: true, subtree: true }
 
 // ---------- Navigation ----------
 async function afficher() {
-  const tab = (location.hash.match(/^#\/(\w+)/) || [])[1] || "paiement";
+  const m = location.hash.match(/^#\/(\w+)(?:\/([^?]+))?(?:\?(.*))?$/) || [];
+  const tab = m[1] || "vue", sous = m[2] ? decodeURIComponent(m[2]) : null, params = new URLSearchParams(m[3] || "");
   document.querySelectorAll(".side [data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
   main.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
-  try { await (tab === "commandes" ? vueCommandes() : vuePaiement()); }
+  window.scrollTo(0, 0);
+  const vues = { vue: vueVue, utilisateurs: () => (sous ? vueUtilisateur(sous) : vueUtilisateurs(params)), commandes: () => vueCommandes(params),
+    offres: vueOffres, paiement: vuePaiement, reglages: vueReglages, journaux: () => vueJournaux(params) };
+  try { await (vues[tab] || vueVue)(); }
   catch (e) { main.innerHTML = `<div class="alert alert-error">${esc(e.message || "Erreur")}</div>`; }
 }
 

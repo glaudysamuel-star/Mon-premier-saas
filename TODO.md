@@ -16,7 +16,9 @@
     - [ ] Côté propriétaire : MASTER_KEY, SUPERADMIN_EMAIL, APP_URL dans Cloudflare (étapes dans /admin/)
     - [ ] Test avec la vraie sandbox SasPay (clé sk_test_ collée dans /admin/ après mise en ligne), dont `webhook.test`
     - [ ] Vérifier en sandbox que `GET /transactions/{id}/` et le webhook donnent bien `network_code` / `data.id` comme dans la doc
-  - [ ] 5.7 Admin
+  - [x] 5.7 Admin : vue d'ensemble, utilisateurs (jours, suspension, CSV), paiements (filtres, remboursé, CSV), offres, réglages (WhatsApp, email), journaux (actions, webhooks, erreurs) — testé 62/62 en local
+    - [ ] Plus tard : réglages SEO, textes légaux et connexion Google dans l'admin (aujourd'hui dans les pages du site)
+    - [ ] Si un prix ou le numéro WhatsApp change : mettre à jour aussi les pages publiques (site/build.py)
 - [ ] Phase 6 — tests
 - [ ] Phase 7 — mise en ligne
 

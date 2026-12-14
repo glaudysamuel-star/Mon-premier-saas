@@ -11,6 +11,7 @@ En ligne : https://ficheo.glaudysamuel.workers.dev
 | `site/` | **Source** des pages publiques : `site/pages/*.html` + le fabricant `site/build.py` |
 | `src/worker.js` | Le serveur (API) : connexion, synchronisation, compte, routes de paiement et d'admin, tâche planifiée |
 | `src/paiement.js`, `src/saspay.js` | Paiement SasPay : commandes, vérification, webhooks (voir `AGENTS.md`) |
+| `src/admin.js` | Routes de l'administration : vue d'ensemble, utilisateurs, paiements (remboursement, CSV), offres, réglages, journaux |
 | `src/secrets.js` | Réglages de l'admin et chiffrement des secrets avec `MASTER_KEY` |
 | `public/admin/` | Administration (`/admin/`), réservée aux comptes admin |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/skills/` | Règles pour les assistants de code, dont les règles officielles SasPay |
@@ -43,7 +44,7 @@ Dans Cloudflare → Workers & Pages → ficheo → Settings → Variables and Se
 | Nom | Type | Rôle |
 |---|---|---|
 | `GOOGLE_CLIENT_ID` | dans `wrangler.jsonc` | Connexion Google |
-| `CONTACT_EMAIL` | Text | Email de contact affiché sur les pages (passera dans l'admin) |
+| `CONTACT_EMAIL` | Text | Facultatif : email de contact (se règle maintenant dans /admin/ → Réglages, qui a la priorité) |
 | `MASTER_KEY` | **Secret** | Chiffre les clés SasPay enregistrées dans l'admin. Fabriquée par /admin/ (page « Première installation ») |
 | `SUPERADMIN_EMAIL` | Text | Votre adresse Gmail : ce compte devient super-administrateur |
 | `APP_URL` | Text | `https://ficheo.glaudysamuel.workers.dev` (adresses de retour et de webhook) |

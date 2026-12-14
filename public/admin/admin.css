@@ -4,7 +4,7 @@ body.admin { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh;
 .side .brand { margin: 0 6px 22px; display: block; }
 .side a { display: block; color: #DCE3F7; text-decoration: none; padding: 10px 12px; border-radius: 12px; font: 600 15px var(--font-body); }
 .side a.on { background: rgba(255,255,255,.14); color: #fff; }
-.side .bientot { color: #9FB0DD; font-size: 13px; padding: 10px 12px; }
+.onglets-nav { display: flex; flex-direction: column; gap: 4px; }
 .side .retour { margin-top: auto; font-size: 14px; }
 .main { min-width: 0; overflow-x: hidden; padding: 24px 28px 60px; max-width: 980px; width: 100%; box-sizing: border-box; }
 .main h1 { font-size: 28px; margin-bottom: 6px; }
@@ -31,10 +31,15 @@ table.liste { width: 100%; border-collapse: collapse; font-size: 14px; backgroun
 .cle-gen { font: 500 15px var(--font-accent); word-break: break-all; background: #fff; border: 2px dashed var(--color-primary); border-radius: 12px; padding: 14px; }
 ol.etapes li { margin: 6px 0; }
 @media (max-width: 760px) {
-  body.admin { grid-template-columns: 1fr; }
+  body.admin { grid-template-columns: minmax(0, 1fr); }
+  .side { min-width: 0; }
   .side { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px; }
   .side .brand { margin: 0 10px 0 4px; } .side .brand img { height: 26px; }
-  .side .bientot { display: none; } .side .retour { margin-top: 0; }
+  .side .retour { margin-top: 0; }
+  /* Menu en une ligne qui défile horizontalement */
+  .onglets-nav { order: 3; flex-direction: row; overflow-x: auto; width: 100%; gap: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .onglets-nav a { white-space: nowrap; padding: 8px 12px; font-size: 14px; }
+  .tuiles { grid-template-columns: 1fr 1fr; }
   .main { padding: 16px 14px 60px; }
   .grille { grid-template-columns: 1fr; }
   .liste .masquer-mobile { display: none; }
@@ -53,3 +58,30 @@ ol.etapes li { margin: 6px 0; }
 }
 .defile { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 16px; }
 .defile table.liste { min-width: 560px; }
+
+/* --- 5.7 : vue d'ensemble, listes, fenêtres --- */
+.tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tuile { background: #fff; border-radius: 16px; box-shadow: var(--shadow-card); padding: 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tuile .t { font: 700 12px var(--font-title); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .03em; }
+.tuile b { font: 800 22px var(--font-title); color: var(--color-primary); overflow-wrap: anywhere; }
+.tuile .s { font-size: 13px; color: var(--color-text-muted); }
+.barres { display: flex; align-items: flex-end; gap: 2px; height: 140px; border-bottom: 1px solid var(--color-border); }
+.barre { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: flex-end; }
+.barre::before { content: ""; display: block; width: 100%; height: var(--h); background: var(--color-primary); border-radius: 4px 4px 0 0; }
+.barre:hover::before, .barre.on::before { background: var(--color-secondary); }
+.barre:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.axe { display: flex; justify-content: space-between; font-size: 12px; color: var(--color-text-muted); margin-top: 4px; }
+.filtres { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+.filtres .input { flex: 1 1 160px; min-width: 0; width: auto; }
+.pages { display: flex; justify-content: space-between; margin-top: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.onglets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.coche { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; }
+.coche input { width: 20px; height: 20px; }
+.dlg { border: 0; border-radius: 18px; padding: 20px; width: min(440px, calc(100vw - 24px)); box-shadow: var(--shadow-raised); }
+.dlg::backdrop { background: rgba(22,27,51,.45); }
+.dlg h2 { font-size: 19px; margin-bottom: 4px; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.back { margin-bottom: 8px; padding-left: 0; }
+.main .lst { padding-left: 18px; margin: 6px 0 0; }
+.main .lst li { margin: 4px 0; }

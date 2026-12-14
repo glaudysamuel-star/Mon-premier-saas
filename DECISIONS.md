@@ -108,3 +108,14 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Premier paiement réel (1 mois, Wave) : l'enseignant a payé 1 000 F, le solde SasPay a reçu 961 F (39 F de frais déduits). Commande payée, accès de 30 jours, webhook réel `transaction.success` à signature valide.
 - Constaté : à la création d'un webhook, SasPay envoie un événement `webhook.ping` (absent du catalogue de la doc). Fichéo l'enregistre simplement comme reçu, sans autre action.
 
+## 14/12/2026 — Étape 5.7 : l'administration
+- Écrans : Vue d'ensemble, Utilisateurs, Paiements, Offres, SasPay, Réglages, Journaux. Code serveur dans `src/admin.js`.
+- Chiffre d'affaires : paiements RÉELS seulement (les tests ne comptent pas), « brut » = prix payé par l'enseignant, « reçu » = net SasPay après frais. Jours comptés à l'heure d'Abidjan (UTC).
+- Ajout de jours : 1 à 3650 jours, motif obligatoire, ajoutés à la fin de l'accès en cours ; enregistré comme période « manuel » avec l'admin et le motif.
+- Suspension : motif obligatoire ; impossible de suspendre son propre compte ou le super-admin. Le compte suspendu se connecte et exporte ses données, mais n'imprime ni ne paie.
+- « Marquer remboursé » : seulement une commande payée, une seule fois, motif obligatoire, à faire APRÈS le remboursement dans SasPay. La durée achetée est retirée de la date de fin d'accès.
+- Droits : tout admin lit et gère les utilisateurs et paiements ; seul le super-admin modifie les offres, les réglages et SasPay.
+- Exports CSV pour Excel (séparateur « ; », BOM UTF-8), cellules commençant par = + - @ désamorcées ; chaque export est inscrit au journal.
+- Erreurs du serveur enregistrées (lieu + message court, clés masquées), purgées après 90 jours.
+- Réglages : numéro WhatsApp du support et email de contact. SEO, textes légaux et connexion Google restent dans les pages du site pour l'instant (pages statiques). Les pages publiques gardent prix et WhatsApp écrits dans `site/build.py`.
+

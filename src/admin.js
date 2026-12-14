@@ -1,0 +1,313 @@
+// Fichéo — routes de l'administration (étape 5.7).
+// Appelées depuis src/worker.js APRÈS la vérification du rôle (estAdmin) et de la limite de tentatives.
+// Règles : tout est validé ici ; les écritures sensibles (offres, réglages) sont réservées au super-admin ;
+// chaque action est inscrite dans journal_admin, sans aucun secret ni donnée inutile.
+
+const JOUR = 86400_000;
+const STATUTS_COMMANDE = ["en_attente", "payee", "echouee", "erreur", "remboursee", "creation"];
+const STATUTS_USER = ["essai", "abonne", "expire", "nouveau", "suspendu"];
+
+// Condition SQL du statut d'un compte (même logique que vueAcces dans worker.js)
+function condStatut(statut) {
+  switch (statut) {
+    case "suspendu": return "u.suspendu = 1";
+    case "abonne": return "u.suspendu = 0 AND COALESCE(u.abonne_jusqua, 0) > ?N";
+    case "essai": return "u.suspendu = 0 AND COALESCE(u.abonne_jusqua, 0) <= ?N AND COALESCE(u.essai_fin, 0) > ?N";
+    case "expire": return "u.suspendu = 0 AND COALESCE(u.abonne_jusqua, 0) <= ?N AND u.essai_fin IS NOT NULL AND u.essai_fin <= ?N";
+    case "nouveau": return "u.suspendu = 0 AND u.essai_fin IS NULL AND COALESCE(u.abonne_jusqua, 0) <= ?N";
+    default: return null;
+  }
+}
+
+// CSV pour Excel en français : séparateur « ; », BOM UTF-8, et protection contre les formules (=, +, -, @)
+function csv(lignes, colonnes) {
+  const cell = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return "﻿" + [colonnes.map(([, titre]) => cell(titre)).join(";"),
+    ...lignes.map((l) => colonnes.map(([cle]) => cell(l[cle])).join(";"))].join("\r\n");
+}
+const fichierCsv = (contenu, nom) => new Response(contenu, { headers: {
+  "content-type": "text/csv; charset=utf-8", "cache-control": "no-store",
+  "content-disposition": `attachment; filename="${nom}-${new Date().toISOString().slice(0, 10)}.csv"` } });
+const iso = (t) => (t ? new Date(t).toISOString().replace("T", " ").slice(0, 16) : "");
+
+const texteCourt = (v, min, max) => {
+  const s = String(v ?? "").replace(/\s+/g, " ").trim();
+  return s.length >= min && s.length <= max && !/[<>{}]/.test(s) ? s : null;
+};
+const entier = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
+
+export async function routesAdmin({ req, env, user, path, method, url, json, journal, vueAcces, estSuperAdmin, normaliserWhatsapp }) {
+  const db = env.DB;
+  const now = Date.now();
+  const lireCorps = async () => req.json().catch(() => ({}));
+  const reserveSuperAdmin = () => json({ error: "Réservé au super-administrateur." }, 403);
+
+  // ---------- Vue d'ensemble ----------
+  if (path === "/api/admin/vue" && method === "GET") {
+    const debutJour = now - (now % JOUR); // Abidjan est à l'heure UTC toute l'année
+    const ca = (depuis) => db.prepare(
+      `SELECT COUNT(*) AS ventes, COALESCE(SUM(montant_xof), 0) AS brut, COALESCE(SUM(CAST(net AS INTEGER)), 0) AS net
+       FROM commandes WHERE statut = 'payee' AND mode = 'live' AND payee_le >= ?`).bind(depuis).first();
+    const inscrits = (depuis) => db.prepare(`SELECT COUNT(*) AS n FROM users WHERE cgu_at IS NOT NULL AND cgu_at >= ?`).bind(depuis).first();
+    const [jour, semaine, mois, total, insJour, insSemaine, insMois, insTotal, payeurs, payeurs30, parOffre, serieVentes, serieInscrits,
+      derniers, enAttente, whRefuses, erreurs, statuts] = await Promise.all([
+      ca(debutJour), ca(now - 7 * JOUR), ca(now - 30 * JOUR), ca(0),
+      inscrits(debutJour), inscrits(now - 7 * JOUR), inscrits(now - 30 * JOUR), inscrits(0),
+      db.prepare(`SELECT COUNT(DISTINCT c.user_id) AS n FROM commandes c JOIN users u ON u.id = c.user_id
+        WHERE c.statut = 'payee' AND c.mode = 'live' AND u.cgu_at IS NOT NULL`).first(),
+      db.prepare(`SELECT COUNT(DISTINCT c.user_id) AS n FROM commandes c JOIN users u ON u.id = c.user_id
+        WHERE c.statut = 'payee' AND c.mode = 'live' AND u.cgu_at >= ?`).bind(now - 30 * JOUR).first(),
+      db.prepare(`SELECT offre_nom, COUNT(*) AS ventes, SUM(montant_xof) AS brut FROM commandes
+        WHERE statut = 'payee' AND mode = 'live' GROUP BY offre_nom ORDER BY brut DESC`).all(),
+      db.prepare(`SELECT payee_le / ${JOUR} AS j, SUM(montant_xof) AS brut, COUNT(*) AS ventes FROM commandes
+        WHERE statut = 'payee' AND mode = 'live' AND payee_le >= ? GROUP BY j`).bind(debutJour - 29 * JOUR).all(),
+      db.prepare(`SELECT cgu_at / ${JOUR} AS j, COUNT(*) AS n FROM users WHERE cgu_at >= ? GROUP BY j`).bind(debutJour - 29 * JOUR).all(),
+      db.prepare(`SELECT c.id, c.offre_nom, c.montant_xof, c.moyen, c.payee_le, COALESCE(u.nom, u.name) AS nom FROM commandes c
+        LEFT JOIN users u ON u.id = c.user_id WHERE c.statut = 'payee' AND c.mode = 'live' ORDER BY c.payee_le DESC LIMIT 5`).all(),
+      db.prepare(`SELECT COUNT(*) AS n FROM commandes WHERE statut = 'en_attente' AND mode = 'live' AND cree_le < ?`).bind(now - 3600_000).first(),
+      db.prepare(`SELECT COUNT(*) AS n FROM webhooks_recus WHERE signature_ok = 0 AND recu_le > ?`).bind(now - JOUR).first(),
+      db.prepare(`SELECT COUNT(*) AS n FROM erreurs WHERE cree_le > ?`).bind(now - JOUR).first(),
+      db.prepare(`SELECT
+          SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) > ?1 THEN 1 ELSE 0 END) AS abonnes,
+          SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) <= ?1 AND COALESCE(essai_fin, 0) > ?1 THEN 1 ELSE 0 END) AS essais
+        FROM users`).bind(now).first(),
+    ]);
+    // Série sur 30 jours, jour par jour (zéros compris)
+    const ventesParJour = new Map(serieVentes.results.map((r) => [r.j, r]));
+    const inscritsParJour = new Map(serieInscrits.results.map((r) => [r.j, r.n]));
+    const serie = [];
+    for (let i = 29; i >= 0; i--) {
+      const j = (debutJour - i * JOUR) / JOUR;
+      serie.push({ jour: j * JOUR, brut: ventesParJour.get(j)?.brut || 0, ventes: ventesParJour.get(j)?.ventes || 0, inscrits: inscritsParJour.get(j) || 0 });
+    }
+    return json({
+      ca: { jour, semaine, mois, total },
+      inscrits: { jour: insJour.n, semaine: insSemaine.n, mois: insMois.n, total: insTotal.n },
+      actifs: { abonnes: statuts.abonnes || 0, essais: statuts.essais || 0 },
+      conversion: { payeurs: payeurs.n, inscrits: insTotal.n, payeurs30: payeurs30.n, inscrits30: insMois.n },
+      parOffre: parOffre.results, serie, derniers: derniers.results,
+      alertes: { enAttente: enAttente.n, webhooksRefuses: whRefuses.n, erreurs: erreurs.n },
+    });
+  }
+
+  // ---------- Utilisateurs ----------
+  if (path === "/api/admin/utilisateurs" && method === "GET") {
+    const q = String(url.searchParams.get("q") || "").trim().slice(0, 80);
+    const statut = url.searchParams.get("statut");
+    const page = Math.max(0, Math.min(1000, parseInt(url.searchParams.get("page"), 10) || 0));
+    const export_ = url.searchParams.get("format") === "csv";
+    const conds = [], params = { N: now };
+    if (q) { conds.push(`(u.email LIKE ?Q ESCAPE '\\' OR u.nom LIKE ?Q ESCAPE '\\' OR u.name LIKE ?Q ESCAPE '\\' OR u.whatsapp LIKE ?Q ESCAPE '\\')`);
+      params.Q = "%" + q.replace(/[\\%_]/g, (c) => "\\" + c).replace(/^0/, "") + "%"; }
+    if (STATUTS_USER.includes(statut)) conds.push(condStatut(statut));
+    const where = conds.length ? "WHERE " + conds.join(" AND ") : "";
+    // Paramètres nommés → positionnels (D1 accepte ?1, ?2…)
+    const ordre = [];
+    const sqlWhere = where.replace(/\?([NQ])/g, (_, k) => { if (!ordre.includes(k)) ordre.push(k); return "?" + (ordre.indexOf(k) + 1); });
+    const vals = ordre.map((k) => params[k]);
+    const limite = export_ ? 5000 : 50;
+    const { results } = await db.prepare(
+      `SELECT u.id, u.email, COALESCE(u.nom, u.name) AS nom, u.whatsapp, u.role, u.created_at, u.last_login, u.cgu_at,
+              u.essai_fin, u.abonne_jusqua, u.suspendu,
+              (SELECT COUNT(*) FROM commandes c WHERE c.user_id = u.id AND c.statut = 'payee' AND c.mode = 'live') AS achats,
+              (SELECT COALESCE(SUM(montant_xof), 0) FROM commandes c WHERE c.user_id = u.id AND c.statut = 'payee' AND c.mode = 'live') AS total
+       FROM users u ${sqlWhere} ORDER BY u.created_at DESC LIMIT ${limite + 1} OFFSET ${export_ ? 0 : page * limite}`
+    ).bind(...vals).all();
+    const lignes = results.slice(0, limite).map((u) => ({ ...u, statut: vueAcces(u, now).statut }));
+    if (export_) {
+      await journal(env, user, "utilisateurs:export", { nombre: lignes.length, filtre: statut || null, recherche: !!q });
+      const lisibles = lignes.map((u) => ({ ...u, inscrit: iso(u.cgu_at || u.created_at), essai: iso(u.essai_fin), abonne: iso(u.abonne_jusqua) }));
+      return fichierCsv(csv(lisibles, [["nom", "Nom"], ["email", "Email"], ["whatsapp", "WhatsApp"], ["statut", "Statut"],
+        ["inscrit", "Inscrit le"], ["essai", "Fin d'essai"], ["abonne", "Accès jusqu'au"], ["achats", "Achats"], ["total", "Total payé (F)"]]),
+        "ficheo-utilisateurs");
+    }
+    return json({ utilisateurs: lignes, suite: results.length > limite, page });
+  }
+
+  const mu = path.match(/^\/api\/admin\/utilisateurs\/([A-Za-z0-9:%_.-]{3,160})(?:\/(jours|suspension))?$/);
+  if (mu) {
+    // L'identifiant arrive encodé dans l'adresse (« : » devient %3A)
+    let idCible; try { idCible = decodeURIComponent(mu[1]); } catch { idCible = ""; }
+    if (!/^[A-Za-z0-9:_.-]{3,120}$/.test(idCible)) return json({ error: "Utilisateur introuvable." }, 404);
+    const cible = await db.prepare(`SELECT * FROM users WHERE id = ?`).bind(idCible).first();
+    if (!cible) return json({ error: "Utilisateur introuvable." }, 404);
+
+    if (!mu[2] && method === "GET") {
+      const [commandes, droits, impressions, classes, journalCible] = await Promise.all([
+        db.prepare(`SELECT id, offre_nom, montant_xof, statut, mode, moyen, cree_le, payee_le FROM commandes WHERE user_id = ? ORDER BY cree_le DESC LIMIT 50`).bind(cible.id).all(),
+        db.prepare(`SELECT d.debut, d.fin, d.origine, d.motif, d.commande_id, d.cree_le, a.email AS admin_email FROM droits d
+          LEFT JOIN users a ON a.id = d.admin_id WHERE d.user_id = ? ORDER BY d.cree_le DESC LIMIT 50`).bind(cible.id).all(),
+        db.prepare(`SELECT type, pendant, COUNT(*) AS n FROM impressions WHERE user_id = ? GROUP BY type, pendant`).bind(cible.id).all(),
+        db.prepare(`SELECT COUNT(*) AS n FROM classes WHERE user_id = ? AND deleted = 0`).bind(cible.id).first(),
+        db.prepare(`SELECT admin_email, action, detail, cree_le FROM journal_admin WHERE detail LIKE ? ORDER BY id DESC LIMIT 20`)
+          .bind(`%"user":"${cible.id.replace(/[%_"]/g, "")}"%`).all(),
+      ]);
+      let source = null; try { source = cible.source ? JSON.parse(cible.source) : null; } catch {}
+      return json({
+        utilisateur: { id: cible.id, email: cible.email, nom: cible.nom || cible.name, nomGoogle: cible.name, whatsapp: cible.whatsapp,
+          role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
+        acces: vueAcces(cible, now), commandes: commandes.results, droits: droits.results,
+        impressions: impressions.results, classes: classes.n, journal: journalCible.results,
+      });
+    }
+
+    // Ajouter des jours d'accès (paiement reçu autrement, geste commercial, correction) : motif obligatoire
+    if (mu[2] === "jours" && method === "POST") {
+      const b = await lireCorps();
+      const jours = entier(b.jours, 1, 3650), motif = texteCourt(b.motif, 3, 200);
+      const erreurs = {};
+      if (!jours) erreurs.jours = "Entre 1 et 3650 jours.";
+      if (!motif) erreurs.motif = "Indiquez un motif (3 à 200 caractères).";
+      if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+      const u = await db.prepare(`UPDATE users SET abonne_jusqua = MAX(COALESCE(abonne_jusqua, 0), ?1) + ?2 WHERE id = ?3 RETURNING abonne_jusqua`)
+        .bind(now, jours * JOUR, cible.id).first();
+      await db.prepare(`INSERT INTO droits (user_id, commande_id, debut, fin, origine, motif, admin_id, cree_le) VALUES (?, NULL, ?, ?, 'manuel', ?, ?, ?)`)
+        .bind(cible.id, u.abonne_jusqua - jours * JOUR, u.abonne_jusqua, motif, user.id, now).run();
+      await journal(env, user, "utilisateur:jours", { user: cible.id, email: cible.email, jours, motif, jusqua: iso(u.abonne_jusqua) });
+      return json({ ok: true, abonneJusqua: u.abonne_jusqua });
+    }
+
+    // Suspendre ou réactiver : le compte suspendu se connecte et exporte ses données, mais n'imprime plus et ne paie plus
+    if (mu[2] === "suspension" && method === "POST") {
+      const b = await lireCorps();
+      if (typeof b.suspendu !== "boolean") return json({ error: "Choix invalide." }, 400);
+      const motif = texteCourt(b.motif, 3, 200);
+      if (!motif) return json({ error: "Indiquez un motif.", erreurs: { motif: "Indiquez un motif (3 à 200 caractères)." } }, 400);
+      if (cible.id === user.id) return json({ error: "Vous ne pouvez pas suspendre votre propre compte." }, 400);
+      if (cible.role === "superadmin") return json({ error: "Le compte super-administrateur ne peut pas être suspendu." }, 400);
+      await db.prepare(`UPDATE users SET suspendu = ? WHERE id = ?`).bind(b.suspendu ? 1 : 0, cible.id).run();
+      await journal(env, user, b.suspendu ? "utilisateur:suspendre" : "utilisateur:reactiver", { user: cible.id, email: cible.email, motif });
+      return json({ ok: true, suspendu: b.suspendu });
+    }
+    return json({ error: "Introuvable." }, 404);
+  }
+
+  // ---------- Paiements (liste filtrable, export, remboursement) ----------
+  if (path === "/api/admin/commandes" && method === "GET") {
+    const statut = url.searchParams.get("statut"), mode = url.searchParams.get("mode");
+    const q = String(url.searchParams.get("q") || "").trim().slice(0, 80);
+    const export_ = url.searchParams.get("format") === "csv";
+    const conds = [], vals = [];
+    if (STATUTS_COMMANDE.includes(statut)) { conds.push("c.statut = ?"); vals.push(statut); }
+    if (mode === "live" || mode === "sandbox") { conds.push("c.mode = ?"); vals.push(mode); }
+    if (q) { conds.push(`(u.email LIKE ? ESCAPE '\\' OR u.nom LIKE ? ESCAPE '\\' OR c.id = ?)`);
+      const motif = "%" + q.replace(/[\\%_]/g, (c) => "\\" + c) + "%"; vals.push(motif, motif, q); }
+    const { results } = await db.prepare(
+      `SELECT c.id, c.user_id, c.offre_nom, c.montant_xof, c.statut, c.mode, c.moyen, c.cree_le, c.payee_le, c.dernier_etat,
+              c.montant_paye, c.net, c.saspay_transaction_id, u.email, COALESCE(u.nom, u.name) AS nom
+       FROM commandes c LEFT JOIN users u ON u.id = c.user_id ${conds.length ? "WHERE " + conds.join(" AND ") : ""}
+       ORDER BY c.cree_le DESC LIMIT ${export_ ? 5000 : 100}`).bind(...vals).all();
+    if (export_) {
+      await journal(env, user, "commandes:export", { nombre: results.length, statut: statut || null, mode: mode || null });
+      return fichierCsv(csv(results.map((c) => ({ ...c, cree: iso(c.cree_le), payee: iso(c.payee_le), mode: c.mode === "live" ? "réel" : "test" })),
+        [["id", "Commande"], ["cree", "Créée le"], ["payee", "Payée le"], ["nom", "Enseignant"], ["email", "Email"], ["offre_nom", "Formule"],
+         ["montant_xof", "Prix (F)"], ["montant_paye", "Payé par le client"], ["net", "Reçu (net)"], ["moyen", "Moyen"], ["statut", "Statut"],
+         ["mode", "Mode"], ["saspay_transaction_id", "Transaction SasPay"]]), "ficheo-paiements");
+    }
+    return json({ commandes: results });
+  }
+
+  const mr = path.match(/^\/api\/admin\/commandes\/(cmd_[a-f0-9]{20})\/rembourser$/);
+  if (mr && method === "POST") {
+    const b = await lireCorps();
+    const motif = texteCourt(b.motif, 3, 200);
+    if (!motif) return json({ error: "Indiquez un motif.", erreurs: { motif: "Indiquez un motif (3 à 200 caractères)." } }, 400);
+    const c = await db.prepare(`SELECT * FROM commandes WHERE id = ?`).bind(mr[1]).first();
+    if (!c) return json({ error: "Commande introuvable." }, 404);
+    if (c.statut !== "payee") return json({ error: "Seule une commande payée peut être marquée remboursée." }, 409);
+    // Une seule fois : la mise à jour ne passe que si la commande est encore « payée »
+    const maj = await db.prepare(`UPDATE commandes SET statut = 'remboursee', dernier_etat = ? WHERE id = ? AND statut = 'payee'`)
+      .bind(("rembourse:" + motif).slice(0, 80), c.id).run();
+    if (!maj.meta || maj.meta.changes !== 1) return json({ error: "Commande déjà traitée." }, 409);
+    // L'accès lié à ce paiement est retiré : la durée achetée est ôtée de la date de fin
+    const d = await db.prepare(`SELECT * FROM droits WHERE commande_id = ?`).bind(c.id).first();
+    let jusqua = null;
+    if (d && d.fin > d.debut) {
+      const duree = d.fin - d.debut;
+      await db.prepare(`UPDATE droits SET fin = debut, motif = ? WHERE id = ?`).bind(("Remboursé : " + motif).slice(0, 200), d.id).run();
+      const u = await db.prepare(`UPDATE users SET abonne_jusqua = CASE WHEN abonne_jusqua IS NULL THEN NULL ELSE abonne_jusqua - ?1 END
+        WHERE id = ?2 RETURNING abonne_jusqua`).bind(duree, c.user_id).first();
+      jusqua = u ? u.abonne_jusqua : null;
+    }
+    await journal(env, user, "commande:rembourser", { id: c.id, user: c.user_id, montant: c.montant_xof, motif, jusqua: iso(jusqua) });
+    return json({ ok: true, abonneJusqua: jusqua });
+  }
+
+  // ---------- Offres et prix ----------
+  if (path === "/api/admin/offres" && method === "GET") {
+    const { results } = await db.prepare(`SELECT o.*, (SELECT COUNT(*) FROM commandes c WHERE c.offre_id = o.id AND c.statut = 'payee' AND c.mode = 'live') AS ventes
+      FROM offres o ORDER BY ordre`).all();
+    return json({ offres: results, superadmin: estSuperAdmin(user) });
+  }
+  const mo = path.match(/^\/api\/admin\/offres\/([a-z0-9_-]{1,30})$/);
+  if (mo && method === "POST") {
+    if (!estSuperAdmin(user)) return reserveSuperAdmin();
+    const o = await db.prepare(`SELECT * FROM offres WHERE id = ?`).bind(mo[1]).first();
+    if (!o) return json({ error: "Offre introuvable." }, 404);
+    const b = await lireCorps();
+    const v = { nom: texteCourt(b.nom, 2, 40), prix_xof: entier(b.prix_xof, 100, 1_000_000), duree_jours: entier(b.duree_jours, 1, 3650),
+      ordre: entier(b.ordre, 0, 99), active: typeof b.active === "boolean" ? b.active : null, mise_en_avant: typeof b.mise_en_avant === "boolean" ? b.mise_en_avant : null };
+    const erreurs = {};
+    if (!v.nom) erreurs.nom = "Nom de 2 à 40 caractères.";
+    if (v.prix_xof == null) erreurs.prix_xof = "Prix entier entre 100 et 1 000 000 F.";
+    if (v.duree_jours == null) erreurs.duree_jours = "Durée entre 1 et 3650 jours.";
+    if (v.ordre == null) erreurs.ordre = "Ordre entre 0 et 99.";
+    if (v.active == null || v.mise_en_avant == null) erreurs.active = "Choix invalide.";
+    if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+    if (!v.active) {
+      const autres = await db.prepare(`SELECT COUNT(*) AS n FROM offres WHERE active = 1 AND id != ?`).bind(o.id).first();
+      if (!autres.n) return json({ error: "Gardez au moins une offre active.", erreurs: { active: "Au moins une offre doit rester active." } }, 400);
+    }
+    await db.prepare(`UPDATE offres SET nom = ?, prix_xof = ?, duree_jours = ?, ordre = ?, active = ?, mise_en_avant = ? WHERE id = ?`)
+      .bind(v.nom, v.prix_xof, v.duree_jours, v.ordre, v.active ? 1 : 0, v.mise_en_avant ? 1 : 0, o.id).run();
+    const avant = {}, apres = {};
+    for (const k of ["nom", "prix_xof", "duree_jours", "ordre", "active", "mise_en_avant"]) {
+      const a = typeof v[k] === "boolean" ? (o[k] ? true : false) : o[k];
+      if (a !== v[k]) { avant[k] = a; apres[k] = v[k]; }
+    }
+    await journal(env, user, "offre:modifier", { offre: o.id, avant, apres });
+    return json({ ok: true });
+  }
+
+  // ---------- Réglages généraux (non secrets) ----------
+  if (path === "/api/admin/reglages" && method === "GET") {
+    const { results } = await db.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.whatsapp', 'general.email')`).all();
+    const r = Object.fromEntries(results.map((x) => [x.cle, x.valeur]));
+    return json({ whatsapp: r["general.whatsapp"] || null, email: r["general.email"] || env.CONTACT_EMAIL || null,
+      emailDepuisCloudflare: !r["general.email"] && !!env.CONTACT_EMAIL, superadmin: estSuperAdmin(user) });
+  }
+  if (path === "/api/admin/reglages" && method === "POST") {
+    if (!estSuperAdmin(user)) return reserveSuperAdmin();
+    const b = await lireCorps();
+    const erreurs = {}, ecrits = [];
+    if (b.whatsapp != null && b.whatsapp !== "") {
+      const w = normaliserWhatsapp(b.whatsapp);
+      if (!w) erreurs.whatsapp = "Numéro ivoirien de 10 chiffres (ex. 05 65 10 71 55)."; else ecrits.push(["general.whatsapp", w]);
+    }
+    if (b.email != null && b.email !== "") {
+      const e = String(b.email).trim().toLowerCase();
+      if (e.length > 120 || !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(e)) erreurs.email = "Adresse email invalide."; else ecrits.push(["general.email", e]);
+    }
+    if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+    for (const [cle, valeur] of ecrits) await db.prepare(`INSERT INTO reglages (cle, valeur, maj_le, maj_par) VALUES (?, ?, ?, ?)
+      ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur, maj_le = excluded.maj_le, maj_par = excluded.maj_par`).bind(cle, valeur, now, user.id).run();
+    await journal(env, user, "reglages:general", Object.fromEntries(ecrits.map(([k, v]) => [k, v])));
+    return json({ ok: true });
+  }
+
+  // ---------- Journaux ----------
+  if (path === "/api/admin/journaux" && method === "GET") {
+    const [actions, webhooks, erreurs] = await Promise.all([
+      db.prepare(`SELECT admin_email, action, detail, cree_le FROM journal_admin ORDER BY id DESC LIMIT 100`).all(),
+      db.prepare(`SELECT mode, evenement, transaction_id, signature_ok, resultat, recu_le FROM webhooks_recus ORDER BY id DESC LIMIT 100`).all(),
+      db.prepare(`SELECT lieu, message, cree_le FROM erreurs ORDER BY id DESC LIMIT 100`).all(),
+    ]);
+    return json({ actions: actions.results, webhooks: webhooks.results, erreurs: erreurs.results });
+  }
+
+  return null; // route inconnue ici : worker.js répond 404
+}

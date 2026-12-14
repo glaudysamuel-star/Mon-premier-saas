@@ -44,7 +44,7 @@ function markDirty(id) { if (!state.store.dirty.includes(id)) state.store.dirty.
 const liveClasses = () => Object.values(state.store.classes).filter((c) => !c.deleted).sort((a, b) => (a.data.creeLe || 0) - (b.data.creeLe || 0));
 
 // ---------- Droits d'impression (décidés par le serveur, gardés pour le hors ligne) ----------
-const SUPPORT_WA = "2250565107155";
+let SUPPORT_WA = "2250565107155"; // remplacé par le réglage de l'admin (/api/config)
 const waLien = (t = "Bonjour Fichéo, j'ai une question.") => `https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent(t)}`;
 const HORLOGE_TOLERANCE = 3600_000; // 1 h : au-delà, l'horloge du téléphone a été reculée
 
@@ -700,11 +700,13 @@ async function boot() {
   const cached = JSON.parse(localStorage.getItem("ficheo:user") || "null");
   try {
     state.config = await api("/api/config");
+    if (state.config.whatsapp && /^225\d{10}$/.test(state.config.whatsapp)) SUPPORT_WA = state.config.whatsapp;
     localStorage.setItem("ficheo:config", JSON.stringify(state.config));
     const { user, acces } = await api("/api/me");
     state.user = user; setAcces(acces); localStorage.setItem("ficheo:user", JSON.stringify(user));
   } catch (e) {
     state.config = state.config || JSON.parse(localStorage.getItem("ficheo:config") || "{}");
+    if (state.config.whatsapp && /^225\d{10}$/.test(state.config.whatsapp)) SUPPORT_WA = state.config.whatsapp;
     if (e.status === 401) { state.user = null; localStorage.removeItem("ficheo:user"); }
     else { state.user = cached; chargerAcces(); } // hors connexion : on garde la session et les droits connus
   }
