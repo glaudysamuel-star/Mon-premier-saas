@@ -104,3 +104,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - « Reprendre le paiement » n'est proposé que pour une commande de moins d'une heure ET du mode actif. Sinon l'app affiche « Paiement non terminé » avec « Payer à nouveau », et retire le bandeau. La tâche planifiée continue de vérifier ces commandes pendant 72 h : un paiement validé tard donne quand même l'accès.
 - Webhook réel : enregistrer le secret dans Fichéo AVANT de créer le webhook dans SasPay (SasPay teste l'adresse à la création, et Fichéo répond 503 tant que le secret manque).
 
+## 14/12/2026 — Paiement réel validé
+- Premier paiement réel (1 mois, Wave) : l'enseignant a payé 1 000 F, le solde SasPay a reçu 961 F (39 F de frais déduits). Commande payée, accès de 30 jours, webhook réel `transaction.success` à signature valide.
+- Constaté : à la création d'un webhook, SasPay envoie un événement `webhook.ping` (absent du catalogue de la doc). Fichéo l'enregistre simplement comme reçu, sans autre action.
+
