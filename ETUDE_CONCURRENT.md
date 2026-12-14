@@ -109,6 +109,11 @@ Demande du 14/12/2026 : à l'inscription, chacun choisit son profil, et chaque p
 - **Le prix par profil** : par exemple une formule « école » payée par le directeur pour tous ses enseignants, et une formule pour le conseiller.
 - Un même compte peut-il avoir deux profils (un directeur qui tient aussi une classe, ce qui est fréquent) ?
 
+**Proposition de prix par profil** (14/12/2026, à décider avec la version 3) :
+- **Enseignant tenant de classe** : année scolaire 2 500 F ou carnet de 10 fiches à 500 F.
+- **Directeur d'école** : formule « école » payée une fois pour lui et tous les enseignants de l'école, à prix réduit par classe (exemple : 2 000 F par classe, soit 12 000 F pour 6 classes au lieu de 15 000 F) ; espace directeur inclus. Sans formule école : son espace seul, par exemple 5 000 F l'année.
+- **Conseiller pédagogique** : gratuit ou presque, compte vérifié par l'admin. Il recommande l'outil dans des dizaines d'écoles : c'est un prescripteur.
+
 ## Décisions prises (14/12/2026)
 
 | Étape | Décision |
