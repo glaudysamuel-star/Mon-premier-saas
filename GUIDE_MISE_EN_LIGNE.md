@@ -110,5 +110,5 @@ Cochez chaque ligne. ✅ = déjà vérifié.
 
 **Avant d'annoncer**
 - [ ] Faire les 6 vérifications à la main de `TESTS.md`, sur votre téléphone.
-- [ ] Télécharger une première sauvegarde (`/admin/` → Réglages).
+- [x] ✅ Première sauvegarde téléchargée et rangée dans Google Drive (14/12/2026). Ensuite : une fois par mois.
 - [ ] Penser à l'offre Workers Paid (5 $ par mois) dès les premiers revenus.
