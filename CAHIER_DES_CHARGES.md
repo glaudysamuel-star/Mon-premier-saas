@@ -86,15 +86,19 @@ Les barèmes sont écrits **dans un seul fichier**, avec un test automatique par
 
 **C. Le nouvel abonnement**
 
-| Formule | Prix | Durée |
+| Formule | Prix | Ce qu'on obtient |
 |---|---|---|
-| **Année scolaire** (mise en avant) | **2 500 F** | Jusqu'au **31 août** qui suit |
-| **Au mois** | **500 F** | 30 jours |
+| **Année scolaire** (mise en avant) | **2 500 F** | Impressions illimitées jusqu'au **31 août** qui suit, aussi sans connexion |
+| **Carnet de 10 fiches** | **500 F** (50 F la fiche) | 10 fiches à débloquer quand on veut, valables 12 mois. Pas d'abonnement |
+
+- Pas de formule au mois : le carnet la remplace pour ceux qui ne veulent pas s'engager (décision du 14/12/2026, après étude du paiement « à la fiche »).
+- **Une fiche débloquée** avec le carnet (un plan de session, une fiche de réflexion, la fiche ASER d'une classe, les résultats d'une composition, un bilan) peut être **réimprimée ou réenregistrée en PDF gratuitement pendant 7 jours**, même après des corrections. Le déblocage demande une connexion (le serveur retire la fiche du carnet) ; la réimpression, non.
+- Pourquoi pas un paiement Mobile Money à chaque fiche : trop d'étapes à chaque impression en 3G, plus d'impression sans réseau, et des frais SasPay qui pèsent davantage sur les petits montants.
 
 - **Essai gratuit : 14 jours** dès l'inscription (au lieu de 3).
 - **Gratuit, toujours** : saisir, calculer, voir les aperçus, exporter ses données personnelles.
 - **Avec l'essai ou l'abonnement seulement** : **imprimer et exporter** les fiches de notes, les bilans, l'export Excel et les fiches PNAPAS.
-- **Parrainage gardé** : 1 mois offert au parrain si le collègue prend le mois, 2 mois s'il prend l'année scolaire.
+- **Parrainage gardé** : 2 mois offerts au parrain si le collègue prend l'année scolaire, 1 mois s'il achète un carnet (réglages de l'admin, modifiables).
 - **Le jour du passage** :
   - les inscrits dont l'essai est fini ou en cours reçoivent **un nouvel essai de 14 jours**, une seule fois ;
   - les abonnés gardent tous leurs jours ;
@@ -106,7 +110,8 @@ Les barèmes sont écrits **dans un seul fichier**, avec un test automatique par
 - Image d'aperçu pour WhatsApp et Facebook refaite avec le slogan.
 
 **E. Admin**
-- Offres : prise en charge de l'offre « Année scolaire » (date de fin au 31 août).
+- Offres : prise en charge de l'offre « Année scolaire » (date de fin au 31 août) et du carnet (nombre de fiches).
+- Fiche d'un utilisateur : fiches restantes dans son carnet, fiches débloquées, bouton « Ajouter des fiches » (avec motif), comme « Ajouter des jours ».
 - Statistiques d'usage : nombre de compositions saisies, de fiches de notes imprimées.
 
 ### 2.3 Étape suivante : trois profils
@@ -147,7 +152,8 @@ Les questions à régler sont listées dans `ETUDE_CONCURRENT.md`, section 5 :
 
 ### c) Fin de l'essai
 - Comme aujourd'hui : tout reste visible et modifiable.
-- L'impression et l'export demandent un abonnement : « Débloquer l'impression : 2 500 F pour toute l'année scolaire ».
+- L'impression et l'export demandent l'année scolaire ou un carnet : « Toute l'année scolaire : 2 500 F » ou « 10 fiches : 500 F ».
+- Avec un carnet : le bouton devient « Imprimer (1 fiche de votre carnet, il en reste 9) ». Après confirmation, la fiche est débloquée pour 7 jours.
 
 ### d) Paiement de l'année scolaire
 - **Date de fin** : le 31 août qui suit.
@@ -167,6 +173,7 @@ Les questions à régler sont listées dans `ETUDE_CONCURRENT.md`, section 5 :
   - nouvelles offres `annee` (2 500 F) et `mois` (500 F) ;
   - les anciennes offres sont désactivées, pas supprimées, car l'historique des paiements en dépend.
 - **Impressions** : nouveaux types `notes-compo` et `notes-bilan` pour les statistiques.
+- **Carnets** : `users.fiches_restantes` (nombre) ; nouvelle table `fiches_debloquees` (utilisateur, identifiant de la fiche, débloquée le, jusqu'au, commande ou origine). Le retrait d'une fiche du carnet se fait en une seule opération sur le serveur, pour qu'une fiche ne soit jamais retirée deux fois ni débloquée sans fiche restante. Un carnet acheté s'ajoute aux fiches restantes ; les fiches achetées expirent 12 mois après l'achat.
 
 ---
 
@@ -176,11 +183,12 @@ Les questions à régler sont listées dans `ETUDE_CONCURRENT.md`, section 5 :
 |---|---|
 | **Essai** | 14 jours après la fin de l'inscription, une seule fois par compte Google. Plus le bonus de parrainage. |
 | **Nouvel essai au passage** | Une seule fois, pour les comptes inscrits avant la mise en ligne de la version 2 et non abonnés : essai remis à 14 jours à partir du jour du passage. |
-| **Payant** | Imprimer et exporter, avec essai ou abonnement en cours, comme aujourd'hui pour les fiches PNAPAS. L'export de ses données personnelles (Mon compte) reste gratuit. |
+| **Payant** | Imprimer et exporter : permis pendant l'essai, avec l'année scolaire, ou pour une fiche débloquée avec le carnet (7 jours). L'export de ses données personnelles (Mon compte) reste gratuit. |
+| **Carnet** | 10 fiches pour 500 F, valables 12 mois. Décidé par le serveur : une fiche n'est débloquée que si le carnet en contient encore. Remboursement d'un carnet : les fiches non utilisées sont retirées. |
 | **Moyennes** | Calculées sur le téléphone, avec le barème du niveau de la classe. Arrondi à 2 décimales. Un élève absent à une composition n'est pas classé pour cette composition. |
 | **Notes valides** | Entre 0 et le maximum de la matière, avec 2 décimales au plus. Une virgule ou un point sont acceptés (« 7,5 » ou « 7.5 »). |
 | **Année scolaire** | Fin au 31 août qui suit. Achat du 1ᵉʳ juin au 31 août : 31 août de l'année suivante. Calculée par le serveur. |
-| **Parrainage** | Inchangé : récompense au premier paiement confirmé. 30 jours (collègue au mois), 60 jours (collègue à l'année scolaire). |
+| **Parrainage** | Inchangé : récompense au premier paiement confirmé. 60 jours si le collègue prend l'année scolaire, 30 jours s'il achète un carnet. |
 
 ---
 
@@ -191,7 +199,8 @@ Les questions à régler sont listées dans `ETUDE_CONCURRENT.md`, section 5 :
   - rangs avec ex aequo ;
   - appréciations ;
   - admis ou refusé ;
-  - date de fin de l'année scolaire.
+  - date de fin de l'année scolaire ;
+  - carnet : retrait d'une fiche, refus quand le carnet est vide, réimpression gratuite pendant 7 jours, deux appuis rapides qui ne retirent qu'une fiche.
 - **Un enseignant testeur** vérifie les barèmes de chaque classe et les fiches imprimées avant l'annonce publique.
 - **Mise en ligne en deux temps** :
   1. le module « Notes et moyennes » pour tous, avec la mention « nouveau » ;

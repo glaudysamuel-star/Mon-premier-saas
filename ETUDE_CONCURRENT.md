@@ -114,7 +114,7 @@ Demande du 14/12/2026 : à l'inscription, chacun choisit son profil, et chaque p
 | Étape | Décision |
 |---|---|
 | 1. Modules | **Notes et moyennes** en premier. Présences, tableau récapitulatif, groupes d'EPS : non retenus pour l'instant. Répartition mensuelle : **plus tard** (quand les progressions officielles seront disponibles). |
-| 2. Abonnement | **Saisie gratuite** pour tous ; imprimer et exporter demandent un abonnement. **Année scolaire : 2 500 F**, valable jusqu'au 31 août. **Au mois : 500 F**. **Essai gratuit : 14 jours**. Le parrainage est gardé. |
+| 2. Abonnement | **Saisie gratuite** pour tous ; imprimer et exporter demandent un abonnement. **Année scolaire : 2 500 F**, valable jusqu'au 31 août. ~~Au mois : 500 F~~ remplacé (proposition de paiement à la fiche étudiée) par un **carnet de 10 fiches à 500 F**. **Essai gratuit : 14 jours**. Le parrainage est gardé. |
 | 3. Slogan | **« Moins de paperasse, plus de temps pour vos élèves. »** Charte graphique inchangée. |
 | 4. Moyennes | **CP1 à CM2** dès la première version. On part des **barèmes vus chez HDM** (section 1) ; un enseignant vérifie chaque classe avant la mise en ligne. |
 | 5. Passage | Les inscrits dont l'essai est fini ou en cours reçoivent **un nouvel essai de 14 jours** ; les abonnés gardent tous leurs jours. Parrainage : **1 mois** (collègue au mois) / **2 mois** (collègue à l'année scolaire). Payant : **imprimer et exporter** (fiches de notes, bilans, fiches PNAPAS) ; saisie, calculs et aperçu gratuits. |
