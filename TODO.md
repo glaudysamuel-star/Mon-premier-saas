@@ -35,6 +35,9 @@
 
 - [x] Admin : encadré « Contacter » (WhatsApp et email préremplis selon le statut) — 14/12/2026
 
+- [x] Fiches imprimées : polices intégrées (Arimo et Tinos, comme Arial et Times New Roman), même si le téléphone a une police fantaisie ; fiche ASER sur une seule feuille A4 — 14/12/2026
+  - [ ] Côté propriétaire : demander au testeur de rouvrir Fichéo (connecté à internet une fois) et de réimprimer la fiche ASER
+
 ## Bloqué / à faire de votre côté
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).
 - [ ] Ajouter `CONTACT_EMAIL` (Text) dans Cloudflare pour afficher l'email de contact sur les pages

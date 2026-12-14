@@ -85,6 +85,20 @@ async function texteImprime(p) {
   fs.unlinkSync(f);
   return texte;
 }
+
+// Polices réellement intégrées au PDF imprimé et nombre de pages (pour vérifier la police des fiches)
+async function policesImprimees(p) {
+  const os = require("os"), f = path.join(os.tmpdir(), `ficheo-pol-${process.pid}-${Date.now()}.pdf`);
+  await p.evaluate(() => document.fonts.ready);
+  await p.emulateMedia({ media: "print" });
+  await p.pdf({ path: f, format: "A4", printBackground: true, preferCSSPageSize: true });
+  await p.emulateMedia({ media: "screen" });
+  const polices = [...new Set(execFileSync("pdffonts", [f]).toString().split("\n").slice(2)
+    .map((l) => (l.split(/\s+/)[0] || "").replace(/^[A-Z]{6}\+/, "")).filter(Boolean))];
+  const pages = Number((execFileSync("pdfinfo", [f]).toString().match(/Pages:\s+(\d+)/) || [])[1]);
+  fs.unlinkSync(f);
+  return { polices, pages };
+}
 const largeur = (p) => p.evaluate(() => document.documentElement.scrollWidth);
 
-module.exports = { RACINE, B, M, SECRET, J, sleep, sql, suite, session, appel, remiseAZero, page, largeur, texteImprime, APPAREILS };
+module.exports = { RACINE, B, M, SECRET, J, sleep, sql, suite, session, appel, remiseAZero, page, largeur, texteImprime, policesImprimees, APPAREILS };

@@ -146,3 +146,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Sur la fiche d'un utilisateur, encadré « Contacter » : modèle de message selon le statut, modifiable, puis lien WhatsApp (`wa.me/…?text=`) ou email (`mailto:` avec objet et message) déjà remplis. Rien n'est envoyé par le serveur : l'admin relit et envoie lui-même depuis son téléphone.
 - Les modèles restent des messages d'aide, sans prix ni abonnement : à l'inscription, le numéro WhatsApp est demandé « pour vous aider en cas de besoin, jamais de publicité ».
 - Le lien de l'application vient de l'adresse de l'admin (`location.origin`) et le numéro d'assistance du réglage WhatsApp : rien à changer le jour du nom de domaine.
+
+## 14/12/2026 — Polices des fiches imprimées intégrées à Fichéo
+- Constat : un PDF de testeur (Chrome 143 sur Android) était imprimé dans une police fantaisie (« OneDestiny »). Sur Android, `Arial` et `Times New Roman` n'existent pas : le téléphone met sa police système, parfois une police décorative choisie par l'utilisateur.
+- Décision : Fichéo apporte ses propres polices, hébergées sur le même site (`public/app/polices/`) : Arimo (mêmes dimensions qu'Arial) sous le nom « Fiche Sans » et Tinos (mêmes dimensions que Times New Roman) sous le nom « Fiche Serif ». Licence Apache 2.0 (`LICENCE.txt`). Les fiches gardent exactement la mise en page des modèles officiels.
+- Le bouton Imprimer attend que ces polices soient chargées (4 s au plus) ; elles sont gardées dans le cache de l'application (service worker v20) pour imprimer hors connexion.
+- Les fichiers « latin étendu » ne se téléchargent que si un caractère rare l'exige (`unicode-range`) : environ 80 Ko pour l'usage normal.
+- Fiche ASER : la hauteur des lignes passe de 2,95 à 2,85 mm. Les 2 pages officielles tiennent sur une seule feuille A4 (avant, 1 mm de trop créait une 2ᵉ feuille presque vide).

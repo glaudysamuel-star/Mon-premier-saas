@@ -31,6 +31,9 @@ Fichéo s'installe sans Play Store ni App Store, depuis le navigateur (applicati
 - Page publique `/installer` (source `site/pages/installer.html`) : le guide en images pour Android et iPhone, à partager sur WhatsApp.
 - Icônes PNG (Android 192/512, « maskable », iPhone 180) : refaites depuis le logo avec `node charte/icones/fabriquer-icones.js`.
 
+## Police des fiches imprimées
+Les fiches (ASER, plan de session, réflexion) utilisent des polices fournies par Fichéo, dans `public/app/polices/` : « Fiche Sans » (Arimo, mêmes dimensions qu'Arial) et « Fiche Serif » (Tinos, mêmes dimensions que Times New Roman), licence Apache 2.0. Ainsi le PDF garde l'aspect des fiches officielles, même sur un téléphone réglé avec une police fantaisie. Le bouton Imprimer attend leur chargement ; elles restent disponibles hors connexion.
+
 ## Lancer sur son ordinateur (développeurs)
 ```
 npx wrangler@4 dev

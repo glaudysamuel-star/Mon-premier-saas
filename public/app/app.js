@@ -306,14 +306,24 @@ const RAISONS = {
   horloge: ["L’heure de votre téléphone semble incorrecte", "Corrigez la date et l’heure, puis connectez-vous à internet."],
   inconnu: ["Connexion nécessaire", "Connectez-vous à internet une fois pour vérifier votre accès."],
 };
+// Polices des fiches (Arimo et Tinos, intégrées à Fichéo) : on attend qu'elles soient prêtes avant
+// d'imprimer, sinon le téléphone mettrait sa propre police (parfois fantaisie) dans le PDF.
+const POLICES_FICHE = ["400 10pt 'Fiche Sans'", "700 10pt 'Fiche Sans'", "italic 400 10pt 'Fiche Sans'",
+  "400 10pt 'Fiche Serif'", "700 10pt 'Fiche Serif'", "italic 400 10pt 'Fiche Serif'"];
+function chargerPolicesFiche() {
+  if (!document.fonts?.load) return Promise.resolve();
+  const toutes = Promise.all(POLICES_FICHE.map((f) => document.fonts.load(f, "Éé"))).catch(() => {});
+  return Promise.race([toutes, new Promise((r) => setTimeout(r, 4000))]); // jamais bloqué plus de 4 s
+}
 function porteImpression(type) {
   const s = statutAcces(), btn = $("#print"), wrap = $(".fiche-wrap"), fiche = $("#fiche");
   $("#essai-page")?.remove(); document.body.classList.remove("print-locked");
   if (s.peutImprimer) {
     // Pendant l'essai : petite mention en bas de chaque page imprimée (marge de la page, hors du tableau)
     if (s.statut === "essai") document.head.insertAdjacentHTML("beforeend",
-      `<style id="essai-page">@page { @bottom-center { content: "Imprimé avec Fichéo – essai gratuit"; font: 6pt Arial, sans-serif; color: #555; } }</style>`);
-    btn.onclick = () => { journalImpression(type, s.statut); window.print(); };
+      `<style id="essai-page">@page { @bottom-center { content: "Imprimé avec Fichéo – essai gratuit"; font: 6pt "Fiche Sans", Arial, sans-serif; color: #555; } }</style>`);
+    chargerPolicesFiche();
+    btn.onclick = async () => { journalImpression(type, s.statut); await chargerPolicesFiche(); window.print(); };
     return true;
   }
   // Verrouillé : aperçu avec filigrane, impression remplacée par un message

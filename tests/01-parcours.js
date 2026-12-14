@@ -2,7 +2,7 @@
 // connexion, inscription (avec erreurs), classe et élèves, hors connexion, ASER, plan de session,
 // fiche de réflexion, impression pendant l'essai, Mon compte, export, site public.
 const { chromium } = require("playwright");
-const { B, J, sleep, sql, suite, session, appel, remiseAZero, page, largeur, texteImprime } = require("./outils");
+const { B, J, sleep, sql, suite, session, appel, remiseAZero, page, largeur, texteImprime, policesImprimees } = require("./outils");
 const { ok, section, fin } = suite("01-parcours");
 
 (async () => {
@@ -92,6 +92,11 @@ const { ok, section, fin } = suite("01-parcours");
       }
       await p.goto(`${B}/app/#/classe/${idClasse}/aser-fiche`); await p.waitForSelector("#fiche"); await sleep(500);
       ok((await p.textContent("#fiche")).includes("KONAN"), "fiche ASER : aperçu avec les élèves");
+      {
+        const { polices, pages } = await policesImprimees(p);
+        ok(polices.length > 0 && polices.every((x) => /^(Arimo|Tinos)-/.test(x)), `fiche ASER : imprimée avec les polices intégrées à Fichéo (${polices.join(", ")}), jamais celle du téléphone`);
+        ok(pages === 1, `fiche ASER : les 2 pages officielles tiennent sur une seule feuille A4 (${pages} page)`);
+      }
 
       // Impression pendant l'essai : permise, avec la mention d'essai
       await p.click("#print"); await sleep(400);
@@ -114,6 +119,10 @@ const { ok, section, fin } = suite("01-parcours");
       await p.fill("textarea[data-c=pos] >> nth=0", "Les élèves ont bien participé.");
       await p.click('a[href$="/fiche"]'); await p.waitForSelector("#fiche"); await sleep(400);
       ok((await p.textContent("#fiche")).includes("bien participé"), "fiche de réflexion : saisie et prête à imprimer");
+      {
+        const { polices } = await policesImprimees(p);
+        ok(polices.includes("Tinos-Bold") && polices.every((x) => /^(Arimo|Tinos)-/.test(x)), `fiche de réflexion : polices intégrées Arimo et Tinos (${polices.join(", ")})`);
+      }
 
       // Mon compte : modifier, exporter
       await p.goto(B + "/app/#/compte"); await p.waitForSelector("#profil");
