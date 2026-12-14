@@ -65,7 +65,7 @@ HEAD = """<!DOCTYPE html>
 <meta property="og:image" content="{site}/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Fichéo : vos fiches PNAPAS, prêtes en minutes">
+<meta property="og:image:alt" content="Fichéo : vos fiches PNAPAS, prêtes en quelques minutes">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/logo/ficheo-favicon.svg">
 <link rel="apple-touch-icon" href="/logo/ficheo-icone-app.svg">
@@ -86,7 +86,7 @@ HEAD = """<!DOCTYPE html>
 FOOT = """</main>
 <footer><div class="wrap">
 <div class="cols">
-<div><img src="/logo/ficheo-logo-couleur.svg" alt="Fichéo" width="113" height="32"><p style="margin:10px 0 0;max-width:26em">Vos fiches PNAPAS, prêtes en minutes. Fait en Côte d'Ivoire 🇨🇮</p>
+<div><img src="/logo/ficheo-logo-couleur.svg" alt="Fichéo" width="113" height="32"><p style="margin:10px 0 0;max-width:26em">Vos fiches PNAPAS, prêtes en quelques minutes. Fait en Côte d'Ivoire 🇨🇮</p>
 <p style="margin:14px 0 0"><a class="btn btn-sm wa" href="{wa}" rel="noopener" data-lead="whatsapp">WhatsApp : {wa_affiche}</a></p></div>
 <div><h4>Fichéo</h4><ul><li><a href="/#fiches">Les fiches</a></li><li><a href="/tarifs">Tarifs</a></li><li><a href="/faq">Questions fréquentes</a></li><li><a href="/contact">Contact</a></li><li><a href="/app/">Se connecter</a></li></ul></div>
 <div><h4>Informations légales</h4><ul><li><a href="/mentions-legales">Mentions légales</a></li><li><a href="/cgu">Conditions d'utilisation</a></li><li><a href="/cgv">Conditions de vente</a></li><li><a href="/confidentialite">Confidentialité</a></li><li><a href="/cookies">Cookies</a></li></ul></div>

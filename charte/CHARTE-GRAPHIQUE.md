@@ -3,7 +3,7 @@
 ## 1. Identité
 
 - **Nom :** Fichéo (avec accent dans les textes et le logo ; `ficheo` sans accent dans les adresses web et les pseudos : ficheo.ci, @ficheo)
-- **Slogan :** Vos fiches PNAPAS, prêtes en minutes.
+- **Slogan :** Vos fiches PNAPAS, prêtes en quelques minutes.
 - **Promesse :** Les enseignants du primaire de Côte d'Ivoire préparent et impriment leurs fiches PNAPAS (plan de session hebdomadaire, test ASER, fiche de réflexion hebdomadaire) en quelques minutes, bien présentées et conformes.
 - **Titre de la page d'accueil :** Vos fiches PNAPAS prêtes à imprimer, en quelques minutes.
 - **Sous-titre :** Plan de session hebdomadaire, test ASER, fiche de réflexion : remplissez, vérifiez, imprimez. Fichéo s'occupe de la mise en page.

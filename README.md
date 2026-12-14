@@ -1,6 +1,6 @@
 # Fichéo
 
-Vos fiches PNAPAS, prêtes en minutes : plan de session hebdomadaire, test ASER, fiche de réflexion hebdomadaire, pour les enseignants du primaire en Côte d'Ivoire.
+Vos fiches PNAPAS, prêtes en quelques minutes : plan de session hebdomadaire, test ASER, fiche de réflexion hebdomadaire, pour les enseignants du primaire en Côte d'Ivoire.
 
 En ligne : https://ficheo.glaudysamuel.workers.dev
 

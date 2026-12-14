@@ -157,7 +157,7 @@ function renderLogin() {
   setView(`<section class="login">
     <img class="logo-big" src="/logo/ficheo-icone-app.svg" alt="">
     <h1>Bienvenue sur Fichéo</h1>
-    <p class="lead">Vos fiches PNAPAS, prêtes en minutes.</p>
+    <p class="lead">Vos fiches PNAPAS, prêtes en quelques minutes.</p>
     ${cfg.googleClientId ? '<div id="gbtn" class="gbtn"></div>' : ""}
     ${cfg.devLogin ? '<button id="devLogin" class="btn btn-ghost">Connexion de test (local)</button>' : ""}
     ${!cfg.googleClientId && !cfg.devLogin ? '<div class="alert alert-warning">La connexion n’est pas encore activée sur ce site. Revenez très bientôt.</div>' : ""}

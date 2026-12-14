@@ -130,3 +130,6 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Sauvegarde : Time Travel D1 (automatique) + bouton super-admin « Télécharger la sauvegarde » (`GET /api/admin/sauvegarde`). C'est un fichier SQL (structure + données) rejouable avec `wrangler d1 execute --remote --file`. Il exclut les sessions, les compteurs de tentatives et les clés SasPay, même chiffrées. Chaque téléchargement est journalisé. Testé : rechargé dans une base vide, il redonne les mêmes données. Limite : sur l'offre gratuite, une base devenue grosse peut dépasser le temps de calcul ; on utilise alors `wrangler d1 export`.
 - Nom de domaine (plus tard) : domaine personnalisé du Worker, avec certificat HTTPS automatique. L'adresse workers.dev reste ouverte pour l'application installée (fiches non synchronisées gardées par le navigateur à cette adresse) ; seules les pages publiques seront renvoyées vers le nouveau domaine.
 - Pas de pixel publicitaire tant qu'il n'y a pas de bandeau d'accord (promis sur la page Cookies).
+
+## 14/12/2026 — Slogan
+- Le slogan devient « Vos fiches PNAPAS, prêtes en quelques minutes » partout : pages du site (titres, aperçu des liens, pied de page), application, manifeste, image d'aperçu `public/og.png` (source : `charte/og/`, `node charte/og/fabriquer.js`), charte et vidéo TikTok.
