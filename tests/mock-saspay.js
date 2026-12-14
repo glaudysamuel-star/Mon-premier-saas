@@ -1,0 +1,91 @@
+// Imitation locale de SasPay pour les tests (formes de réponse copiées de l'OpenAPI officielle).
+const http = require("http"), crypto = require("crypto");
+const PORT = 8790, WORKER = "http://127.0.0.1:8787";
+const sessions = {}, txs = {}, journal = [];
+const options = { refuseExp: false }; // réglable par /__option?refuse_exp=1 (simule un refus de expires_at)
+const env = (data, code = 200) => ({ success: true, data, code });
+const err = (message, codeErr, code) => ({ success: false, error: { message, code: codeErr }, code });
+const uuid = () => crypto.randomUUID();
+
+function send(res, code, body, headers = {}) {
+  res.writeHead(code, { "content-type": "application/json", ...headers }); res.end(JSON.stringify(body));
+}
+async function webhook(event, tx, secret, mode = "sandbox") {
+  const body = JSON.stringify({ event, data: tx ? { id: tx.id, reference: tx.reference, type: "PAIEMENT", status: tx.status, amount: tx.requested_amount,
+    fee: "0.00", charged: tx.debited_amount, net_amount: tx.net_amount, fee_charge_mode: "DEDUCTED", currency: "XOF", country: "CI", network: tx.network_code, msisdn: tx.msisdn } : {} });
+  const ts = String(Math.floor(Date.now() / 1000));
+  const sig = crypto.createHmac("sha256", secret).update(`${ts}.${body}`).digest("hex");
+  const r = await fetch(`${WORKER}/api/saspay/webhook/${mode}`, { method: "POST", headers: { "content-type": "application/json", "x-webhook-signature": sig, "x-webhook-timestamp": ts, "x-webhook-event": event }, body });
+  return r.status;
+}
+function payer(s, phone, network, sansLien) {
+  const last = phone.slice(-1);
+  const status = last === "1" || last === "2" ? "FAILED" : last === "9" ? "PENDING" : "SUCCESS";
+  const tx = { id: uuid(), reference: "TXN-" + Date.now(), transaction_type: "PAIEMENT", flow_direction: "INBOUND", description: s.description,
+    requested_amount: s.amount, debited_amount: s.amount, net_amount: (Number(s.amount) * 0.975).toFixed(2), currency: "XOF", status,
+    network_code: network, country_code: "CI", msisdn: phone, fee_charge_mode: s.fee_charge_mode };
+  txs[tx.id] = tx; if (!(sansLien && status !== "SUCCESS")) s.transaction = tx.id;
+  if (status === "SUCCESS") { s.status = "PAID"; s.paid_at = new Date().toISOString(); }
+  return tx;
+}
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  let body = ""; for await (const c of req) body += c;
+  const p = url.pathname, auth = req.headers.authorization || "";
+  journal.push({ m: req.method, p, auth: auth ? auth.slice(0, 15) + "…" : "", body: body ? JSON.parse(body) : null });
+
+  // Contrôle des tests
+  if (p === "/__journal") return send(res, 200, journal);
+  if (p === "/__option") { options.refuseExp = url.searchParams.get("refuse_exp") === "1"; return send(res, 200, options); }
+  if (p === "/__payer") { const s = sessions[url.searchParams.get("s")]; const tx = payer(s, url.searchParams.get("phone"), url.searchParams.get("network") || "wave_ci", url.searchParams.get("sanslien") === "1");
+    if (url.searchParams.get("webhook")) tx.webhook = await webhook("transaction." + (tx.status === "SUCCESS" ? "success" : "failed"), tx, url.searchParams.get("webhook"));
+    return send(res, 200, tx); }
+  if (p === "/__webhook") { const tx = txs[url.searchParams.get("tx")]; return send(res, 200, { status: await webhook(url.searchParams.get("event"), tx, url.searchParams.get("secret")) }); }
+  if (p === "/__expirer") { sessions[url.searchParams.get("s")].status = "EXPIRED"; return send(res, 200, {}); }
+
+  // Page de paiement hébergée (simplifiée) : ?phone=…&network=…
+  const ck = p.match(/^\/checkout\/(.+)$/);
+  if (ck) {
+    const s = Object.values(sessions).find((x) => x.slug === decodeURIComponent(ck[1]));
+    if (!s) return send(res, 404, {});
+    const phone = url.searchParams.get("phone");
+    if (!phone) { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return res.end(`<!doctype html><title>SasPay (imitation)</title><h1>Payer ${s.amount} ${s.currency}</h1><p id="desc">${s.description}</p>`); }
+    const tx = payer(s, phone, url.searchParams.get("network") || "wave_ci");
+    // Comme SasPay : retour automatique seulement après un succès
+    if (tx.status === "SUCCESS" && s.return_url) { res.writeHead(302, { location: s.return_url }); return res.end(); }
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return res.end(`<!doctype html><h1 id="etat">${tx.status}</h1><button>Réessayer</button>`);
+  }
+
+  if (!p.startsWith("/api/v1/")) return send(res, 404, {});
+  if (!/^Bearer sk_test_/.test(auth)) return send(res, 401, err("Clé API invalide.", "authentication_failed", 401));
+  const r = p.slice(7);
+  if (req.method === "POST" && r === "/checkout-sessions/") {
+    if (options.refuseExp && JSON.parse(body || "{}").expires_at) return send(res, 422, err("expires_at invalide.", "validation_error", 422));
+    const b = JSON.parse(body);
+    const manque = ["amount", "currency", "customer_email", "customer_name"].filter((k) => !b[k]);
+    if (manque.length) return send(res, 400, { success: false, error: Object.fromEntries(manque.map((k) => [k, ["Ce champ est obligatoire."]])), code: 400 });
+    if (!/^\d+\.\d{2}$/.test(b.amount)) return send(res, 400, { success: false, error: { amount: ["Format décimal attendu."] }, code: 400 });
+    const id = uuid(), slug = crypto.randomBytes(12).toString("base64");
+    sessions[id] = { id, slug, checkout_url: `http://127.0.0.1:${PORT}/checkout/${encodeURIComponent(slug)}`, ...b, status: "PENDING", transaction: null, paid_at: null, created_at: new Date().toISOString() };
+    return send(res, 201, env(sessions[id], 201));
+  }
+  let m;
+  if ((m = r.match(/^\/checkout-sessions\/([^/]+)\/status\/$/))) {
+    const s = sessions[m[1]]; if (!s) return send(res, 404, err("Introuvable.", "not_found", 404));
+    const tx = s.transaction && txs[s.transaction];
+    return send(res, 200, env({ id: s.id, slug: s.slug, status: s.status, transaction_id: tx ? tx.id : null, transaction_status: tx ? tx.status : null, transaction_reference: tx ? tx.reference : null }));
+  }
+  if ((m = r.match(/^\/payments\/([^/]+)\/verify\/$/))) { const tx = txs[m[1]]; return tx ? send(res, 200, env({ message: "Payment transaction fetched successfully", ...tx, network_code: undefined })) : send(res, 404, err("Transaction introuvable.", "not_found", 404)); }
+  if ((m = r.match(/^\/transactions\/([^/]+)\/invoice\/$/))) {
+    const tx = txs[m[1]]; if (!tx) return send(res, 404, {});
+    if (tx.status !== "SUCCESS") return send(res, 409, err("Pas encore réussie.", "not_success", 409));
+    res.writeHead(200, { "content-type": "application/pdf" }); return res.end("%PDF-1.4\n% facture imitation " + tx.reference + "\n%%EOF");
+  }
+  if ((m = r.match(/^\/transactions\/([^/]+)\/$/))) { const tx = txs[m[1]]; return tx ? send(res, 200, env(tx)) : send(res, 404, {}); }
+  if (r === "/pricing/my-rates/") return send(res, 200, env([
+    { country_code: "CI", network_code: "wave_ci", network_name: "Wave CI", payin: { available: true, otp_required: false } },
+    { country_code: "CI", network_code: "orange_ci", network_name: "Orange Money CI", payin: { available: true, otp_required: true } },
+    { country_code: "BJ", network_code: "mtn_bj", network_name: "MTN MoMo Benin", payin: { available: true } }]));
+  send(res, 404, err("Introuvable.", "not_found", 404));
+}).listen(PORT, "127.0.0.1", () => console.log("mock SasPay sur", PORT));

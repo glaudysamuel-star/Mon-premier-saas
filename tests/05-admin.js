@@ -1,0 +1,120 @@
+// Espace admin (5.7) : vue d'ensemble, utilisateurs (recherche, fiche, jours, suspension), paiements
+// (remboursement, export CSV), offres, réglages, journaux, puis les écrans sur téléphone et ordinateur.
+const { chromium } = require("playwright");
+const { B, M, SECRET, J, sleep, sql, suite, session, appel, remiseAZero, page, largeur } = require("./outils");
+const { ok, section, fin } = suite("05-admin");
+
+(async () => {
+  const nav = await chromium.launch();
+  let reglagesAvant = [];
+  try {
+    remiseAZero(); sql("DELETE FROM commandes WHERE id = 'cmd_aaaaaaaaaaaaaaaaaaaa'");
+    const A = await session(1), E = await session(2);
+    reglagesAvant = sql("SELECT cle, valeur FROM reglages WHERE cle LIKE 'general.%'");
+
+    sql("UPDATE users SET role='user', suspendu=0, nom='Second Enseignant', whatsapp='+2250700000002', cgu_at=COALESCE(cgu_at,1), essai_fin=1000, abonne_jusqua=NULL WHERE id='dev:2'");
+    sql("UPDATE users SET whatsapp=COALESCE(whatsapp,'+2250700000001'), cgu_at=COALESCE(cgu_at,1) WHERE id='dev:1'");
+    section("Droits");
+    for (const p of ['/api/admin/vue','/api/admin/utilisateurs','/api/admin/journaux','/api/admin/offres','/api/admin/reglages']) ok((await appel(E,p)).s===403,`enseignant refusé : ${p}`);
+    ok((await appel(E,'/api/admin/utilisateurs/dev:1/jours','POST',{jours:999,motif:'pirate'})).s===403,'enseignant ne peut pas ajouter de jours');
+    section("vue d'ensemble : une vente réelle simulée");
+    const now=Date.now();sql(`DELETE FROM commandes WHERE id='cmd_aaaaaaaaaaaaaaaaaaaa'`);
+    sql(`INSERT INTO commandes (id,user_id,offre_id,offre_nom,montant_xof,duree_jours,statut,mode,cree_le,payee_le,net,moyen) VALUES ('cmd_aaaaaaaaaaaaaaaaaaaa','dev:2','mois','1 mois',1000,30,'payee','live',${now},${now},'961.00','WAVE')`);
+    const v=(await appel(A,'/api/admin/vue')).j;
+    ok(v.ca.jour.brut>=1000&&v.ca.jour.net>=961,`CA du jour : ${v.ca.jour.brut} F, reçu ${v.ca.jour.net} F`);
+    const sandboxBrut=sql("SELECT COALESCE(SUM(montant_xof),0) s FROM commandes WHERE statut='payee' AND mode='live'")[0].s;ok(v.ca.total.brut===sandboxBrut,'les paiements de TEST ne comptent pas dans le chiffre d\'affaires');
+    ok(v.serie.length===30&&v.serie[29].brut>=1000,'série de 30 jours, aujourd\'hui inclus');
+    ok(v.parOffre.some(o=>o.offre_nom==='1 mois'),'revenus par formule');
+    section("utilisateurs");
+    let l=(await appel(A,'/api/admin/utilisateurs?q=test2')).j;ok(l.utilisateurs.length===1&&l.utilisateurs[0].id==='dev:2','recherche par email');
+    l=(await appel(A,'/api/admin/utilisateurs?q=0700000002')).j;ok(l.utilisateurs.some(u=>u.id==='dev:2'),'recherche par numéro WhatsApp (format 07…)');
+    l=(await appel(A,'/api/admin/utilisateurs?statut=expire')).j;ok(l.utilisateurs.some(u=>u.id==='dev:2')&&l.utilisateurs.every(u=>u.statut==='expire'),'filtre « Expiré »');
+    l=(await appel(A,"/api/admin/utilisateurs?q=%25")).j;ok(l.utilisateurs.length===0,'« % » cherché comme un caractère, pas comme joker');
+    section("CSV + protection formules");
+    sql("UPDATE users SET nom='=HYPERLINK(\"http://x\")' WHERE id='dev:2'");
+    const c=await appel(A,'/api/admin/utilisateurs?format=csv');ok(c.h.get('content-type').startsWith('text/csv')&&c.t.replace(/^\uFEFF/,'').startsWith('Nom;Email'),'export CSV (Excel, séparateur ;)');
+    const raw=new Uint8Array(await (await fetch(B+'/api/admin/utilisateurs?format=csv',{headers:{cookie:A}})).arrayBuffer());ok(raw[0]===0xEF&&raw[1]===0xBB&&raw[2]===0xBF,'CSV avec BOM UTF-8 (accents corrects dans Excel)');
+    ok(c.t.includes(`"'=HYPERLINK(""http://x"")"`),'formule désamorcée dans le CSV');
+    ok((await appel(E,'/api/admin/utilisateurs?format=csv')).s===403,'enseignant ne peut pas exporter');
+    sql("UPDATE users SET nom='Second Enseignant' WHERE id='dev:2'");
+    section("fiche + jours");
+    ok((await appel(A,'/api/admin/utilisateurs/dev:2')).j.utilisateur.email==='test2@exemple.ci','fiche utilisateur');
+    ok((await appel(A,'/api/admin/utilisateurs/inconnu:9')).s===404,'utilisateur inconnu : 404');
+    let r=await appel(A,'/api/admin/utilisateurs/dev:2/jours','POST',{jours:0,motif:''});ok(r.s===400&&r.j.erreurs.jours&&r.j.erreurs.motif,'jours : 0 jour et motif vide refusés');
+    r=await appel(A,'/api/admin/utilisateurs/dev:2/jours','POST',{jours:'30',motif:'ok ok'});ok(r.s===400,'jours : texte au lieu d\'un nombre refusé');
+    const t0=Date.now();r=await appel(A,'/api/admin/utilisateurs/dev:2/jours','POST',{jours:30,motif:'Paiement Wave reçu sur WhatsApp'});
+    ok(r.s===200&&Math.abs(r.j.abonneJusqua-(t0+30*J))<60e3,'30 jours ajoutés à partir d\'aujourd\'hui (accès expiré)');
+    r=await appel(A,'/api/admin/utilisateurs/dev:2/jours','POST',{jours:10,motif:'Geste'});ok(Math.abs(r.j.abonneJusqua-(t0+40*J))<60e3,'10 jours de plus ajoutés à la fin de l\'accès en cours');
+    ok((await appel(E,'/api/me')).j.acces.statut==='abonne','l\'enseignant est bien abonné');
+    const dr=sql("SELECT origine, motif, admin_id FROM droits WHERE user_id='dev:2' AND origine='manuel' ORDER BY id DESC LIMIT 1")[0];ok(dr&&dr.motif==='Geste'&&dr.admin_id==='dev:1','période « manuel » enregistrée avec motif et admin');
+    section("suspension");
+    ok((await appel(A,'/api/admin/utilisateurs/dev:1/suspension','POST',{suspendu:true,motif:'test'})).s===400,'impossible de suspendre son propre compte / le super-admin');
+    ok((await appel(A,'/api/admin/utilisateurs/dev:2/suspension','POST',{suspendu:true})).s===400,'suspension sans motif refusée');
+    ok((await appel(A,'/api/admin/utilisateurs/dev:2/suspension','POST',{suspendu:true,motif:'Fraude suspectée'})).s===200,'compte suspendu');
+    const me=(await appel(E,'/api/me')).j.acces;ok(me.statut==='suspendu'&&!me.peutImprimer,'compte suspendu : impression bloquée');
+    ok((await appel(E,'/api/paiement/commande','POST',{offre:'mois'})).s===403,'compte suspendu : paiement bloqué');
+    ok((await appel(E,'/api/me/export')).s===200,'compte suspendu : export des données toujours possible');
+    await appel(A,'/api/admin/utilisateurs/dev:2/suspension','POST',{suspendu:false,motif:'Vérifié'});ok((await appel(E,'/api/me')).j.acces.peutImprimer,'compte réactivé');
+    section("remboursement (vrai parcours via l'imitation SasPay)");
+    sql("UPDATE commandes SET statut='echouee' WHERE statut='en_attente'");sql("UPDATE users SET abonne_jusqua=NULL WHERE id='dev:1'");
+    const cmd=(await appel(A,'/api/paiement/commande','POST',{offre:'an'})).j.commande.id;const sid=sql(`SELECT saspay_session_id s FROM commandes WHERE id='${cmd}'`)[0].s;
+    await fetch(`${M}/__payer?s=${sid}&phone=0500000000&webhook=${SECRET}`);await sleep(1500);
+    const avant=sql("SELECT abonne_jusqua a FROM users WHERE id='dev:1'")[0].a;ok(avant>Date.now()+360*J,'paiement 1 an réussi');
+    ok((await appel(A,`/api/admin/commandes/${cmd}/rembourser`,'POST',{})).s===400,'remboursement sans motif refusé');
+    r=await appel(A,`/api/admin/commandes/${cmd}/rembourser`,'POST',{motif:'Double paiement'});
+    const apres=sql("SELECT abonne_jusqua a FROM users WHERE id='dev:1'")[0].a;
+    ok(r.s===200&&Math.abs((avant-apres)-365*J)<1000,'remboursé : les 365 jours sont retirés');
+    ok(sql(`SELECT statut FROM commandes WHERE id='${cmd}'`)[0].statut==='remboursee','commande « Remboursée »');
+    ok((await appel(A,`/api/admin/commandes/${cmd}/rembourser`,'POST',{motif:'encore'})).s===409,'impossible de rembourser deux fois');
+    ok((await appel(A,'/api/admin/commandes?statut=remboursee')).j.commandes.some(c=>c.id===cmd),'filtre « Remboursée »');
+    const cc=await appel(A,'/api/admin/commandes?format=csv&mode=live');ok(cc.t.replace(/^\uFEFF/,'').startsWith('Commande;')&&cc.t.includes('961'),'export CSV des paiements (avec le net reçu)');
+    section("offres");
+    sql("UPDATE users SET role='admin' WHERE id='dev:2'");
+    ok((await appel(E,'/api/admin/offres')).s===200,'un admin (non super-admin) peut lire les offres');
+    ok((await appel(E,'/api/admin/offres/mois','POST',{nom:'1 mois',prix_xof:1,duree_jours:30,ordre:1,active:true,mise_en_avant:false})).s===403,'… mais pas les modifier');
+    ok((await appel(E,'/api/admin/reglages','POST',{whatsapp:'0712345678'})).s===403,'… ni les réglages');
+    sql("UPDATE users SET role='user' WHERE id='dev:2'");
+    r=await appel(A,'/api/admin/offres/mois','POST',{nom:'',prix_xof:50,duree_jours:0,ordre:1,active:true,mise_en_avant:false});ok(r.s===400&&r.j.erreurs.nom&&r.j.erreurs.prix_xof&&r.j.erreurs.duree_jours,'offre : valeurs invalides refusées');
+    r=await appel(A,'/api/admin/offres/mois','POST',{nom:'1 mois',prix_xof:1500,duree_jours:30,ordre:1,active:true,mise_en_avant:false});ok(r.s===200,'prix du mois passé à 1 500 F');
+    ok((await appel(E,'/api/paiement/offres')).j.offres.find(o=>o.id==='mois').prix_xof===1500,'… visible côté enseignant');
+    await appel(A,'/api/admin/offres/an','POST',{nom:'1 an',prix_xof:10000,duree_jours:365,ordre:2,active:false,mise_en_avant:true});
+    r=await appel(A,'/api/admin/offres/mois','POST',{nom:'1 mois',prix_xof:1500,duree_jours:30,ordre:1,active:false,mise_en_avant:false});ok(r.s===400,'impossible de désactiver toutes les offres');
+    await appel(A,'/api/admin/offres/an','POST',{nom:'1 an',prix_xof:10000,duree_jours:365,ordre:2,active:true,mise_en_avant:true});
+    await appel(A,'/api/admin/offres/mois','POST',{nom:'1 mois',prix_xof:1000,duree_jours:30,ordre:1,active:true,mise_en_avant:false});
+    section("réglages");
+    r=await appel(A,'/api/admin/reglages','POST',{whatsapp:'12345',email:'pas-un-email'});ok(r.s===400&&r.j.erreurs.whatsapp&&r.j.erreurs.email,'réglages : numéro et email invalides refusés');
+    await appel(A,'/api/admin/reglages','POST',{whatsapp:'07 12 34 56 78',email:'contact@ficheo.ci'});
+    const cfg=(await appel(E,'/api/config')).j;ok(cfg.whatsapp==='2250712345678'&&cfg.contactEmail==='contact@ficheo.ci','réglages appliqués (/api/config)');
+    section("journaux");
+    const jr=(await appel(A,'/api/admin/journaux')).j;ok(['utilisateur:jours','utilisateur:suspendre','commande:rembourser','offre:modifier','reglages:general','utilisateurs:export'].every(a=>jr.actions.some(x=>x.action===a)),'chaque action est dans le journal');
+    ok(!JSON.stringify(jr).includes(SECRET)&&!/sk_test_[A-Za-z0-9]{6}/.test(JSON.stringify(jr)),'aucun secret dans les journaux');
+
+    section("Écrans (téléphone et ordinateur)");
+    sql("DELETE FROM rate");
+    for (const appareil of ["telephone", "ordinateur"]) {
+      const p = await page(nav, appareil, A), max = appareil === "telephone" ? 360 : 1280;
+      for (const t of ["vue", "utilisateurs", "utilisateurs/dev%3A2", "commandes", "offres", "paiement", "reglages", "journaux", "journaux?voir=webhooks"]) {
+        await p.goto(B + "/admin/#/" + t); await sleep(1200);
+        const w = await largeur(p);
+        ok(w <= max && !(await p.$(".alert-error")), `${appareil}, écran ${t} : affiché, sans débordement (${w}px)`);
+      }
+      if (appareil === "telephone") {
+        await p.goto(B + "/admin/#/utilisateurs/dev%3A2"); await sleep(1000);
+        await p.click("#ajJours"); await p.fill("[name=motif]", "Essai depuis l'écran");
+        await p.click(".dlg button[type=submit]"); await sleep(1200);
+        ok((await p.textContent("#toast")).includes("Accès prolongé"), "ajout de jours depuis la fenêtre de l'écran");
+      }
+      ok(p.erreurs.length === 0, `${appareil} : aucune erreur JavaScript ` + p.erreurs.join(" | "));
+      await p.context().close();
+    }
+  } catch (e) {
+    ok(false, "le test s'est arrêté : " + e.message.split("\n")[0]);
+  } finally {
+    sql("DELETE FROM commandes WHERE id = 'cmd_aaaaaaaaaaaaaaaaaaaa'");
+    sql("DELETE FROM reglages WHERE cle LIKE 'general.%'");
+    for (const r of reglagesAvant) sql(`INSERT INTO reglages (cle, valeur, maj_le) VALUES ('${r.cle}', '${String(r.valeur).replace(/'/g, "''")}', ${Date.now()})`);
+    remiseAZero();
+    await nav.close();
+    fin();
+  }
+})();

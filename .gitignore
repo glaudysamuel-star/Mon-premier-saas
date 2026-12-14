@@ -1,3 +1,5 @@
 .wrangler/
 node_modules/
 .dev.vars
+tests/resultats/
+tests/resultats-*.log

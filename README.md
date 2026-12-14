@@ -15,9 +15,10 @@ En ligne : https://ficheo.glaudysamuel.workers.dev
 | `src/secrets.js` | Réglages de l'admin et chiffrement des secrets avec `MASTER_KEY` |
 | `public/admin/` | Administration (`/admin/`), réservée aux comptes admin |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/skills/` | Règles pour les assistants de code, dont les règles officielles SasPay |
+| `tests/` | Tests de bout en bout (`bash tests/lancer.sh`), bilan dans `TESTS.md` |
 | `charte/` | Charte graphique, logos, maquettes |
 | `wrangler.jsonc` | Réglages Cloudflare (nom, base de données, variables) |
-| `*.md` | Documents du projet : RECHERCHE, CAHIER_DES_CHARGES, ARCHITECTURE, DECISIONS, TODO |
+| `*.md` | Documents du projet : RECHERCHE, CAHIER_DES_CHARGES, ARCHITECTURE, DECISIONS, TODO, TESTS |
 
 ## Modifier une page publique
 1. Modifiez le fichier dans `site/pages/` (jamais directement `public/*.html`, qui est fabriqué).

@@ -19,7 +19,8 @@
   - [x] 5.7 Admin : vue d'ensemble, utilisateurs (jours, suspension, CSV), paiements (filtres, remboursé, CSV), offres, réglages (WhatsApp, email), journaux (actions, webhooks, erreurs) — testé 62/62 en local
     - [ ] Plus tard : réglages SEO, textes légaux et connexion Google dans l'admin (aujourd'hui dans les pages du site)
     - [ ] Si un prix ou le numéro WhatsApp change : mettre à jour aussi les pages publiques (site/build.py)
-- [ ] Phase 6 — tests
+- [x] Phase 6 — tests : 245/245 en local (`bash tests/lancer.sh`), bilan dans TESTS.md
+  - [ ] Côté propriétaire : les 6 vérifications à la main de TESTS.md (téléphone, Orange Money ou MTN réel)
 - [ ] Phase 7 — mise en ligne
 
 ## Bloqué / à faire de votre côté

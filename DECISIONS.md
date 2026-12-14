@@ -119,3 +119,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Erreurs du serveur enregistrées (lieu + message court, clés masquées), purgées après 90 jours.
 - Réglages : numéro WhatsApp du support et email de contact. SEO, textes légaux et connexion Google restent dans les pages du site pour l'instant (pages statiques). Les pages publiques gardent prix et WhatsApp écrits dans `site/build.py`.
 
+
+## 14/12/2026 — Phase 6 : les tests
+- Tests automatiques dans `tests/` (Playwright + base locale + imitation SasPay), lancés par `bash tests/lancer.sh` : 245 vérifications, toutes réussies. Bilan détaillé et limites dans `TESTS.md`.
+- Les tests ne touchent jamais la base en ligne (`--local`). Sur le site en ligne, seulement des vérifications en lecture seule ; on n'y appelle pas le webhook, pour ne pas créer de fausse alerte « webhook refusé » dans l'admin.
+- « Impossible de modifier au-delà de la limite » ne s'applique pas : après l'essai, la saisie reste libre et seule l'impression est fermée (données jamais prises en otage).

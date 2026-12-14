@@ -1,0 +1,203 @@
+# TESTS — Fichéo (phase 6)
+
+Dernier passage complet : **14/12/2026**. Résultat : **245 vérifications réussies, 0 échec**, en 6 minutes.
+
+## Comment relancer les tests
+1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
+2. Lancer `bash tests/lancer.sh` (tout), ou `bash tests/lancer.sh 02 03` (seulement certains fichiers).
+3. Le script démarre le serveur local et l'imitation de SasPay. Il lance les tests, puis arrête ce qu'il a démarré et affiche un bilan.
+
+Les tests tournent **en local**, sur une base de données locale, jamais sur la base en ligne. Ils utilisent un vrai navigateur (Chromium) :
+- en taille **téléphone** : 360 × 740 ;
+- en taille **ordinateur** : 1280 × 900.
+
+Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.js`) qui reprend les adresses, les champs et les statuts de la spécification officielle (OpenAPI). Elle reprend aussi les numéros de test : fin 0 = réussi, fin 1 = échec, fin 9 = en attente.
+
+| Fichier | Ce qu'il teste | Résultat |
+|---|---|---|
+| `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 53 / 53 |
+| `tests/02-paiement.js` | Tous les scénarios de paiement en mode test | ✅ 41 / 41 |
+| `tests/03-protection.js` | Pas de fiche imprimable sans droit, un paiement = un seul droit | ✅ 34 / 34 |
+| `tests/04-securite.js` | Admin sans droits, données des autres, entrées invalides, attaques courantes | ✅ 45 / 45 |
+| `tests/05-admin.js` | Toutes les fonctions de l'admin, écrans téléphone et ordinateur | ✅ 72 / 72 |
+
+## Ce qui passe
+
+### Parcours de bout en bout (téléphone et ordinateur)
+- **Site public :**
+  - les 9 pages s'affichent sans débordement sur téléphone ;
+  - une adresse inconnue donne une page « introuvable » claire.
+- **Connexion et inscription :**
+  - inscription avec champs vides : messages clairs ;
+  - numéro WhatsApp faux : refusé, avec un exemple ;
+  - puis inscription réussie, avec les 3 jours d'essai affichés et le lien « S'abonner ».
+- **Classe et élèves :**
+  - les élèves peuvent être saisis un par un ou à partir d'une liste collée ;
+  - la classe est enregistrée sur le serveur.
+- **Connexion coupée :**
+  - l'application le signale et garde ce qui est saisi ;
+  - au retour du réseau, tout part sur le serveur (6 élèves retrouvés).
+- **Second appareil** : la classe y est retrouvée.
+- **Fiches :**
+  - ASER (3 élèves évalués), plan de session et fiche de réflexion sont saisis, puis affichés en aperçu ;
+  - pendant l'essai, l'impression marche avec la mention « essai gratuit » en bas de page (vérifiée dans le PDF réel) ;
+  - chaque impression est comptée.
+- **Mon compte :**
+  - un numéro faux est refusé, un bon numéro est enregistré ;
+  - l'export de mes données est complet.
+- **Aucune erreur JavaScript** et aucun débordement horizontal.
+
+### Paiement (mode test du fournisseur)
+- **Réglages :**
+  - la clé et le secret du webhook sont enregistrés **chiffrés**, et le navigateur ne reçoit que la clé masquée (`sk_test_••••wxyz`) ;
+  - une clé mal formée est refusée ;
+  - « Tester la connexion » fonctionne ;
+  - le mode réel est impossible sans clé réelle.
+- **En mode test**, seuls les administrateurs peuvent payer : un enseignant ne voit pas de bouton Payer.
+- **Le montant vient du serveur** : un montant envoyé par le navigateur est ignoré.
+- **La session de paiement** est envoyée avec :
+  - un montant en texte (`"10000.00"`) ;
+  - XOF et CI ;
+  - les frais déduits ;
+  - une durée de validité d'1 heure.
+- **Scénarios :**
+  - **Échec** (numéro qui finit par 1) : aucun accès. L'app propose « Reprendre le paiement ».
+  - **Succès** (Wave) : 365 jours accordés, commande « payée », moyen de paiement enregistré.
+  - **Attente** (numéro qui finit par 9) : aucun accès tant que ce n'est pas payé.
+  - **Abandon :**
+    - une page de paiement expirée ferme la commande ;
+    - une commande de plus d'1 heure propose « Payer à nouveau » au lieu de l'ancienne page ;
+    - après 72 h, la commande est fermée automatiquement.
+  - **Retour sans paiement** : l'app affiche « vérification » et n'accorde rien.
+  - **Double notification** : l'accès n'est accordé qu'une fois.
+  - **Double appui sur « Payer »** : une seule commande.
+  - **Enseignant qui ne revient pas dans l'app** : la notification de SasPay suffit à valider le paiement.
+  - **Ni retour ni notification** : la vérification automatique toutes les 10 minutes valide le paiement.
+  - **Échec non relié à la page de paiement** : la commande est retrouvée par sa description, et le paiement réussi suivant est validé.
+  - **SasPay refuse la durée de validité** : le paiement démarre quand même.
+- **Notifications refusées** :
+  - mauvaise signature ;
+  - pas de signature ;
+  - notification de plus de 5 minutes (rejeu) ;
+  - webhook réel non configuré.
+- **Facture :**
+  - téléchargée en PDF via le serveur ;
+  - un autre enseignant ne peut voir ni cette facture, ni la commande.
+- **Secrets** : aucun dans les journaux.
+
+### Protection
+- **Essai** : les 3 fiches s'impriment, avec la mention « essai gratuit ».
+- **Abonné** : les 3 fiches s'impriment, sans mention.
+- **Essai terminé**, y compris en ouvrant directement l'adresse de chaque fiche :
+  - pas de bouton Imprimer ;
+  - filigrane « APERÇU – FICHÉO » sur l'aperçu ;
+  - copie de l'aperçu bloquée ;
+  - message clair et bouton « Débloquer l'impression » ;
+  - l'impression forcée par le menu du navigateur donne **seulement** « Abonnez-vous pour imprimer cette fiche », sans aucune donnée de la fiche (vérifié dans le PDF).
+- **C'est le serveur qui décide** : si le navigateur prétend être « abonné », c'est ignoré et l'impression est notée « refusée ».
+- **Adresses de téléchargement** : il n'en existe aucune. Les fiches sont fabriquées sur le téléphone, et 8 adresses essayées répondent toutes 404. L'export de mes données est un fichier de données, pas une fiche imprimable.
+- **Compte suspendu** : impression et paiement bloqués, message clair.
+- **Horloge du téléphone :**
+  - reculée de 3 jours hors connexion : impression bloquée, message clair ;
+  - fausse mais réseau présent : l'heure du serveur fait foi.
+- **Un paiement = un seul droit :**
+  - une commande payée consultée et revérifiée plusieurs fois donne toujours un seul droit, sans durée en plus ;
+  - la base refuse un 2ᵉ droit pour la même commande ;
+  - un autre compte ne peut pas se servir de la commande.
+
+### Sécurité
+- **Admin sans droits** :
+  - les 19 adresses de l'admin répondent 401 sans connexion et 403 pour un enseignant ;
+  - rien n'est modifié, aucune donnée n'est renvoyée ;
+  - la page `/admin/` ouverte par un enseignant n'affiche rien.
+- **Admin simple** (pas super-admin) :
+  - ne peut pas modifier les offres, les réglages ou SasPay ;
+  - ne peut pas suspendre le super-admin.
+- **Données d'un autre enseignant** :
+  - impossible d'écrire dans sa classe ou de la supprimer (404), et sa classe reste intacte ;
+  - mes listes, mon export, mes paiements ne contiennent que mes données.
+- **Sessions :**
+  - le cookie est HttpOnly et SameSite ;
+  - un cookie inventé est refusé ;
+  - l'ancienne session ne marche plus après déconnexion ;
+  - une requête venant d'un autre site est refusée.
+- **Entrées invalides** (refusées par le serveur avec un message simple, sans détail technique) :
+  - nom avec balises, champs vides, nom trop long, numéro étranger ;
+  - corps illisible, formule avec injection SQL, type inconnu ;
+  - classe trop volumineuse ;
+  - jours négatifs, non numériques ou trop nombreux, ou ajoutés sans motif.
+- **Injections :**
+  - une recherche avec `'; DROP TABLE users; --` ou `%` est sans effet ;
+  - un nom d'élève piégé (`<img onerror=…>`) s'affiche comme du texte et n'est jamais exécuté.
+- **Secrets et en-têtes :**
+  - aucune clé ni aucun secret dans `/api/config`, les réponses de l'admin ou le code envoyé au navigateur ;
+  - en-têtes de sécurité (CSP, anti-cadre, nosniff) sur le site, l'app et l'admin ;
+  - réponses de l'API jamais mises en cache.
+- **Limites de tentatives :**
+  - la 21ᵉ connexion en 10 minutes est bloquée ;
+  - les commandes créées en rafale sont bloquées.
+- **Vérifié aussi sur le site en ligne** (lecture seule, 14/12/2026) :
+  - admin, classes et compte répondent 401 sans connexion ;
+  - la connexion de test est fermée ;
+  - une requête d'un autre site est refusée (403) ;
+  - les en-têtes de sécurité sont présents, sans aucun secret dans `/api/config`.
+
+### Admin
+- **Vue d'ensemble :**
+  - chiffre d'affaires (payé et reçu), où les paiements de test ne comptent pas ;
+  - série de 30 jours ;
+  - revenus par formule.
+- **Utilisateurs :**
+  - recherche par email ou numéro ;
+  - filtres ;
+  - export CSV (accents, formules désamorcées) ;
+  - fiche ;
+  - ajout de jours (à partir d'aujourd'hui ou à la fin de l'accès en cours, avec motif) ;
+  - suspension et réactivation.
+- **Paiements :**
+  - « Marquer remboursé » : motif obligatoire, une seule fois, durée retirée ;
+  - filtres ;
+  - export CSV avec le net reçu.
+- **Offres :**
+  - valeurs invalides refusées ;
+  - un changement de prix est visible côté enseignant ;
+  - impossible de désactiver toutes les offres.
+- **Réglages** : numéro et email invalides refusés, réglages appliqués.
+- **Journaux** : chaque action est inscrite, sans aucun secret.
+- **Écrans :**
+  - les 9 écrans s'affichent sans débordement sur téléphone et sur ordinateur ;
+  - l'ajout de jours depuis la fenêtre fonctionne ;
+  - aucune erreur JavaScript.
+
+## Ce qui a échoué
+- **Aucun défaut de l'application** n'a été trouvé pendant cette phase. Les défauts trouvés pendant le développement ont été corrigés et sont notés dans DECISIONS.md :
+  - frais SasPay ajoutés au prix ;
+  - webhook d'échec non relié ;
+  - ancienne page de paiement expirée ;
+  - débordements de l'admin sur téléphone.
+- **Erreurs dans les tests eux-mêmes**, corrigées dans les tests :
+  - la mention d'essai était cherchée dans la page, alors qu'elle n'existe que dans la marge du PDF ;
+  - le test attendait un blocage quand l'heure du téléphone est fausse mais le réseau présent, alors que l'heure du serveur fait foi (comportement voulu) ;
+  - le test attendait le code 403 pour la suspension du super-admin, mais elle est refusée en 400 avec un message clair ;
+  - le test prenait pour un secret le simple nom « MASTER_KEY » dans l'aide d'installation.
+
+## Ce qui n'a pas pu être testé (ou seulement à la main)
+- **« Impossible de modifier au-delà de la limite »** : ne s'applique pas à Fichéo. Le choix validé est de ne jamais prendre les données en otage : après l'essai, l'enseignant peut toujours saisir et modifier, **seule l'impression est fermée**. Le test vérifie que la modification reste possible et que l'impression est bloquée.
+- **Contournement du verrou par une personne très habile** : le verrou est dans l'application (choix 5A, DECISIONS 5.3–5.4). Quelqu'un qui modifie le code de la page dans son navigateur peut imprimer. Le filigrane et le prix bas en limitent l'intérêt. Ce n'est pas un défaut à corriger, c'est une limite connue.
+- **Vraie connexion Google** : en local, on utilise une connexion de test. Elle a été vérifiée à la main en ligne pendant le développement.
+- **Vrai SasPay** : les scénarios ci-dessus utilisent l'imitation locale. À la main, avec le vrai SasPay :
+  - en sandbox : paiement réussi et paiement refusé (13/12/2026) ;
+  - en réel : un paiement Wave de 1 000 F réussi (14/12/2026).
+  - Pas encore essayés en réel : un paiement refusé, un paiement resté en attente, Orange Money, MTN, Moov et carte bancaire.
+- **Remboursement d'argent** : il se fait dans SasPay. Fichéo ne fait que le noter (« Marquer remboursé »).
+- **Vrais téléphones Android, vraie 3G lente et vraies imprimantes** : les tests utilisent Chromium en taille téléphone, et l'impression est vérifiée sur le PDF produit. Les vieux navigateurs (Chrome antérieur à la version 131) peuvent ne pas imprimer la mention d'essai (accepté, voir DECISIONS).
+- **Charge** (beaucoup d'enseignants en même temps) : non testée. Cloudflare Workers et D1 tiennent largement le volume attendu au lancement.
+- **Emails** : Fichéo n'envoie pas encore d'emails (prévu avec le nom de domaine).
+
+## À vérifier vous-même sur votre téléphone (10 minutes)
+1. Ouvrir le site, se connecter avec Google, ouvrir une classe : tout s'affiche bien.
+2. Mettre le téléphone en mode avion, ajouter un élève, puis remettre le réseau : « Enregistré » revient.
+3. Imprimer une fiche ASER vers « Enregistrer en PDF » : le tableau tient sur la page.
+4. Sur un 2ᵉ compte Google dont l'essai est fini : aperçu avec filigrane, pas de bouton Imprimer.
+5. Dans l'admin, sur le téléphone : Vue d'ensemble, Utilisateurs, Paiements s'affichent en cartes lisibles.
+6. Quand l'occasion se présente : un vrai paiement Orange Money ou MTN, puis vérifier « payée » dans Paiements.
