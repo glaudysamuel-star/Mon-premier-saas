@@ -147,6 +147,15 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Les modèles restent des messages d'aide, sans prix ni abonnement : à l'inscription, le numéro WhatsApp est demandé « pour vous aider en cas de besoin, jamais de publicité ».
 - Le lien de l'application vient de l'adresse de l'admin (`location.origin`) et le numéro d'assistance du réglage WhatsApp : rien à changer le jour du nom de domaine.
 
+## 14/12/2026 — Parrainage
+- Récompense en **jours d'abonnement**, pas en argent : automatique (aucun envoi d'argent à faire), sans risque de trésorerie, et les retraits SasPay exigent une adresse IP fixe déclarée, que Cloudflare Workers n'a pas. Une commission en argent pourra s'ajouter plus tard (liste des commissions à payer à la main).
+- Règles de départ (modifiables dans l'admin, onglet Parrainage) : 30 jours au parrain quand le collègue paie un mois, 60 jours s'il paie une offre de 365 jours ou plus ; 4 jours d'essai en plus pour le collègue (7 au lieu de 3) ; plafond 365 jours par parrain sur 12 mois.
+- La récompense n'est donnée qu'au **premier paiement vérifié SUCCESS** du collègue (même chemin que l'accès : `accorderAcces` → `recompenserParrain`), une seule fois par collègue (mise à jour conditionnelle `statut = 'inscrit'`). Rien à l'inscription : pas d'intérêt à créer de faux comptes.
+- Le code (6 caractères sans 0/O/1/I/L) est créé à la première demande ; lien `…/?p=CODE`, gardé 60 jours sur l'appareil (le premier reçu compte), envoyé à l'inscription. Le serveur vérifie tout : code existant, parrain inscrit et non suspendu, pas le même compte ni le même numéro WhatsApp, seulement à la toute première inscription d'un compte sans essai passé.
+- Remboursement du collègue → jours du parrain retirés. Suppression d'un compte → ses liens de parrainage disparaissent ; une récompense déjà donnée reste comptée, sans identité.
+- Le parrain ne voit que des nombres (inscrits, abonnés, jours gagnés), jamais le nom ni les paiements des collègues. Le message de partage est un message d'aide, sans prix ni abonnement.
+- CGU (article 4) et politique de confidentialité mises à jour.
+
 ## 14/12/2026 — Polices des fiches imprimées intégrées à Fichéo
 - Constat : un PDF de testeur (Chrome 143 sur Android) était imprimé dans une police fantaisie (« OneDestiny »). Sur Android, `Arial` et `Times New Roman` n'existent pas : le téléphone met sa police système, parfois une police décorative choisie par l'utilisateur.
 - Décision : Fichéo apporte ses propres polices, hébergées sur le même site (`public/app/polices/`) : Arimo (mêmes dimensions qu'Arial) sous le nom « Fiche Sans » et Tinos (mêmes dimensions que Times New Roman) sous le nom « Fiche Serif ». Licence Apache 2.0 (`LICENCE.txt`). Les fiches gardent exactement la mise en page des modèles officiels.

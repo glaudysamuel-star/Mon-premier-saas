@@ -3,6 +3,7 @@
 
 import { BASES, appel, montantDecimal, moyenDepuisReseau, ErreurSasPay } from "./saspay.js";
 import { lireReglages, lireSecret } from "./secrets.js";
+import { recompenserParrain } from "./parrainage.js";
 
 export const MODES = ["sandbox", "live"];
 const PAYS_DEFAUT = "CI";
@@ -145,6 +146,8 @@ async function accorderAcces(env, cmd, cfg, txId) {
     env.DB.prepare(`UPDATE droits SET debut = ?, fin = ? WHERE commande_id = ?`).bind(fin - duree, fin, cmd.id),
     env.DB.prepare(`UPDATE commandes SET statut = 'payee', payee_le = ?, moyen = COALESCE(?, moyen) WHERE id = ?`).bind(now, moyen, cmd.id),
   ]);
+  // Parrainage : premier paiement d'un collègue invité → jours offerts au parrain (une seule fois)
+  try { await recompenserParrain(env, cmd); } catch (e) { console.error("parrainage:recompense", e && e.message); }
   return true;
 }
 

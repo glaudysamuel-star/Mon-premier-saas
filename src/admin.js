@@ -3,6 +3,8 @@
 // Règles : tout est validé ici ; les écritures sensibles (offres, réglages) sont réservées au super-admin ;
 // chaque action est inscrite dans journal_admin, sans aucun secret ni donnée inutile.
 
+import { lireConfig as configParrainage, ecrireConfig as ecrireParrainage, annulerRecompense, BORNES as BORNES_PARRAINAGE } from "./parrainage.js";
+
 const JOUR = 86400_000;
 const STATUTS_COMMANDE = ["en_attente", "payee", "echouee", "erreur", "remboursee", "creation"];
 const STATUTS_USER = ["essai", "abonne", "expire", "nouveau", "suspendu"];
@@ -137,7 +139,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     if (!cible) return json({ error: "Utilisateur introuvable." }, 404);
 
     if (!mu[2] && method === "GET") {
-      const [commandes, droits, impressions, classes, journalCible] = await Promise.all([
+      const [commandes, droits, impressions, classes, journalCible, parrain, filleuls] = await Promise.all([
         db.prepare(`SELECT id, offre_nom, montant_xof, statut, mode, moyen, cree_le, payee_le FROM commandes WHERE user_id = ? ORDER BY cree_le DESC LIMIT 50`).bind(cible.id).all(),
         db.prepare(`SELECT d.debut, d.fin, d.origine, d.motif, d.commande_id, d.cree_le, a.email AS admin_email FROM droits d
           LEFT JOIN users a ON a.id = d.admin_id WHERE d.user_id = ? ORDER BY d.cree_le DESC LIMIT 50`).bind(cible.id).all(),
@@ -145,6 +147,10 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         db.prepare(`SELECT COUNT(*) AS n FROM classes WHERE user_id = ? AND deleted = 0`).bind(cible.id).first(),
         db.prepare(`SELECT admin_email, action, detail, cree_le FROM journal_admin WHERE detail LIKE ? ORDER BY id DESC LIMIT 20`)
           .bind(`%"user":"${cible.id.replace(/[%_"]/g, "")}"%`).all(),
+        db.prepare(`SELECT p.parrain_id AS id, COALESCE(u.nom, u.name) AS nom, p.statut, p.jours FROM parrainages p LEFT JOIN users u ON u.id = p.parrain_id
+          WHERE p.filleul_id = ?`).bind(cible.id).first(),
+        db.prepare(`SELECT p.filleul_id AS id, COALESCE(u.nom, u.name) AS nom, p.statut, p.jours, p.inscrit_le, p.motif FROM parrainages p
+          LEFT JOIN users u ON u.id = p.filleul_id WHERE p.parrain_id = ? ORDER BY p.inscrit_le DESC LIMIT 50`).bind(cible.id).all(),
       ]);
       let source = null; try { source = cible.source ? JSON.parse(cible.source) : null; } catch {}
       return json({
@@ -152,6 +158,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
         acces: vueAcces(cible, now), commandes: commandes.results, droits: droits.results,
         impressions: impressions.results, classes: classes.n, journal: journalCible.results,
+        parrainage: { code: cible.code_parrain || null, parrain, filleuls: filleuls.results },
       });
     }
 
@@ -233,7 +240,10 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         WHERE id = ?2 RETURNING abonne_jusqua`).bind(duree, c.user_id).first();
       jusqua = u ? u.abonne_jusqua : null;
     }
-    await journal(env, user, "commande:rembourser", { id: c.id, user: c.user_id, montant: c.montant_xof, motif, jusqua: iso(jusqua) });
+    // Si ce paiement avait valu des jours gratuits à un parrain, ils lui sont retirés
+    const annule = await annulerRecompense(env, c.id, motif);
+    await journal(env, user, "commande:rembourser", { id: c.id, user: c.user_id, montant: c.montant_xof, motif, jusqua: iso(jusqua),
+      ...(annule ? { parrainage_annule: annule.parrain, jours_retires: annule.jours } : {}) });
     return json({ ok: true, abonneJusqua: jusqua });
   }
 
@@ -270,6 +280,37 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       if (a !== v[k]) { avant[k] = a; apres[k] = v[k]; }
     }
     await journal(env, user, "offre:modifier", { offre: o.id, avant, apres });
+    return json({ ok: true });
+  }
+
+  // ---------- Parrainage : réglages, chiffres, meilleurs parrains, derniers filleuls ----------
+  if (path === "/api/admin/parrainage" && method === "GET") {
+    const [config, totaux, parrains, derniers] = await Promise.all([
+      configParrainage(env),
+      db.prepare(`SELECT COUNT(*) AS inscrits, SUM(CASE WHEN statut = 'recompense' THEN 1 ELSE 0 END) AS abonnes,
+        COALESCE(SUM(CASE WHEN statut = 'recompense' THEN jours ELSE 0 END), 0) AS jours, COUNT(DISTINCT parrain_id) AS parrains FROM parrainages`).first(),
+      db.prepare(`SELECT p.parrain_id AS id, COALESCE(u.nom, u.name) AS nom, u.whatsapp, COUNT(*) AS inscrits,
+          SUM(CASE WHEN p.statut = 'recompense' THEN 1 ELSE 0 END) AS abonnes, COALESCE(SUM(CASE WHEN p.statut = 'recompense' THEN p.jours ELSE 0 END), 0) AS jours
+        FROM parrainages p LEFT JOIN users u ON u.id = p.parrain_id GROUP BY p.parrain_id ORDER BY abonnes DESC, inscrits DESC LIMIT 30`).all(),
+      db.prepare(`SELECT p.filleul_id, COALESCE(f.nom, f.name) AS filleul, p.parrain_id, COALESCE(u.nom, u.name) AS parrain, p.statut, p.jours, p.inscrit_le, p.recompense_le, p.motif
+        FROM parrainages p LEFT JOIN users f ON f.id = p.filleul_id LEFT JOIN users u ON u.id = p.parrain_id ORDER BY p.inscrit_le DESC LIMIT 50`).all(),
+    ]);
+    return json({ config, totaux: { inscrits: totaux.inscrits || 0, abonnes: totaux.abonnes || 0, jours: totaux.jours || 0, parrains: totaux.parrains || 0 },
+      parrains: parrains.results, derniers: derniers.results, superadmin: estSuperAdmin(user) });
+  }
+  if (path === "/api/admin/parrainage" && method === "POST") {
+    if (!estSuperAdmin(user)) return reserveSuperAdmin();
+    const b = await lireCorps();
+    const erreurs = {}, cfg = {};
+    if (typeof b.actif !== "boolean") erreurs.actif = "Choix invalide."; else cfg.actif = b.actif;
+    for (const [k, [min, max]] of Object.entries(BORNES_PARRAINAGE)) {
+      const v = entier(b[k], min, max);
+      if (v == null) erreurs[k] = `Nombre entier entre ${min} et ${max}.`; else cfg[k] = v;
+    }
+    if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+    const avant = await configParrainage(env);
+    await ecrireParrainage(env, cfg, user.id);
+    await journal(env, user, "parrainage:reglages", { avant, apres: cfg });
     return json({ ok: true });
   }
 

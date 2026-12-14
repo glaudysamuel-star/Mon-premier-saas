@@ -35,6 +35,10 @@
 
 - [x] Admin : encadré « Contacter » (WhatsApp et email préremplis selon le statut) — 14/12/2026
 
+- [x] Parrainage : lien personnel dans Mon compte, essai de 7 jours pour l'invité, 1 mois (2 pour l'année) au parrain après paiement confirmé, plafond, onglet admin — 14/12/2026
+  - [ ] Côté propriétaire : relire l'article 4 des CGU (parrainage) ; ajuster les règles dans l'admin si besoin
+  - [ ] Plus tard, si demandé : commission en argent (liste des commissions à payer à la main, retraits SasPay impossibles sans IP fixe)
+
 - [x] Fiches imprimées : polices intégrées (Arimo et Tinos, comme Arial et Times New Roman), même si le téléphone a une police fantaisie ; fiche ASER sur une seule feuille A4 — 14/12/2026
   - [ ] Côté propriétaire : demander au testeur de rouvrir Fichéo (connecté à internet une fois) et de réimprimer la fiche ASER
 

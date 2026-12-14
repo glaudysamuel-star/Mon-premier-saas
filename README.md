@@ -31,6 +31,9 @@ Fichéo s'installe sans Play Store ni App Store, depuis le navigateur (applicati
 - Page publique `/installer` (source `site/pages/installer.html`) : le guide en images pour Android et iPhone, à partager sur WhatsApp.
 - Icônes PNG (Android 192/512, « maskable », iPhone 180) : refaites depuis le logo avec `node charte/icones/fabriquer-icones.js`.
 
+## Parrainage
+Chaque enseignant a un lien personnel (`…/?p=CODE`) dans *Mon compte → Inviter des collègues*. Le collègue invité a un essai plus long ; à son premier paiement confirmé par SasPay, le parrain reçoit des jours gratuits, automatiquement. Code serveur : `src/parrainage.js` (table `parrainages`) ; règles réglables dans l'admin, onglet **Parrainage** ; mode d'emploi dans `GUIDE_ADMIN.md`.
+
 ## Police des fiches imprimées
 Les fiches (ASER, plan de session, réflexion) utilisent des polices fournies par Fichéo, dans `public/app/polices/` : « Fiche Sans » (Arimo, mêmes dimensions qu'Arial) et « Fiche Serif » (Tinos, mêmes dimensions que Times New Roman), licence Apache 2.0. Ainsi le PDF garde l'aspect des fiches officielles, même sur un téléphone réglé avec une police fantaisie. Le bouton Imprimer attend leur chargement ; elles restent disponibles hors connexion.
 

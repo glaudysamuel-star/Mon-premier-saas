@@ -50,6 +50,18 @@ const liveClasses = () => Object.values(state.store.classes).filter((c) => !c.de
 // ---------- Droits d'impression (décidés par le serveur, gardés pour le hors ligne) ----------
 let SUPPORT_WA = "2250565107155"; // remplacé par le réglage de l'admin (/api/config)
 const waLien = (t = "Bonjour Fichéo, j'ai une question.") => `https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent(t)}`;
+
+// Parrainage : code reçu par lien (…/?p=CODE), gardé 60 jours sur l'appareil, envoyé à l'inscription.
+// Le premier lien reçu compte ; c'est le serveur qui décide s'il est valable.
+const CLE_PARRAIN = "ficheo:parrain", DUREE_PARRAIN = 60 * 86400_000;
+function lireParrain() {
+  try { const p = JSON.parse(localStorage.getItem(CLE_PARRAIN) || "null"); return p && Date.now() - p.le < DUREE_PARRAIN ? p.code : null; } catch { return null; }
+}
+try {
+  const c = new URLSearchParams(location.search).get("p");
+  if (c && /^[A-Za-z0-9]{6}$/.test(c) && !lireParrain()) localStorage.setItem(CLE_PARRAIN, JSON.stringify({ code: c.toUpperCase(), le: Date.now() }));
+} catch { /* stockage indisponible : sans importance */ }
+const dureeTexte = (j) => (j % 30 === 0 ? `${j / 30} mois` : `${j} jour${j > 1 ? "s" : ""}`);
 const HORLOGE_TOLERANCE = 3600_000; // 1 h : au-delà, l'horloge du téléphone a été reculée
 
 function setAcces(acces) {
@@ -464,7 +476,7 @@ function bandeauPaiement() {
 const MOYENS = { WAVE: "Wave", ORANGE: "Orange Money", MTN: "MTN MoMo", MOOV: "Moov Money", CARD: "Carte bancaire" };
 const jourFr = (t) => new Date(t).toLocaleDateString("fr-FR");
 const telAffiche = (w) => (w || "").replace(/^\+225/, "").replace(/(\d{2})(?=\d)/g, "$1 ");
-function renderCompte() {
+function renderCompte(versParrainage = false) {
   const u = state.user, s = statutAcces();
   const PILL = { abonne: ["abonne", "Abonné"], essai: ["essai", "Essai gratuit"], expire: ["expire", "Expiré"], suspendu: ["expire", "Suspendu"], horloge: ["attente", "À vérifier"], nouveau: ["attente", "Nouveau"], inconnu: ["attente", "—"] }[s.statut];
   const ligneFin = s.statut === "abonne" ? `<div class="kv"><span class="muted">Impression jusqu’au</span><b class="num">${jourFr(s.fin)}</b></div>`
@@ -475,6 +487,7 @@ function renderCompte() {
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:4px"><b class="card-t">Abonnement</b><span class="pill etat ${PILL[0]}">${PILL[1]}</span></div>
       ${ligneFin}
       ${s.statut === "suspendu" ? "" : `<a class="btn ${s.statut === "abonne" ? "btn-ghost" : "btn-accent"} btn-sm" href="#/abonnement" style="margin-top:10px">${s.statut === "abonne" ? "Prolonger" : "S’abonner"}</a>`}</div>
+    <div class="card" id="parrainage" hidden></div>
     <div class="card"><b class="card-t">Mes paiements</b><div id="paiements"><p class="muted small" style="margin-top:8px">Chargement…</p></div></div>
     <form class="card" id="profil" novalidate><b class="card-t">Mes coordonnées</b>
       <label class="field" id="p-nom" style="margin-top:10px"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}"><small class="err" hidden></small></label>
@@ -495,6 +508,7 @@ function renderCompte() {
       </div></div>`);
 
   brancherInstaller();
+  carteParrainage(versParrainage);
 
   // Paiements
   (async () => {
@@ -563,6 +577,34 @@ function renderCompte() {
   };
 }
 
+// ---------- Mon compte : inviter des collègues (parrainage) ----------
+async function carteParrainage(defiler) {
+  const box = $("#parrainage");
+  if (!box || !navigator.onLine) return;
+  let p; try { p = await api("/api/me/parrainage"); } catch { return; }
+  if (!p.actif || !box.isConnected) return;
+  const message = `Bonjour, je prépare mes fiches ASER, mes plans de session et mes fiches de réflexion avec Fichéo, directement sur le téléphone. Ça fait gagner beaucoup de temps. Avec ce lien, tu peux l'essayer gratuitement pendant ${p.essaiTotal} jours : ${p.lien}`;
+  const recompense = p.joursMois === p.joursAn ? `<b>${dureeTexte(p.joursMois)} gratuit${p.joursMois > 1 ? "s" : ""}</b>`
+    : `<b>${dureeTexte(p.joursMois)} gratuit</b> (${dureeTexte(p.joursAn)} s’il choisit l’année)`;
+  box.innerHTML = `<b class="card-t">Inviter des collègues</b>
+    <p class="small" style="margin:6px 0 10px">Partagez Fichéo avec vos collègues : avec votre lien, ils ont <b>${p.essaiTotal} jours d’essai</b> au lieu de 3.${p.joursMois > 0 ? ` Pour chaque collègue qui s’abonne, vous recevez ${recompense}.` : ""}</p>
+    <div class="lien-parrain"><span class="num" id="lienParrain">${esc(p.lien)}</span></div>
+    <a class="btn btn-block wa" id="partagerParrain" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener" style="margin-top:10px">${ic("wa")} Partager sur WhatsApp</a>
+    <button class="btn btn-ghost btn-sm" id="copierParrain" style="margin-top:8px">Copier le lien</button>
+    <div class="parrain-stats">
+      <div><b class="num">${p.inscrits}</b><span>collègue${p.inscrits > 1 ? "s" : ""} inscrit${p.inscrits > 1 ? "s" : ""}</span></div>
+      <div><b class="num">${p.abonnes}</b><span>abonné${p.abonnes > 1 ? "s" : ""}</span></div>
+      <div><b class="num">${p.joursGagnes}</b><span>jour${p.joursGagnes > 1 ? "s" : ""} gagné${p.joursGagnes > 1 ? "s" : ""}</span></div>
+    </div>
+    <p class="muted small" style="margin-top:8px">Les jours gagnés s’ajoutent tout seuls à votre accès, dès que le paiement du collègue est confirmé.</p>`;
+  box.hidden = false;
+  $("#copierParrain").onclick = async () => {
+    try { await navigator.clipboard.writeText(p.lien); toast("Lien copié. Collez-le dans un message."); }
+    catch { const r = document.createRange(); r.selectNodeContents($("#lienParrain")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast("Lien sélectionné : appuyez dessus pour le copier."); }
+  };
+  if (defiler) box.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
 // ---------- Écran : bienvenue (fin d'inscription) ----------
 function renderBienvenue() {
   const u = state.user, prenom = u.name || "";
@@ -571,7 +613,8 @@ function renderBienvenue() {
       <div class="alert alert-info">Connectez-vous à internet pour terminer votre inscription. Ensuite, Fichéo fonctionnera aussi sans réseau.</div></section>`);
     return;
   }
-  setView(`<div class="page-head"><div><h1>Bienvenue${prenom ? ", " + esc(prenom) : ""} !</h1><p class="muted">Encore une étape, et votre essai gratuit de 3 jours commence.</p></div></div>
+  setView(`<div class="page-head"><div><h1>Bienvenue${prenom ? ", " + esc(prenom) : ""} !</h1><p class="muted" id="sousTitre">Encore une étape, et votre essai gratuit de 3 jours commence.</p></div></div>
+    <div class="alert alert-info" id="invitation" hidden></div>
     <form class="card" id="bienvenue" novalidate>
       <label class="field" id="f-nom"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}" required><small class="err" hidden></small></label>
       <label class="field" id="f-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="07 12 34 56 78" value="${esc((u.whatsapp || "").replace(/^\+225/, ""))}" required>
@@ -580,6 +623,15 @@ function renderBienvenue() {
       <button class="btn btn-accent btn-block" type="submit">Commencer mon essai gratuit</button>
     </form>`);
   const f = $("#bienvenue");
+  // Invité par un collègue : on annonce l'essai plus long (si le code est valable)
+  const parrain = lireParrain();
+  if (parrain) api(`/api/parrainage/code/${encodeURIComponent(parrain)}`).then((r) => {
+    if (!r.valide || !r.bonusJours || !$("#invitation")) return;
+    const total = 3 + r.bonusJours;
+    $("#invitation").innerHTML = `<b>Un collègue vous a invité.</b> Votre essai gratuit dure ${total} jours au lieu de 3.`;
+    $("#invitation").hidden = false;
+    $("#sousTitre").textContent = `Encore une étape, et votre essai gratuit de ${total} jours commence.`;
+  }).catch(() => {});
   const montrer = (erreurs = {}) => ["nom", "whatsapp", "cgu"].forEach((k) => {
     const box = $("#f-" + k), e = $(".err", box);
     box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
@@ -589,11 +641,13 @@ function renderBienvenue() {
     const b = $("button[type=submit]", f); b.disabled = true;
     let source = null; try { source = JSON.parse(localStorage.getItem("ficheo:source")); } catch {}
     try {
-      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, cgu: f.cgu.checked, source }) });
+      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       // le nom choisi devient le nom du maître des classes qui n'en ont pas
       liveClasses().forEach((c) => { if (!c.data.enseignant) update(c.id, (d) => { d.enseignant = r.user.name; }); });
-      fete(); toast("Votre essai gratuit de 3 jours commence !");
+      try { localStorage.removeItem(CLE_PARRAIN); } catch {}
+      const jours = r.acces.essaiFin ? Math.round((r.acces.essaiFin - Date.now()) / 86400_000) : 0;
+      fete(); toast(jours > 0 ? `Votre essai gratuit de ${jours} jours commence !` : "Bienvenue sur Fichéo !");
       location.hash = "#/"; render();
     } catch (e) {
       montrer(e.erreurs || {}); toast(e.message || "Vérifiez votre connexion puis réessayez.");
@@ -753,6 +807,7 @@ function render() {
   document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove();
   if (location.hash === "#/abonnement") return renderAbonnement();
   if (location.hash === "#/compte") return renderCompte();
+  if (location.hash === "#/parrainage") return renderCompte(true);
   const mp = location.hash.match(/^#\/paiement\/(cmd_[a-f0-9]{20})$/);
   if (mp) return renderPaiement(mp[1]);
   if (routeAser(location.hash)) return;
@@ -771,6 +826,7 @@ async function boot() {
   document.addEventListener("click", (e) => { if (!$("#userMenu").contains(e.target)) $("#userMenu").hidden = true; });
   $("#logout").onclick = logout;
   $("#menuCompte").onclick = () => { $("#userMenu").hidden = true; };
+  $("#menuParrainage").onclick = () => { $("#userMenu").hidden = true; };
   window.addEventListener("hashchange", render);
   window.addEventListener("online", () => { setSync(); sync(); toast("Connexion retrouvée."); });
   window.addEventListener("offline", () => { setSync(); toast("Hors connexion : vos saisies restent sur ce téléphone."); });

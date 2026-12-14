@@ -163,6 +163,8 @@ async function vuePaiement() {
 const STATUTS = { payee: "Payée", en_attente: "En attente", creation: "Création", echouee: "Échouée", erreur: "Erreur", remboursee: "Remboursée" };
 const STATUTS_USER = { essai: "Essai", abonne: "Abonné", expire: "Expiré", nouveau: "Nouveau", suspendu: "Suspendu" };
 const CLASSE_USER = { essai: "en_attente", abonne: "payee", expire: "creation", nouveau: "creation", suspendu: "echouee" };
+const STATUTS_PARRAINAGE = { inscrit: "inscrit, pas encore abonné", recompense: "abonné, jours offerts", plafond: "abonné, plafond atteint", annule: "annulé" };
+const CLASSE_PARRAINAGE = { inscrit: "en_attente", recompense: "payee", plafond: "creation", annule: "echouee" };
 const jour = (t) => (t ? new Date(t).toLocaleDateString("fr-FR") : "—");
 const nombre = (n) => String(n ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 + " %" : "—");
@@ -294,7 +296,9 @@ async function vueUtilisateur(id) {
         <div class="kv"><span class="muted">Dernière connexion</span><b>${dateHeure(u.vuLe)}</b></div>
         <div class="kv"><span class="muted">Classes</span><b>${r.classes}</b></div>
         <div class="kv"><span class="muted">Fiches imprimées</span><b>ASER ${impr("aser")} · Plans ${impr("plan")} · Réflexions ${impr("reflexion")}</b></div>
-        <div class="kv"><span class="muted">Venu par</span><b>${u.source ? esc(u.source.utm_source || u.source.referrer || "lien direct") : "—"}</b></div></div>
+        <div class="kv"><span class="muted">Venu par</span><b>${u.source ? esc(u.source.utm_source || u.source.referrer || "lien direct") : "—"}</b></div>
+        <div class="kv"><span class="muted">Invité par</span><b>${r.parrainage.parrain ? `<a href="#/utilisateurs/${encodeURIComponent(r.parrainage.parrain.id)}">${esc(r.parrainage.parrain.nom || "—")}</a> <span class="muted small">(${esc(STATUTS_PARRAINAGE[r.parrainage.parrain.statut] || r.parrainage.parrain.statut)})</span>` : "—"}</b></div>
+        <div class="kv"><span class="muted">Collègues invités</span><b>${r.parrainage.filleuls.length ? `${r.parrainage.filleuls.length} · ${r.parrainage.filleuls.filter((f) => f.statut === "recompense").length} abonné(s)` : "0"}${r.parrainage.code ? ` <span class="muted small">code ${esc(r.parrainage.code)}</span>` : ""}</b></div></div>
     </div>
     <div class="card" id="contact" style="margin-top:16px"><h2>Contacter</h2>
       <p class="small muted" style="margin-bottom:10px">Choisissez un modèle, relisez ou modifiez le message, puis ouvrez WhatsApp ou votre messagerie : il ne reste qu'à envoyer.</p>
@@ -418,6 +422,48 @@ async function vueOffres() {
   }));
 }
 
+// ---------- Parrainage ----------
+async function vueParrainage() {
+  const r = await api("/api/admin/parrainage");
+  const c = r.config, lecture = r.superadmin ? "" : "disabled", t = r.totaux;
+  const tuile = (titre, valeur, sous) => `<div class="tuile"><span class="t">${titre}</span><b class="num">${valeur}</b>${sous ? `<span class="s">${sous}</span>` : ""}</div>`;
+  const champ = (nom, label, aide, max) => `<label class="field" data-champ="${nom}"><span>${label}</span>
+    <input class="input" name="${nom}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${c[nom]}" ${lecture}><small>${aide}</small><small class="err" hidden></small></label>`;
+  main.innerHTML = `<h1>Parrainage</h1>
+    <p class="muted" style="margin-bottom:14px">Chaque enseignant a un lien personnel dans <i>Mon compte → Inviter des collègues</i>. Le collègue invité a un essai plus long ; quand il paie pour la première fois (paiement confirmé par SasPay), le parrain reçoit des jours gratuits, tout seul. Rien n'est donné pour une simple inscription.</p>
+    <div class="tuiles">${tuile("Collègues inscrits par un lien", nombre(t.inscrits))}${tuile("Devenus abonnés", nombre(t.abonnes), pct(t.abonnes, t.inscrits))}
+      ${tuile("Jours offerts aux parrains", nombre(t.jours))}${tuile("Parrains actifs", nombre(t.parrains))}</div>
+    <form class="card" id="fParrainage" novalidate style="margin-top:16px"><h2>Règles</h2>
+      <label class="coche" data-champ="actif"><input type="checkbox" name="actif" ${c.actif ? "checked" : ""} ${lecture}> Parrainage activé (lien visible dans l'application, nouveaux filleuls acceptés)<small class="err" hidden></small></label>
+      <div class="grille" style="gap:12px;margin-top:10px">
+        ${champ("joursMois", "Jours offerts au parrain : collègue abonné au mois", "30 = 1 mois. 0 = pas de récompense.", 365)}
+        ${champ("joursAn", "Jours offerts au parrain : collègue abonné à l'année", "60 = 2 mois. Pour une offre de 365 jours ou plus.", 730)}
+        ${champ("bonusEssai", "Jours d'essai en plus pour le collègue invité", "4 = 7 jours d'essai au lieu de 3.", 30)}
+        ${champ("plafond", "Plafond par parrain sur 12 mois (jours)", "Au-delà, plus de jours offerts (contre les abus).", 3650)}
+      </div>
+      <p class="small muted" style="margin-top:8px">Les changements valent pour les prochains paiements. Si un paiement est marqué remboursé, les jours offerts au parrain sont retirés.</p>
+      ${r.superadmin ? `<button class="btn btn-accent btn-sm" style="margin-top:12px">Enregistrer</button>` : ""}</form>
+    <h2 style="margin:20px 0 10px">Meilleurs parrains</h2>
+    <div class="defile"><table class="liste"><thead><tr><th>Parrain</th><th>Inscrits</th><th>Abonnés</th><th>Jours gagnés</th></tr></thead><tbody>
+      ${r.parrains.length ? r.parrains.map((p) => `<tr><td><a href="#/utilisateurs/${encodeURIComponent(p.id)}">${esc(p.nom || "—")}</a></td><td>${p.inscrits}</td><td>${p.abonnes}</td><td>${p.jours}</td></tr>`).join("")
+        : `<tr><td colspan="4" class="muted">Personne n'a encore été invité.</td></tr>`}</tbody></table></div>
+    <h2 style="margin:20px 0 10px">Derniers collègues invités</h2>
+    <div class="defile"><table class="liste"><thead><tr><th>Inscrit le</th><th>Collègue</th><th>Invité par</th><th>Statut</th></tr></thead><tbody>
+      ${r.derniers.length ? r.derniers.map((d) => `<tr><td>${dateHeure(d.inscrit_le)}</td>
+        <td>${d.filleul ? `<a href="#/utilisateurs/${encodeURIComponent(d.filleul_id)}">${esc(d.filleul)}</a>` : '<span class="muted">compte supprimé</span>'}</td>
+        <td>${d.parrain ? `<a href="#/utilisateurs/${encodeURIComponent(d.parrain_id)}">${esc(d.parrain)}</a>` : "—"}</td>
+        <td><span class="st ${CLASSE_PARRAINAGE[d.statut] || ""}">${esc(STATUTS_PARRAINAGE[d.statut] || d.statut)}</span>${d.statut === "recompense" ? ` <span class="small">+${d.jours} j</span>` : ""}${d.motif ? `<br><span class="muted small">${esc(d.motif)}</span>` : ""}</td></tr>`).join("")
+        : `<tr><td colspan="4" class="muted">Rien pour l'instant.</td></tr>`}</tbody></table></div>`;
+  $("#fParrainage").onsubmit = async (ev) => {
+    ev.preventDefault(); const f = ev.target;
+    f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
+    const corps = { actif: f.actif.checked };
+    for (const k of ["joursMois", "joursAn", "bonusEssai", "plafond"]) corps[k] = Number(f[k].value);
+    try { await api("/api/admin/parrainage", { method: "POST", body: JSON.stringify(corps) }); toast("Règles du parrainage enregistrées."); await vueParrainage(); }
+    catch (e) { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); }
+  };
+}
+
 // ---------- Réglages ----------
 async function vueReglages() {
   const r = await api("/api/admin/reglages");
@@ -448,7 +494,7 @@ async function vueReglages() {
 // ---------- Journaux ----------
 const ACTIONS = { "paiement:reglages": "Réglages de paiement", "paiement:test_connexion": "Test de connexion SasPay", "commande:verifier": "Vérification d'un paiement",
   "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
-  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée" };
+  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée", "parrainage:reglages": "Règles du parrainage" };
 async function vueJournaux(params) {
   const onglet = params.get("voir") || "actions";
   const j = await api("/api/admin/journaux");
@@ -483,7 +529,7 @@ async function afficher() {
   main.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
   window.scrollTo(0, 0);
   const vues = { vue: vueVue, utilisateurs: () => (sous ? vueUtilisateur(sous) : vueUtilisateurs(params)), commandes: () => vueCommandes(params),
-    offres: vueOffres, paiement: vuePaiement, reglages: vueReglages, journaux: () => vueJournaux(params) };
+    offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, reglages: vueReglages, journaux: () => vueJournaux(params) };
   try { await (vues[tab] || vueVue)(); }
   catch (e) { main.innerHTML = `<div class="alert alert-error">${esc(e.message || "Erreur")}</div>`; }
 }

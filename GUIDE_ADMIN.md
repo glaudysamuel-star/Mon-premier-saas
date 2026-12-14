@@ -37,6 +37,7 @@ L'administration se trouve à l'adresse **https://ficheo.glaudysamuel.workers.de
 | **Fiche d'un utilisateur** | Statut, dates, paiements, périodes d'accès, nombre de classes et de fiches imprimées. Boutons **Ajouter des jours** et **Suspendre le compte**. Encadré **Contacter** : choisir un modèle de message selon le statut (« Terminer l'inscription » pour un Nouveau, « Aide au démarrage » ou « Fin de l'essai » pour un Essai, « Message libre » pour tous), le relire ou le modifier, puis **Ouvrir WhatsApp** ou **Ouvrir l'email** : le message est déjà écrit, il ne reste qu'à envoyer. |
 | **Paiements** | Toutes les commandes, filtrables (payée, en attente, échouée, remboursée ; réel ou test). Boutons **Vérifier** et **Marquer remboursé**. |
 | **Offres** | Noms, prix, durées, offre mise en avant, offre active ou non (super-admin). |
+| **Parrainage** | Chiffres (collègues invités, devenus abonnés, jours offerts), règles (super-admin), meilleurs parrains, derniers collègues invités. La fiche d'un utilisateur montre aussi « Invité par » et « Collègues invités ». |
 | **SasPay** | Clés, secrets des webhooks, mode test ou réel, « Tester la connexion » (super-admin). |
 | **Réglages** | Numéro WhatsApp du support, email de contact, sauvegarde (super-admin). |
 | **Journaux** | Les 100 dernières actions des admins, les webhooks reçus et les erreurs du serveur. Aucun secret n'y est écrit. |
@@ -61,6 +62,15 @@ L'administration se trouve à l'adresse **https://ficheo.glaudysamuel.workers.de
 
 ### Offrir des jours (geste commercial, paiement hors application, erreur)
 Fiche de l'utilisateur → **Ajouter des jours** → nombre de jours et motif (obligatoire). Les jours s'ajoutent à la fin de son accès en cours, ou à partir d'aujourd'hui s'il n'en a plus.
+
+### Le parrainage
+Chaque enseignant inscrit trouve son lien dans **Mon compte → Inviter des collègues** (ou dans le menu de son avatar). Il le partage sur WhatsApp en un toucher.
+- Le collègue qui s'inscrit avec ce lien a **7 jours d'essai** au lieu de 3.
+- Quand ce collègue **paie pour la première fois** et que SasPay confirme le paiement, le parrain reçoit **1 mois gratuit** (2 mois si le collègue prend l'année). C'est automatique, rien à faire de votre côté. Une simple inscription ne rapporte rien.
+- Une seule récompense par collègue, **plafond de 365 jours par parrain sur 12 mois**. Même numéro WhatsApp que le parrain : refusé.
+- Si vous marquez le paiement du collègue **remboursé**, les jours offerts au parrain sont retirés automatiquement.
+- Tout se règle dans l'onglet **Parrainage** (super-admin) : activer ou arrêter, nombre de jours offerts, jours d'essai en plus, plafond. Les jours déjà gagnés restent acquis.
+- Un parrain qui triche (faux comptes) : **Suspendre le compte**. Ses futurs filleuls ne lui rapportent plus rien.
 
 ### Rembourser
 1. Faites d'abord le remboursement **dans SasPay** : c'est là que l'argent repart.

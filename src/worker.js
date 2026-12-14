@@ -5,6 +5,7 @@
 import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } from "./secrets.js";
 import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
+import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -54,11 +55,16 @@ async function ensureSchema(db) {
     // Erreurs du serveur (message court, jamais de secret ; purgées après 90 jours)
     db.prepare(`CREATE TABLE IF NOT EXISTS erreurs (id INTEGER PRIMARY KEY AUTOINCREMENT, lieu TEXT, message TEXT, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS users_cree ON users(created_at)`),
+    // Parrainage : un filleul n'a qu'un parrain ; statut inscrit → recompense | plafond | annule
+    db.prepare(`CREATE TABLE IF NOT EXISTS parrainages (filleul_id TEXT PRIMARY KEY, parrain_id TEXT NOT NULL, inscrit_le INTEGER NOT NULL,
+      statut TEXT NOT NULL, commande_id TEXT, jours INTEGER, droit_id INTEGER, recompense_le INTEGER, motif TEXT)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS parrainages_parrain ON parrainages(parrain_id, statut)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS parrainages_commande ON parrainages(commande_id)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
-      essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT" },
+      essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT" },
   };
   for (const [table, colonnes] of Object.entries(ajouts)) {
@@ -66,6 +72,7 @@ async function ensureSchema(db) {
     const manquants = Object.entries(colonnes).filter(([c]) => !cols.has(c));
     if (manquants.length) await db.batch(manquants.map(([c, t]) => db.prepare(`ALTER TABLE ${table} ADD COLUMN ${c} ${t}`)));
   }
+  await db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS users_code_parrain ON users(code_parrain)`).run();
   schemaReady = true;
 }
 
@@ -313,10 +320,13 @@ async function handleApi(req, env, ctx) {
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     const now = Date.now();
     const dejaEu = await env.DB.prepare(`SELECT 1 FROM essais_utilises WHERE empreinte = ?`).bind(await sha256("essai:" + user.id)).first();
+    // Parrainage : seulement à la toute première inscription d'un compte qui n'a jamais eu d'essai
+    const bonus = !user.cgu_at && !user.essai_fin && !dejaEu && typeof b.parrain === "string"
+      ? await enregistrerFilleul(env, user, whatsapp, b.parrain, now) : 0;
     await env.DB.prepare(
       `UPDATE users SET nom = ?1, whatsapp = ?2, cgu_at = COALESCE(cgu_at, ?3),
          essai_fin = COALESCE(essai_fin, ?4), source = COALESCE(source, ?5) WHERE id = ?6`
-    ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS, nettoyerSource(b.source), user.id).run();
+    ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS + bonus * 86400_000, nettoyerSource(b.source), user.id).run();
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: vueAcces(u, now) });
   }
@@ -329,6 +339,22 @@ async function handleApi(req, env, ctx) {
       acces: vueAcces(user), // les droits voyagent avec chaque synchronisation
       classes: results.map((r) => ({ id: r.id, updatedAt: r.updated_at, deleted: !!r.deleted, data: r.deleted ? null : JSON.parse(r.data) })),
     });
+  }
+
+  // Parrainage : un code reçu par lien est-il valable ? (affiché pendant l'inscription, sans révéler qui parraine)
+  const pc = path.match(/^\/api\/parrainage\/code\/([A-Za-z0-9]{1,12})$/);
+  if (pc && method === "GET") {
+    if (!(await limite(env, "pcode:" + user.id, 30, 600_000))) return tropDeTentatives();
+    const cfg = await configParrainage(env);
+    const code = pc[1].toUpperCase();
+    const p = cfg.actif && MOTIF_CODE.test(code) ? await parrainDuCode(env, code) : null;
+    return json({ valide: !!p && p.id !== user.id, bonusJours: cfg.bonusEssai });
+  }
+
+  // Mon compte : mon lien de parrainage et ce qu'il m'a rapporté
+  if (path === "/api/me/parrainage" && method === "GET") {
+    if (!user.cgu_at) return json({ actif: false });
+    return json(await vueParrainage(env, user, urlApp(env, req)));
   }
 
   // Mon compte : modifier son nom et son numéro WhatsApp
@@ -353,10 +379,11 @@ async function handleApi(req, env, ctx) {
   // Export de mes données (droit d'accès et de portabilité)
   if (path === "/api/me/export" && method === "GET") {
     if (!(await limite(env, "export:" + user.id, 10, 3600_000))) return tropDeTentatives();
-    const [classes, commandes, impressions] = await Promise.all([
+    const [classes, commandes, impressions, filleuls] = await Promise.all([
       env.DB.prepare(`SELECT id, data, updated_at FROM classes WHERE user_id = ? AND deleted = 0`).bind(user.id).all(),
       env.DB.prepare(`SELECT id, offre_nom, montant_xof, duree_jours, statut, moyen, cree_le, payee_le FROM commandes WHERE user_id = ?`).bind(user.id).all(),
       env.DB.prepare(`SELECT type, pendant, cree_le FROM impressions WHERE user_id = ?`).bind(user.id).all(),
+      env.DB.prepare(`SELECT inscrit_le, statut, jours, recompense_le FROM parrainages WHERE parrain_id = ?`).bind(user.id).all(),
     ]);
     const iso = (t) => (t ? new Date(t).toISOString() : null);
     const donnees = {
@@ -366,6 +393,8 @@ async function handleApi(req, env, ctx) {
       classes: classes.results.map((c) => ({ ...JSON.parse(c.data), modifiee_le: iso(c.updated_at) })),
       paiements: commandes.results.map((c) => ({ ...c, cree_le: iso(c.cree_le), payee_le: iso(c.payee_le) })),
       impressions: impressions.results.map((i) => ({ ...i, cree_le: iso(i.cree_le) })),
+      parrainage: { code: user.code_parrain || null,
+        collegues_invites: filleuls.results.map((f) => ({ inscrit_le: iso(f.inscrit_le), statut: f.statut, jours_offerts: f.jours || 0, le: iso(f.recompense_le) })) },
     };
     return new Response(JSON.stringify(donnees, null, 2), { headers: {
       "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
@@ -381,6 +410,7 @@ async function handleApi(req, env, ctx) {
       env.DB.prepare(`DELETE FROM classes WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM impressions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM droits WHERE user_id = ?`).bind(user.id),
+      ...suppressionParrainage(env, user.id, anonyme),
       env.DB.prepare(`UPDATE commandes SET user_id = ? WHERE user_id = ?`).bind(anonyme, user.id),
       env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(user.id),

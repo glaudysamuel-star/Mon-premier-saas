@@ -26,6 +26,14 @@ try {
     localStorage.setItem("ficheo:source", JSON.stringify({ referrer: document.referrer.slice(0, 200), page: location.pathname, le: Date.now() }));
 } catch (e) { /* stockage indisponible : sans importance */ }
 
+// Lien de parrainage (…/?p=CODE) : gardé 60 jours, le premier reçu compte ; le serveur vérifie le code à l'inscription
+try {
+  const c = new URLSearchParams(location.search).get("p"), cle = "ficheo:parrain";
+  let ancien = null; try { ancien = JSON.parse(localStorage.getItem(cle) || "null"); } catch (e) {}
+  if (c && /^[A-Za-z0-9]{6}$/.test(c) && !(ancien && Date.now() - ancien.le < 60 * 86400000))
+    localStorage.setItem(cle, JSON.stringify({ code: c.toUpperCase(), le: Date.now() }));
+} catch (e) { /* stockage indisponible : sans importance */ }
+
 // Réglages publics (email de contact…) affichés dans les pages
 const cfgEls = document.querySelectorAll("[data-cfg]");
 if (cfgEls.length) fetch("/api/config").then((r) => r.ok ? r.json() : {}).then((cfg) => {
