@@ -1,28 +1,50 @@
 # Bande son d'une vidéo de navigation : voix off (MiniMax) + musique marimba + un son à chaque toucher.
 # Les moments des touchers viennent de marques-<video>.json (écrit pendant l'enregistrement de la vidéo).
-# Utilisation : python3 montage.py VOIX.mp3 marques-classe.json  → bande-son.wav (puis assemblage avec ffmpeg)
+# Utilisation : python3 montage.py VOIX.mp3 classe|aser2  → videos/navigation-…-voix.mp4 (vidéo + voix + musique + sons)
 import numpy as np, wave, json, subprocess, sys, os
 
 SR = 44100
-voix_src, marques = sys.argv[1], json.load(open(sys.argv[2]))
+nom = sys.argv[2]
+voix_src, marques = sys.argv[1], json.load(open(f"marques-{nom}.json"))
 M = marques["marques"]
 def quand(k, n=0): return [x["t"] for x in M if x["k"] == k][n]
-def apres(t0, k="tap"): return next(x["t"] for x in M if x["k"] == k and x["t"] >= t0)
+def apres(t0, k="tap", n=0): return [x["t"] for x in M if x["k"] == k and x["t"] >= t0][n]
 
-# Voix « Female Anchor » du 14/12/2026 (19,9 s) : (début, fin) de chaque morceau dans le fichier, moment dans la vidéo
-PLACEMENT = [
-    ((0.15, 1.06), 0.4),                                  # « Une nouvelle classe ? »
-    ((1.82, 2.86), apres(quand("nouvelle")) - 1.15),      # « Touchez “Nouvelle classe”. »  (finit juste avant le toucher)
-    ((3.30, 4.68), apres(quand("nouvelle")) + 0.35),      # « Votre nom est déjà là. »
-    ((5.32, 8.00), quand("ecrire") + 0.35),               # « Écrivez la classe, l'école et l'inspection. »
-    ((8.38, 9.81), apres(quand("coller")) - 0.9),         # « Vous avez déjà la liste de vos élèves ? »
-    ((10.22, 11.00), quand("colle")),                     # « Collez-la d'un seul coup. »
-    ((11.46, 13.24), apres(quand("ajout")) + 0.35),       # « Fichéo reconnaît les garçons et les filles. »
-    ((13.54, 15.60), quand("defile") + 0.25),             # « Votre classe est prête pour toutes vos fiches. »
-    ((16.04, 16.58), apres(quand("retour")) + 0.5),       # « Fichéo. »
-    ((17.42, 18.39), None),                               # « Vos fiches PNAPAS, »
-    ((18.78, 19.74), None),                               # « prêtes en quelques minutes. »
-]
+# Image de fin reprise de la vidéo motion (logo + « Vos fiches PNAPAS, prêtes en quelques minutes »)
+FIN_SOURCE, FIN_DEBUT, FIN_DUREE, FONDU = "../video/ficheo-tiktok-voix.mp4", 19.95, 6.55, 0.4
+
+if nom == "classe":
+    # Voix « Female Anchor » du 14/12/2026 (19,9 s) : (début, fin) dans le fichier, moment dans la vidéo
+    SORTIE, IMAGE_FIN, PROLONGE = "videos/navigation-classe-voix.mp4", False, None
+    PLACEMENT = [
+        ((0.15, 1.06), 0.4),                                  # « Une nouvelle classe ? »
+        ((1.82, 2.86), apres(quand("nouvelle")) - 1.15),      # « Touchez “Nouvelle classe”. »  (finit juste avant le toucher)
+        ((3.30, 4.68), apres(quand("nouvelle")) + 0.35),      # « Votre nom est déjà là. »
+        ((5.32, 8.00), quand("ecrire") + 0.35),               # « Écrivez la classe, l'école et l'inspection. »
+        ((8.38, 9.81), apres(quand("coller")) - 0.9),         # « Vous avez déjà la liste de vos élèves ? »
+        ((10.22, 11.00), quand("colle")),                     # « Collez-la d'un seul coup. »
+        ((11.46, 13.24), apres(quand("ajout")) + 0.35),       # « Fichéo reconnaît les garçons et les filles. »
+        ((13.54, 15.60), quand("defile") + 0.25),             # « Votre classe est prête pour toutes vos fiches. »
+        ((16.04, 16.58), apres(quand("retour")) + 0.5),       # « Fichéo. »
+        ((17.42, 18.39), None),                               # « Vos fiches PNAPAS, »
+        ((18.78, 19.74), None),                               # « prêtes en quelques minutes. »
+    ]
+elif nom == "aser2":
+    # Voix « Female Anchor » du 14/12/2026 (28,0 s), 7 phrases
+    SORTIE, IMAGE_FIN = "videos/navigation-aser-voix.mp4", True
+    PROLONGE = quand("p6") + 2.3          # la vidéo de l'application s'arrête ici (dernière image prolongée si besoin)
+    DEBUT_FIN = PROLONGE - FONDU          # début de l'image de fin dans le montage
+    PLACEMENT = [
+        ((0.15, 3.92), 0.6),                                  # « Le test ASER, sans papier ni calcul. »
+        ((4.35, 5.29), quand("p2")),                          # « Choisissez la période, »  (on touche « Fin »)
+        ((5.79, 6.89), apres(quand("p2"), n=1) - 1.0),        # « puis commencez le test. »
+        ((7.36, 13.81), quand("p3") + 0.1),                   # « Pour chaque élève, touchez simplement le niveau atteint… »
+        ((14.43, 15.33), quand("p4") + 0.05),                 # « Élève suivant… »
+        ((15.90, 18.96), apres(quand("p4"), n=3) + 0.3),      # « et ainsi de suite, au rythme de la classe. »  (3e élève)
+        ((19.29, 22.23), quand("p5") + 0.1),                  # « Fichéo compte tout seul les résultats, niveau par niveau. »
+        ((22.86, 24.71), quand("p6") + 0.1),                  # « Et vous voyez tout de suite qui a progressé. »
+        ((25.36, 27.84), DEBUT_FIN + FONDU + 0.3),            # « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. »
+    ]
 PAUSE_MAX = 0.5   # les pauses naturelles trop longues sont raccourcies
 MARGE = 0.06
 EGALISEUR = "highpass=f=90,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=3,equalizer=f=10000:t=q:w=1:g=2,acompressor=threshold=-20dB:ratio=3:attack=5:release=120"
@@ -46,7 +68,7 @@ for (a, b), t in PLACEMENT:
     t = max(t, fin_prec + 0.15)  # jamais deux phrases l'une sur l'autre
     morceaux.append((t, x)); fin_prec = t + (b - a); b_prec = b
     print(f"{t:6.2f} s → {fin_prec:6.2f} s")
-DUREE = max(marques["duree"], fin_prec + 1.6)
+DUREE = DEBUT_FIN + FIN_DUREE if IMAGE_FIN else max(marques["duree"], fin_prec + 1.6)
 voix = np.zeros(int(DUREE * SR))
 for t, x in morceaux:
     i = int((t - MARGE) * SR); voix[i:i + len(x)] += x[: len(voix) - i]
@@ -78,10 +100,16 @@ fx = np.zeros(len(voix))
 for x in M:
     if x["k"] == "tap": poser(fx, touche(), x["t"] + 0.01, 0.75)
     if x["k"] == "key": poser(fx, frappe(), x["t"] + 0.01, 0.22)
-poser(fx, pop(500, 1000, 0.14), quand("colle") + 0.02, 0.55)                                    # la liste se colle
-for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.35), apres(quand("ajout")) + 0.25 + i * 0.07)  # élèves ajoutés
-poser(fx, souffle(0.7), quand("defile"), 0.25)
-for i, f in enumerate((523.25, 659.25, 783.99, 1046.5)): poser(fx, cloche(f, 2.0, 0.4), apres(quand("retour")) + 0.45 + i * 0.07)  # fin, avec « Fichéo »
+if nom == "classe":
+    poser(fx, pop(500, 1000, 0.14), quand("colle") + 0.02, 0.55)                                    # la liste se colle
+    for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.35), apres(quand("ajout")) + 0.25 + i * 0.07)  # élèves ajoutés
+    poser(fx, souffle(0.7), quand("defile"), 0.25)
+    for i, f in enumerate((523.25, 659.25, 783.99, 1046.5)): poser(fx, cloche(f, 2.0, 0.4), apres(quand("retour")) + 0.45 + i * 0.07)  # fin, avec « Fichéo »
+else:
+    poser(fx, souffle(0.7), quand("p5"), 0.25)                                                       # défilement des résultats
+    for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), quand("p6") + 0.4 + i * 0.07)  # progression
+    poser(fx, souffle(0.6), DEBUT_FIN, 0.35)                                                          # passage à l'image de fin
+    for i, f in enumerate((523.25, 659.25, 783.99, 1046.5)): poser(fx, cloche(f, 2.0, 0.4), DEBUT_FIN + FONDU + 0.25 + i * 0.07)
 
 # ---------- Musique : marimba doux, do – sol – la mineur – fa (100 bpm) ----------
 def marimba(f, d=0.7):
@@ -105,5 +133,18 @@ att, rel = 1 - np.exp(-1 / (0.05 * SR)), 1 - np.exp(-1 / (0.4 * SR))
 for i, p in enumerate(parle):
     g += (p - g) * (att if p > g else rel); duck[i] = g
 mix = mus / np.abs(mus).max() * 0.40 * (1 - 0.65 * duck) + fx / np.abs(fx).max() * 0.55 * (1 - 0.30 * duck) + voix / np.abs(voix).max()
-ecrire("bande-son.wav", mix)
-print(f"durée {DUREE:.2f} s (vidéo {marques['duree']:.2f} s)")
+ecrire("_bande-son.wav", mix)
+video = f"videos/navigation-{nom}.mp4"
+if IMAGE_FIN:
+    prolonge = max(0, PROLONGE - marques["duree"])
+    filtre = (f"[0:v]tpad=stop_mode=clone:stop_duration={prolonge + 0.1:.2f},trim=0:{PROLONGE:.3f},setpts=PTS-STARTPTS,fps=30,format=yuv420p[a];"
+              f"[1:v]fps=30,format=yuv420p,setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration={FONDU}:offset={DEBUT_FIN:.3f}[v]")
+    entrees = ["-i", video, "-ss", str(FIN_DEBUT), "-t", str(FIN_DUREE), "-i", FIN_SOURCE]
+else:
+    filtre = f"[0:v]tpad=stop_mode=clone:stop_duration={max(0, DUREE - marques['duree']) + 0.1:.2f}[v]"
+    entrees = ["-i", video]
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *entrees, "-i", "_bande-son.wav", "-filter_complex", filtre, "-map", "[v]", "-map", f"{entrees.count('-i')}:a",
+                "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+                "-t", f"{DUREE:.3f}", "-movflags", "+faststart", SORTIE], check=True)
+os.remove("_bande-son.wav")
+print(f"{SORTIE} : {DUREE:.2f} s")

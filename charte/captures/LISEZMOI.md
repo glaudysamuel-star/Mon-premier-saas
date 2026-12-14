@@ -11,6 +11,7 @@ Captures faites sur l'application réelle, en local (`wrangler dev`), avec un co
   - `navigation-plan.mp4` (≈ 20 s) : ouvrir le plan de la semaine, écrire une observation, voir la fiche à imprimer ;
   - `navigation-classe.mp4` (≈ 29 s) : créer une classe, remplir l'en-tête, coller une liste de 18 élèves (garçons et filles reconnus), revenir à « Mes classes » ;
   - `navigation-classe-voix.mp4` (≈ 33 s) : la même, **avec voix off** (MiniMax « Female Anchor »), musique marimba et un son à chaque toucher ;
+  - `navigation-aser-voix.mp4` (≈ 41 s) : test ASER **avec voix off**, musique, sons, et l'image de fin de la vidéo motion (logo + « Vos fiches PNAPAS, prêtes en quelques minutes ») ; `navigation-aser2.mp4` est l'enregistrement sans son qui lui sert de base ;
   - `navigation-reflexion.mp4` (≈ 17 s) : ouvrir la fiche de réflexion, la parcourir, voir la fiche à imprimer.
 
 Pour refaire les captures : remplir une classe de démonstration en local, puis Playwright (téléphone 390 × 844, échelle 3, `locale: fr-FR` et `LANG=fr_FR.UTF-8` pour les dates au format 14/12/2026).
@@ -20,9 +21,11 @@ Pour refaire les captures : remplir une classe de démonstration en local, puis 
 Pendant l'enregistrement, le script note le moment de chaque toucher et de chaque touche du clavier (`marques-classe.json`).
 `montage.py` place la voix sur ces moments, ajoute un son à chaque toucher, une musique de marimba qui baisse quand la voix parle, puis :
 
-    python3 montage.py VOIX.mp3 marques-classe.json
-    ffmpeg -i videos/navigation-classe.mp4 -i bande-son.wav -map 0:v -map 1:a -vf "tpad=stop_mode=clone:stop_duration=4.3" \
-      -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 160k -af "loudnorm=I=-14:TP=-1.5:LRA=11" -shortest -movflags +faststart videos/navigation-classe-voix.mp4
+    cd charte/captures
+    python3 montage.py VOIX-CLASSE.mp3 classe   # → videos/navigation-classe-voix.mp4
+    python3 montage.py VOIX-ASER.mp3 aser2      # → videos/navigation-aser-voix.mp4 (avec l'image de fin de ../video/ficheo-tiktok-voix.mp4)
 
-La dernière image est prolongée (`tpad`) pour laisser finir « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. ».
+Le placement de chaque phrase est écrit dans `montage.py` (une liste par vidéo).
+
+La dernière image est prolongée si besoin pour laisser finir « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. ».
 Le fichier de voix lui-même n'est pas dans Git.
