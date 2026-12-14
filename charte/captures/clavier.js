@@ -24,7 +24,8 @@ window.__kb = (() => {
   #kb .ondes{display:flex;gap:4px;align-items:center;height:26px}
   #kb .ondes b{width:4px;border-radius:2px;background:#3c4a73;height:6px;transition:height .12s}
   body.kbouvert .pass-nav{visibility:hidden}
-  body.kbouvert{padding-bottom:262px}`;
+  body.kbouvert{padding-bottom:262px}
+  body.kbouvert .sheet-bg{padding-bottom:262px;transition:padding .28s ease-out}`;
   const micSvg = (c, t) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="${c}"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const kb = document.createElement("div"); kb.id = "kb";
