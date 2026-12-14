@@ -1,6 +1,6 @@
 # Bande son d'une vidéo de navigation : voix off (MiniMax) + musique marimba + un son à chaque toucher.
 # Les moments des touchers viennent de marques-<video>.json (écrit pendant l'enregistrement de la vidéo).
-# Utilisation : python3 montage.py VOIX.mp3 classe|aser2|plan2  → videos/navigation-…-voix.mp4 (vidéo + voix + musique + sons)
+# Utilisation : python3 montage.py VOIX.mp3 classe|aser2|plan2|reflex2  → videos/navigation-…-voix.mp4 (vidéo + voix + musique + sons)
 import numpy as np, wave, json, subprocess, sys, os
 
 SR = 44100
@@ -42,6 +42,20 @@ elif nom == "plan2":
         ((19.12, 20.27), quand("p5") + 0.1),                  # « Touchez “Fiche à imprimer”… »
         ((20.70, 23.87), quand("p6") + 0.15),                 # « … et votre plan apparaît sur le modèle officiel, prêt à imprimer. »
         ((24.33, 28.41), DEBUT_FIN + FONDU + 0.3),            # « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. »
+    ]
+elif nom == "reflex2":
+    # Voix « Female Anchor » du 14/12/2026 (28,1 s), 7 phrases
+    SORTIE, IMAGE_FIN = "videos/navigation-reflexion-voix.mp4", True
+    PROLONGE = quand("p6") + 3.95
+    DEBUT_FIN = PROLONGE - FONDU
+    PLACEMENT = [
+        ((0.13, 2.47), 0.6),                                  # « Vendredi soir, place à la fiche de réflexion. »
+        ((2.87, 6.98), apres(quand("p2"))),                   # « L'en-tête est déjà rempli : votre nom, votre classe, votre inspection. »
+        ((7.39, 13.80), quand("p3") + 0.1),                   # « Pour chaque rubrique, trois cases : … et vos suggestions. »
+        ((14.18, 17.63), quand("p4") + 0.1),                  # « Quelques mots suffisent. Tout est enregistré au fur et à mesure. »
+        ((18.06, 20.03), quand("p5") + 0.2),                  # « Touchez “Fiche à imprimer”… »
+        ((20.41, 24.09), quand("p6") + 0.15),                 # « … et votre fiche de réflexion apparaît sur le modèle officiel. »
+        ((24.50, 27.96), DEBUT_FIN + FONDU + 0.3),            # « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. »
     ]
 elif nom == "aser2":
     # Voix « Female Anchor » du 14/12/2026 (28,0 s), 7 phrases
@@ -119,7 +133,7 @@ if nom == "classe":
     for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.35), apres(quand("ajout")) + 0.25 + i * 0.07)  # élèves ajoutés
     poser(fx, souffle(0.7), quand("defile"), 0.25)
     for i, f in enumerate((523.25, 659.25, 783.99, 1046.5)): poser(fx, cloche(f, 2.0, 0.4), apres(quand("retour")) + 0.45 + i * 0.07)  # fin, avec « Fichéo »
-elif nom == "plan2":
+elif nom in ("plan2", "reflex2"):
     for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), quand("p6") + 0.3 + i * 0.07)  # la fiche officielle apparaît
 if nom == "aser2":
     poser(fx, souffle(0.7), quand("p5"), 0.25)                                                       # défilement des résultats
