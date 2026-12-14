@@ -26,6 +26,9 @@ export async function configPaiement(env, mode = null, reglages = null) {
   };
 }
 
+// Une page de paiement SasPay reste valable 1 heure (au-delà, « Reprendre » n'est plus proposé)
+export const DUREE_SESSION = 60 * 60_000;
+
 export const urlApp = (env, req) => (env.APP_URL || new URL(req.url).origin).replace(/\/+$/, "");
 
 // ---- Création d'une commande et de sa session de paiement ----
@@ -54,7 +57,7 @@ export async function creerCommande(env, req, user, offre) {
 
   let session;
   try {
-    session = await appel(cfg.base, cfg.cle, "POST", "/checkout-sessions/", {
+    const corps = {
       amount: montantDecimal(offre.prix_xof),
       currency: cfg.devise,
       description: `Fichéo — abonnement ${offre.nom} (commande ${id})`,
@@ -66,7 +69,17 @@ export async function creerCommande(env, req, user, offre) {
       return_url: `${urlApp(env, req)}/app/?paiement=${id}`,
       metadata: { order_id: id, user_id: user.id },
       fee_charge_mode: cfg.frais,
-    });
+      // Durée de validité fixée par Fichéo (champ expires_at de la doc) : au-delà, on propose un nouveau paiement
+      expires_at: new Date(now + DUREE_SESSION).toISOString(),
+    };
+    try {
+      session = await appel(cfg.base, cfg.cle, "POST", "/checkout-sessions/", corps);
+    } catch (e) {
+      // Si SasPay refusait la date de validité, on réessaie une fois sans elle plutôt que de bloquer le paiement
+      if (e.status !== 400 && e.status !== 422) throw e;
+      delete corps.expires_at;
+      session = await appel(cfg.base, cfg.cle, "POST", "/checkout-sessions/", corps);
+    }
   } catch (e) {
     await env.DB.prepare(`UPDATE commandes SET statut = 'erreur', dernier_etat = ? WHERE id = ?`)
       .bind(`creation:${e.status || 0}:${e.code || ""}`.slice(0, 80), id).run();

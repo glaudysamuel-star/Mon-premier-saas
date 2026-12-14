@@ -99,3 +99,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Webhook `transaction.failed` : SasPay ne relie pas toujours la tentative échouée à la session, d'où « commande_introuvable ». La commande est maintenant retrouvée par la description de la transaction (champ `description` de `GET /transactions/{id}/`, qui contient le numéro de commande). Le webhook ne fait toujours que déclencher une vérification.
 - Écran d'abonnement : « Chargement… » puis « Réessayer » sur connexion lente, au lieu d'un faux « bientôt disponible ». Admin sur téléphone : tableaux en cartes.
 
+## 14/12/2026 — Pages de paiement valables 1 heure
+- Après le passage en réel, le bandeau « paiement en cours » renvoyait vers une ancienne page de test expirée. Désormais : `expires_at` = 1 heure à la création de la session (champ documenté de `POST /checkout-sessions/` ; si SasPay le refusait en 400/422, on réessaie une fois sans lui).
+- « Reprendre le paiement » n'est proposé que pour une commande de moins d'une heure ET du mode actif. Sinon l'app affiche « Paiement non terminé » avec « Payer à nouveau », et retire le bandeau. La tâche planifiée continue de vérifier ces commandes pendant 72 h : un paiement validé tard donne quand même l'accès.
+- Webhook réel : enregistrer le secret dans Fichéo AVANT de créer le webhook dans SasPay (SasPay teste l'adresse à la création, et Fichéo répond 503 tant que le secret manque).
+

@@ -4,7 +4,7 @@
 
 import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } from "./secrets.js";
 import { signatureValide } from "./saspay.js";
-import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp } from "./paiement.js";
+import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
 const ESSAI_MS = 72 * 3600_000; // essai gratuit : 3 jours à partir de la fin de l'inscription
@@ -419,7 +419,11 @@ async function handleApi(req, env, ctx) {
     if (!c) return json({ error: "Commande introuvable." }, 404);
     if (c.statut === "en_attente") { try { c = await verifierCommande(env, c); } catch (e) { console.error("paiement:verif", e.status || 0, e.code || ""); } }
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
-    return json({ commande: vueCommande(c), checkoutUrl: c.statut === "en_attente" ? c.checkout_url : null, acces: vueAcces(u) });
+    // « Reprendre » seulement pour une page encore valable et du mode de paiement actif (pas une ancienne page de test)
+    const cfgActif = await configPaiement(env);
+    const reprenable = c.statut === "en_attente" && c.mode === cfgActif.mode && c.cree_le > Date.now() - DUREE_SESSION;
+    return json({ commande: vueCommande(c), checkoutUrl: reprenable ? c.checkout_url : null,
+      ancienne: c.statut === "en_attente" && !reprenable, acces: vueAcces(u) });
   }
 
   // Facture SasPay (PDF) d'un paiement réussi : récupérée par le serveur, la clé ne quitte jamais le serveur

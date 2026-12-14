@@ -355,6 +355,14 @@ function renderPaiement(id) {
           <a class="btn btn-text btn-block" href="${waLien("Bonjour Fichéo, mon paiement n'a pas abouti (" + id + ").")}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`);
         return;
       }
+      // Ancienne commande jamais terminée (page de paiement expirée, ou commande de test) : on propose un nouveau paiement
+      if (r.ancienne) {
+        fini();
+        afficher(`<h1>Paiement non terminé</h1><p class="muted" style="margin-top:8px">Ce paiement n’a pas été terminé. Si vous l’avez validé sur votre téléphone, votre accès sera activé automatiquement.</p>
+          <a class="btn btn-accent btn-block" href="#/abonnement" style="margin-top:18px">Payer à nouveau</a>
+          <a class="btn btn-text btn-block" href="${waLien("Bonjour Fichéo, une question sur mon paiement (" + id + ").")}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`);
+        return;
+      }
       // Toujours en attente
       afficher(`<div class="spinner" aria-hidden="true"></div><h1 style="margin-top:12px">Vérification du paiement…</h1>
         ${c.echecRecent ? `<div class="alert alert-error" style="margin-top:12px;text-align:left">Le dernier essai de paiement a échoué (solde insuffisant ou refus). Vous pouvez réessayer.</div>` : `<p class="muted" style="margin-top:8px">Si vous avez validé sur votre téléphone, cela prend parfois une minute.</p>`}
