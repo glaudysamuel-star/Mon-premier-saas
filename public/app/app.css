@@ -443,20 +443,69 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
 .resultats .moy b { font-size: 18px; color: var(--color-primary); }
 .resultats li.ko .moy b { color: var(--color-error); }
 .resultats li.attente { opacity: .7; }
-.nf-fiche { padding: 8mm; font-size: 8.5pt; }
-.nf-head { width: 100%; border-collapse: collapse; margin-bottom: 3mm; }
-.nf-head td { padding: .6mm 0; font-size: 8.5pt; vertical-align: top; }
-.nf-title { font: 700 12pt 'Fiche Serif', 'Times New Roman', serif; color: #000; text-align: center; margin: 1mm 0 3mm; text-transform: uppercase; }
-.nf { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.nf th, .nf td { border: 0.75pt solid #000; padding: .7mm .8mm; text-align: center; font-size: 8pt; line-height: 1.2; word-wrap: break-word; }
-.nf th { background: #D9D9D9; font-size: 7pt; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.nf th span { font-weight: 400; }
-.nf .c-n { width: 6mm; } .nf .c-s { width: 5mm; } .nf .c-r { width: 11mm; } .nf .c-a { width: 18mm; font-size: 7pt; }
-.nf th.c-nom { width: 42mm; } .nf td.c-nom { text-align: left; }
-.nf td.c-abs { font-style: italic; color: #333; }
-.nf tr { break-inside: avoid; }
-.nf-stats { width: 100%; border-collapse: collapse; margin-top: 3mm; }
-.nf-stats td { border: 0.75pt solid #000; padding: 1mm; font-size: 8pt; }
-.nf-note { font-size: 7.5pt; margin: 2mm 0 0; }
-.nf-sign { display: flex; justify-content: space-around; margin-top: 5mm; font: 700 9pt 'Fiche Sans', Arial, sans-serif; text-decoration: underline; padding-bottom: 14mm; }
-@media print { body.print-mode .nf-fiche { width: 198mm; padding: 0; } body.print-mode .fiche.nf-fiche { break-inside: auto; } .nf thead { display: table-header-group; } }
+/* Fiches de notes : modèles des IEPP (Calibri → « Fiche Calibri », Agency FB → « Fiche Etroite », Times → « Fiche Serif », Arial → « Fiche Sans ») */
+.nf-fiche { padding: 8mm; color: #000; font-family: 'Fiche Sans', Arial, sans-serif; }
+.nf-fiche p { margin: 0; }
+.dv-head { display: flex; justify-content: space-between; align-items: flex-start; font: 400 11pt 'Fiche Calibri', Calibri, Carlito, sans-serif; }
+.dv-head p { line-height: 1.45; }
+.dv-head u { font-weight: 700; color: #404040; }
+.dv-head .dv-esp { letter-spacing: .28em; }
+.dv-droite { font: 600 11pt 'Fiche Etroite', 'Agency FB', 'Arial Narrow', sans-serif; text-align: left; }
+.dv-droite u { color: #000; }
+.dv-cours { margin-top: 3mm !important; }
+.dv-titre { width: max-content; max-width: 120mm; margin: -2mm auto 4mm; border: 1.2pt solid #000; padding: 1.5mm 4mm; font: 700 11.5pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #333; }
+.dv { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.dv th, .dv td { border: 1pt solid #000; padding: 0 .8mm; text-align: center; vertical-align: middle; }
+.dv th { font: 600 10pt 'Fiche Etroite', 'Agency FB', 'Arial Narrow', sans-serif; line-height: 1.1; height: 10mm; color: #222; }
+.dv td { font-size: 9pt; height: 5.6mm; }
+.dv td.nom { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv td.moy { font-weight: 700; }
+.dv td.abs { font-style: italic; color: #333; }
+.dv .c-rang { width: 14mm; } .dv .c-nom { width: 62mm; } .dv .c-tot { width: 14mm; } .dv .c-dec { width: 17mm; }
+.dv tr, .cm tr { break-inside: avoid; }
+.dv-note { font-size: 8pt; margin-top: 1.5mm !important; }
+.dv-bas { break-inside: avoid; }
+.dv-stat-titre { font: 700 14pt 'Fiche Serif', 'Times New Roman', serif; text-decoration: underline; text-align: center; margin: 3mm 0 3mm; color: #000; break-after: avoid; }
+.dv-stat { width: 92%; margin-left: 4%; border-collapse: collapse; table-layout: fixed; break-inside: avoid; }
+.dv-stat th, .dv-stat td { border: 1pt solid #000; text-align: center; height: 8mm; font-size: 10pt; }
+.dv-stat thead th { font: 700 8.5pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #333; padding: 0 1mm; }
+.dv-stat thead th:last-child { font: 700 10pt 'Fiche Serif', 'Times New Roman', serif; }
+.dv-stat tbody th { font: 700 10.5pt 'Fiche Serif', 'Times New Roman', serif; text-align: left; padding-left: 2mm; color: #444; }
+.dv-stat td.vide { border: 0; }
+.dv-fait { text-align: right; margin: 4mm 4% 0 0 !important; font: 700 10pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #333; }
+.dv-sign { display: flex; justify-content: space-between; margin: 4mm 2% 0; font: 400 13pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #333; padding-bottom: 18mm; break-before: avoid; }
+.dv-sign span { text-decoration: underline; }
+/* Modèle officiel du CM2 (paysage) */
+.nf-paysage { width: 285mm; }
+.cm-head { display: flex; justify-content: space-between; font: 400 9.5pt 'Fiche Serif', 'Times New Roman', serif; text-align: center; }
+.cm-head p { line-height: 1.25; }
+.cm-head .g { font-weight: 700; }
+.cm-head .i { font-style: italic; }
+.cm-head .tiret { letter-spacing: -.05em; }
+.cm-min { width: 100mm; } .cm-rep { width: 80mm; margin-right: 18mm; }
+.cm-titre { width: 150mm; margin: 3mm auto 3mm; border: 1.2pt solid #000; text-align: center; font: 700 26pt 'Fiche Serif', 'Times New Roman', serif; color: #C0392B; padding: 1mm 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cm-info { font: 400 12pt 'Fiche Sans', Arial, sans-serif; margin: 0 0 1mm 10mm !important; }
+.cm-info b { font-weight: 700; }
+.cm-info b.ecole { font: 700 13pt 'Fiche Serif', 'Times New Roman', serif; margin-left: 6mm; }
+.cm { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 3mm; }
+.cm th, .cm td { border: .75pt solid #000; text-align: center; vertical-align: middle; padding: 0 .8mm; }
+.cm th { font: 700 9.5pt 'Fiche Serif', 'Times New Roman', serif; background: #D9D9D9; height: 9mm; line-height: 1.15; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cm td { font-size: 9.5pt; height: 5.3mm; }
+.cm td.nom { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm td.nom.fille { font-weight: 700; }
+.cm td.moy { font-weight: 700; font-size: 10pt; }
+.cm td.dec { font-family: 'Fiche Serif', 'Times New Roman', serif; }
+.cm .c-n { width: 9mm; } .cm .c-mat { width: 26mm; } .cm .c-nom { width: 78mm; } .cm .c-s { width: 12mm; } .cm .c-dec { width: 20mm; } .cm .c-r { width: 13mm; }
+.cm-bas { break-inside: avoid; margin-top: 5mm; }
+.cm-stat { margin-left: auto; margin-right: 10mm; border-collapse: collapse; font-family: 'Fiche Sans', Arial, sans-serif; }
+.cm-stat th, .cm-stat td { border: .75pt solid #000; padding: .4mm 3mm; font-size: 10pt; text-align: center; }
+.cm-stat thead th { font-size: 7.5pt; font-weight: 400; width: 26mm; }
+.cm-stat tbody th { text-align: center; font-weight: 700; font-size: 10.5pt; width: 26mm; }
+.cm-stat td.vide { border: 0; }
+.cm-fait { text-align: center; font: 700 11pt 'Fiche Serif', 'Times New Roman', serif; margin: 5mm 0 0 !important; }
+.cm-sign { display: flex; justify-content: space-around; font: 700 11pt 'Fiche Serif', 'Times New Roman', serif; margin-top: 4mm; padding-bottom: 22mm; }
+@media print {
+  body.print-mode .nf-fiche { width: 198mm; padding: 0; } body.print-mode .fiche.nf-fiche { break-inside: auto; }
+  body.print-mode .nf-fiche.nf-paysage { width: 285mm; }
+  .dv thead, .cm thead { display: table-header-group; }
+}

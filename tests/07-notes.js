@@ -35,8 +35,8 @@ function compo(N, d, c, notes) {
   ok(b("CE1").totalMax === 110 && b("CE1").diviseur === 11 && b("CE1").sur === 10, "CE1 : total sur 110, moyenne sur 10 (÷ 11)");
   ok(b("CE2").totalMax === 170 && b("CE2").diviseur === 8.5 && b("CM1").diviseur === 8.5 && b("CE2").sur === 20, "CE2 et CM1 : total sur 170, moyenne sur 20 (÷ 8,5)");
   ok(b("CM2", 2).matieres.length === 4 && b("CM2", 3).matieres.length === 5 && b("CM2", 3).diviseur === 9, "CM2 : EPS ajoutée aux examens blancs (÷ 9)");
-  ok(N.libelleCompo("CM2", 3) === "Examen blanc 1" && N.libelleCompo("CM2", 2) === "Composition 2" && N.libelleCompo("CE1", 4) === "Composition 4",
-    "CM2 : compositions 3 et 4 appelées « Examen blanc 1 et 2 »");
+  ok(N.libelleCompo("CM2", 3) === "Examen blanc 1" && N.libelleCompo("CM2", 2) === "Évaluation 2" && N.libelleCompo("CE1", 4) === "Évaluation 4",
+    "évaluations 1 à 4 ; au CM2, les 3e et 4e sont « Examen blanc 1 et 2 »");
   ok(b("CE2", 1, { exp_texte: 40, dictee: 20, eveil_milieu: 40, maths: 40 }).diviseur === 7, "maximums réglés par l'enseignant : le diviseur suit (140 ÷ 20 = 7)");
   ok(b("CP1", 1, { maths: 40 }).matieres.every((m) => m.max === 10), "CP : barème fixe, réglage ignoré");
 
@@ -48,7 +48,7 @@ function compo(N, d, c, notes) {
   ok([N.lireNote("11", 10), N.lireNote("-1", 10), N.lireNote("7,555", 10), N.lireNote("abc", 10), N.lireNote("1e1", 20)].every((x) => x === null),
     "notes refusées : au-dessus du maximum, négatives, 3 décimales, lettres");
   const d = { niveau: "CE2", eleves: eleves(5) };
-  compo(N, d, 1, [[40, 15, 40, 45], [30, 10, 25, 20], [40, 15, 40, 45], [10, 5, 10, 10], [30, 10]]);
+  compo(N, d, 1, [[40, 40, 15, 45], [30, 25, 10, 20], [40, 40, 15, 45], [10, 10, 5, 10], [30, 10]]); // ordre des fiches : texte, éveil, dictée, maths
   d.notes.compositions[1].absents = [];
   let r = N.resultatsCompo(d, 1);
   ok(r.lignes[0].total === 140 && r.lignes[0].moyenne === 16.47 && r.lignes[0].appreciation === "Bien", "CE2 : 140 points ÷ 8,5 = 16,47, « Bien »");
@@ -69,7 +69,7 @@ function compo(N, d, c, notes) {
     compo(N, a, k + 1, i === 0 ? tous(m).concat([null]) : [null, ...tous(m)]);
   }));
   // Les deux élèves ont été remplis séparément : on refusionne
-  [1, 2, 3, 4].forEach((c) => { const m = {}; N.bareme(a, c).matieres.forEach((mat, k) => { m[mat.id] = { e1: [5, 6, 7, 8][c - 1] * [3, 2, 3, 3][k], e2: 4 * [3, 2, 3, 3][k] }; }); a.notes.compositions[c] = { m }; });
+  [1, 2, 3, 4].forEach((c) => { const m = {}; N.bareme(a, c).matieres.forEach((mat, k) => { m[mat.id] = { e1: [5, 6, 7, 8][c - 1] * [3, 3, 2, 3][k], e2: 4 * [3, 3, 2, 3][k] }; }); a.notes.compositions[c] = { m }; });
   let bi = N.bilanAnnuel(a);
   ok(bi.lignes[0].moys.join() === "5,6,7,8" && bi.lignes[0].annuelle === 7.33 && bi.lignes[0].decision === "Admis",
     "formule officielle : (moyenne de 5, 6, 7 + 8 × 2) ÷ 3 = 7,33, admis");
@@ -100,7 +100,7 @@ function compo(N, d, c, notes) {
     await p.click(`a[href="#/classe/${id}"]`); await p.waitForSelector("#niveau");
     ok(await p.isVisible(`a[href="#/classe/${id}/notes"]`), "Ma classe : carte « Notes et moyennes »");
     await p.click(`a[href="#/classe/${id}/notes"]`); await p.waitForSelector(".compo-carte");
-    ok((await p.$$(".compo-carte")).length === 4 && /sur 20/.test(await p.textContent(".page-head")), "4 compositions, notes sur 20 (CE2)");
+    ok((await p.$$(".compo-carte")).length === 4 && /sur 20/.test(await p.textContent(".page-head")), "4 évaluations, notes sur 20 (CE2)");
     ok(/÷ 8,5/.test(await p.textContent("body")), "barème affiché : moyenne = total ÷ 8,5");
     await p.click(`a[href="#/classe/${id}/notes/1"]`); await p.waitForSelector(".saisie .note");
     ok((await p.$$(".mat-choix .chip")).length === 4, "4 matières à choisir");
@@ -111,7 +111,7 @@ function compo(N, d, c, notes) {
     await p.fill(".saisie li:nth-child(4) .note", "60");
     ok(await p.$eval(".saisie li:nth-child(4) .note", (e) => e.classList.contains("bad")), "note au-dessus du maximum (50) : signalée en rouge");
     await p.fill(".saisie li:nth-child(4) .note", "10");
-    for (const [k, notes] of [[2, ["15", "10", "15", "5"]], [3, ["40", "25", "40", "10"]], [4, ["45", "20", "45", "10"]]]) {
+    for (const [k, notes] of [[2, ["40", "25", "40", "10"]], [3, ["15", "10", "15", "5"]], [4, ["45", "20", "45", "10"]]]) {
       await p.click(`.mat-choix .chip:nth-child(${k})`); await p.waitForSelector(`.mat-choix .chip:nth-child(${k})[aria-selected=true]`);
       for (let i = 0; i < 4; i++) await p.fill(`.saisie li:nth-child(${i + 1}) .note`, notes[i]);
     }
@@ -135,11 +135,14 @@ function compo(N, d, c, notes) {
     await p.goto(`${B}/app/#/classe/${id}/notes/1/fiche`); await p.waitForSelector("#fiche"); await sleep(400);
     ok(await p.isVisible("#print") && !(await p.$(".filigrane")), "pendant l'essai : impression possible, sans filigrane");
     const texte = await texteImprime(p);
-    ok(/RÉSULTATS — COMPOSITION 1 DU 10\/12\/2026/i.test(texte) && /EPP Les Flamboyants/.test(texte) && /KONAN Ange/.test(texte) && /16,47/.test(texte) && /1er ex/.test(texte),
-      "fiche imprimée : titre, école, élèves, moyennes et rangs");
-    ok(/Taux de réussite : 75,00 %/.test(texte) && /Admis : 3 \(G 1 · F 2\)/.test(texte), "fiche imprimée : statistiques de la classe");
+    ok(/EVALUATION N° 1 DU 10\/12\/2026/.test(texte) && /EPP : Les Flamboyants/.test(texte) && /COURS : CE2 A/.test(texte) && /KONAN Ange/.test(texte) && /16,47/.test(texte) && /1er ex/.test(texte),
+      "fiche imprimée (modèle DRENA / IEPP / EPP) : en-tête, élèves, moyennes et rangs");
+    ok(JSON.stringify(await p.$$eval("#fiche .dv td.nom", (t) => t.map((x) => x.textContent))) === JSON.stringify(["KONAN Ange", "KOUADIO Marie", "TRAORÉ Awa", "YAO Paul"])
+      && await p.$eval("#fiche .dv th", (t) => t.textContent) === "Rang", "élèves par ordre alphabétique, colonne Rang en premier");
+    ok(/STATISTIQUES/.test(texte) && /75,00 %/.test(texte) && /50,00 %/.test(texte) && /Le Maître du cours/.test(texte) && /L’Inspecteur/.test(texte),
+      "fiche imprimée : statistiques garçons / filles / total, signatures");
     const pol = await policesImprimees(p);
-    ok(pol.pages === 1 && pol.polices.every((f) => /Arimo|Tinos/.test(f)), `fiche sur 1 page A4, polices de la fiche (${pol.polices.join(", ")})`);
+    ok(pol.pages === 1 && pol.polices.every((f) => /Arimo|Tinos|Carlito|Saira/.test(f)) && pol.polices.some((f) => /Carlito/.test(f)) && pol.polices.some((f) => /Saira/.test(f)), `fiche sur 1 page A4, polices du modèle (${pol.polices.join(", ")})`);
     await p.click("#print").catch(() => {}); await sleep(600);
     ok(sql("SELECT type FROM impressions WHERE user_id = 'dev:2'").some((i) => i.type === "notes-compo"), "impression notée (type notes-compo)");
 
@@ -147,8 +150,8 @@ function compo(N, d, c, notes) {
     await p.goto(`${B}/app/#/classe/${id}/notes/1/resultats`); await p.waitForSelector("#exporter");
     const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#exporter")]);
     const csv = fs.readFileSync(await dl.path(), "utf8");
-    ok(dl.suggestedFilename() === "ficheo-CE2-A-composition-1.csv" && csv.charCodeAt(0) === 0xfeff, "fichier « ficheo-CE2-A-composition-1.csv » lisible par Excel");
-    ok(/^N°;Nom et prénoms;Sexe;Exploitation de texte \/50;Dictée \/20;/.test(csv.slice(1)) && /KOUADIO Marie;F;30,5;10;25;20;85,5;10,06;3e;Passable/.test(csv),
+    ok(dl.suggestedFilename() === "ficheo-CE2-A-evaluation-1.csv" && csv.charCodeAt(0) === 0xfeff, "fichier « ficheo-CE2-A-evaluation-1.csv » lisible par Excel");
+    ok(/^N°;Nom et prénoms;Sexe;Exploitation de texte \/50;Éveil au milieu \/50;Dictée \/20;/.test(csv.slice(1)) && /KOUADIO Marie;F;30,5;25;10;20;85,5;10,06;3e;Passable/.test(csv),
       "contenu : séparateur « ; », virgule décimale, total, moyenne, rang");
 
     section("Bilan annuel et CM2");
@@ -156,6 +159,28 @@ function compo(N, d, c, notes) {
     ok((await p.$$("[name=formule]")).length === 2 && await p.isVisible(`a[href="#/classe/${id}/notes/admis/fiche"]`), "bilan : choix de la formule et liste des admis");
     await p.goto(`${B}/app/#/classe/${id}/notes/bilan/fiche`); await p.waitForSelector("#fiche");
     ok(/BILAN ANNUEL/i.test(await p.textContent("#fiche")), "fiche du bilan annuel");
+
+    section("Modèle officiel du CM2");
+    const cm2 = { ...classe, classe: "CM2 B", niveau: "CM2", secteur: "Boudoukou", eleves: classe.eleves.map((e, i) => ({ ...e, matricule: i === 0 ? "24128209A" : "" })),
+      notes: { compositions: { 2: { date: "2027-01-27", m: { exp_texte: { el0: 40, el1: 20 }, eveil_milieu: { el0: 48, el1: 20 }, dictee: { el0: 15, el1: 5 }, maths: { el0: 48, el1: 20 } }, absents: ["el3"] } } } };
+    const id2 = id + "cm2";
+    await appel(E, `/api/classes/${id2}`, "PUT", { data: cm2, updatedAt: Date.now() });
+    await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${id2}"]`);
+    await p.goto(`${B}/app/#/classe/${id2}/notes/2/fiche`); await p.waitForSelector("#fiche .cm"); await sleep(400);
+    ok(await p.$("#page-paysage") && await p.$eval("#fiche", (f) => f.classList.contains("nf-paysage")), "CM2 : fiche en A4 paysage");
+    const t2 = await texteImprime(p);
+    ok(/EVALUATION N°2\.CM2/.test(t2) && /DIRECTION REGIONALE D’ABIDJAN 1/.test(t2) && /COCODY 1/.test(t2) && /SECTEUR PEDAGOGIQUE: BOUDOUKOU/.test(t2) && /REPUBLIQUE DE COTE D’IVOIRE/.test(t2),
+      "CM2 : en-tête officiel (ministère, direction régionale, IEPP, secteur, école)");
+    const lignesCm = await p.$$eval("#fiche .cm tbody tr", (ts) => ts.map((t) => [...t.cells].map((c) => c.textContent.trim()).filter(Boolean).join(" ")));
+    ok(lignesCm[0] === "1 24128209A KONAN ANGE M 40 48 15 48 151 17,76 Admis 1" && lignesCm[1] === "2 KOUADIO MARIE F 20 20 5 20 65 7,65 Refusé 2" && lignesCm[3] === "4 YAO PAUL M Absent",
+      "CM2 : matricule, nom en majuscules, sexe M/F, notes, total /170, moyenne /20, décision, rang : " + lignesCm.join(" | "));
+    ok(await p.$eval("#fiche .cm td.nom.fille", (t) => t.textContent) === "KOUADIO MARIE", "CM2 : noms des filles en gras, comme le modèle");
+    const st = await p.$$eval("#fiche .cm-stat tbody tr", (ts) => ts.map((t) => [...t.cells].map((c) => c.textContent.trim()).join(" ")));
+    ok(st.join("|") === "INSCRITS 2 2 4|COMPOSES 1 2 3|ADMIS 1 0 1|% 100,00 0,00 33,33|ABSENTS 1 0 1|% 50,00 0,00 25,00" && /LE MAITRE DU COURS/.test(t2),
+      "CM2 : tableau inscrits / composés / admis / absents et signatures : " + st.join(" | "));
+    await p.goto(`${B}/app/#/classe/${id2}/notes`); await p.waitForSelector(".compo-carte");
+    ok(!(await p.$("#page-paysage")), "en quittant la fiche, la page redevient verticale pour les autres fiches");
+    await appel(E, `/api/classes/${id2}`, "DELETE", { updatedAt: Date.now() });
 
     section("Accès expiré");
     sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:2'`);

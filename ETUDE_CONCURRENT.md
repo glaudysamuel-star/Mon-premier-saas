@@ -99,7 +99,7 @@ Demande du 14/12/2026 : à l'inscription, chacun choisit son profil, et chaque p
 | Profil | Son espace (première idée, à compléter avec vous) |
 |---|---|
 | **Enseignant tenant de classe** | Ce qui existe et les modules ci-dessus : sa classe, notes et moyennes, présences, récapitulatif, groupes d'EPS, fiches PNAPAS |
-| **Directeur d'école** | Son école : liste des classes et des enseignants, effectifs par classe et par sexe, taux de présence, résultats des compositions par classe, tableau récapitulatif de l'école, synthèse ASER de l'école ; documents à transmettre à l'IEPP |
+| **Directeur d'école** | Son école : liste des classes et des enseignants, effectifs par classe et par sexe, taux de présence, résultats des compositions par classe, tableau récapitulatif de l'école, synthèse ASER de l'école ; documents à transmettre à l'IEPP, dont le **« Bilan de fin d'année »** de l'IEPP (par cours CP1 à CM2 et par sexe : effectifs, abandons, présents, admis, redoublants, exclus, avec pourcentages ; modèle papier fourni le 14/12/2026) |
 | **Conseiller pédagogique** | Ses écoles ou son secteur : fiches de visite de classe et d'observation, suivi des enseignants visités, synthèses (ASER, résultats) par école ; documents de son rapport à l'IEPP |
 
 **Points à régler à ce moment-là** :

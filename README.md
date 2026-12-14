@@ -35,13 +35,15 @@ Fichéo s'installe sans Play Store ni App Store, depuis le navigateur (applicati
 Chaque enseignant a un lien personnel (`…/?p=CODE`) dans *Mon compte → Inviter des collègues*. Le collègue invité a un essai plus long ; à son premier paiement confirmé par SasPay, le parrain reçoit des jours gratuits, automatiquement. Code serveur : `src/parrainage.js` (table `parrainages`) ; règles réglables dans l'admin, onglet **Parrainage** ; mode d'emploi dans `GUIDE_ADMIN.md`.
 
 ## Notes et moyennes
-Module de l'application : `public/app/notes.js` (écrans, barèmes, calculs, fiches, export Excel). Depuis *Ma classe → Notes et moyennes* : 4 compositions (au CM2, les 3e et 4e sont les examens blancs), saisie matière par matière au téléphone, moyennes, rangs avec ex aequo, appréciations, bilan annuel (deux formules au choix), fiches A4 et export CSV pour Excel.
+Module de l'application : `public/app/notes.js` (écrans, barèmes, calculs, fiches, export Excel). Depuis *Ma classe → Notes et moyennes* : 4 évaluations (au CM2, les 3e et 4e sont les examens blancs), saisie matière par matière au téléphone, moyennes, rangs avec ex aequo, appréciations, bilan annuel (deux formules au choix), fiches A4 et export CSV pour Excel.
 - **Les barèmes** sont tous dans `BAREMES` en haut de `notes.js` (repris du concurrent, à faire vérifier par un enseignant avant l'annonce publique). Du CE1 au CM2, l'enseignant peut régler les maximums ; le diviseur suit.
 - Les notes sont dans le document de la classe (`data.notes`), donc enregistrées hors connexion et synchronisées comme le reste.
+- **Fiches imprimées** sur les modèles papier fournis par des enseignants (IEPP Divo 3) : CP1 à CM1 en A4 vertical (« DRENA / IEPP / EPP », « Évaluation N° … du … », Rang en 1re colonne, élèves par ordre alphabétique, tableau STATISTIQUES, signatures) ; CM2 en A4 paysage sur le modèle officiel de la cellule des évaluations (matricule, sexe M/F, noms des filles en gras, décision, rang, tableau inscrits / composés / admis / absents).
 - Imprimer et exporter suivent les mêmes droits que les autres fiches (essai ou abonnement) ; la saisie et les résultats à l'écran sont libres.
 
 ## Police des fiches imprimées
 Les fiches (ASER, plan de session, réflexion) utilisent des polices fournies par Fichéo, dans `public/app/polices/` : « Fiche Sans » (Arimo, mêmes dimensions qu'Arial) et « Fiche Serif » (Tinos, mêmes dimensions que Times New Roman), licence Apache 2.0. Ainsi le PDF garde l'aspect des fiches officielles, même sur un téléphone réglé avec une police fantaisie. Le bouton Imprimer attend leur chargement ; elles restent disponibles hors connexion.
+Les fiches de notes suivent les modèles papier des IEPP et ajoutent « Fiche Calibri » (Carlito, mêmes dimensions que Calibri) et « Fiche Etroite » (Saira Condensed, proche d'Agency FB des titres de colonnes), licence SIL OFL 1.1 (texte dans `LICENCE.txt`).
 
 ## Lancer sur son ordinateur (développeurs)
 ```

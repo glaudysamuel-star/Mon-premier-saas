@@ -333,7 +333,8 @@ const RAISONS = {
 // Polices des fiches (Arimo et Tinos, intégrées à Fichéo) : on attend qu'elles soient prêtes avant
 // d'imprimer, sinon le téléphone mettrait sa propre police (parfois fantaisie) dans le PDF.
 const POLICES_FICHE = ["400 10pt 'Fiche Sans'", "700 10pt 'Fiche Sans'", "italic 400 10pt 'Fiche Sans'",
-  "400 10pt 'Fiche Serif'", "700 10pt 'Fiche Serif'", "italic 400 10pt 'Fiche Serif'"];
+  "400 10pt 'Fiche Serif'", "700 10pt 'Fiche Serif'", "italic 400 10pt 'Fiche Serif'",
+  "400 10pt 'Fiche Calibri'", "700 10pt 'Fiche Calibri'", "600 10pt 'Fiche Etroite'"];
 function chargerPolicesFiche() {
   if (!document.fonts?.load) return Promise.resolve();
   const toutes = Promise.all(POLICES_FICHE.map((f) => document.fonts.load(f, "Éé"))).catch(() => {});
@@ -695,6 +696,7 @@ function renderClass(id) {
         <label class="field"><span>Niveau</span><select class="input" id="niveau"><option value="">Choisir…</option>${NIVEAUX.map((n) => `<option value="${n}" ${niveauClasse(d) === n ? "selected" : ""}>${n}</option>`).join("")}</select><small>Fixe les matières et le barème des moyennes.</small></label>
         <label class="field"><span>École</span><input class="input" data-k="ecole" placeholder="Ex. EPP Yopougon 3" value="${esc(d.ecole)}"></label>
         <label class="field"><span>Inspection (IEPP)</span><input class="input" data-k="iepp" placeholder="Ex. Yopougon Nord" value="${esc(d.iepp)}"></label>
+        <label class="field"><span>Secteur pédagogique</span><input class="input" data-k="secteur" placeholder="Ex. Boudoukou" value="${esc(d.secteur)}"><small>Pour la fiche officielle du CM2.</small></label>
         <label class="field"><span>DRENAET</span><input class="input" data-k="drena" placeholder="Ex. Abidjan 4" value="${esc(d.drena)}"><small>Direction régionale (ex-DRENA).</small></label>
         <label class="field"><span>Année scolaire</span><input class="input" data-k="annee" placeholder="2026-2027" value="${esc(d.annee)}"></label>
         <label class="field"><span>Taux de passage l’année passée</span><span class="input-suffix"><input class="input num" data-k="tauxPassage" inputmode="decimal" placeholder="Ex. 78" value="${esc(d.tauxPassage)}"></span><small>En classe supérieure ou au CEPE.</small></label>
@@ -851,7 +853,7 @@ function render() {
   renderUser(); setSync();
   if (!state.user) return renderLogin();
   if (!state.user.onboarded) return renderBienvenue();
-  document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove();
+  document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove(); document.getElementById("page-paysage")?.remove();
   if (location.hash === "#/abonnement") return renderAbonnement();
   if (location.hash === "#/compte") return renderCompte();
   if (location.hash === "#/parrainage") return renderCompte(true);
