@@ -713,6 +713,10 @@ function renderClass(id) {
       </div>
     </section>
 
+    <a class="card class-card" href="#/classe/${id}/notes">
+      <span class="badge mango">${ic("edit")}</span>
+      <span class="grow"><h2>Notes et moyennes</h2><span class="muted">Saisissez les notes des compositions : moyennes, rangs et fiches de résultats sont calculés pour vous.</span></span>
+      ${ic("chev", "ic chev")}</a>
     <a class="card class-card" href="#/classe/${id}/plans">
       <span class="badge">${ic("cal")}</span>
       <span class="grow"><h2>Plans de session</h2><span class="muted">Préparez votre semaine, repartez de la précédente et imprimez la fiche.</span></span>
@@ -856,6 +860,7 @@ function render() {
   if (routeAser(location.hash)) return;
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;
+  if (routeNotes(location.hash)) return;
   const m = location.hash.match(/^#\/classe\/([A-Za-z0-9]+)/);
   if (m) return renderClass(m[1]);
   return renderHome();

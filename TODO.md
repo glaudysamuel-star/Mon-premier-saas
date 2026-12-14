@@ -45,7 +45,8 @@
 - [ ] Nouvelle version « application complète » (étude du concurrent HDM : ETUDE_CONCURRENT.md) — en attente des décisions : modules, documents officiels, abonnement, slogan
   - [x] Cahier des charges version 2 écrit (CAHIER_DES_CHARGES.md) et validé le 14/12/2026
   - [x] Étape 1 : niveau de la classe, matricule et date de naissance des élèves
-  - [ ] Étape 2 : module Notes et moyennes (CP1 à CM2)
+  - [x] Étape 2 : module Notes et moyennes (CP1 à CM2)
+  - [ ] Côté propriétaire : faire vérifier les barèmes (`BAREMES` dans `public/app/notes.js`) par un enseignant de chaque niveau avant l’annonce
   - [ ] Étape 3 : offres Année scolaire 2 500 F et carnet de 10 fiches 500 F, essai 14 jours, nouvel essai pour les inscrits
   - [ ] Étape 4 : nouveau site et slogan « Moins de paperasse, plus de temps pour vos élèves. »
   - [ ] Étape suivante : trois profils à l'inscription (enseignant tenant de classe, directeur d'école, conseiller pédagogique), chacun avec son espace et ses fiches (ETUDE_CONCURRENT.md, section 5) — à intégrer au cahier des charges

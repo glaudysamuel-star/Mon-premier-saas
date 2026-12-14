@@ -561,7 +561,7 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/impressions" && method === "POST") {
     if (!(await limite(env, "impr:" + user.id, 200, 3600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const type = ["aser", "plan", "reflexion"].includes(b.type) ? b.type : null;
+    const type = ["aser", "plan", "reflexion", "notes-compo", "notes-bilan", "notes-export"].includes(b.type) ? b.type : null;
     if (!type) return json({ error: "Type de fiche inconnu." }, 400);
     const a = vueAcces(user);
     await env.DB.prepare(`INSERT INTO impressions (user_id, type, pendant, cree_le) VALUES (?, ?, ?, ?)`)

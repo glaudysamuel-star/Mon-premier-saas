@@ -166,3 +166,12 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## 14/12/2026 — Version 2, étape 1 : niveau de la classe et détails des élèves
 - Ma classe : champ **Niveau** (CP1 à CM2). Tant qu'il n'est pas choisi, il suit le nom de la classe (« CE1 A » → CE1). Il servira aux matières et barèmes des moyennes, et préremplit le niveau des plans de session.
 - Chaque élève a une fiche détail (bouton ⋯ à la place de la corbeille, pour garder la ligne lisible sur un petit écran) : matricule et date de naissance facultatifs, âge calculé, et « Retirer de la classe ».
+
+## 14/12/2026 — Version 2, étape 2 : Notes et moyennes
+- Un seul fichier `public/app/notes.js`, sur le modèle des autres modules (ASER, plans, réflexion). Les notes vivent dans le document de la classe (`data.notes.compositions[c].m[matière][élève]`, absents dans `absents`) : rien à changer côté serveur pour la synchronisation, et tout marche hors connexion.
+- **Barèmes** de départ repris du concurrent (CP1 et CP2 sur 10 avec 6 puis 9 matières ; CE1 sur 10, total 110 ; CE2, CM1, CM2 sur 20, total 170 ; EPS en plus aux examens blancs du CM2). Ils tiennent dans une seule table (`BAREMES`) pour être corrigés facilement. Du CE1 au CM2, chaque IEPP a ses habitudes : l'enseignant peut changer les maximums, le diviseur se recalcule (total des maximums ÷ 10 ou 20).
+- **Calculs** : moyenne = total ÷ diviseur, arrondie au centième. Un élève sans toutes ses notes, ou marqué absent, n'a ni moyenne ni rang (pas de moyenne trompeuse). Ex aequo : même rang, le suivant saute (1er ex, 1re ex, 3e). Admis à partir de la moitié (5/10, 10/20).
+- **Bilan annuel** (pas au CM2, qui prépare le CEPE) : deux formules au choix, « (moyenne C1-C3 + C4 × 2) ÷ 3 » par défaut, ou « (C1 + C2 + C3 + C4 × 2) ÷ 5 » sur les compositions faites.
+- **Saisie au téléphone** : une matière à la fois, champ numérique, « Suivant » du clavier passe à l'élève suivant, virgule acceptée, note hors barème signalée en rouge et jamais enregistrée.
+- **Payant / gratuit** : saisir et voir les résultats est libre ; imprimer les fiches (composition, bilan, liste des admis) et exporter vers Excel demandent l'essai ou un abonnement, comme les autres fiches. Le serveur accepte les nouveaux types `notes-compo`, `notes-bilan`, `notes-export` dans le journal des impressions.
+- Export en CSV (séparateur « ; », virgule décimale, BOM) plutôt qu'un vrai fichier Excel : léger, sans bibliothèque, et Excel comme Google Sheets l'ouvrent directement en français. Les cellules qui commencent par = + - @ sont neutralisées.

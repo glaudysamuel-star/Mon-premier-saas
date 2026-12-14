@@ -1,0 +1,180 @@
+// Notes et moyennes : barèmes CP1 à CM2, moyennes, rangs avec ex aequo, appréciations, bilan annuel,
+// saisie au téléphone, résultats, fiche imprimée (réservée à l'essai et aux abonnés), export Excel.
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const { B, J, sleep, sql, suite, session, appel, remiseAZero, page, largeur, texteImprime, policesImprimees } = require("./outils");
+const { ok, section, fin } = suite("07-notes");
+
+// Les calculs de notes.js, chargés hors du navigateur
+function calculs() {
+  const ctx = vm.createContext({
+    NIVEAUX: ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"],
+    niveauClasse: (d) => d.niveau,
+  });
+  const code = fs.readFileSync(path.join(__dirname, "../public/app/notes.js"), "utf8");
+  return vm.runInContext(code + "\n;({ bareme, resultatsCompo, bilanAnnuel, appreciation, lireNote, rangTexte, libelleCompo })", ctx);
+}
+const eleves = (n) => Array.from({ length: n }, (_, i) => ({ id: "e" + (i + 1), nom: `ÉLÈVE ${String.fromCharCode(65 + i)}`, sexe: i % 2 ? "F" : "G" }));
+// Remplit une composition : notes[i] = notes de l'élève i, dans l'ordre des matières du barème
+function compo(N, d, c, notes) {
+  const b = N.bareme(d, c), m = {};
+  b.matieres.forEach((mat, k) => { m[mat.id] = {}; notes.forEach((ns, i) => { if (ns && ns[k] != null) m[mat.id][d.eleves[i].id] = ns[k]; }); });
+  d.notes = d.notes || {}; d.notes.compositions = d.notes.compositions || {};
+  d.notes.compositions[c] = { ...(d.notes.compositions[c] || {}), m };
+}
+
+(async () => {
+  const N = calculs();
+  section("Barèmes");
+  const b = (niv, c = 1, max) => N.bareme({ niveau: niv, notes: max ? { max } : {} }, c);
+  ok(b("CP1", 1).matieres.length === 6 && b("CP1", 1).diviseur === 6 && b("CP1", 2).matieres.length === 9 && b("CP1", 2).diviseur === 9,
+    "CP1 : 6 matières sur 10 à la composition 1 (÷ 6), puis 9 (÷ 9)");
+  ok(b("CP2", 1).matieres.length === 9 && b("CP2", 1).sur === 10, "CP2 : 9 matières sur 10");
+  ok(b("CE1").totalMax === 110 && b("CE1").diviseur === 11 && b("CE1").sur === 10, "CE1 : total sur 110, moyenne sur 10 (÷ 11)");
+  ok(b("CE2").totalMax === 170 && b("CE2").diviseur === 8.5 && b("CM1").diviseur === 8.5 && b("CE2").sur === 20, "CE2 et CM1 : total sur 170, moyenne sur 20 (÷ 8,5)");
+  ok(b("CM2", 2).matieres.length === 4 && b("CM2", 3).matieres.length === 5 && b("CM2", 3).diviseur === 9, "CM2 : EPS ajoutée aux examens blancs (÷ 9)");
+  ok(N.libelleCompo("CM2", 3) === "Examen blanc 1" && N.libelleCompo("CM2", 2) === "Composition 2" && N.libelleCompo("CE1", 4) === "Composition 4",
+    "CM2 : compositions 3 et 4 appelées « Examen blanc 1 et 2 »");
+  ok(b("CE2", 1, { exp_texte: 40, dictee: 20, eveil_milieu: 40, maths: 40 }).diviseur === 7, "maximums réglés par l'enseignant : le diviseur suit (140 ÷ 20 = 7)");
+  ok(b("CP1", 1, { maths: 40 }).matieres.every((m) => m.max === 10), "CP : barème fixe, réglage ignoré");
+
+  section("Moyennes, rangs, appréciations");
+  ok(N.appreciation(4.99, 10) === "Insuffisant" && N.appreciation(5, 10) === "Passable" && N.appreciation(6.5, 10) === "Assez bien"
+    && N.appreciation(7.5, 10) === "Bien" && N.appreciation(9, 10) === "Excellent", "appréciations sur 10 : 5 / 6,5 / 7,5 / 9");
+  ok(N.appreciation(9.99, 20) === "Insuffisant" && N.appreciation(12, 20) === "Assez bien" && N.appreciation(17.5, 20) === "Excellent", "appréciations sur 20 : 10 / 12 / 15 / 17,5");
+  ok(N.lireNote("7,5", 10) === 7.5 && N.lireNote(" 12.25 ", 20) === 12.25 && N.lireNote("", 10) === "", "notes lues avec virgule ou point");
+  ok([N.lireNote("11", 10), N.lireNote("-1", 10), N.lireNote("7,555", 10), N.lireNote("abc", 10), N.lireNote("1e1", 20)].every((x) => x === null),
+    "notes refusées : au-dessus du maximum, négatives, 3 décimales, lettres");
+  const d = { niveau: "CE2", eleves: eleves(5) };
+  compo(N, d, 1, [[40, 15, 40, 45], [30, 10, 25, 20], [40, 15, 40, 45], [10, 5, 10, 10], [30, 10]]);
+  d.notes.compositions[1].absents = [];
+  let r = N.resultatsCompo(d, 1);
+  ok(r.lignes[0].total === 140 && r.lignes[0].moyenne === 16.47 && r.lignes[0].appreciation === "Bien", "CE2 : 140 points ÷ 8,5 = 16,47, « Bien »");
+  ok(r.lignes[0].rang === 1 && r.lignes[2].rang === 1 && r.lignes[0].exaequo && r.lignes[1].rang === 3 && r.lignes[3].rang === 4,
+    "ex aequo : deux élèves 1ers, le suivant est 3e");
+  ok(N.rangTexte(r.lignes[0]) === "1er ex" && N.rangTexte(r.lignes[1]) === "3e", "rang écrit « 1er ex », « 3e » (1re pour une fille)");
+  ok(r.lignes[4].moyenne === null && r.lignes[4].rang == null && r.lignes[4].saisies === 2, "élève aux notes incomplètes : pas de moyenne, pas classé");
+  ok(r.stats.classes === 4 && r.stats.admis === 3 && r.stats.taux === 75 && r.stats.forte === 16.47 && r.stats.faible === 4.12,
+    "statistiques : 3 admis sur 4 classés, 75 %, plus forte 16,47, plus faible 4,12");
+  d.notes.compositions[1].absents = ["e2"];
+  r = N.resultatsCompo(d, 1);
+  ok(r.lignes[1].absent && r.lignes[1].moyenne === null && r.stats.absents === 1 && r.lignes[3].rang === 3, "élève absent : ni moyenne ni rang, le classement se resserre");
+
+  section("Bilan annuel");
+  const a = { niveau: "CE1", eleves: eleves(2), notes: {} };
+  const tous = (x) => [[x * 3, x * 2, x * 3, x * 3]];
+  [[5, 6, 7, 8], [4, 4, 4, 4]].forEach((moys, i) => moys.forEach((m, k) => {
+    compo(N, a, k + 1, i === 0 ? tous(m).concat([null]) : [null, ...tous(m)]);
+  }));
+  // Les deux élèves ont été remplis séparément : on refusionne
+  [1, 2, 3, 4].forEach((c) => { const m = {}; N.bareme(a, c).matieres.forEach((mat, k) => { m[mat.id] = { e1: [5, 6, 7, 8][c - 1] * [3, 2, 3, 3][k], e2: 4 * [3, 2, 3, 3][k] }; }); a.notes.compositions[c] = { m }; });
+  let bi = N.bilanAnnuel(a);
+  ok(bi.lignes[0].moys.join() === "5,6,7,8" && bi.lignes[0].annuelle === 7.33 && bi.lignes[0].decision === "Admis",
+    "formule officielle : (moyenne de 5, 6, 7 + 8 × 2) ÷ 3 = 7,33, admis");
+  ok(bi.lignes[1].annuelle === 4 && bi.lignes[1].decision === "Refusé" && bi.stats.admis === 1, "élève à 4 de moyenne : refusé");
+  a.notes.formule = "iepp";
+  bi = N.bilanAnnuel(a);
+  ok(bi.lignes[0].annuelle === 6.8, "formule IEPP : (5 + 6 + 7 + 8 × 2) ÷ 5 = 6,8");
+  delete a.notes.compositions[4];
+  a.notes.formule = "officielle";
+  ok(N.bilanAnnuel(a).lignes[0].annuelle === null, "formule officielle sans la composition 4 : pas encore de moyenne annuelle");
+
+  // ---------- Dans l'application ----------
+  const nav = await chromium.launch();
+  try {
+    remiseAZero();
+    sql("DELETE FROM impressions");
+    const E = await session(2);
+    const id = "notesTest" + Date.now().toString(36);
+    for (const c of (await appel(E, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(E, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
+    const classe = { classe: "CE2 A", niveau: "CE2", ecole: "EPP Les Flamboyants", iepp: "Cocody 1", drena: "Abidjan 1", enseignant: "KOUADIO Marie", annee: "2026-2027",
+      eleves: [["KONAN Ange", "G"], ["KOUADIO Marie", "F"], ["TRAORÉ Awa", "F"], ["YAO Paul", "G"]].map(([nom, sexe], i) => ({ id: "el" + i, nom, sexe, ajouteLe: Date.now() })) };
+    await appel(E, `/api/classes/${id}`, "PUT", { data: classe, updatedAt: Date.now() });
+
+    section("Saisie au téléphone");
+    const p = await page(nav, "telephone", E);
+    // La classe arrive du serveur au premier chargement, puis on l'ouvre
+    await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${id}"]`);
+    await p.click(`a[href="#/classe/${id}"]`); await p.waitForSelector("#niveau");
+    ok(await p.isVisible(`a[href="#/classe/${id}/notes"]`), "Ma classe : carte « Notes et moyennes »");
+    await p.click(`a[href="#/classe/${id}/notes"]`); await p.waitForSelector(".compo-carte");
+    ok((await p.$$(".compo-carte")).length === 4 && /sur 20/.test(await p.textContent(".page-head")), "4 compositions, notes sur 20 (CE2)");
+    ok(/÷ 8,5/.test(await p.textContent("body")), "barème affiché : moyenne = total ÷ 8,5");
+    await p.click(`a[href="#/classe/${id}/notes/1"]`); await p.waitForSelector(".saisie .note");
+    ok((await p.$$(".mat-choix .chip")).length === 4, "4 matières à choisir");
+    // Exploitation de texte : on tape et on passe au suivant avec « Entrée »
+    await p.click(".saisie li:nth-child(1) .note");
+    for (const v of ["40", "30,5", "40", "10"]) { await p.keyboard.type(v); await p.keyboard.press("Enter"); }
+    ok(await p.$eval(".chip[aria-selected=true] .num", (e) => e.textContent) === "4/4", "« Entrée » passe à l'élève suivant ; compteur 4/4");
+    await p.fill(".saisie li:nth-child(4) .note", "60");
+    ok(await p.$eval(".saisie li:nth-child(4) .note", (e) => e.classList.contains("bad")), "note au-dessus du maximum (50) : signalée en rouge");
+    await p.fill(".saisie li:nth-child(4) .note", "10");
+    for (const [k, notes] of [[2, ["15", "10", "15", "5"]], [3, ["40", "25", "40", "10"]], [4, ["45", "20", "45", "10"]]]) {
+      await p.click(`.mat-choix .chip:nth-child(${k})`); await p.waitForSelector(`.mat-choix .chip:nth-child(${k})[aria-selected=true]`);
+      for (let i = 0; i < 4; i++) await p.fill(`.saisie li:nth-child(${i + 1}) .note`, notes[i]);
+    }
+    await p.fill("#dateCompo", "2026-12-10"); await p.dispatchEvent("#dateCompo", "change");
+    ok(await largeur(p) <= 360, "saisie : rien ne dépasse de l'écran du téléphone");
+    await p.click(`a[href="#/classe/${id}/notes/1/resultats"]`); await p.waitForSelector(".resultats");
+    const res = await p.$$eval(".resultats li", (ls) => ls.map((l) => l.textContent.replace(/\s+/g, " ").trim()));
+    ok(/^1er ex KONAN Ange.*16,47 ?Bien/.test(res[0]) && /^1re ex TRAORÉ Awa/.test(res[1]) && /^3e KOUADIO Marie.*10,06 ?Passable/.test(res[2]) && /^4e YAO Paul.*4,12 ?Insuffisant/.test(res[3]),
+      "résultats : classés par rang, ex aequo, moyennes et appréciations : " + res.join(" | "));
+    ok(/3\/4/.test(await p.textContent(".stats")) && /75\s%/.test(await p.textContent(".stats")), "résultats : 3 admis sur 4, 75 % de réussite");
+    await p.click(`a[href="#/classe/${id}/notes/1"]`); await p.waitForSelector(".saisie");
+    await p.click(".saisie li:nth-child(4) .abs"); await p.waitForSelector(".saisie li:nth-child(4).absent");
+    ok(await p.$eval(".saisie li:nth-child(4) .note", (e) => e.disabled), "« Abs » : l'élève est absent, sa note ne se saisit plus");
+    await p.click(".saisie li:nth-child(4) .abs"); await p.waitForSelector(".saisie li:nth-child(4):not(.absent)");
+    await p.waitForFunction(() => /Enregistré/.test(document.querySelector("#sync")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
+    const serveur = (await appel(E, "/api/classes")).j.classes.find((c) => c.id === id);
+    ok(serveur && serveur.data.notes.compositions[1].m.exp_texte.el1 === 30.5 && serveur.data.notes.compositions[1].date === "2026-12-10",
+      "notes et date enregistrées sur le serveur (30,5 gardé en nombre)");
+
+    section("Fiche de résultats");
+    await p.goto(`${B}/app/#/classe/${id}/notes/1/fiche`); await p.waitForSelector("#fiche"); await sleep(400);
+    ok(await p.isVisible("#print") && !(await p.$(".filigrane")), "pendant l'essai : impression possible, sans filigrane");
+    const texte = await texteImprime(p);
+    ok(/RÉSULTATS — COMPOSITION 1 DU 10\/12\/2026/i.test(texte) && /EPP Les Flamboyants/.test(texte) && /KONAN Ange/.test(texte) && /16,47/.test(texte) && /1er ex/.test(texte),
+      "fiche imprimée : titre, école, élèves, moyennes et rangs");
+    ok(/Taux de réussite : 75,00 %/.test(texte) && /Admis : 3 \(G 1 · F 2\)/.test(texte), "fiche imprimée : statistiques de la classe");
+    const pol = await policesImprimees(p);
+    ok(pol.pages === 1 && pol.polices.every((f) => /Arimo|Tinos/.test(f)), `fiche sur 1 page A4, polices de la fiche (${pol.polices.join(", ")})`);
+    await p.click("#print").catch(() => {}); await sleep(600);
+    ok(sql("SELECT type FROM impressions WHERE user_id = 'dev:2'").some((i) => i.type === "notes-compo"), "impression notée (type notes-compo)");
+
+    section("Export Excel");
+    await p.goto(`${B}/app/#/classe/${id}/notes/1/resultats`); await p.waitForSelector("#exporter");
+    const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#exporter")]);
+    const csv = fs.readFileSync(await dl.path(), "utf8");
+    ok(dl.suggestedFilename() === "ficheo-CE2-A-composition-1.csv" && csv.charCodeAt(0) === 0xfeff, "fichier « ficheo-CE2-A-composition-1.csv » lisible par Excel");
+    ok(/^N°;Nom et prénoms;Sexe;Exploitation de texte \/50;Dictée \/20;/.test(csv.slice(1)) && /KOUADIO Marie;F;30,5;10;25;20;85,5;10,06;3e;Passable/.test(csv),
+      "contenu : séparateur « ; », virgule décimale, total, moyenne, rang");
+
+    section("Bilan annuel et CM2");
+    await p.goto(`${B}/app/#/classe/${id}/notes/bilan`); await p.waitForSelector("[name=formule]");
+    ok((await p.$$("[name=formule]")).length === 2 && await p.isVisible(`a[href="#/classe/${id}/notes/admis/fiche"]`), "bilan : choix de la formule et liste des admis");
+    await p.goto(`${B}/app/#/classe/${id}/notes/bilan/fiche`); await p.waitForSelector("#fiche");
+    ok(/BILAN ANNUEL/i.test(await p.textContent("#fiche")), "fiche du bilan annuel");
+
+    section("Accès expiré");
+    sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:2'`);
+    const q = await page(nav, "telephone", E);
+    await q.goto(`${B}/app/`); await q.waitForSelector(`a[href="#/classe/${id}"]`);
+    await q.goto(`${B}/app/#/classe/${id}/notes/1/fiche`); await q.waitForSelector("#fiche"); await sleep(400);
+    ok(await q.$(".filigrane") && !(await q.$("#print")), "essai fini : aperçu avec filigrane, pas d'impression");
+    await q.goto(`${B}/app/#/classe/${id}/notes/1/resultats`); await q.waitForSelector("#exporter");
+    await q.click("#exporter"); await sleep(300);
+    ok(/#\/abonnement$/.test(q.url()), "essai fini : l'export renvoie vers l'abonnement");
+    ok((await appel(E, "/api/impressions", "POST", { type: "notes-bilan", pendant: "essai" })).s === 200 && (await appel(E, "/api/impressions", "POST", { type: "autre", pendant: "essai" })).s === 400,
+      "serveur : types de fiches de notes acceptés, type inconnu refusé");
+    ok(!p.erreurs.length && !q.erreurs.length, "aucune erreur JavaScript" + (p.erreurs.concat(q.erreurs).length ? " : " + p.erreurs.concat(q.erreurs).join(" | ") : ""));
+    await appel(E, `/api/classes/${id}`, "DELETE", { updatedAt: Date.now() });
+  } catch (e) {
+    ok(false, "erreur inattendue : " + e.message);
+  } finally {
+    remiseAZero();
+    await nav.close();
+    fin();
+  }
+})();
