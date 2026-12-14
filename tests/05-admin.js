@@ -131,7 +131,7 @@ const { ok, section, fin } = suite("05-admin");
         ok((await p.textContent("#toast")).includes("Accès prolongé"), "ajout de jours depuis la fenêtre de l'écran");
         // Contacter : modèles selon le statut, liens WhatsApp et email préremplis
         sql(`UPDATE users SET suspendu = 0, abonne_jusqua = NULL, essai_fin = ${Date.now() + 2 * J} WHERE id = 'dev:2'`);
-        await p.goto(B + "/admin/#/utilisateurs/dev%3A2"); await p.reload(); await p.waitForSelector("#cModele option"); await sleep(400);
+        await p.goto(B + "/admin/#/utilisateurs/dev%3A2"); await p.reload(); await p.waitForSelector("#cModele option", { state: "attached" }); await sleep(400);
         let modeles = await p.$$eval("#cModele option", (o) => o.map((x) => x.value));
         ok(modeles.includes("demarrer") && modeles.includes("finessai") && /^https:\/\/wa\.me\/225\d{10}\?text=.*Fich%C3%A9o/.test(await p.getAttribute("#cWa", "href")),
           "contacter (essai) : modèles d'aide et lien WhatsApp avec le message");
@@ -139,7 +139,7 @@ const { ok, section, fin } = suite("05-admin");
         ok((await p.getAttribute("#cWa", "href")).endsWith("?text=" + encodeURIComponent("Bonjour, test & ? # é")), "contacter : le message modifié est repris, caractères spéciaux encodés");
         ok((await p.getAttribute("#cMail", "href")).startsWith("mailto:test2@exemple.ci?subject="), "contacter : lien email avec l'objet et le message");
         sql("UPDATE users SET whatsapp = NULL, cgu_at = NULL, essai_fin = NULL WHERE id = 'dev:2'");
-        await p.reload(); await p.waitForSelector("#cModele option"); await sleep(400);
+        await p.reload(); await p.waitForSelector("#cModele option", { state: "attached" }); await sleep(400);
         modeles = await p.$$eval("#cModele option", (o) => o.map((x) => x.value));
         ok(modeles[0] === "relance" && !(await p.$("#cWa")) && (await p.inputValue("#cTexte")).includes(B + "/app/"),
           "contacter (nouveau) : relance par email seulement, avec le lien de l'application");
