@@ -42,4 +42,4 @@ Le fichier de voix lui-même n'est pas dans Git.
 - `affiche-ficheo.jpg` (2428 × 3296), `statut-whatsapp.jpg` (1080 × 1920, aussi image de fin des vidéos), `carre-facebook.jpg` (1080 × 1080).
   Fabriqués par `node publicite/fabriquer.js` à partir de `affiche.html`, `statut.html` et `carre.html`. Ni prix, ni adresse du site.
 
-- `videos/navigation-dicteeliste.mp4` (muette, 33 s) : ajouter une classe et dicter la liste des élèves au micro du clavier (un nom par ligne, « fille » ou « garçon » à la fin). Repères : `marques-dicteeliste.json`. Voix off à venir.
+- `videos/navigation-dicteeliste.mp4` (muette, 33 s) : ajouter une classe et dicter la liste des élèves au micro du clavier (un nom par ligne, « fille » ou « garçon » à la fin). Repères : `marques-dicteeliste.json`. Version avec les deux voix, la musique, les sons et l'image de fin : `videos/dictee-liste-voix.mp4` (42 s, `python3 montage.py PRESENTATRICE.mp3 dicteeliste ENSEIGNANTE.mp3`).

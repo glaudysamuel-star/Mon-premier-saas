@@ -1,6 +1,6 @@
 # Bande son d'une vidéo de navigation : voix off (MiniMax) + musique marimba + un son à chaque toucher.
 # Les moments des touchers viennent de marques-<video>.json (écrit pendant l'enregistrement de la vidéo).
-# Utilisation : python3 montage.py VOIX.mp3 classe|aser2|plan2|reflex2|dictee [VOIX-ENSEIGNANTE.mp3]  → videos/navigation-…-voix.mp4 (vidéo + voix + musique + sons)
+# Utilisation : python3 montage.py VOIX.mp3 classe|aser2|plan2|reflex2|dictee|dicteeliste [VOIX-ENSEIGNANTE.mp3]  → videos/navigation-…-voix.mp4 (vidéo + voix + musique + sons)
 import numpy as np, wave, json, subprocess, sys, os
 
 SR = 44100
@@ -51,6 +51,25 @@ elif nom == "dictee":
         ((6.73, 9.38), quand("dicte2") - 0.25, "ens"),        # enseignante : « Commencer la routine à l'heure… »
         ((10.25, 12.87), quand("zoom") + 0.3),                # « Et voilà : vos phrases sont déjà sur la fiche officielle. »
         ((13.34, 16.78), DEBUT_FIN + FONDU + 0.3),            # « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. »
+    ]
+elif nom == "dicteeliste":
+    # Présentatrice « Female Anchor » (22,0 s) et enseignante « Manibe » (9,8 s, les 5 noms) du 14/12/2026
+    SORTIE, IMAGE_FIN = "videos/dictee-liste-voix.mp4", True
+    PROLONGE = apres(quand("ajout")) + 3.5
+    DEBUT_FIN = PROLONGE - FONDU
+    PLACEMENT = [
+        ((0.14, 3.99), quand("debut") + 0.3),                 # « Recopier la liste de vos élèves ? Pas besoin d'écrire. »
+        ((4.43, 8.04), apres(quand("coller")) - 0.95),        # « Touchez “Coller une liste”, puis le micro. »
+        ((8.71, 11.48), apres(quand("mic0")) + 0.35),         # « Dites le nom, puis fille ou garçon. »
+        ((0.10, 1.55), quand("dicte0") - 0.2, "ens"),         # « Adjoua Grâce, fille. »
+        ((12.02, 14.31), quand("fin0") + 0.2),                # « Touchez “Entrée” pour passer au suivant. »
+        ((1.95, 3.90), quand("dicte1") - 0.2, "ens"),         # « Konan Brice, garçon. »
+        ((4.30, 5.60), quand("dicte2") - 0.2, "ens"),         # « Diomandé Awa, fille. »
+        ((6.00, 7.45), quand("dicte3") - 0.2, "ens"),         # « Kouamé Didier, garçon. »
+        ((7.80, 9.65), quand("dicte4") - 0.2, "ens"),         # « Gnahoré Esther, fille. »
+        ((14.72, 16.54), apres(quand("ajout")) + 0.3),        # « Fichéo reconnaît les filles et les garçons. »
+        ((16.97, 17.86), apres(quand("ajout")) + 2.3),        # « Votre classe est prête. »
+        ((18.32, 21.82), DEBUT_FIN + FONDU + 0.3),            # « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. »
     ]
 elif nom == "plan2":
     # Voix « Female Anchor » du 14/12/2026 (28,6 s), 7 phrases
@@ -155,12 +174,15 @@ if nom == "classe":
     poser(fx, pop(500, 1000, 0.14), quand("colle") + 0.02, 0.55)                                    # la liste se colle
     for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.35), apres(quand("ajout")) + 0.25 + i * 0.07)  # élèves ajoutés
     poser(fx, souffle(0.7), quand("defile"), 0.25)
-elif nom == "dictee":
+elif nom in ("dictee", "dicteeliste"):
     for x in M:
         if x["k"].startswith("mic"): poser(fx, pop(600, 1200, 0.1), x["t"] + 0.12, 0.45); poser(fx, cloche(1318.5, 0.5, 0.25), x["t"] + 0.2)   # le micro s'allume
         if x["k"].startswith("fin"): poser(fx, pop(1100, 700, 0.08), x["t"] + 0.45, 0.3)                                                    # le micro s'éteint
-    poser(fx, souffle(0.8), quand("zoom"), 0.3)
-    for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), quand("loupe") + 0.2 + i * 0.07)  # gros plan sur la ligne dictée
+    if nom == "dicteeliste":
+        for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.35), apres(quand("ajout")) + 0.25 + i * 0.07)  # élèves ajoutés
+    else:
+      poser(fx, souffle(0.8), quand("zoom"), 0.3)
+      for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), quand("loupe") + 0.2 + i * 0.07)  # gros plan sur la ligne dictée
 elif nom in ("plan2", "reflex2"):
     for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), quand("p6") + 0.3 + i * 0.07)  # la fiche officielle apparaît
 if nom == "aser2":
