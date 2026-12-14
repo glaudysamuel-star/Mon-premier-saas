@@ -43,3 +43,5 @@ Le fichier de voix lui-même n'est pas dans Git.
   Fabriqués par `node publicite/fabriquer.js` à partir de `affiche.html`, `statut.html` et `carre.html`. Ni prix, ni adresse du site.
 
 - `videos/navigation-dicteeliste.mp4` (muette, 33 s) : ajouter une classe et dicter la liste des élèves au micro du clavier (un nom par ligne, « fille » ou « garçon » à la fin). Repères : `marques-dicteeliste.json`. Version avec les deux voix, la musique, les sons et l'image de fin : `videos/dictee-liste-voix.mp4` (42 s, `python3 montage.py PRESENTATRICE.mp3 dicteeliste ENSEIGNANTE.mp3`).
+
+- `videos/navigation-installer.mp4` (muette, 17 s ; la vidéo utile commence à la marque « debut », 1,8 s) : installer Fichéo sur l'écran d'accueil d'un téléphone Android — carte « Installer Fichéo », fenêtre d'installation, icône qui apparaît sur l'écran d'accueil, ouverture en plein écran. Le décor du téléphone (barre du navigateur, fenêtre, écran d'accueil) est dessiné par `telephone.js` : c'est une reconstitution générique, sans marque. Repères : `marques-installer.json`. Voix off à venir.
