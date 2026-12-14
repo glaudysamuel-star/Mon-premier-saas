@@ -68,7 +68,7 @@ a{color:var(--primary)}
 .faq details[open] summary::after{transform:rotate(45deg)}
 .faq details p{color:var(--muted);padding:0 0 18px;margin:0}
 /* Pages de texte (légal, contact) */
-.page-head{padding:40px 0 8px}@media(min-width:900px){.page-head{padding:64px 0 8px}}
+.page-head{padding-top:40px;padding-bottom:8px}@media(min-width:900px){.page-head{padding-top:64px;padding-bottom:8px}}
 .page-head p{color:var(--muted);margin-top:10px;max-width:40em}
 .doc{max-width:780px;padding:24px 0 56px}
 .doc h2{font-size:22px;margin:32px 0 10px}.doc h3{font-size:18px;margin:22px 0 6px}
@@ -87,3 +87,21 @@ footer ul{list-style:none;padding:0;margin:0}footer li{margin:6px 0}footer a{col
 footer .legal{width:100%;border-top:1px solid var(--border);margin-top:24px;padding-top:16px;font-size:13px}
 /* 404 */
 .nf{text-align:center;padding:72px 0}.nf .code{font:500 72px var(--f-accent);color:var(--secondary);line-height:1}
+
+/* Page « Installer Fichéo » */
+.inst-plus{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:10px}@media(min-width:700px){.inst-plus{grid-template-columns:repeat(4,1fr)}}
+.inst-plus li{background:var(--surface);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);color:var(--muted);font-size:15px}.inst-plus b{color:var(--primary);display:block}
+.inst-grid{display:grid;gap:24px}@media(min-width:900px){.inst-grid{grid-template-columns:1fr 1fr}}.inst-grid.ios-first #iphone{order:-1}
+.card.inst:hover{transform:none}.inst h2{margin:0}.inst .inst-nav{margin:4px 0 18px}
+.inst ol{list-style:none;counter-reset:e;margin:0;padding:0;display:grid;gap:18px}
+.inst li{counter-increment:e;display:grid;grid-template-columns:1fr;gap:10px;padding-left:44px;position:relative}
+.inst li::before{content:counter(e);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font:500 16px var(--f-accent)}
+.inst li b{color:var(--text)}.inst li p{margin:2px 0 0;font-size:15px}
+.maq{background:#EEF0F6;border-radius:14px;padding:10px;max-width:300px}.maq .ic{width:20px;height:20px}
+.maq-barre{display:flex;align-items:center;gap:8px}.maq-url{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;color:var(--muted)}
+.maq-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--text)}
+.maq-menu{background:#fff;border-radius:10px;padding:4px 0;box-shadow:0 2px 8px rgba(22,27,51,.12);display:grid}.maq-menu span{padding:7px 12px;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.maq-outils{display:flex;justify-content:space-around;background:#fff;border-radius:10px;padding:6px;color:#2557C7}.maq-outils span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%}
+.maq-boite{background:#fff;border-radius:10px;padding:12px;display:grid;gap:12px;box-shadow:0 2px 8px rgba(22,27,51,.12)}.maq-app{display:flex;align-items:center;gap:8px;font-size:15px}
+.maq-btns{display:flex;justify-content:flex-end;gap:8px;font-size:14px;font-weight:600;color:var(--primary)}.maq-btns span{padding:6px 12px;border-radius:999px}
+.maq .vise{outline:3px solid var(--secondary);outline-offset:-1px;background:#FFF4DF;color:var(--text);font-weight:700;border-radius:999px}.maq-menu .vise{border-radius:8px;margin:2px 4px}

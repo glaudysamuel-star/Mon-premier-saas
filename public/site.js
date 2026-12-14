@@ -35,3 +35,12 @@ if (cfgEls.length) fetch("/api/config").then((r) => r.ok ? r.json() : {}).then((
     }
   });
 }).catch(() => {});
+
+// Page « Installer Fichéo » : les étapes iPhone d'abord sur iPhone, et lien de partage WhatsApp vers ce guide
+const grille = document.getElementById("inst-grid");
+if (grille && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))) grille.classList.add("ios-first");
+const partager = document.getElementById("partager");
+if (partager) {
+  partager.href = "https://wa.me/?text=" + encodeURIComponent("Installe Fichéo sur ton téléphone pour préparer tes fiches PNAPAS (ASER, plan de session, fiche de réflexion) : " + location.origin + "/installer");
+  partager.target = "_blank"; partager.rel = "noopener"; partager.hidden = false;
+}

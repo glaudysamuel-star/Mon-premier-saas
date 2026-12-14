@@ -24,6 +24,10 @@ const IC = {
   copy: '<path d="M9 2h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-1v1a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h1V5a3 3 0 0 1 3-3Zm0 2a1 1 0 0 0-1 1v1h7a3 3 0 0 1 3 3v7h1a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H9Z"/>',
   bulb: '<path d="M12 2a7 7 0 0 1 4 12.75V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.25A7 7 0 0 1 12 2Zm-2 19h4a1 1 0 1 1 0 2h-4a1 1 0 1 1 0-2Z"/>',
   wa: '<path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.3A10 10 0 1 0 12 2Zm-3.2 5.5c.3 0 .5 0 .7.5l.9 2.1c.1.2 0 .5-.1.7l-.6.7c-.1.2-.2.4 0 .6.6 1 1.9 2.3 3.3 2.9.2.1.4 0 .6-.1l.8-1c.2-.2.4-.2.6-.1l2 1c.3.1.4.3.3.6-.2 1.1-1.2 1.9-2.3 1.9-3.4-.3-7.3-4.1-7.5-7.4 0-1 .6-1.9 1.3-2.4Z"/>',
+  phone: '<path d="M8 2h8a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm3 16a1 1 0 1 0 0 2h2a1 1 0 1 0 0-2h-2Z"/>',
+  share: '<path d="M12 2a1 1 0 0 1 .7.3l3.5 3.5a1 1 0 0 1-1.4 1.4L13 5.4V14a1 1 0 1 1-2 0V5.4L9.2 7.2a1 1 0 0 1-1.4-1.4l3.5-3.5A1 1 0 0 1 12 2ZM6 9h2a1 1 0 0 1 0 2H7v9h10v-9h-1a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1Z"/>',
+  dots: '<path d="M12 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm0 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm0 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/>',
+  plussq: '<path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm6 4a1 1 0 0 0-1 1v3H8a1 1 0 1 0 0 2h3v3a1 1 0 1 0 2 0v-3h3a1 1 0 1 0 0-2h-3V8a1 1 0 0 0-1-1Z"/>',
   chev: '<path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"/>',
 };
 const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
@@ -209,8 +213,10 @@ function renderHome() {
   }).join("");
   setView(`${bandeauPaiement()}${banniereAcces()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
     ${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches.</p></div>`}
-    <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>`);
+    <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>
+    ${carteInstaller()}`);
   $("#newClass").onclick = newClass;
+  brancherInstaller();
 }
 
 // Bandeau d'état de l'accès : essai en cours, fin proche, essai terminé
@@ -229,6 +235,66 @@ function banniereAcces() {
   if (s.statut === "suspendu") return `<div class="alert alert-error"><b>Compte suspendu</b> Écrivez-nous sur WhatsApp pour en savoir plus.</div>`;
   if (s.statut === "horloge") return `<div class="alert alert-warning"><b>L’heure de votre téléphone semble incorrecte</b> Corrigez la date et l’heure, puis connectez-vous à internet pour vérifier votre accès.</div>`;
   return "";
+}
+
+// ---------- Installer Fichéo sur l'écran d'accueil ----------
+// Android (Chrome) : le téléphone propose l'installation en un toucher (événement beforeinstallprompt).
+// iPhone : Apple ne le permet pas ; on montre les 3 gestes (Partager → Sur l'écran d'accueil → Ajouter).
+let invitInstall = null;
+const PLUS_TARD = "ficheo:installer:plustard";
+const estInstalle = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const estIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const estMobile = () => estIOS() || /Android/i.test(navigator.userAgent);
+const installPossible = () => !estInstalle() && (!!invitInstall || estMobile());
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); invitInstall = e;
+  if (!$("#installCard") && (!location.hash || location.hash === "#/") && state.user?.onboarded) render();
+});
+window.addEventListener("appinstalled", () => {
+  invitInstall = null; $("#installCard")?.remove(); $("#installCompte")?.remove();
+  toast("Fichéo est installé : retrouvez son icône sur l’écran d’accueil.");
+});
+
+function carteInstaller() {
+  if (!installPossible() || Date.now() - (+localStorage.getItem(PLUS_TARD) || 0) < 14 * 86400_000) return "";
+  return `<div class="card install" id="installCard"><span class="badge mango">${ic("phone")}</span><div class="grow">
+    <b class="card-t">Installez Fichéo sur votre téléphone</b>
+    <p class="muted small">Une icône sur l’écran d’accueil, comme une application. Rien à télécharger, et Fichéo s’ouvre même sans réseau.</p>
+    <div class="row-actions"><button class="btn btn-accent btn-sm" data-installer>${ic("phone")} Installer Fichéo</button><button class="btn btn-text btn-sm" id="installPlusTard">Plus tard</button></div></div></div>`;
+}
+function brancherInstaller() {
+  document.querySelectorAll("[data-installer]").forEach((b) => (b.onclick = installer));
+  const pt = $("#installPlusTard");
+  if (pt) pt.onclick = () => { localStorage.setItem(PLUS_TARD, String(Date.now())); $("#installCard")?.remove(); toast("D’accord. Le bouton reste dans Mon compte."); };
+}
+async function installer() {
+  if (invitInstall) {
+    const e = invitInstall; invitInstall = null;
+    try { await e.prompt(); const { outcome } = await e.userChoice; if (outcome !== "accepted") toast("Pas de souci : vous pourrez installer Fichéo plus tard."); }
+    catch { guideInstaller(); }
+    return;
+  }
+  guideInstaller();
+}
+// Les gestes à faire soi-même (iPhone, ou navigateur qui ne propose pas l'installation directe)
+function guideInstaller() {
+  const ios = estIOS();
+  const etapes = ios
+    ? [["share", "Touchez le bouton <b>Partager</b>, en bas de l’écran dans Safari (le carré avec une flèche)."], ["plussq", "Faites défiler et touchez <b>Sur l’écran d’accueil</b>."], ["check", "Touchez <b>Ajouter</b>, en haut à droite."]]
+    : [["dots", "Touchez les <b>trois points ⋮</b>, en haut à droite de Chrome."], ["phone", "Touchez <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>."], ["check", "Confirmez avec <b>Installer</b> ou <b>Ajouter</b>."]];
+  const bg = document.createElement("div");
+  bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="instTitre">
+    <h2 id="instTitre">Installer Fichéo</h2>
+    <p>${ios ? "Ouvrez Fichéo dans <b>Safari</b>, puis :" : "Ouvrez Fichéo dans <b>Chrome</b>, puis :"}</p>
+    <ol class="inst-etapes">${etapes.map(([i, t], k) => `<li><span class="badge">${ic(i)}</span><span><b class="num">${k + 1}.</b> ${t}</span></li>`).join("")}</ol>
+    <p class="small">L’icône Fichéo apparaît avec vos autres applications. <a href="/installer" target="_blank" rel="noopener">Voir le guide en images</a></p>
+    <div class="row-actions"><button class="btn btn-accent" id="instOk">J’ai compris</button></div>
+  </div>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  $("#instOk", bg).onclick = close;
+  bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
 }
 
 // ---------- Impression : autorisée, avec mention d'essai, ou verrouillée ----------
@@ -405,6 +471,7 @@ function renderCompte() {
       <label class="field" id="p-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" value="${esc(telAffiche(u.whatsapp))}"><small class="err" hidden></small></label>
       <div class="kv"><span class="muted">Email (Google)</span><span style="overflow-wrap:anywhere;text-align:right">${esc(u.email || "")}</span></div>
       <button class="btn btn-primary btn-sm" type="submit" style="margin-top:10px">Enregistrer</button></form>
+    ${installPossible() ? `<div class="card" id="installCompte"><b class="card-t">Fichéo sur l’écran d’accueil</b><p class="muted small" style="margin:6px 0 10px">Ouvrez Fichéo d’un toucher, comme une application.</p><button class="btn btn-ghost btn-sm" data-installer>${ic("phone")} Installer Fichéo</button></div>` : ""}
     <a class="btn btn-block wa" href="${waLien("Bonjour Fichéo, j'ai besoin d'aide.")}" target="_blank" rel="noopener" style="margin-bottom:22px">${ic("wa")} Besoin d’aide ? WhatsApp</a>
     <div class="card"><b class="card-t">Mes données</b>
       <p class="muted small" style="margin:6px 0 10px">Téléchargez tout ce que Fichéo garde sur vous : compte, classes, élèves, fiches, paiements.</p>
@@ -416,6 +483,8 @@ function renderCompte() {
         <label class="field"><span>Pour confirmer, tapez SUPPRIMER</span><input class="input" id="confSuppr" autocomplete="off" autocapitalize="characters"></label>
         <button class="btn btn-danger btn-block" id="confirmerSuppr" disabled>Supprimer définitivement</button>
       </div></div>`);
+
+  brancherInstaller();
 
   // Paiements
   (async () => {

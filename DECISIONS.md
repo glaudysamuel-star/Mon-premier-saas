@@ -133,3 +133,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 14/12/2026 — Slogan
 - Le slogan devient « Vos fiches PNAPAS, prêtes en quelques minutes » partout : pages du site (titres, aperçu des liens, pied de page), application, manifeste, image d'aperçu `public/og.png` (source : `charte/og/`, `node charte/og/fabriquer.js`), charte et vidéo TikTok.
+
+## 14/12/2026 — Installation sur l'écran d'accueil (sans magasin d'applications)
+- Fichéo était déjà installable (vérifié avec Chrome : aucune erreur d'installabilité), mais rien ne le proposait à l'enseignant. Ajouts : carte « Installer Fichéo » sur *Mes classes*, bouton dans *Mon compte*, page `/installer` (guide Android + iPhone, partage WhatsApp, lien dans le pied de page et la FAQ).
+- Android : on garde l'invitation du navigateur (`beforeinstallprompt`) et on l'ouvre quand l'enseignant touche le bouton. iPhone : Apple ne permet pas l'installation en un toucher, donc on montre les 3 gestes. Sur ordinateur, la carte n'apparaît que si le navigateur propose l'installation.
+- « Plus tard » cache la carte 14 jours (sur ce téléphone) ; le bouton reste dans *Mon compte*. Après installation (`appinstalled`) ou si Fichéo est ouvert depuis son icône, plus rien ne s'affiche.
+- Icônes PNG ajoutées : iPhone n'utilise pas d'icône SVG pour l'écran d'accueil (il prenait une capture de la page) ; Android reçoit 192/512 px et une icône « maskable » (dessin dans le cercle central, fond plein).
+- Les libellés des menus du navigateur (« Installer l'application », « Ajouter à l'écran d'accueil », « Sur l'écran d'accueil ») varient selon les téléphones et les versions : le guide cite les deux formulations Android. Les dessins de la page sont des schémas simplifiés, pas des captures.
+- Play Store / App Store : reportés (voir la conversation du 14/12/2026) : règles de paiement des magasins à vérifier, nom de domaine à choisir d'abord.

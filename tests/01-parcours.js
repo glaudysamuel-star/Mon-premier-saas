@@ -11,7 +11,7 @@ const { ok, section, fin } = suite("01-parcours");
     // ---------- Site public ----------
     section("Site public");
     const pub = await page(nav, "telephone");
-    for (const chemin of ["/", "/tarifs", "/faq", "/contact", "/cgu", "/cgv", "/confidentialite", "/mentions-legales", "/cookies"]) {
+    for (const chemin of ["/", "/tarifs", "/faq", "/installer", "/contact", "/cgu", "/cgv", "/confidentialite", "/mentions-legales", "/cookies"]) {
       const r = await pub.goto(B + chemin);
       ok(r.status() === 200 && (await largeur(pub)) <= 360, `page ${chemin} : affichée, sans débordement sur téléphone`);
     }
@@ -129,6 +129,43 @@ const { ok, section, fin } = suite("01-parcours");
       ok(p.erreurs.length === 0, "aucune erreur JavaScript " + p.erreurs.join(" | "));
       await p.context().close();
     }
+
+    // ---------- Installer Fichéo sur l'écran d'accueil ----------
+    section("Installer Fichéo");
+    const man = await (await fetch(B + "/app/manifest.webmanifest")).json();
+    ok(man.icons.some((i) => i.sizes === "192x192" && i.type === "image/png") && man.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"), "manifeste : icônes PNG 192 et 512 (dont « maskable ») pour Android");
+    let icones = true;
+    for (const f of ["/logo/ficheo-icone-192.png", "/logo/ficheo-icone-512.png", "/logo/ficheo-icone-maskable-512.png", "/logo/ficheo-apple-touch-180.png"]) { const r = await fetch(B + f); icones = icones && r.status === 200 && r.headers.get("content-type") === "image/png"; }
+    ok(icones, "icônes PNG servies (dont l'icône iPhone 180 px)");
+    remiseAZero();
+    const ci = await session(2);
+    const pi = await page(nav, "telephone", ci);
+    await pi.goto(B + "/app/"); await pi.waitForSelector("#newClass");
+    ok(!(await pi.$("#installCard")), "ordinateur ou navigateur sans installation possible : pas de carte « Installer »");
+    await pi.evaluate(() => { const e = new Event("beforeinstallprompt"); e.prompt = async () => { window.__invite = 1; }; e.userChoice = Promise.resolve({ outcome: "accepted" }); window.dispatchEvent(e); });
+    await pi.waitForSelector("#installCard [data-installer]");
+    ok(true, "Android : la carte « Installer Fichéo » apparaît sur Mes classes");
+    await pi.click("#installCard [data-installer]"); await sleep(300);
+    ok((await pi.evaluate(() => window.__invite)) === 1, "Android : le bouton ouvre la fenêtre d'installation du téléphone");
+    await pi.evaluate(() => window.dispatchEvent(new Event("appinstalled"))); await sleep(300);
+    ok(!(await pi.$("#installCard")), "une fois installé : la carte disparaît");
+    await pi.context().close();
+    const ios = await pi.context().browser().newContext({ viewport: { width: 375, height: 740 }, serviceWorkers: "block", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" });
+    await ios.addCookies([{ name: ci.split("=")[0], value: ci.split("=")[1], url: B }]);
+    const pj = await ios.newPage(); const errI = []; pj.on("pageerror", (e) => { if (!/gis is not defined|google is not defined/.test(e.message)) errI.push(e.message); });
+    await pj.goto(B + "/app/"); await pj.waitForSelector("#installCard [data-installer]");
+    await pj.click("#installCard [data-installer]"); await pj.waitForSelector(".inst-etapes");
+    ok(/Partager/.test(await pj.textContent(".inst-etapes")) && /Sur l’écran d’accueil/.test(await pj.textContent(".inst-etapes")), "iPhone : le bouton montre les 3 gestes (Partager, Sur l'écran d'accueil, Ajouter)");
+    await pj.click("#instOk"); await pj.click("#installPlusTard"); await sleep(300);
+    await pj.reload(); await pj.waitForSelector("#newClass");
+    ok(!(await pj.$("#installCard")), "« Plus tard » : la carte ne revient pas à la prochaine ouverture");
+    await pj.goto(B + "/app/#/compte"); await pj.waitForSelector("#installCompte [data-installer]");
+    ok(true, "Mon compte : le bouton « Installer Fichéo » reste disponible");
+    ok(errI.length === 0, "installation : aucune erreur JavaScript " + errI.join(" | "));
+    await ios.close();
+    const pg = await page(nav, "telephone"); await pg.goto(B + "/installer");
+    ok(/^https:\/\/wa\.me\/\?text=.*%2Finstaller$/.test(await pg.getAttribute("#partager", "href")) && (await pg.isVisible("#partager")), "page « Installer Fichéo » : bouton de partage WhatsApp prêt");
+    await pg.context().close();
   } catch (e) {
     ok(false, "le test s'est arrêté : " + e.message.split("\n")[0]);
   } finally {

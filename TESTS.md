@@ -25,7 +25,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 
 ### Parcours de bout en bout (téléphone et ordinateur)
 - **Site public :**
-  - les 9 pages s'affichent sans débordement sur téléphone ;
+  - les 10 pages s'affichent sans débordement sur téléphone (dont « Installer Fichéo ») ;
   - une adresse inconnue donne une page « introuvable » claire.
 - **Connexion et inscription :**
   - inscription avec champs vides : messages clairs ;
@@ -46,6 +46,13 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
   - un numéro faux est refusé, un bon numéro est enregistré ;
   - l'export de mes données est complet.
 - **Aucune erreur JavaScript** et aucun débordement horizontal.
+- **Installer Fichéo sur l'écran d'accueil :**
+  - le manifeste donne les icônes PNG 192 et 512 (dont « maskable »), toutes servies, avec l'icône iPhone 180 px ;
+  - sans invitation du navigateur (ordinateur) : pas de carte ;
+  - Android (invitation simulée) : la carte apparaît, le bouton ouvre la fenêtre d'installation, et la carte disparaît une fois l'appli installée ;
+  - iPhone : le bouton montre les 3 gestes ; « Plus tard » cache la carte à la prochaine ouverture ; le bouton reste dans Mon compte ;
+  - la page `/installer` a son bouton de partage WhatsApp.
+  - Limite : la vraie fenêtre d'installation d'Android et le menu de Safari ne s'ouvrent pas dans le navigateur de test : à essayer sur un vrai téléphone.
 
 ### Paiement (mode test du fournisseur)
 - **Réglages :**

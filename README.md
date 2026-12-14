@@ -25,6 +25,12 @@ En ligne : https://ficheo.glaudysamuel.workers.dev
 2. Lancez `python3 site/build.py` : les pages, `sitemap.xml` et `robots.txt` sont refabriqués.
 3. Envoyez sur GitHub (branche `main`) : Cloudflare met le site à jour tout seul en 1 à 2 minutes.
 
+## Installer Fichéo sur un téléphone
+Fichéo s'installe sans Play Store ni App Store, depuis le navigateur (application web installable : `public/app/manifest.webmanifest` + `public/app/sw.js`).
+- Dans l'application : carte « Installer Fichéo » sur *Mes classes* (et bouton dans *Mon compte*). Sur Android, un toucher ouvre la fenêtre d'installation du téléphone ; sur iPhone, elle montre les 3 gestes (Partager → Sur l'écran d'accueil → Ajouter). « Plus tard » la cache 14 jours. Rien ne s'affiche si Fichéo est déjà installé.
+- Page publique `/installer` (source `site/pages/installer.html`) : le guide en images pour Android et iPhone, à partager sur WhatsApp.
+- Icônes PNG (Android 192/512, « maskable », iPhone 180) : refaites depuis le logo avec `node charte/icones/fabriquer-icones.js`.
+
 ## Lancer sur son ordinateur (développeurs)
 ```
 npx wrangler@4 dev

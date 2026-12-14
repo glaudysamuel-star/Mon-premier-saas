@@ -391,3 +391,12 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
 /* Vérification d’un paiement */
 #etatPaiement .spinner { margin: 8px auto 4px; }
 .trial-lien { display: inline-block; margin-top: 10px; color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Installer Fichéo sur l'écran d'accueil */
+.install { display: flex; gap: 14px; align-items: flex-start; margin-top: 20px; border: 2px solid var(--color-secondary); }
+.install p { margin: 4px 0 12px; }
+.install .row-actions .btn .ic, [data-installer] .ic { width: 18px; height: 18px; }
+.inst-etapes { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 12px; }
+.inst-etapes li { display: flex; gap: 12px; align-items: center; color: var(--color-text); }
+.inst-etapes .badge { width: 40px; height: 40px; border-radius: 14px; }
+.inst-etapes .badge .ic { width: 22px; height: 22px; }
