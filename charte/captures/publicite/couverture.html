@@ -2,8 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8"><title>Couverture Facebook Fichéo</title>
 <style>
 /* 1640 × 624 (couverture de Page Facebook, rendu net sur grand écran).
-   Sur téléphone, Facebook ne montre que le centre (≈ x 265 à 1375) : tout le contenu y tient.
-   À gauche en bas, la photo de profil peut chevaucher la couverture : zone laissée vide. */
+   Sur téléphone (vérifié sur une capture de la Page le 14/12/2026), Facebook ne montre que le milieu (≈ x 300 à 1300)
+   et pose la photo de profil ronde au centre, en bas (≈ x 570 à 1070, à partir de y 370) : le texte reste en haut à gauche. */
 @font-face { font-family: PJS; src: url(../../video/pjs.ttf); font-weight: 200 800; }
 @font-face { font-family: SS3; src: url(../../video/nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
 * { margin: 0; box-sizing: border-box; }
@@ -12,9 +12,9 @@ body { width: 1640px; height: 624px; background: #243B7A; position: relative; ov
 .photo { position: absolute; top: 0; left: 770px; width: 620px; height: 624px; background: url(enseignante-ficheo.jpg) center top / 620px auto no-repeat; }
 .photo::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 170px; background: linear-gradient(90deg, #243B7A, rgba(36,59,122,0)); }
 .photo::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 120px; background: linear-gradient(270deg, #243B7A, rgba(36,59,122,0)); }
-.texte { position: absolute; left: 300px; width: 520px; top: 50%; transform: translateY(-50%); }
-.logo { height: 64px; display: block; margin-bottom: 30px; }
-h1 { font-family: PJS; font-weight: 800; font-size: 50px; line-height: 1.1; letter-spacing: -0.4px; }
+.texte { position: absolute; left: 310px; width: 520px; top: 52px; }
+.logo { height: 56px; display: block; margin-bottom: 26px; }
+h1 { font-family: PJS; font-weight: 800; font-size: 47px; line-height: 1.08; letter-spacing: -0.4px; }
 h1 b { color: #F4A621; font-weight: 800; }
 .modules { font-family: SS3; font-weight: 600; font-size: 22px; color: #8FA8F0; margin-top: 22px; white-space: nowrap; }
 .modules span { color: #F4A621; padding: 0 7px; }
@@ -26,7 +26,5 @@ h1 b { color: #F4A621; font-weight: 800; }
   <div class="texte">
     <img class="logo" src="../../video/ficheo-logo-blanc.svg" alt="Fichéo">
     <h1>Vos fiches PNAPAS,<br><b>prêtes en quelques minutes</b></h1>
-    <p class="modules">Test ASER<span>•</span>Plan de session<span>•</span>Fiche de réflexion</p>
-    <div class="trait"></div>
   </div>
 </body></html>
