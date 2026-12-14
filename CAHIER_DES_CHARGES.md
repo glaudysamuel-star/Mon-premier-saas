@@ -169,8 +169,8 @@ Les questions à régler sont listées dans `ETUDE_CONCURRENT.md`, section 5 :
   - `data.notes = { formuleAnnuelle, compositions: { 1: { date, matieres: { idMatiere: { idEleve: note | "abs" } } }, … } }`.
 - **Élèves** : ajout de `matricule` et `dateNaissance`, tous deux facultatifs.
 - **Offres** :
-  - nouveau champ `type` : `duree` (nombre de jours) ou `annee_scolaire` (fin au 31 août) ;
-  - nouvelles offres `annee` (2 500 F) et `mois` (500 F) ;
+  - nouveau champ `type` : `duree` (nombre de jours), `annee_scolaire` (fin au 31 août) ou `carnet` (nombre de fiches) ;
+  - nouvelles offres `annee` (2 500 F, année scolaire) et `carnet10` (500 F, 10 fiches) ; nouveau champ `fiches` (nombre de fiches données par un carnet) ;
   - les anciennes offres sont désactivées, pas supprimées, car l'historique des paiements en dépend.
 - **Impressions** : nouveaux types `notes-compo` et `notes-bilan` pour les statistiques.
 - **Carnets** : `users.fiches_restantes` (nombre) ; nouvelle table `fiches_debloquees` (utilisateur, identifiant de la fiche, débloquée le, jusqu'au, commande ou origine). Le retrait d'une fiche du carnet se fait en une seule opération sur le serveur, pour qu'une fiche ne soit jamais retirée deux fois ni débloquée sans fiche restante. Un carnet acheté s'ajoute aux fiches restantes ; les fiches achetées expirent 12 mois après l'achat.
