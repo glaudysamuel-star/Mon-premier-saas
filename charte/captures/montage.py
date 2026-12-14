@@ -1,6 +1,6 @@
 # Bande son d'une vidéo de navigation : voix off (MiniMax) + musique marimba + un son à chaque toucher.
 # Les moments des touchers viennent de marques-<video>.json (écrit pendant l'enregistrement de la vidéo).
-# Utilisation : python3 montage.py VOIX.mp3 classe|aser2|plan2|reflex2|dictee|dicteeliste [VOIX-ENSEIGNANTE.mp3]  → videos/navigation-…-voix.mp4 (vidéo + voix + musique + sons)
+# Utilisation : python3 montage.py VOIX.mp3 classe|aser2|plan2|reflex2|dictee|dicteeliste|installer [VOIX-ENSEIGNANTE.mp3]  → videos/navigation-…-voix.mp4 (vidéo + voix + musique + sons)
 import numpy as np, wave, json, subprocess, sys, os
 
 SR = 44100
@@ -70,6 +70,18 @@ elif nom == "dicteeliste":
         ((14.72, 16.54), apres(quand("ajout")) + 0.3),        # « Fichéo reconnaît les filles et les garçons. »
         ((16.97, 17.86), apres(quand("ajout")) + 2.3),        # « Votre classe est prête. »
         ((18.32, 21.82), DEBUT_FIN + FONDU + 0.3),            # « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. »
+    ]
+elif nom == "installer":
+    # Voix « Female Anchor » du 14/12/2026 (20,2 s), version Android
+    SORTIE, IMAGE_FIN = "videos/installer-android-voix.mp4", True
+    PROLONGE = quand("app") + 2.4
+    DEBUT_FIN = PROLONGE - FONDU
+    PLACEMENT = [
+        ((0.13, 3.30), quand("debut") + 0.3),                 # « Installez Fichéo sur votre téléphone, sans passer par le Play Store. »
+        ((3.74, 7.84), apres(quand("bouton")) - 1.2),         # « Touchez “Installer Fichéo”, puis “Installer”. »
+        ((8.20, 11.16), quand("icone") - 0.4),                # « L'icône Fichéo apparaît sur votre écran d'accueil. »
+        ((12.56, 15.45), apres(quand("ouvre")) - 0.25),       # « Un seul toucher, et vos fiches s'ouvrent, même sans réseau. »
+        ((15.89, 19.95), DEBUT_FIN + FONDU + 0.3),            # « Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. »
     ]
 elif nom == "plan2":
     # Voix « Female Anchor » du 14/12/2026 (28,6 s), 7 phrases
@@ -183,6 +195,10 @@ elif nom in ("dictee", "dicteeliste"):
     else:
       poser(fx, souffle(0.8), quand("zoom"), 0.3)
       for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), quand("loupe") + 0.2 + i * 0.07)  # gros plan sur la ligne dictée
+elif nom == "installer":
+    for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), apres(quand("installe")) + 0.3 + i * 0.07)  # application installée
+    poser(fx, souffle(0.6), quand("accueil"), 0.3)                                                    # écran d'accueil
+    poser(fx, pop(500, 1100, 0.14), quand("icone") + 0.15, 0.55)                                      # l'icône apparaît
 elif nom in ("plan2", "reflex2"):
     for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), quand("p6") + 0.3 + i * 0.07)  # la fiche officielle apparaît
 if nom == "aser2":
