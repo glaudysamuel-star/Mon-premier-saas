@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **14/12/2026**. Résultat : **264 vérifications réussies, 0 échec**, en 6 minutes (245 en phase 6, plus 7 pour la sauvegarde ajoutée en phase 7, plus 12 pour l'installation sur l'écran d'accueil).
+Dernier passage complet : **14/12/2026**. Résultat : **268 vérifications réussies, 0 échec**, en 6 minutes (245 en phase 6, plus 7 pour la sauvegarde ajoutée en phase 7, plus 12 pour l'installation sur l'écran d'accueil, plus 4 pour « Contacter » dans l'admin ; ce dernier ajout vérifié en relançant `05-admin` seul : 83/83).
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
@@ -19,7 +19,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 | `tests/02-paiement.js` | Tous les scénarios de paiement en mode test | ✅ 41 / 41 |
 | `tests/03-protection.js` | Pas de fiche imprimable sans droit, un paiement = un seul droit | ✅ 34 / 34 |
 | `tests/04-securite.js` | Admin sans droits, données des autres, entrées invalides, attaques courantes | ✅ 45 / 45 |
-| `tests/05-admin.js` | Toutes les fonctions de l'admin, écrans téléphone et ordinateur | ✅ 79 / 79 |
+| `tests/05-admin.js` | Toutes les fonctions de l'admin, écrans téléphone et ordinateur | ✅ 83 / 83 |
 
 ## Ce qui passe
 
@@ -150,6 +150,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
   - les en-têtes de sécurité sont présents, sans aucun secret dans `/api/config`.
 
 ### Admin
+- **Contacter (fiche d'un utilisateur) :** modèles d'aide pour un Essai, relance par email seulement pour un Nouveau (avec le lien de l'application), message modifié bien repris dans le lien WhatsApp (caractères spéciaux encodés), lien email avec objet et message.
 - **Vue d'ensemble :**
   - chiffre d'affaires (payé et reçu), où les paiements de test ne comptent pas ;
   - série de 30 jours ;

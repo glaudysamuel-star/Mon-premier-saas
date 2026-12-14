@@ -33,6 +33,8 @@
   - [ ] Côté propriétaire : essayer le bouton sur un vrai Android (Chrome) et un vrai iPhone (Safari)
   - [ ] Plus tard : Play Store (emballage de l'appli web) après le nom de domaine et la vérification des règles de paiement de Google ; App Store en dernier
 
+- [x] Admin : encadré « Contacter » (WhatsApp et email préremplis selon le statut) — 14/12/2026
+
 ## Bloqué / à faire de votre côté
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).
 - [ ] Ajouter `CONTACT_EMAIL` (Text) dans Cloudflare pour afficher l'email de contact sur les pages

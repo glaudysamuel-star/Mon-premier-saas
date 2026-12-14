@@ -34,7 +34,7 @@ L'administration se trouve à l'adresse **https://ficheo.glaudysamuel.workers.de
 |---|---|
 | **Vue d'ensemble** | Ventes (aujourd'hui, 7 jours, 30 jours, depuis le début), inscrits, abonnés actifs, conversion, ventes des 30 derniers jours, revenus par formule, derniers paiements. **Seulement les paiements réels**, les tests ne comptent pas. « Brut » = ce que l'enseignant a payé ; « reçu » = ce qui arrive chez vous après les frais SasPay. |
 | **Utilisateurs** | Chercher par nom, email ou numéro WhatsApp, filtrer par statut (essai, abonné, expiré, nouveau, suspendu), exporter. Touchez une personne pour voir sa fiche. |
-| **Fiche d'un utilisateur** | Statut, dates, paiements, périodes d'accès, nombre de classes et de fiches imprimées. Boutons **Ajouter des jours** et **Suspendre le compte**. |
+| **Fiche d'un utilisateur** | Statut, dates, paiements, périodes d'accès, nombre de classes et de fiches imprimées. Boutons **Ajouter des jours** et **Suspendre le compte**. Encadré **Contacter** : choisir un modèle de message selon le statut (« Terminer l'inscription » pour un Nouveau, « Aide au démarrage » ou « Fin de l'essai » pour un Essai, « Message libre » pour tous), le relire ou le modifier, puis **Ouvrir WhatsApp** ou **Ouvrir l'email** : le message est déjà écrit, il ne reste qu'à envoyer. |
 | **Paiements** | Toutes les commandes, filtrables (payée, en attente, échouée, remboursée ; réel ou test). Boutons **Vérifier** et **Marquer remboursé**. |
 | **Offres** | Noms, prix, durées, offre mise en avant, offre active ou non (super-admin). |
 | **SasPay** | Clés, secrets des webhooks, mode test ou réel, « Tester la connexion » (super-admin). |
@@ -44,6 +44,12 @@ L'administration se trouve à l'adresse **https://ficheo.glaudysamuel.workers.de
 ---
 
 ## Les situations courantes
+
+### Relancer un inscrit (Nouveau ou Essai)
+1. **Utilisateurs** : filtrez par statut **Nouveau** ou **Essai**, puis ouvrez la fiche de la personne.
+2. Encadré **Contacter** : choisissez le modèle, relisez le message (le nom est déjà mis).
+3. Touchez **Ouvrir WhatsApp** (Essai) ou **Ouvrir l'email** (Nouveau : pas encore de numéro WhatsApp), puis envoyez.
+4. Une seule relance par personne. Le numéro WhatsApp a été donné pour l'aide : jamais de publicité.
 
 ### Un enseignant a payé mais n'a pas l'accès
 1. **Utilisateurs** : cherchez son numéro WhatsApp et ouvrez sa fiche. Regardez ses paiements.

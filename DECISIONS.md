@@ -141,3 +141,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Icônes PNG ajoutées : iPhone n'utilise pas d'icône SVG pour l'écran d'accueil (il prenait une capture de la page) ; Android reçoit 192/512 px et une icône « maskable » (dessin dans le cercle central, fond plein).
 - Les libellés des menus du navigateur (« Installer l'application », « Ajouter à l'écran d'accueil », « Sur l'écran d'accueil ») varient selon les téléphones et les versions : le guide cite les deux formulations Android. Les dessins de la page sont des schémas simplifiés, pas des captures.
 - Play Store / App Store : reportés (voir la conversation du 14/12/2026) : règles de paiement des magasins à vérifier, nom de domaine à choisir d'abord.
+
+## 14/12/2026 — Admin : contacter un enseignant
+- Sur la fiche d'un utilisateur, encadré « Contacter » : modèle de message selon le statut, modifiable, puis lien WhatsApp (`wa.me/…?text=`) ou email (`mailto:` avec objet et message) déjà remplis. Rien n'est envoyé par le serveur : l'admin relit et envoie lui-même depuis son téléphone.
+- Les modèles restent des messages d'aide, sans prix ni abonnement : à l'inscription, le numéro WhatsApp est demandé « pour vous aider en cas de besoin, jamais de publicité ».
+- Le lien de l'application vient de l'adresse de l'admin (`location.origin`) et le numéro d'assistance du réglage WhatsApp : rien à changer le jour du nom de domaine.
