@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Statut WhatsApp Fichéo</title>
+<style>
+/* 1080 × 1920 (9:16). Haut (≈ 160 px) et bas (≈ 180 px) laissés libres : WhatsApp y affiche le nom et « Répondre ». */
+@font-face { font-family: PJS; src: url(../../video/pjs.ttf); font-weight: 200 800; }
+@font-face { font-family: SS3; src: url(../../video/nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
+* { margin: 0; box-sizing: border-box; }
+body { width: 1080px; height: 1920px; background: #243B7A; position: relative; overflow: hidden; text-align: center; color: #fff; }
+.logo { position: absolute; top: 185px; left: 0; right: 0; margin: auto; height: 88px; }
+.photo { position: absolute; top: 320px; left: 0; width: 1080px; height: 1152px; background: url(enseignante-ficheo.jpg) center / cover; }
+.photo::before, .photo::after { content: ""; position: absolute; left: 0; right: 0; }
+.photo::before { top: 0; height: 110px; background: linear-gradient(#243B7A, rgba(36,59,122,0)); }
+.photo::after { bottom: 0; height: 190px; background: linear-gradient(rgba(36,59,122,0), #243B7A); }
+.texte { position: absolute; left: 50px; right: 50px; top: 1455px; }
+h1 { font-family: PJS; font-weight: 800; font-size: 70px; line-height: 1.08; letter-spacing: -0.5px; }
+h1 b { color: #F4A621; font-weight: 800; }
+.modules { font-family: SS3; font-weight: 600; font-size: 31px; color: #8FA8F0; margin-top: 26px; }
+.modules span { color: #F4A621; padding: 0 12px; }
+</style></head>
+<body>
+  <img class="logo" src="../../video/ficheo-logo-blanc.svg" alt="Fichéo">
+  <div class="photo"></div>
+  <div class="texte">
+    <h1>Vos fiches PNAPAS,<br><b>prêtes en quelques minutes</b></h1>
+    <p class="modules">Test ASER<span>•</span>Plan de session<span>•</span>Fiche de réflexion</p>
+  </div>
+</body></html>
