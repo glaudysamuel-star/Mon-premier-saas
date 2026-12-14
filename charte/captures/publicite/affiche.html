@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Affiche Fichéo</title>
+<style>
+@font-face { font-family: PJS; src: url(../../video/pjs.ttf); font-weight: 200 800; }
+@font-face { font-family: SS3; src: url(../../video/nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
+* { margin: 0; box-sizing: border-box; }
+body { width: 1214px; background: #243B7A; }
+.photo { position: relative; height: 1295px; background: url(enseignante-ficheo.jpg) top / 1214px 1295px; }
+.photo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(rgba(36,59,122,0), #243B7A); }
+.bande { padding: 0 60px 64px; margin-top: -40px; position: relative; text-align: center; color: #fff; }
+.logo { height: 92px; }
+h1 { font-family: PJS; font-weight: 800; font-size: 66px; line-height: 1.08; letter-spacing: -0.5px; margin-top: 22px; }
+h1 b { color: #F4A621; font-weight: 800; }
+.modules { font-family: SS3; font-weight: 600; font-size: 30px; color: #8FA8F0; margin-top: 24px; }
+.modules span { color: #F4A621; padding: 0 12px; }
+</style></head>
+<body>
+  <div class="photo"></div>
+  <div class="bande">
+    <img class="logo" src="../../video/ficheo-logo-blanc.svg" alt="Fichéo">
+    <h1>Vos fiches PNAPAS,<br><b>prêtes en quelques minutes</b></h1>
+    <p class="modules">Test ASER<span>•</span>Plan de session<span>•</span>Fiche de réflexion</p>
+  </div>
+</body></html>
