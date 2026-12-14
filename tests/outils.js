@@ -42,9 +42,12 @@ async function session(n = 1) {
   if (r.status !== 200) throw new Error("Connexion de test impossible (DEV_LOGIN=1 dans .dev.vars ?) : " + r.status);
   return r.headers.get("set-cookie").split(";")[0];
 }
-async function appel(cookie, chemin, methode = "GET", corps, entetes = {}) {
+async function appel(cookie, chemin, methode = "GET", corps, entetes = {}, essai = 0) {
+  // Une connexion locale gardée ouverte peut être fermée par le serveur pendant une pause : on réessaie une fois
   const r = await fetch(B + chemin, { method: methode, headers: { ...(cookie ? { cookie } : {}), origin: B, "content-type": "application/json", ...entetes },
-    body: corps === undefined ? undefined : typeof corps === "string" ? corps : JSON.stringify(corps) });
+    body: corps === undefined ? undefined : typeof corps === "string" ? corps : JSON.stringify(corps) })
+    .catch((e) => { if (essai === 0 && e.cause && e.cause.code === "UND_ERR_SOCKET") return null; throw e; });
+  if (!r) return appel(cookie, chemin, methode, corps, entetes, 1);
   const texte = await r.text();
   let json = null; try { json = JSON.parse(texte); } catch {}
   return { s: r.status, j: json, t: texte, h: r.headers };

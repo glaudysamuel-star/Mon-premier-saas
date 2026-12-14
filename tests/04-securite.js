@@ -14,7 +14,7 @@ const ROUTES_ADMIN = [
   ["GET", "/api/admin/offres"], ["POST", "/api/admin/offres/mois", { prix_xof: 100 }],
   ["GET", "/api/admin/reglages"], ["POST", "/api/admin/reglages", { whatsapp: "0700000000" }],
   ["GET", "/api/admin/paiement"], ["POST", "/api/admin/paiement", { mode: "live", confirmation: "REEL" }],
-  ["POST", "/api/admin/paiement/tester", { mode: "sandbox" }], ["GET", "/api/admin/journaux"],
+  ["POST", "/api/admin/paiement/tester", { mode: "sandbox" }], ["GET", "/api/admin/journaux"], ["GET", "/api/admin/sauvegarde"],
 ];
 
 (async () => {

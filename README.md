@@ -11,14 +11,14 @@ En ligne : https://ficheo.glaudysamuel.workers.dev
 | `site/` | **Source** des pages publiques : `site/pages/*.html` + le fabricant `site/build.py` |
 | `src/worker.js` | Le serveur (API) : connexion, synchronisation, compte, routes de paiement et d'admin, tâche planifiée |
 | `src/paiement.js`, `src/saspay.js` | Paiement SasPay : commandes, vérification, webhooks (voir `AGENTS.md`) |
-| `src/admin.js` | Routes de l'administration : vue d'ensemble, utilisateurs, paiements (remboursement, CSV), offres, réglages, journaux |
+| `src/admin.js` | Routes de l'administration : vue d'ensemble, utilisateurs, paiements (remboursement, CSV), offres, réglages, sauvegarde, journaux |
 | `src/secrets.js` | Réglages de l'admin et chiffrement des secrets avec `MASTER_KEY` |
 | `public/admin/` | Administration (`/admin/`), réservée aux comptes admin |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/skills/` | Règles pour les assistants de code, dont les règles officielles SasPay |
 | `tests/` | Tests de bout en bout (`bash tests/lancer.sh`), bilan dans `TESTS.md` |
 | `charte/` | Charte graphique, logos, maquettes |
 | `wrangler.jsonc` | Réglages Cloudflare (nom, base de données, variables) |
-| `*.md` | Documents du projet : RECHERCHE, CAHIER_DES_CHARGES, ARCHITECTURE, DECISIONS, TODO, TESTS |
+| `*.md` | Documents du projet : RECHERCHE, CAHIER_DES_CHARGES, ARCHITECTURE, DECISIONS, TODO, TESTS, GUIDE_MISE_EN_LIGNE (hébergement, domaine, sauvegardes, liste de contrôle), GUIDE_ADMIN (utiliser l'admin au quotidien) |
 
 ## Modifier une page publique
 1. Modifiez le fichier dans `site/pages/` (jamais directement `public/*.html`, qui est fabriqué).
@@ -38,6 +38,7 @@ SUPERADMIN_EMAIL=test@exemple.ci
 `SASPAY_TEST_BASE` (facultatif, seulement avec `DEV_LOGIN=1`) fait viser au mode test une imitation locale de SasPay. Ajoutez `--test-scheduled` à `wrangler dev` pour déclencher la tâche planifiée avec `/cdn-cgi/handler/scheduled`.
 
 ## Mettre en ligne
+Guide complet (domaine, HTTPS, sauvegardes, liste de contrôle du lancement) : `GUIDE_MISE_EN_LIGNE.md`.
 Chaque envoi sur la branche `main` de GitHub est déployé automatiquement par Cloudflare (Workers Builds, commande de déploiement `npx wrangler deploy`, commande de construction vide).
 
 ## Réglages dans Cloudflare

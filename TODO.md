@@ -6,7 +6,7 @@
 - [x] Phase 2 — cahier des charges, validé
 - [x] Phase 3 — architecture, validée
 - [x] Phase 4 — design, validé
-- [ ] Phase 5 — développement
+- [x] Phase 5 — développement
   - [x] 5.1 Site public (sur la branche, pas encore en ligne)
   - [x] 5.2 Comptes (WhatsApp, CGU, essai) — sur la branche
   - [x] 5.3–5.4 Verrou d'impression, filigrane, mention d'essai — sur la branche
@@ -21,7 +21,11 @@
     - [ ] Si un prix ou le numéro WhatsApp change : mettre à jour aussi les pages publiques (site/build.py)
 - [x] Phase 6 — tests : 245/245 en local (`bash tests/lancer.sh`), bilan dans TESTS.md
   - [ ] Côté propriétaire : les 6 vérifications à la main de TESTS.md (téléphone, Orange Money ou MTN réel)
-- [ ] Phase 7 — mise en ligne
+- [x] Phase 7 — mise en ligne : GUIDE_MISE_EN_LIGNE.md (hébergement, base, sauvegardes, HTTPS, domaine, liste de contrôle) et GUIDE_ADMIN.md ; bouton « Télécharger la sauvegarde » (super-admin)
+  - [ ] Côté propriétaire : cocher la liste de contrôle de GUIDE_MISE_EN_LIGNE.md (2 étapes Google/Cloudflare/GitHub/SasPay, pages légales, ARTCI, paiement Orange Money ou MTN, 1ʳᵉ sauvegarde)
+  - [ ] Plus tard : offre Workers Paid (5 $/mois) dès les premiers revenus réguliers (Time Travel 30 jours, plus de temps de calcul)
+  - [ ] Plus tard : nom de domaine (APP_URL, origines Google, webhooks SasPay, SITE_URL de site/build.py, renvoi des pages publiques seulement)
+  - [ ] Plus tard : pixel publicitaire avec bandeau d'accord, avant toute campagne
 
 ## Bloqué / à faire de votre côté
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).

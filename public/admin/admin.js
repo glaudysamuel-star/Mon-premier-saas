@@ -388,6 +388,10 @@ async function vueReglages() {
         <input class="input" name="email" type="email" inputmode="email" placeholder="contact@…" value="${esc(r.email || "")}" ${lecture}>
         <small>Affiché sur les pages Contact et légales.${r.emailDepuisCloudflare ? " Valeur actuelle venue de Cloudflare (CONTACT_EMAIL)." : ""}</small><small class="err" hidden></small></label>
       ${r.superadmin ? `<button class="btn btn-accent btn-sm">Enregistrer</button>` : ""}</form>
+    ${r.superadmin ? `<div class="card"><h2>Sauvegarde</h2>
+      <p class="small">Cloudflare garde automatiquement l'historique de la base pendant 7 jours. Une fois par mois, téléchargez aussi une sauvegarde complète et gardez-la en lieu sûr (Google Drive personnel, clé USB).</p>
+      <p class="small muted" style="margin:6px 0 10px">Ce fichier contient les données de tous les enseignants : ne l'envoyez jamais sur WhatsApp ni par email.</p>
+      <a class="btn btn-primary btn-sm" href="/api/admin/sauvegarde" download>Télécharger la sauvegarde</a></div>` : ""}
     <div class="card"><h2>Bientôt</h2><p class="small muted">Connexion et sécurité, SEO et textes légaux : ces contenus sont aujourd'hui dans les pages du site. Le paiement se règle dans l'onglet <a href="#/paiement">Paiement</a>.</p>
       <p class="small muted" style="margin-top:6px">Les pages publiques du site (accueil, tarifs, contact) gardent pour l'instant le numéro WhatsApp écrit dans le site : prévenez-moi s'il change.</p></div>`;
   $("#fReglages").onsubmit = async (ev) => {
@@ -401,7 +405,7 @@ async function vueReglages() {
 // ---------- Journaux ----------
 const ACTIONS = { "paiement:reglages": "Réglages de paiement", "paiement:test_connexion": "Test de connexion SasPay", "commande:verifier": "Vérification d'un paiement",
   "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
-  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements" };
+  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée" };
 async function vueJournaux(params) {
   const onglet = params.get("voir") || "actions";
   const j = await api("/api/admin/journaux");

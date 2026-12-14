@@ -1,0 +1,99 @@
+# Guide de l'administration — Fichéo
+
+L'administration se trouve à l'adresse **https://ficheo.glaudysamuel.workers.dev/admin/**.
+
+## Qui peut entrer
+- Seuls les comptes **admin** et le **super-admin** (l'adresse Gmail indiquée dans `SUPERADMIN_EMAIL`, dans Cloudflare).
+- Un **admin simple** peut :
+  - voir les utilisateurs et les paiements ;
+  - ajouter des jours, suspendre un compte, marquer un paiement remboursé.
+- Seul le **super-admin** peut :
+  - modifier les offres et les prix, les réglages et SasPay ;
+  - télécharger la sauvegarde.
+- Toute action est écrite dans **Journaux → Actions admin** : qui, quand, quoi, pourquoi.
+
+---
+
+## La routine
+### Chaque jour (2 minutes)
+1. **Vue d'ensemble**. Si un cadre jaune « **À regarder** » apparaît, touchez la ligne concernée :
+   - « paiement(s) réel(s) en attente depuis plus d'une heure » : voir la section *Un enseignant a payé mais n'a pas l'accès* ;
+   - « webhook(s) refusé(s) » : voir *Webhooks refusés* ;
+   - « erreur(s) du serveur » : ouvrez **Journaux → Erreurs** et envoyez une capture au développeur.
+2. Regardez les chiffres du jour : ventes, montant reçu, nouveaux inscrits.
+
+### Chaque mois (5 minutes)
+1. **Réglages → Télécharger la sauvegarde**. Rangez le fichier dans un endroit privé (Google Drive personnel, clé USB), **jamais sur WhatsApp ni par email**.
+2. **Paiements → Exporter (CSV)** pour votre comptabilité (s'ouvre dans Excel).
+3. Comparez le total « reçu » de Fichéo avec le solde de votre compte SasPay.
+
+---
+
+## Les écrans
+| Écran | À quoi il sert |
+|---|---|
+| **Vue d'ensemble** | Ventes (aujourd'hui, 7 jours, 30 jours, depuis le début), inscrits, abonnés actifs, conversion, ventes des 30 derniers jours, revenus par formule, derniers paiements. **Seulement les paiements réels**, les tests ne comptent pas. « Brut » = ce que l'enseignant a payé ; « reçu » = ce qui arrive chez vous après les frais SasPay. |
+| **Utilisateurs** | Chercher par nom, email ou numéro WhatsApp, filtrer par statut (essai, abonné, expiré, nouveau, suspendu), exporter. Touchez une personne pour voir sa fiche. |
+| **Fiche d'un utilisateur** | Statut, dates, paiements, périodes d'accès, nombre de classes et de fiches imprimées. Boutons **Ajouter des jours** et **Suspendre le compte**. |
+| **Paiements** | Toutes les commandes, filtrables (payée, en attente, échouée, remboursée ; réel ou test). Boutons **Vérifier** et **Marquer remboursé**. |
+| **Offres** | Noms, prix, durées, offre mise en avant, offre active ou non (super-admin). |
+| **SasPay** | Clés, secrets des webhooks, mode test ou réel, « Tester la connexion » (super-admin). |
+| **Réglages** | Numéro WhatsApp du support, email de contact, sauvegarde (super-admin). |
+| **Journaux** | Les 100 dernières actions des admins, les webhooks reçus et les erreurs du serveur. Aucun secret n'y est écrit. |
+
+---
+
+## Les situations courantes
+
+### Un enseignant a payé mais n'a pas l'accès
+1. **Utilisateurs** : cherchez son numéro WhatsApp et ouvrez sa fiche. Regardez ses paiements.
+2. Si la commande est « **en attente** » : allez dans **Paiements** et touchez **Vérifier** sur cette ligne. Fichéo redemande à SasPay. Si SasPay répond « réussi », l'accès est donné tout de suite. Fichéo le fait aussi tout seul toutes les 10 minutes, pendant 72 heures.
+3. Si la commande reste « en attente » ou passe en « échouée » : demandez à l'enseignant la capture de son reçu Mobile Money, puis cherchez la transaction dans votre tableau de bord SasPay.
+   - Si SasPay montre bien l'argent reçu : utilisez **Ajouter des jours** (30 pour un mois, 365 pour un an), avec un motif comme « Paiement Wave du 20/12 vérifié dans SasPay », puis prévenez le développeur.
+   - Si SasPay ne montre rien : le paiement n'a pas eu lieu. Proposez-lui de réessayer depuis l'application.
+4. Rappel : Fichéo ne donne jamais l'accès sans la confirmation « réussi » de SasPay. C'est voulu.
+
+### Offrir des jours (geste commercial, paiement hors application, erreur)
+Fiche de l'utilisateur → **Ajouter des jours** → nombre de jours et motif (obligatoire). Les jours s'ajoutent à la fin de son accès en cours, ou à partir d'aujourd'hui s'il n'en a plus.
+
+### Rembourser
+1. Faites d'abord le remboursement **dans SasPay** : c'est là que l'argent repart.
+2. Ensuite, dans Fichéo : **Paiements** → la commande → **Marquer remboursé**, avec un motif. La durée achetée est retirée de l'accès de l'enseignant. On ne peut le faire qu'une fois par paiement.
+
+### Suspendre un compte (fraude, abus)
+Fiche de l'utilisateur → **Suspendre le compte** → motif obligatoire. La personne peut encore se connecter et récupérer ses données, mais elle ne peut plus imprimer ni payer. Pour annuler : **Réactiver le compte**. Le super-admin ne peut pas être suspendu, et personne ne peut suspendre son propre compte.
+
+### Changer un prix
+**Offres** (super-admin) → modifier le prix → **Enregistrer**. Le nouveau prix vaut tout de suite pour les nouveaux paiements ; les abonnements déjà payés ne changent pas.
+**Prévenez aussi le développeur** : les pages publiques (accueil, tarifs) affichent le prix écrit dans le site. Pensez enfin aux CGV.
+
+### Changer le numéro WhatsApp du support
+**Réglages** → numéro → **Enregistrer**. Tous les boutons « WhatsApp » de l'application changent aussitôt. Les pages publiques gardent l'ancien numéro jusqu'à leur mise à jour : prévenez le développeur.
+
+### Webhooks refusés
+Un « webhook » est le message que SasPay envoie à Fichéo après un paiement.
+- **Quelques refus isolés** : souvent des essais de robots sans signature. Ce n'est pas grave : Fichéo vérifie de toute façon chaque paiement toutes les 10 minutes.
+- **Tous les webhooks réels refusés depuis un changement** : le secret du webhook ne correspond plus. Dans **SasPay** (l'onglet de Fichéo) : **Générer un secret**, **Enregistrer** d'abord, puis copier ce secret dans le webhook du tableau de bord SasPay.
+
+### Passer SasPay du mode test au mode réel (ou l'inverse)
+Onglet **SasPay** (super-admin).
+- Le mode réel demande la clé `sk_live_…` et le secret du webhook réel, puis une confirmation.
+- En mode test, **seuls les admins** voient le bouton Payer. Les enseignants voient « Paiement bientôt disponible ».
+- Après chaque changement, touchez **Tester la connexion**.
+
+### Le site ne s'ouvre plus
+1. Ouvrez https://www.cloudflarestatus.com : une panne de Cloudflare se répare toute seule.
+2. Si un message « Error 1027 » s'affiche, la limite gratuite de 100 000 visites par jour est dépassée. Elle revient à minuit (heure d'Abidjan). Passez à l'offre payante (voir GUIDE_MISE_EN_LIGNE.md).
+3. Sinon, prévenez le développeur avec une capture d'écran. Les données des enseignants ne sont pas perdues : elles sont gardées dans la base et sur leur téléphone.
+
+### Une grosse erreur dans les données (suppression par erreur…)
+Ne touchez à rien et prévenez le développeur **vite**, en donnant l'heure approximative de l'erreur. Cloudflare peut remettre la base comme elle était à une minute précise des 7 derniers jours (voir GUIDE_MISE_EN_LIGNE.md, « Sauvegardes »).
+
+---
+
+## Sécurité : les règles d'or
+- **Validation en 2 étapes** sur votre compte Google : c'est la clé de l'admin. Activez-la aussi sur Cloudflare, GitHub et SasPay.
+- Ne donnez jamais votre accès. Pour une aide, demandez au développeur de donner le rôle « admin » au compte Google de cette personne.
+- Ne collez **jamais** une clé SasPay ou un secret ailleurs que dans l'onglet **SasPay** de l'admin : ni sur WhatsApp, ni par email, ni dans une discussion avec un assistant. Une fois enregistrées, les clés sont chiffrées et ne s'affichent plus qu'en partie (`sk_live_••••abcd`).
+- Si vous pensez qu'une clé a fuité : créez-en une nouvelle dans SasPay, collez-la dans l'onglet SasPay de Fichéo, puis supprimez l'ancienne dans SasPay.
+- Les fichiers exportés (CSV, sauvegarde) contiennent des données personnelles : rangez-les en privé et supprimez ceux dont vous n'avez plus besoin.

@@ -299,6 +299,40 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     return json({ ok: true });
   }
 
+  // ---------- Sauvegarde complète (super-admin) ----------
+  // Fichier SQL rejouable avec `wrangler d1 execute ficheo-db --remote --file=…` (structure + données).
+  // Exclus : sessions et compteurs de tentatives (inutiles), clés SasPay chiffrées (jamais envoyées au navigateur).
+  if (path === "/api/admin/sauvegarde" && method === "GET") {
+    if (!estSuperAdmin(user)) return reserveSuperAdmin();
+    const EXCLUES = ["sessions", "rate"];
+    const { results: objets } = await db.prepare(`SELECT type, name, sql FROM sqlite_master
+      WHERE type IN ('table', 'index') AND sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY type DESC, name`).all();
+    const valeur = (v) => v == null ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
+    const lignes = [`-- Sauvegarde Fichéo du ${new Date(now).toISOString()} (contient des données personnelles : à garder en lieu sûr)`,
+      "-- Restauration : npx wrangler d1 execute ficheo-db --remote --file=CE_FICHIER.sql", ""];
+    const comptes = {};
+    for (const o of objets) {
+      if (EXCLUES.includes(o.name) || (o.type === "index" && EXCLUES.some((t) => o.sql.includes(` ${t} `) || o.sql.includes(` ${t}(`)))) continue;
+      lignes.push(o.sql.replace(/^CREATE (UNIQUE )?(TABLE|INDEX) (IF NOT EXISTS )?/i, (_, u, t) => `CREATE ${u || ""}${t} IF NOT EXISTS `) + ";");
+    }
+    for (const o of objets.filter((x) => x.type === "table" && !EXCLUES.includes(x.name))) {
+      const filtre = o.name === "reglages" ? " WHERE cle NOT LIKE 'saspay.%'" : "";
+      comptes[o.name] = 0;
+      for (let depart = 0; ; depart += 500) {
+        const { results } = await db.prepare(`SELECT * FROM "${o.name}"${filtre} ORDER BY rowid LIMIT 500 OFFSET ?`).bind(depart).all();
+        for (const r of results) {
+          const cols = Object.keys(r);
+          lignes.push(`INSERT OR REPLACE INTO "${o.name}" (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${cols.map((c) => valeur(r[c])).join(", ")});`);
+        }
+        comptes[o.name] += results.length;
+        if (results.length < 500) break;
+      }
+    }
+    await journal(env, user, "base:sauvegarde", comptes);
+    return new Response(lignes.join("\n") + "\n", { headers: { "content-type": "application/sql; charset=utf-8", "cache-control": "no-store",
+      "content-disposition": `attachment; filename="ficheo-sauvegarde-${new Date(now).toISOString().slice(0, 10)}.sql"` } });
+  }
+
   // ---------- Journaux ----------
   if (path === "/api/admin/journaux" && method === "GET") {
     const [actions, webhooks, erreurs] = await Promise.all([

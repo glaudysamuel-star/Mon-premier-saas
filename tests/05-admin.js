@@ -89,6 +89,32 @@ const { ok, section, fin } = suite("05-admin");
     const jr=(await appel(A,'/api/admin/journaux')).j;ok(['utilisateur:jours','utilisateur:suspendre','commande:rembourser','offre:modifier','reglages:general','utilisateurs:export'].every(a=>jr.actions.some(x=>x.action===a)),'chaque action est dans le journal');
     ok(!JSON.stringify(jr).includes(SECRET)&&!/sk_test_[A-Za-z0-9]{6}/.test(JSON.stringify(jr)),'aucun secret dans les journaux');
 
+    section("Sauvegarde de la base (super-admin)");
+    sql("DELETE FROM rate");
+    const sv = await fetch(B + "/api/admin/sauvegarde", { headers: { cookie: A } });
+    const sauvegarde = await sv.text();
+    ok(sv.status === 200 && /attachment; filename="ficheo-sauvegarde-\d{4}-\d\d-\d\d\.sql"/.test(sv.headers.get("content-disposition")), "sauvegarde téléchargée (fichier .sql daté)");
+    ok(/INSERT OR REPLACE INTO "users"/.test(sauvegarde) && /INSERT OR REPLACE INTO "classes"/.test(sauvegarde) && /INSERT OR REPLACE INTO "commandes"/.test(sauvegarde),
+      "elle contient comptes, classes et paiements");
+    ok(!/INSERT OR REPLACE INTO "(sessions|rate)"/.test(sauvegarde) && !/INTO "reglages"[^\n]*'saspay\./.test(sauvegarde) && !/sk_(test|live)_[A-Za-z0-9]{4}|whsec_[A-Za-z0-9]{6}/.test(sauvegarde),
+      "ni sessions, ni clés SasPay (même chiffrées), ni secrets");
+    {
+      const fs = require("fs"), os = require("os"), path = require("path"), f = path.join(os.tmpdir(), `ficheo-sauv-${process.pid}.sql`);
+      fs.writeFileSync(f, sauvegarde);
+      const tables = ["users", "classes", "commandes", "droits", "offres", "impressions"];
+      const restaure = JSON.parse(require("child_process").execFileSync("python3", ["-c",
+        "import sqlite3,sys,json;c=sqlite3.connect(':memory:');c.executescript(open(sys.argv[1]).read());print(json.dumps({t:c.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in sys.argv[2:]}))",
+        f, ...tables]).toString());
+      fs.unlinkSync(f);
+      const origine = Object.fromEntries(tables.map((t) => [t, sql(`SELECT COUNT(*) n FROM ${t}`)[0].n]));
+      ok(JSON.stringify(restaure) === JSON.stringify(origine), "restaurée dans une base VIDE : mêmes nombres de lignes " + JSON.stringify(restaure));
+    }
+    ok((await appel(E, "/api/admin/sauvegarde")).s === 403, "un enseignant ne peut pas la télécharger");
+    sql("UPDATE users SET role = 'admin' WHERE id = 'dev:2'");
+    ok((await appel(E, "/api/admin/sauvegarde")).s === 403, "un admin simple non plus (réservée au super-admin)");
+    sql("UPDATE users SET role = 'user' WHERE id = 'dev:2'");
+    ok((await appel(A, "/api/admin/journaux")).j.actions.some((x) => x.action === "base:sauvegarde"), "le téléchargement est inscrit au journal");
+
     section("Écrans (téléphone et ordinateur)");
     sql("DELETE FROM rate");
     for (const appareil of ["telephone", "ordinateur"]) {
@@ -108,7 +134,7 @@ const { ok, section, fin } = suite("05-admin");
       await p.context().close();
     }
   } catch (e) {
-    ok(false, "le test s'est arrêté : " + e.message.split("\n")[0]);
+    ok(false, "le test s'est arrêté : " + e.message.split("\n")[0]); if (process.env.DEBUG) console.error(e);
   } finally {
     sql("DELETE FROM commandes WHERE id = 'cmd_aaaaaaaaaaaaaaaaaaaa'");
     sql("DELETE FROM reglages WHERE cle LIKE 'general.%'");

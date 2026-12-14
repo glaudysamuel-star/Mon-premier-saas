@@ -17,10 +17,10 @@ done
 
 demarres=()
 if ! curl -s -o /dev/null http://127.0.0.1:8790/__journal; then
-  node tests/mock-saspay.js > tests/resultats-mock.log 2>&1 & demarres+=($!)
+  setsid node tests/mock-saspay.js > tests/resultats-mock.log 2>&1 & demarres+=($!)
 fi
 if ! curl -s -o /dev/null http://127.0.0.1:8787/api/config; then
-  npx wrangler@4 dev --port 8787 --ip 127.0.0.1 --test-scheduled > tests/resultats-wrangler.log 2>&1 & demarres+=($!)
+  setsid npx wrangler@4 dev --port 8787 --ip 127.0.0.1 --test-scheduled > tests/resultats-wrangler.log 2>&1 & demarres+=($!)
 fi
 for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:8787/api/config && curl -s -o /dev/null http://127.0.0.1:8790/__journal && break; sleep 2; done
 
@@ -33,8 +33,8 @@ for f in "${fichiers[@]}"; do
   node "$f" || code=1
 done
 
-for pid in "${demarres[@]}"; do kill "$pid" 2>/dev/null; done
-pkill -P $$ 2>/dev/null
+# Chaque programme démarré a son propre groupe (setsid) : on arrête le groupe entier (npx, wrangler et workerd)
+for pid in "${demarres[@]}"; do kill -- -"$pid" 2>/dev/null || kill "$pid" 2>/dev/null; done
 
 echo; echo "=================== BILAN"
 node -e '

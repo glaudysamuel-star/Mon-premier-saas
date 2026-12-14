@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **14/12/2026**. Résultat : **245 vérifications réussies, 0 échec**, en 6 minutes.
+Dernier passage complet : **14/12/2026**. Résultat : **252 vérifications réussies, 0 échec**, en 6 minutes (245 en phase 6, plus 7 pour la sauvegarde ajoutée en phase 7).
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
@@ -18,8 +18,8 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 | `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 53 / 53 |
 | `tests/02-paiement.js` | Tous les scénarios de paiement en mode test | ✅ 41 / 41 |
 | `tests/03-protection.js` | Pas de fiche imprimable sans droit, un paiement = un seul droit | ✅ 34 / 34 |
-| `tests/04-securite.js` | Admin sans droits, données des autres, entrées invalides, attaques courantes | ✅ 45 / 45 |
-| `tests/05-admin.js` | Toutes les fonctions de l'admin, écrans téléphone et ordinateur | ✅ 72 / 72 |
+| `tests/04-securite.js` | Admin sans droits, données des autres, entrées invalides, attaques courantes | ✅ 46 / 46 |
+| `tests/05-admin.js` | Toutes les fonctions de l'admin, écrans téléphone et ordinateur | ✅ 79 / 79 |
 
 ## Ce qui passe
 
@@ -107,7 +107,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 
 ### Sécurité
 - **Admin sans droits** :
-  - les 19 adresses de l'admin répondent 401 sans connexion et 403 pour un enseignant ;
+  - les 20 adresses de l'admin répondent 401 sans connexion et 403 pour un enseignant ;
   - rien n'est modifié, aucune donnée n'est renvoyée ;
   - la page `/admin/` ouverte par un enseignant n'affiche rien.
 - **Admin simple** (pas super-admin) :
@@ -164,6 +164,11 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
   - impossible de désactiver toutes les offres.
 - **Réglages** : numéro et email invalides refusés, réglages appliqués.
 - **Journaux** : chaque action est inscrite, sans aucun secret.
+- **Sauvegarde** (super-admin) :
+  - le fichier contient comptes, classes et paiements ;
+  - il ne contient ni sessions, ni clés SasPay ;
+  - rechargé dans une base vide, il redonne exactement les mêmes nombres de lignes ;
+  - il est refusé aux enseignants et aux admins simples, et chaque téléchargement est inscrit au journal.
 - **Écrans :**
   - les 9 écrans s'affichent sans débordement sur téléphone et sur ordinateur ;
   - l'ajout de jours depuis la fenêtre fonctionne ;
