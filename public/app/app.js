@@ -507,6 +507,7 @@ function renderCompte(versParrainage = false) {
       <label class="field" id="p-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" value="${esc(telAffiche(u.whatsapp))}"><small class="err" hidden></small></label>
       <label class="field" id="p-drena"><span>DRENA (direction régionale)</span><input class="input" name="drena" maxlength="60" placeholder="Ex. Divo" value="${esc(u.drena || "")}"><small class="err" hidden></small></label>
       <label class="field" id="p-iepp"><span>Inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${esc(u.iepp || "")}"><small class="err" hidden></small></label>
+      <label class="field" id="p-secteur"><span>Secteur pédagogique</span><input class="input" name="secteur" maxlength="60" placeholder="Ex. Boudoukou" value="${esc(u.secteur || "")}"><small class="err" hidden></small></label>
       <div class="kv"><span class="muted">Email (Google)</span><span style="overflow-wrap:anywhere;text-align:right">${esc(u.email || "")}</span></div>
       <button class="btn btn-primary btn-sm" type="submit" style="margin-top:10px">Enregistrer</button></form>
     ${installPossible() ? `<div class="card" id="installCompte"><b class="card-t">Fichéo sur l’écran d’accueil</b><p class="muted small" style="margin:6px 0 10px">Ouvrez Fichéo d’un toucher, comme une application.</p><button class="btn btn-ghost btn-sm" data-installer>${ic("phone")} Installer Fichéo</button></div>` : ""}
@@ -542,7 +543,7 @@ function renderCompte(versParrainage = false) {
 
   // Coordonnées
   const f = $("#profil");
-  const montrer = (erreurs = {}) => ["nom", "whatsapp", "drena", "iepp"].forEach((k) => {
+  const montrer = (erreurs = {}) => ["nom", "whatsapp", "drena", "iepp", "secteur"].forEach((k) => {
     const box = $("#p-" + k), e = $(".err", box);
     box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
   });
@@ -551,7 +552,7 @@ function renderCompte(versParrainage = false) {
     if (!navigator.onLine) return toast("Connectez-vous à internet pour modifier vos coordonnées.");
     const b = $("button[type=submit]", f); b.disabled = true;
     try {
-      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value }) });
+      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       completerLieux(r.user);
       montrer(); f.whatsapp.value = telAffiche(r.user.whatsapp); renderUser(); toast("Coordonnées enregistrées.");
@@ -636,8 +637,9 @@ function renderBienvenue() {
       <label class="field" id="f-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="07 12 34 56 78" value="${esc((u.whatsapp || "").replace(/^\+225/, ""))}" required>
         <small class="aide">Pour vous aider en cas de besoin. Jamais de publicité.</small><small class="err" hidden></small></label>
       <label class="field" id="f-drena"><span>Votre DRENA (direction régionale)</span><input class="input" name="drena" maxlength="60" placeholder="Ex. Divo" value="${esc(u.drena || "")}" required><small class="err" hidden></small></label>
-      <label class="field" id="f-iepp"><span>Votre inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${esc(u.iepp || "")}" required>
-        <small class="aide">Elles s’impriment en haut de vos fiches.</small><small class="err" hidden></small></label>
+      <label class="field" id="f-iepp"><span>Votre inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${esc(u.iepp || "")}" required><small class="err" hidden></small></label>
+      <label class="field" id="f-secteur"><span>Votre secteur pédagogique</span><input class="input" name="secteur" maxlength="60" placeholder="Ex. Boudoukou" value="${esc(u.secteur || "")}" required>
+        <small class="aide">DRENA, inspection et secteur s’impriment en haut de vos fiches.</small><small class="err" hidden></small></label>
       <div class="field" id="f-cgu"><label class="check"><input type="checkbox" name="cgu"><span>J’accepte les <a href="/cgu" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label><small class="err" hidden></small></div>
       <button class="btn btn-accent btn-block" type="submit">Commencer mon essai gratuit</button>
     </form>`);
@@ -651,7 +653,7 @@ function renderBienvenue() {
     $("#invitation").hidden = false;
     $("#sousTitre").textContent = `Encore une étape, et votre essai gratuit de ${total} jours commence.`;
   }).catch(() => {});
-  const montrer = (erreurs = {}) => ["nom", "whatsapp", "drena", "iepp", "cgu"].forEach((k) => {
+  const montrer = (erreurs = {}) => ["nom", "whatsapp", "drena", "iepp", "secteur", "cgu"].forEach((k) => {
     const box = $("#f-" + k), e = $(".err", box);
     box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
   });
@@ -660,7 +662,7 @@ function renderBienvenue() {
     const b = $("button[type=submit]", f); b.disabled = true;
     let source = null; try { source = JSON.parse(localStorage.getItem("ficheo:source")); } catch {}
     try {
-      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
+      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       // le nom choisi devient le nom du maître des classes qui n'en ont pas
       liveClasses().forEach((c) => { if (!c.data.enseignant) update(c.id, (d) => { d.enseignant = r.user.name; }); });
@@ -679,14 +681,14 @@ function renderBienvenue() {
 // DRENA et inspection du compte : reportées dans les classes où elles ne sont pas encore remplies
 function completerLieux(u) {
   liveClasses().forEach((c) => {
-    if ((!c.data.drena && u.drena) || (!c.data.iepp && u.iepp)) update(c.id, (d) => { d.drena = d.drena || u.drena; d.iepp = d.iepp || u.iepp; });
+    if (["drena", "iepp", "secteur"].some((k) => !c.data[k] && u[k])) update(c.id, (d) => { for (const k of ["drena", "iepp", "secteur"]) d[k] = d[k] || u[k] || ""; });
   });
 }
 function newClass() {
   const id = uid();
   state.store.classes[id] = {
     id, updatedAt: Date.now(), deleted: false,
-    data: { creeLe: Date.now(), enseignant: state.user?.name || "", iepp: state.user?.iepp || "", drena: state.user?.drena || "", ecole: "", classe: "", annee: anneeScolaire(), tauxPassage: "", eleves: [], tests: {} },
+    data: { creeLe: Date.now(), enseignant: state.user?.name || "", iepp: state.user?.iepp || "", drena: state.user?.drena || "", secteur: state.user?.secteur || "", ecole: "", classe: "", annee: anneeScolaire(), tauxPassage: "", eleves: [], tests: {} },
   };
   markDirty(id);
   location.hash = `#/classe/${id}`;
@@ -757,7 +759,7 @@ function renderClass(id) {
       }
     });
   });
-  $("#niveau").onchange = (ev) => update(id, (d) => { d.niveau = ev.target.value; });
+  $("#niveau").onchange = (ev) => { update(id, (d) => { d.niveau = ev.target.value; }); drawPupils(id); }; // le matricule n'existe qu'au CM2
   $("#addPupil").onclick = () => {
     update(id, (d) => d.eleves.push({ id: uid(), nom: "", sexe: "", ajouteLe: Date.now() }));
     drawPupils(id, true);
@@ -776,20 +778,25 @@ function update(id, fn) {
 }
 
 function drawPupils(id, focusLast = false) {
-  const d = state.store.classes[id].data, list = d.eleves;
+  const d = state.store.classes[id].data, list = d.eleves, cm2 = niveauClasse(d) === "CM2";
   const g = list.filter((e) => e.sexe === "G").length, f = list.filter((e) => e.sexe === "F").length;
   $("#stats").innerHTML = `<div class="stat"><b>${list.length}</b><span>élèves</span></div><div class="stat"><b>${g}</b><span>garçons</span></div><div class="stat"><b>${f}</b><span>filles</span></div>`;
   $("#limit").innerHTML = list.length > MAX_ELEVES ? `<div class="alert alert-warning">La fiche officielle ASER prévoit ${MAX_ELEVES} élèves au maximum. Les élèves au-delà ne pourront pas y figurer.</div>` : "";
   const ol = $("#pupils");
-  ol.innerHTML = list.length ? list.map((e, i) => `<li class="pupil" data-i="${i}">
+  ol.innerHTML = list.length ? list.map((e, i) => `<li class="pupil${cm2 ? " avec-mat" : ""}" data-i="${i}">
       <span class="n">${i + 1}</span>
       <input class="input" aria-label="Nom et prénom de l’élève ${i + 1}" placeholder="Nom et prénom" value="${esc(e.nom)}" autocapitalize="words">
       <span class="sex" role="group" aria-label="Sexe"><button type="button" class="g" aria-pressed="${e.sexe === "G"}" title="Garçon">G</button><button type="button" class="f" aria-pressed="${e.sexe === "F"}" title="Fille">F</button></span>
-      <button type="button" class="icon-btn details${e.matricule || e.dateNaissance ? " rempli" : ""}" aria-label="Détails de l’élève ${i + 1}">${ic("dots")}</button>
+      <button type="button" class="icon-btn details${(cm2 && e.matricule) || e.dateNaissance ? " rempli" : ""}" aria-label="Détails de l’élève ${i + 1}">${ic("dots")}</button>
+      ${cm2 ? `<input class="input num mat" aria-label="Matricule de l’élève ${i + 1}" placeholder="Matricule" maxlength="20" autocapitalize="characters" autocomplete="off" value="${esc(e.matricule || "")}">` : ""}
     </li>`).join("") : `<li class="empty">Aucun élève pour l’instant. Ajoutez-les un par un ou collez votre liste.</li>`;
   ol.querySelectorAll(".pupil").forEach((li) => {
     const i = +li.dataset.i;
     $("input", li).addEventListener("input", (ev) => update(id, (d) => { d.eleves[i].nom = ev.target.value; }));
+    $(".mat", li)?.addEventListener("input", (ev) => update(id, (d) => {
+      const v = ev.target.value.trim().toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 20);
+      if (v) d.eleves[i].matricule = v; else delete d.eleves[i].matricule;
+    }));
     $("input", li).addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); $("#addPupil").click(); } });
     li.querySelectorAll(".sex button").forEach((b) => b.addEventListener("click", () => {
       const s = b.classList.contains("g") ? "G" : "F";
@@ -803,14 +810,14 @@ function drawPupils(id, focusLast = false) {
 
 // Fiche d'un élève : matricule, date de naissance (âge calculé), retirer de la classe
 function detailsEleve(id, i) {
-  const e = state.store.classes[id].data.eleves[i];
+  const dc = state.store.classes[id].data, e = dc.eleves[i], cm2 = niveauClasse(dc) === "CM2";
   if (!e) return;
   const bg = document.createElement("div");
   bg.className = "sheet-bg";
   const ageTexte = (v) => { const a = ageEleve(v); return a == null ? "" : `${a} an${a > 1 ? "s" : ""} aujourd’hui`; };
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="detTitle">
     <h2 id="detTitle">${esc(e.nom || `Élève ${i + 1}`)}</h2>
-    <label class="field"><span>Matricule (facultatif)</span><input class="input num" id="detMat" maxlength="20" autocapitalize="characters" value="${esc(e.matricule || "")}"></label>
+    ${cm2 ? `<label class="field"><span>Matricule</span><input class="input num" id="detMat" maxlength="20" autocapitalize="characters" value="${esc(e.matricule || "")}"><small>Seuls les élèves de CM2 ont un matricule.</small></label>` : ""}
     <label class="field"><span>Date de naissance (facultatif)</span><input class="input num" id="detNai" type="date" min="1995-01-01" max="${new Date().toISOString().slice(0, 10)}" value="${esc(e.dateNaissance || "")}"><small id="detAge">${ageTexte(e.dateNaissance)}</small></label>
     <div class="row-actions"><button class="btn btn-text danger" id="detSuppr">${ic("trash")} Retirer de la classe</button><button class="btn btn-accent" id="detOk">Enregistrer</button></div>
   </div>`;
@@ -819,7 +826,7 @@ function detailsEleve(id, i) {
   $("#detNai", bg).addEventListener("input", (ev) => { $("#detAge", bg).textContent = ageTexte(ev.target.value); });
   bg.addEventListener("click", (ev) => { if (ev.target === bg) close(); });
   $("#detOk", bg).onclick = () => {
-    const mat = $("#detMat", bg).value.trim().toUpperCase().slice(0, 20), nai = $("#detNai", bg).value;
+    const mat = cm2 ? $("#detMat", bg).value.trim().toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 20) : e.matricule, nai = $("#detNai", bg).value;
     if (nai && ageEleve(nai) == null) return toast("Vérifiez la date de naissance.");
     update(id, (d) => { const el = d.eleves[i]; if (mat) el.matricule = mat; else delete el.matricule; if (nai) el.dateNaissance = nai; else delete el.dateNaissance; });
     close(); drawPupils(id); toast("Élève enregistré.");

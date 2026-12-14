@@ -164,18 +164,25 @@ function compo(N, d, c, notes) {
     ok(/BILAN ANNUEL/i.test(await p.textContent("#fiche")), "fiche du bilan annuel");
 
     section("Modèle officiel du CM2");
-    const cm2 = { ...classe, classe: "CM2 B", niveau: "CM2", secteur: "Boudoukou", drena: "", iepp: "", eleves: classe.eleves.map((e, i) => ({ ...e, matricule: i === 0 ? "24128209A" : "" })),
+    const cm2 = { ...classe, classe: "CM2 B", niveau: "CM2", secteur: "", drena: "", iepp: "", eleves: classe.eleves.map((e, i) => ({ ...e, matricule: i === 0 ? "24128209A" : "" })),
       notes: { compositions: { 2: { date: "2027-01-27", m: { exp_texte: { el0: 40, el1: 20 }, eveil_milieu: { el0: 48, el1: 20 }, dictee: { el0: 15, el1: 5 }, maths: { el0: 48, el1: 20 } }, absents: ["el3"] } } } };
     const id2 = id + "cm2";
     await appel(E, `/api/classes/${id2}`, "PUT", { data: cm2, updatedAt: Date.now() });
     await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${id2}"]`);
+    await p.goto(`${B}/app/#/classe/${id2}`); await p.waitForSelector(".pupil .mat");
+    ok((await p.$$(".pupil .mat")).length === 4, "CM2 : un champ matricule sous chaque élève, dans Ma classe");
+    await p.fill(".pupil:nth-child(2) .mat", "26057804m"); await sleep(200);
+    await p.click(".pupil:nth-child(2) .details"); await p.waitForSelector("#detMat");
+    ok(await p.$eval("#detMat", (e) => e.value) === "26057804M", "CM2 : matricule en majuscules, aussi dans la fiche de l'élève");
+    await p.click(".sheet-bg", { position: { x: 5, y: 5 } });
     await p.goto(`${B}/app/#/classe/${id2}/notes/2/fiche`); await p.waitForSelector("#fiche .cm"); await sleep(400);
+    ok(/2 élèves n’ont pas de matricule/.test(await p.textContent("body")), "fiche CM2 : rappel des matricules manquants");
     ok(await p.$("#page-paysage") && await p.$eval("#fiche", (f) => f.classList.contains("nf-paysage")), "CM2 : fiche en A4 paysage");
     const t2 = await texteImprime(p);
     ok(/EVALUATION N°2\.CM2/.test(t2) && /DIRECTION REGIONALE DE DIVO/.test(t2) && /DIVO 3/.test(t2) && /SECTEUR PEDAGOGIQUE: BOUDOUKOU/.test(t2) && /REPUBLIQUE DE COTE D’IVOIRE/.test(t2),
-      "CM2 : en-tête officiel ; DRENA et inspection reprises de l’inscription quand la classe ne les a pas");
+      "CM2 : en-tête officiel ; DRENA, inspection et secteur repris de l’inscription quand la classe ne les a pas");
     const lignesCm = await p.$$eval("#fiche .cm:not(.cm-bandeaux) tbody tr", (ts) => ts.map((t) => [...t.cells].map((c) => c.textContent.trim()).filter(Boolean).join(" ")));
-    ok(lignesCm[0] === "1 24128209A KONAN ANGE M 40 48 15 48 151 17,76 Admis 1" && lignesCm[1] === "2 KOUADIO MARIE F 20 20 5 20 65 7,65 Refusé 2" && lignesCm[3] === "4 YAO PAUL M Absent",
+    ok(lignesCm[0] === "1 24128209A KONAN ANGE M 40 48 15 48 151 17,76 Admis 1" && lignesCm[1] === "2 26057804M KOUADIO MARIE F 20 20 5 20 65 7,65 Refusé 2" && lignesCm[3] === "4 YAO PAUL M Absent",
       "CM2 : matricule, nom en majuscules, sexe M/F, notes, total /170, moyenne /20, décision, rang : " + lignesCm.join(" | "));
     ok(await p.$eval("#fiche .cm td.nom.fille", (t) => t.textContent) === "KOUADIO MARIE", "CM2 : noms des filles en gras, comme le modèle");
     ok(await p.$eval("#fiche td.cm-nb", (t) => getComputedStyle(t).backgroundColor) === "rgb(255, 255, 0)" && await p.$eval("#fiche td.cm-contact", (t) => getComputedStyle(t).backgroundColor) === "rgb(91, 155, 213)"

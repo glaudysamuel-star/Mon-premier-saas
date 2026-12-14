@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **14/12/2026**. Résultat : **374 vérifications réussies, 0 échec** (version 2, étape 2 : 81 pour le parcours, plus 53 pour Notes et moyennes, fiches sur les modèles des IEPP comprises) (245 en phase 6, plus 7 pour la sauvegarde ajoutée en phase 7, plus 12 pour l'installation sur l'écran d'accueil, plus 4 pour « Contacter » dans l'admin, plus 6 pour la police des fiches imprimées : polices Arimo et Tinos dans le PDF, fiche ASER sur une seule feuille, plus 37 pour le parrainage).
+Dernier passage complet : **14/12/2026**. Résultat : **393 vérifications réussies, 0 échec** (version 2, étape 2 : 93 pour le parcours, avec DRENA, inspection et secteur à l'inscription, plus 60 pour Notes et moyennes, fiches sur les modèles des IEPP comprises) (245 en phase 6, plus 7 pour la sauvegarde ajoutée en phase 7, plus 12 pour l'installation sur l'écran d'accueil, plus 4 pour « Contacter » dans l'admin, plus 6 pour la police des fiches imprimées : polices Arimo et Tinos dans le PDF, fiche ASER sur une seule feuille, plus 37 pour le parrainage).
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
@@ -15,13 +15,13 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 
 | Fichier | Ce qu'il teste | Résultat |
 |---|---|---|
-| `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 81 / 81 |
+| `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 93 / 93 |
 | `tests/02-paiement.js` | Tous les scénarios de paiement en mode test | ✅ 41 / 41 |
 | `tests/03-protection.js` | Pas de fiche imprimable sans droit, un paiement = un seul droit | ✅ 34 / 34 |
 | `tests/04-securite.js` | Admin sans droits, données des autres, entrées invalides, attaques courantes | ✅ 45 / 45 |
 | `tests/05-admin.js` | Toutes les fonctions de l'admin, écrans téléphone et ordinateur | ✅ 83 / 83 |
 | `tests/06-parrainage.js` | Parrainage : lien, essai de 7 jours, récompense après paiement confirmé (une seule fois), remboursement, plafond, admin, désactivation, export | ✅ 37 / 37 |
-| `tests/07-notes.js` | Notes et moyennes : barèmes CP1 à CM2, moyennes, rangs ex aequo, appréciations, absents, bilan annuel (2 formules), saisie au téléphone, synchronisation, fiche sur le modèle « DRENA / IEPP / EPP » (ordre alphabétique, statistiques, polices), modèle officiel CM2 en paysage, export Excel, accès expiré | ✅ 53 / 53 |
+| `tests/07-notes.js` | Notes et moyennes : barèmes CP1 à CM2, moyennes, rangs ex aequo, appréciations, absents, bilan annuel (2 formules), saisie au téléphone, synchronisation, fiche sur le modèle « DRENA / IEPP / EPP » (ordre alphabétique, statistiques, polices), modèle officiel CM2 en paysage, export Excel, accès expiré | ✅ 60 / 60 |
 
 ## Ce qui passe
 

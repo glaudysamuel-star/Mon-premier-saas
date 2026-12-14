@@ -28,7 +28,7 @@ const { ok, section, fin } = suite("06-parrainage");
 
     section("Inscription du collègue invité");
     desinscrire();
-    await appel(A, "/api/me/inscription", "POST", { nom: "TEST Filleul", whatsapp: "05 00 00 00 02", drena: "Divo", iepp: "Divo 3", cgu: true, parrain: p1.code });
+    await appel(A, "/api/me/inscription", "POST", { nom: "TEST Filleul", whatsapp: "05 00 00 00 02", drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, parrain: p1.code });
     ok(!lien() && Math.abs(sql("SELECT essai_fin e FROM users WHERE id = 'dev:1'")[0].e - Date.now() - 3 * J) < 60000,
       "même numéro WhatsApp que le parrain : pas de parrainage, essai normal de 3 jours");
     desinscrire();
@@ -38,14 +38,14 @@ const { ok, section, fin } = suite("06-parrainage");
     await p.waitForSelector("#invitation:not([hidden])", { timeout: 5000 }).catch(() => {});
     ok(/7 jours au lieu de 3/.test(await p.textContent("#invitation")) && /7 jours/.test(await p.textContent("#sousTitre")),
       "arrivé par le lien : « Un collègue vous a invité », essai de 7 jours annoncé");
-    await p.fill("[name=nom]", "KONÉ Fatou"); await p.fill("[name=whatsapp]", "07 11 22 33 44"); await p.fill("[name=drena]", "Divo"); await p.fill("[name=iepp]", "Divo 3"); await p.check("[name=cgu]");
+    await p.fill("[name=nom]", "KONÉ Fatou"); await p.fill("[name=whatsapp]", "07 11 22 33 44"); await p.fill("[name=drena]", "Divo"); await p.fill("[name=iepp]", "Divo 3"); await p.fill("[name=secteur]", "Boudoukou"); await p.check("[name=cgu]");
     await p.click("#bienvenue button[type=submit]"); await p.waitForSelector(".toast:not([hidden])"); await sleep(300);
     const essai = sql("SELECT essai_fin e FROM users WHERE id = 'dev:1'")[0].e;
     ok(lien() && lien().parrain_id === "dev:2" && lien().statut === "inscrit", "le serveur enregistre qui a invité ce collègue");
     ok(Math.abs(essai - Date.now() - 7 * J) < 60000 && /7 jours/.test(await p.textContent("#toast")), "le collègue invité a 7 jours d'essai");
     ok(jusqua("dev:2") === null, "une simple inscription ne rapporte rien au parrain");
     ok(await p.evaluate(() => localStorage.getItem("ficheo:parrain")) === null, "le code est effacé du téléphone après l'inscription");
-    await appel(A, "/api/me/inscription", "POST", { nom: "KONÉ Fatou", whatsapp: "07 11 22 33 44", drena: "Divo", iepp: "Divo 3", cgu: true, parrain: "ABCDEF" });
+    await appel(A, "/api/me/inscription", "POST", { nom: "KONÉ Fatou", whatsapp: "07 11 22 33 44", drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, parrain: "ABCDEF" });
     ok(lien().parrain_id === "dev:2" && sql("SELECT essai_fin e FROM users WHERE id = 'dev:1'")[0].e === essai, "renvoyer le formulaire ne change ni le parrain ni l'essai");
 
     section("Mon compte du parrain");

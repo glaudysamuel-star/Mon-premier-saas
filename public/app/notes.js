@@ -317,7 +317,7 @@ function comptes(lignes, cle) {
   return { G: par("G"), F: par("F"), T: par(null) };
 }
 // DRENA et inspection : celles de la classe, sinon celles données à l'inscription
-const lieux = (d) => { const u = (typeof state !== "undefined" && state.user) || {}; return { ...d, drena: d.drena || u.drena || "", iepp: d.iepp || u.iepp || "" }; };
+const lieux = (d) => { const u = (typeof state !== "undefined" && state.user) || {}; return { ...d, drena: d.drena || u.drena || "", iepp: d.iepp || u.iepp || "", secteur: d.secteur || u.secteur || "" }; };
 function enTeteDivo(d, titre) {
   d = lieux(d);
   return `<div class="dv-head">
@@ -421,12 +421,14 @@ function renderNotesFiche(id, quoi) {
   const k = Number(quoi), compo = COMPOS.includes(k), paysage = compo && niveauClasse(d) === "CM2";
   const retour = compo ? `#/classe/${id}/notes/${k}/resultats` : `#/classe/${id}/notes/bilan`;
   const manque = compo ? manquants(d, k) : [];
+  const sansMat = paysage ? (d.eleves || []).filter((e) => !e.matricule).length : 0;
   document.body.classList.add("print-mode");
   if (paysage) document.head.insertAdjacentHTML("beforeend", `<style id="page-paysage">@page { size: A4 landscape; }</style>`);
   setView(`<div class="no-print">
       <a href="${retour}" class="btn btn-text back">${ic("back")} ${compo ? "Résultats" : "Bilan annuel"}</a>
       <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">${paysage ? "A4 paysage, modèle officiel du CM2" : "A4 vertical"}, remplie automatiquement.</p></div></div>
       ${manque.length ? alerteManquants(id, k, manque) : ""}
+      ${sansMat ? `<div class="alert alert-info">${sansMat} élève${sansMat > 1 ? "s n’ont" : " n’a"} pas de matricule. <a href="#/classe/${id}">Ajoutez-les dans Ma classe</a> (sous le nom de chaque élève).</div>` : ""}
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
     </div>
     <div class="fiche-wrap"><div class="fiche nf-fiche${paysage ? " nf-paysage" : ""}" id="fiche">${compo ? ficheCompo(d, k) : ficheBilan(d, quoi === "admis")}</div></div>`);

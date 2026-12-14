@@ -64,7 +64,7 @@ async function ensureSchema(db) {
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
-      essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT" },
+      essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT" },
   };
   for (const [table, colonnes] of Object.entries(ajouts)) {
@@ -138,7 +138,7 @@ async function currentUser(req, env) {
 // Ce que le navigateur reçoit du compte (jamais de champ interne)
 const vueUser = (u) => ({
   id: u.id, email: u.email, name: u.nom || u.name, picture: u.picture, whatsapp: u.whatsapp || null,
-  drena: u.drena || "", iepp: u.iepp || "", onboarded: !!(u.whatsapp && u.cgu_at), role: u.role || "user",
+  drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", onboarded: !!(u.whatsapp && u.cgu_at), role: u.role || "user",
 });
 // Droits d'impression : c'est le serveur qui décide ; le téléphone garde ces dates pour le mode hors ligne
 function vueAcces(u, now = Date.now()) {
@@ -178,10 +178,11 @@ function validerProfil(b) {
   if (!whatsapp) erreurs.whatsapp = "Numéro invalide : 10 chiffres commençant par 01, 05 ou 07 (ex. 07 12 34 56 78).";
   // DRENA et inspection : imprimées en haut des fiches (obligatoires à l'inscription, modifiables dans Mon compte)
   const lieu = (v) => String(v || "").replace(/\s+/g, " ").trim();
-  const drena = lieu(b.drena), iepp = lieu(b.iepp);
+  const drena = lieu(b.drena), iepp = lieu(b.iepp), secteur = lieu(b.secteur);
   if (drena.length < 2 || drena.length > 60 || /[<>{}]/.test(drena)) erreurs.drena = "Indiquez votre DRENA (ex. Divo).";
   if (iepp.length < 2 || iepp.length > 60 || /[<>{}]/.test(iepp)) erreurs.iepp = "Indiquez votre inspection (ex. Divo 3).";
-  return { nom, whatsapp, drena, iepp, erreurs };
+  if (secteur.length < 2 || secteur.length > 60 || /[<>{}]/.test(secteur)) erreurs.secteur = "Indiquez votre secteur pédagogique (ex. Boudoukou).";
+  return { nom, whatsapp, drena, iepp, secteur, erreurs };
 }
 // Source de la visite (publicité, lien) : seulement des champs connus, courts
 function nettoyerSource(src) {
@@ -320,7 +321,7 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/inscription" && method === "POST") {
     if (!(await limite(env, "insc:" + user.id, 10, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, erreurs } = validerProfil(b);
+    const { nom, whatsapp, drena, iepp, secteur, erreurs } = validerProfil(b);
     if (b.cgu !== true) erreurs.cgu = "Cochez la case pour accepter les conditions d'utilisation.";
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     const now = Date.now();
@@ -330,8 +331,8 @@ async function handleApi(req, env, ctx) {
       ? await enregistrerFilleul(env, user, whatsapp, b.parrain, now) : 0;
     await env.DB.prepare(
       `UPDATE users SET nom = ?1, whatsapp = ?2, cgu_at = COALESCE(cgu_at, ?3),
-         essai_fin = COALESCE(essai_fin, ?4), source = COALESCE(source, ?5), drena = ?7, iepp = ?8 WHERE id = ?6`
-    ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS + bonus * 86400_000, nettoyerSource(b.source), user.id, drena, iepp).run();
+         essai_fin = COALESCE(essai_fin, ?4), source = COALESCE(source, ?5), drena = ?7, iepp = ?8, secteur = ?9 WHERE id = ?6`
+    ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS + bonus * 86400_000, nettoyerSource(b.source), user.id, drena, iepp, secteur).run();
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: vueAcces(u, now) });
   }
@@ -366,12 +367,13 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/profil" && method === "POST") {
     if (!(await limite(env, "profil:" + user.id, 20, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, erreurs } = validerProfil(b);
-    // Comptes inscrits avant ces champs : DRENA et inspection facultatives tant qu'elles ne sont pas envoyées
-    if (b.drena === undefined && b.iepp === undefined) { delete erreurs.drena; delete erreurs.iepp; }
+    const { nom, whatsapp, drena, iepp, secteur, erreurs } = validerProfil(b);
+    // Comptes inscrits avant ces champs : facultatifs tant qu'ils ne sont pas envoyés ; un champ laissé vide garde l'ancienne valeur
+    for (const k of ["drena", "iepp", "secteur"]) if (b[k] === undefined || (String(b[k]).trim() === "" && !user[k])) delete erreurs[k];
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
-    await env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp) WHERE id = ?`)
-      .bind(nom, whatsapp, b.drena === undefined ? null : drena, b.iepp === undefined ? null : iepp, user.id).run();
+    const garde = (k, v) => (erreurs[k] === undefined && v.length >= 2 ? v : null);
+    await env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp), secteur = COALESCE(?, secteur) WHERE id = ?`)
+      .bind(nom, whatsapp, garde("drena", drena), garde("iepp", iepp), garde("secteur", secteur), user.id).run();
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: vueAcces(u) });
   }
@@ -397,7 +399,7 @@ async function handleApi(req, env, ctx) {
     const iso = (t) => (t ? new Date(t).toISOString() : null);
     const donnees = {
       service: "Fichéo", exporte_le: new Date().toISOString(),
-      compte: { email: user.email, nom: user.nom || user.name, nom_google: user.name, whatsapp: user.whatsapp, drena: user.drena, iepp: user.iepp, cree_le: iso(user.created_at),
+      compte: { email: user.email, nom: user.nom || user.name, nom_google: user.name, whatsapp: user.whatsapp, drena: user.drena, iepp: user.iepp, secteur: user.secteur, cree_le: iso(user.created_at),
         cgu_acceptees_le: iso(user.cgu_at), essai_fin: iso(user.essai_fin), acces_jusqua: iso(user.abonne_jusqua), source: user.source ? JSON.parse(user.source) : null },
       classes: classes.results.map((c) => ({ ...JSON.parse(c.data), modifiee_le: iso(c.updated_at) })),
       paiements: commandes.results.map((c) => ({ ...c, cree_le: iso(c.cree_le), payee_le: iso(c.payee_le) })),

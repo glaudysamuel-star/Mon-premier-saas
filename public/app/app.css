@@ -122,6 +122,8 @@ textarea.input { min-height: 180px; resize: vertical; line-height: 1.5; }
 .pupil:last-child { border-bottom: 0; }
 .pupil .n { width: 30px; text-align: right; font: 500 15px var(--font-accent); color: var(--color-text-muted); flex: none; }
 .pupil .input { min-height: 44px; flex: 1; min-width: 0; }
+.pupil.avec-mat { flex-wrap: wrap; }
+.pupil .input.mat { flex: 0 0 calc(100% - 38px); margin-left: 38px; min-height: 40px; font-size: 15px; }
 .sex { display: inline-flex; background: var(--color-bg); border-radius: var(--radius-pill); padding: 3px; flex: none; }
 .sex button { width: 40px; height: 38px; border: 0; border-radius: var(--radius-pill); background: none; font: 700 15px var(--font-title); color: var(--color-text-muted); cursor: pointer; transition: background .2s, color .2s, transform .2s var(--ease); }
 .sex button[aria-pressed="true"].g { background: var(--color-primary); color: #fff; }
