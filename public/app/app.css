@@ -446,6 +446,7 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
 /* Fiches de notes : modèles des IEPP (Calibri → « Fiche Calibri », Agency FB → « Fiche Etroite », Times → « Fiche Serif », Arial → « Fiche Sans ») */
 .nf-fiche { padding: 8mm; color: #000; font-family: 'Fiche Sans', Arial, sans-serif; }
 .nf-fiche p { margin: 0; }
+.manque { margin: 6px 0 6px 18px; padding: 0; font-size: 14px; }
 .dv-head { display: flex; justify-content: space-between; align-items: flex-start; font: 400 11pt 'Fiche Calibri', Calibri, Carlito, sans-serif; }
 .dv-head p { line-height: 1.45; }
 .dv-head u { font-weight: 700; color: #404040; }
@@ -472,6 +473,7 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
 .dv-stat thead th:last-child { font: 700 10pt 'Fiche Serif', 'Times New Roman', serif; }
 .dv-stat tbody th { font: 700 10.5pt 'Fiche Serif', 'Times New Roman', serif; text-align: left; padding-left: 2mm; color: #444; }
 .dv-stat td.vide { border: 0; }
+.dv-stat td.obs { font: 400 8pt 'Fiche Calibri', Calibri, Carlito, sans-serif; }
 .dv-fait { text-align: right; margin: 4mm 4% 0 0 !important; font: 700 10pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #333; }
 .dv-sign { display: flex; justify-content: space-between; margin: 4mm 2% 0; font: 400 13pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #333; padding-bottom: 18mm; break-before: avoid; }
 .dv-sign span { text-decoration: underline; }
@@ -483,13 +485,19 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
 .cm-head .i { font-style: italic; }
 .cm-head .tiret { letter-spacing: -.05em; }
 .cm-min { width: 100mm; } .cm-rep { width: 80mm; margin-right: 18mm; }
-.cm-titre { width: 150mm; margin: 3mm auto 3mm; border: 1.2pt solid #000; text-align: center; font: 700 26pt 'Fiche Serif', 'Times New Roman', serif; color: #C0392B; padding: 1mm 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cm-titre { width: 150mm; margin: 2mm auto 3mm; border: 1.2pt solid #000; text-align: center; font: 700 28pt 'Fiche Serif', 'Times New Roman', serif; color: #E0453A; -webkit-text-stroke: .5pt #4A1A16; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cm-bandeaux { margin-top: 2mm; }
+.cm-bandeaux td { height: auto; padding: .6mm 0; }
+.cm-bandeaux td.vide { border: 0; }
+.cm td.cm-nb { background: #FFFF00; font: 700 10pt/1.3 'Fiche Serif', 'Times New Roman', serif; color: #E8401C; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cm td.cm-contact { background: #5B9BD5; border-top: 0; font: 400 8.5pt 'Fiche Sans', Arial, sans-serif; padding: 1mm 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cm-bandeaux + .cm { margin-top: 0; }
 .cm-info { font: 400 12pt 'Fiche Sans', Arial, sans-serif; margin: 0 0 1mm 10mm !important; }
 .cm-info b { font-weight: 700; }
 .cm-info b.ecole { font: 700 13pt 'Fiche Serif', 'Times New Roman', serif; margin-left: 6mm; }
-.cm { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 3mm; }
+.cm { width: calc(100% - 4mm); margin-left: 4mm; border-collapse: collapse; table-layout: fixed; }
 .cm th, .cm td { border: .75pt solid #000; text-align: center; vertical-align: middle; padding: 0 .8mm; }
-.cm th { font: 700 9.5pt 'Fiche Serif', 'Times New Roman', serif; background: #D9D9D9; height: 9mm; line-height: 1.15; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cm th { font: 700 10.5pt 'Fiche Serif', 'Times New Roman', serif; background: #fff; height: 10mm; line-height: 1.15; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .cm td { font-size: 9.5pt; height: 5.3mm; }
 .cm td.nom { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cm td.nom.fille { font-weight: 700; }

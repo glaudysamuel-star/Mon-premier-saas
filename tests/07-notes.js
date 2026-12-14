@@ -29,8 +29,8 @@ function compo(N, d, c, notes) {
   const N = calculs();
   section("Barèmes");
   const b = (niv, c = 1, max) => N.bareme({ niveau: niv, notes: max ? { max } : {} }, c);
-  ok(b("CP1", 1).matieres.length === 6 && b("CP1", 1).diviseur === 6 && b("CP1", 2).matieres.length === 9 && b("CP1", 2).diviseur === 9,
-    "CP1 : 6 matières sur 10 à la composition 1 (÷ 6), puis 9 (÷ 9)");
+  ok(b("CP1", 1).matieres.length === 5 && b("CP1", 1).diviseur === 5 && !b("CP1", 1).matieres.some((m) => m.id === "discr_visuelle") && b("CP1", 2).matieres.length === 9 && b("CP1", 2).diviseur === 9,
+    "CP1 : 5 matières sur 10 à l’évaluation 1, sans discrimination visuelle (÷ 5), puis 9 (÷ 9)");
   ok(b("CP2", 1).matieres.length === 9 && b("CP2", 1).sur === 10, "CP2 : 9 matières sur 10");
   ok(b("CE1").totalMax === 110 && b("CE1").diviseur === 11 && b("CE1").sur === 10, "CE1 : total sur 110, moyenne sur 10 (÷ 11)");
   ok(b("CE2").totalMax === 170 && b("CE2").diviseur === 8.5 && b("CM1").diviseur === 8.5 && b("CE2").sur === 20, "CE2 et CM1 : total sur 170, moyenne sur 20 (÷ 8,5)");
@@ -141,6 +141,9 @@ function compo(N, d, c, notes) {
       && await p.$eval("#fiche .dv th", (t) => t.textContent) === "Rang", "élèves par ordre alphabétique, colonne Rang en premier");
     ok(/STATISTIQUES/.test(texte) && /75,00 %/.test(texte) && /50,00 %/.test(texte) && /Le Maître du cours/.test(texte) && /L’Inspecteur/.test(texte),
       "fiche imprimée : statistiques garçons / filles / total, signatures");
+    ok(JSON.stringify(await p.$$eval("#fiche .dv-stat td.obs", (t) => t.map((x) => x.textContent))) === JSON.stringify(["Passable (moy. 10,30)", "Assez bien (moy. 13,27)", "Passable (moy. 11,78)"]),
+      "statistiques : la colonne Observation est remplie (appréciation et moyenne du groupe)");
+    ok(!(await p.$(".alert-warning")), "toutes les notes saisies : aucun avertissement");
     const pol = await policesImprimees(p);
     ok(pol.pages === 1 && pol.polices.every((f) => /Arimo|Tinos|Carlito|Saira/.test(f)) && pol.polices.some((f) => /Carlito/.test(f)) && pol.polices.some((f) => /Saira/.test(f)), `fiche sur 1 page A4, polices du modèle (${pol.polices.join(", ")})`);
     await p.click("#print").catch(() => {}); await sleep(600);
@@ -161,7 +164,7 @@ function compo(N, d, c, notes) {
     ok(/BILAN ANNUEL/i.test(await p.textContent("#fiche")), "fiche du bilan annuel");
 
     section("Modèle officiel du CM2");
-    const cm2 = { ...classe, classe: "CM2 B", niveau: "CM2", secteur: "Boudoukou", eleves: classe.eleves.map((e, i) => ({ ...e, matricule: i === 0 ? "24128209A" : "" })),
+    const cm2 = { ...classe, classe: "CM2 B", niveau: "CM2", secteur: "Boudoukou", drena: "", iepp: "", eleves: classe.eleves.map((e, i) => ({ ...e, matricule: i === 0 ? "24128209A" : "" })),
       notes: { compositions: { 2: { date: "2027-01-27", m: { exp_texte: { el0: 40, el1: 20 }, eveil_milieu: { el0: 48, el1: 20 }, dictee: { el0: 15, el1: 5 }, maths: { el0: 48, el1: 20 } }, absents: ["el3"] } } } };
     const id2 = id + "cm2";
     await appel(E, `/api/classes/${id2}`, "PUT", { data: cm2, updatedAt: Date.now() });
@@ -169,12 +172,17 @@ function compo(N, d, c, notes) {
     await p.goto(`${B}/app/#/classe/${id2}/notes/2/fiche`); await p.waitForSelector("#fiche .cm"); await sleep(400);
     ok(await p.$("#page-paysage") && await p.$eval("#fiche", (f) => f.classList.contains("nf-paysage")), "CM2 : fiche en A4 paysage");
     const t2 = await texteImprime(p);
-    ok(/EVALUATION N°2\.CM2/.test(t2) && /DIRECTION REGIONALE D’ABIDJAN 1/.test(t2) && /COCODY 1/.test(t2) && /SECTEUR PEDAGOGIQUE: BOUDOUKOU/.test(t2) && /REPUBLIQUE DE COTE D’IVOIRE/.test(t2),
-      "CM2 : en-tête officiel (ministère, direction régionale, IEPP, secteur, école)");
-    const lignesCm = await p.$$eval("#fiche .cm tbody tr", (ts) => ts.map((t) => [...t.cells].map((c) => c.textContent.trim()).filter(Boolean).join(" ")));
+    ok(/EVALUATION N°2\.CM2/.test(t2) && /DIRECTION REGIONALE DE DIVO/.test(t2) && /DIVO 3/.test(t2) && /SECTEUR PEDAGOGIQUE: BOUDOUKOU/.test(t2) && /REPUBLIQUE DE COTE D’IVOIRE/.test(t2),
+      "CM2 : en-tête officiel ; DRENA et inspection reprises de l’inscription quand la classe ne les a pas");
+    const lignesCm = await p.$$eval("#fiche .cm:not(.cm-bandeaux) tbody tr", (ts) => ts.map((t) => [...t.cells].map((c) => c.textContent.trim()).filter(Boolean).join(" ")));
     ok(lignesCm[0] === "1 24128209A KONAN ANGE M 40 48 15 48 151 17,76 Admis 1" && lignesCm[1] === "2 KOUADIO MARIE F 20 20 5 20 65 7,65 Refusé 2" && lignesCm[3] === "4 YAO PAUL M Absent",
       "CM2 : matricule, nom en majuscules, sexe M/F, notes, total /170, moyenne /20, décision, rang : " + lignesCm.join(" | "));
     ok(await p.$eval("#fiche .cm td.nom.fille", (t) => t.textContent) === "KOUADIO MARIE", "CM2 : noms des filles en gras, comme le modèle");
+    ok(await p.$eval("#fiche td.cm-nb", (t) => getComputedStyle(t).backgroundColor) === "rgb(255, 255, 0)" && await p.$eval("#fiche td.cm-contact", (t) => getComputedStyle(t).backgroundColor) === "rgb(91, 155, 213)"
+      && await p.$eval("#fiche .cm-titre", (t) => getComputedStyle(t).color) === "rgb(224, 69, 58)" && /POUR TOUTES INFORMATIONS CONTACTER/.test(t2) && /CELLULE DES EVALUATIONS/.test(t2),
+      "CM2 : couleurs du modèle (titre rouge, bandeau jaune, bandeau bleu) et cellule des évaluations");
+    ok(/1 élève n’a pas toutes ses notes/.test(await p.textContent(".alert-warning")) && /TRAORÉ Awa : Exploitation de texte, Éveil au milieu, Dictée, Mathématiques/.test(await p.textContent(".alert-warning")),
+      "notes manquantes : avertissement avec le nom de l'élève et les matières à compléter (rien d'imprimé à moitié sans le savoir)");
     const st = await p.$$eval("#fiche .cm-stat tbody tr", (ts) => ts.map((t) => [...t.cells].map((c) => c.textContent.trim()).join(" ")));
     ok(st.join("|") === "INSCRITS 2 2 4|COMPOSES 1 2 3|ADMIS 1 0 1|% 100,00 0,00 33,33|ABSENTS 1 0 1|% 50,00 0,00 25,00" && /LE MAITRE DU COURS/.test(t2),
       "CM2 : tableau inscrits / composés / admis / absents et signatures : " + st.join(" | "));

@@ -10,7 +10,7 @@ const MATIERES = { // [nom à l'écran, colonne des fiches, colonne du modèle o
   copie: ["Copie", "Copie"], exp_ecrite: ["Expression écrite", "Exp Ecrite"], dictee: ["Dictée", "Dictée", "ORTH"], lecture: ["Lecture", "Lect"],
   exp_texte: ["Exploitation de texte", "Exploit. de texte", "E.T"], eveil_milieu: ["Éveil au milieu", "Eveil au milieu", "AEM"], eps: ["EPS", "EPS", "EPS"],
 };
-const CP_DEBUT = ["graphisme", "discr_visuelle", "dessin", "edhc", "maths", "poes_chant"];
+const CP_DEBUT = ["graphisme", "dessin", "edhc", "maths", "poes_chant"]; // CP1, évaluation 1 (sans discrimination visuelle)
 const CP_SUITE = ["dictee", "ecriture", "copie", "exp_ecrite", "dessin", "edhc", "maths", "lecture", "poes_chant"]; // ordre des fiches CP
 const QUATRE = ["exp_texte", "eveil_milieu", "dictee", "maths"]; // ordre des fiches CE, CM1 et du modèle officiel CM2
 // sur : note de référence de la moyenne ; matieres(c) : matières de la composition c ; max : maximum par défaut de chaque matière
@@ -101,7 +101,7 @@ function bilanAnnuel(d) {
   const parCompo = COMPOS.map((c) => resultatsCompo(d, c));
   const b = parCompo[3].b;
   const lignes = (d.eleves || []).map((e, i) => {
-    const moys = parCompo.map((r) => r.lignes[i].moyenne);
+    const moys = parCompo.map((r) => r.lignes[i].moyenne), abs = parCompo.map((r) => r.lignes[i].absent);
     let annuelle = null;
     if (formule === "officielle") {
       const avant = moys.slice(0, 3).filter((x) => x != null);
@@ -110,7 +110,7 @@ function bilanAnnuel(d) {
       const poids = moys.map((x, k) => (x == null ? 0 : k === 3 ? 2 : 1)), p = poids.reduce((s, x) => s + x, 0);
       if (p) annuelle = arrondi(moys.reduce((s, x, k) => s + (x || 0) * poids[k], 0) / p);
     }
-    return { e, n: i + 1, moys, annuelle, admis: annuelle != null && annuelle >= b.seuil, decision: annuelle == null ? "" : annuelle >= b.seuil ? "Admis" : "Refusé" };
+    return { e, n: i + 1, moys, abs, annuelle, admis: annuelle != null && annuelle >= b.seuil, decision: annuelle == null ? "" : annuelle >= b.seuil ? "Admis" : "Refusé" };
   });
   classer(lignes, "annuelle");
   return { b, formule, lignes, stats: statistiques(lignes, "annuelle", b.seuil) };
@@ -151,10 +151,17 @@ function renderNotesHome(id) {
       : `<a class="card class-card" href="#/classe/${id}/notes/bilan"><span class="badge orange">${ic("chart")}</span>
         <span class="grow"><h2>Bilan annuel</h2><span class="muted">Moyenne annuelle, rang et décision : admis ou refusé.</span></span>${ic("chev", "ic chev")}</a>`}
     <section class="card"><div class="card-head"><span class="badge">${ic("edit")}</span><h2>Barème</h2></div>
-      <p class="muted small" style="margin:-6px 0 8px">Moyenne = total ÷ ${nombreFr(arrondi(b1.diviseur), b1.diviseur % 1 ? 2 : 0)}${niv === "CP1" ? " (évaluation 1 : 6 matières, puis 9)" : niv === "CM2" ? " (examens blancs : EPS en plus)" : ""}</p>
+      <p class="muted small" style="margin:-6px 0 8px">Moyenne = total ÷ ${nombreFr(arrondi(b1.diviseur), b1.diviseur % 1 ? 2 : 0)}${niv === "CP1" ? " (évaluation 1 : 5 matières, puis 9)" : niv === "CM2" ? " (examens blancs : EPS en plus)" : ""}</p>
       ${b1.matieres.map((m) => `<div class="kv"><span>${m.nom}</span><b class="num">/ ${m.max}</b></div>`).join("")}
       ${b1.reglable ? `<button class="btn btn-ghost btn-sm" id="regBareme" style="margin-top:10px">Modifier les maximums</button>` : ""}
-      <p class="muted small" style="margin-top:8px">Votre IEPP utilise un autre barème ? Écrivez-nous sur WhatsApp, nous l’ajouterons.</p></section>`);
+      <p class="muted small" style="margin-top:8px">Votre IEPP utilise un autre barème ? Écrivez-nous sur WhatsApp, nous l’ajouterons.</p></section>
+    ${niv === "CM2" ? `<section class="card"><div class="card-head"><span class="badge mango">${ic("phone")}</span><h2>Fiche officielle du CM2</h2></div>
+      <p class="muted small" style="margin:-6px 0 10px">Ces informations de votre IEPP s’impriment dans l’en-tête et dans le bandeau bleu. Facultatif.</p>
+      <label class="field"><span>Secteur pédagogique</span><input class="input" data-cel="secteur" placeholder="Ex. Boudoukou" value="${esc(d.secteur)}"></label>
+      <label class="field"><span>Contact de la cellule des évaluations</span><input class="input" data-cel="celluleContact" maxlength="60" placeholder="Ex. M. KOUAMÉ Jean" value="${esc(d.celluleContact)}"></label>
+      <label class="field"><span>Téléphone de la cellule</span><input class="input num" data-cel="celluleTel" inputmode="tel" maxlength="20" placeholder="Ex. 07 00 00 00 00" value="${esc(d.celluleTel)}"></label>
+      <label class="field"><span>E-mail de la cellule</span><input class="input" data-cel="celluleEmail" type="email" maxlength="80" value="${esc(d.celluleEmail)}"></label></section>` : ""}`);
+  view.querySelectorAll("[data-cel]").forEach((i) => i.addEventListener("input", () => update(id, (dd) => { dd[i.dataset.cel] = i.value.trim(); })));
   const rb = $("#regBareme");
   if (rb) rb.onclick = () => reglerBareme(id);
 }
@@ -201,7 +208,8 @@ function renderNotesCompo(id, k, mode) {
   if (mode === "resultats") {
     const r = resultatsCompo(d, k), s = r.stats;
     const ordre = [...r.lignes].sort((a, b2) => (a.rang ?? 1e9) - (b2.rang ?? 1e9) || a.n - b2.n);
-    setView(head + `<section class="card"><div class="stats">
+    const manque = manquants(d, k);
+    setView(head + (manque.length ? alerteManquants(id, k, manque) : "") + `<section class="card"><div class="stats">
         <div class="stat"><b>${nombreFr(s.moyenne)}</b><span>moyenne de la classe</span></div>
         <div class="stat"><b>${s.admis}/${s.classes}</b><span>admis</span></div>
         <div class="stat"><b>${s.taux == null ? "—" : nombreFr(s.taux, s.taux % 1 ? 1 : 0) + "\u00a0%"}</b><span>de réussite</span></div></div>
@@ -303,19 +311,24 @@ function comptes(lignes, cle) {
   const par = (s) => {
     const l = s ? lignes.filter((x) => x.e.sexe === s) : lignes;
     const presents = l.filter((x) => !x.absent), notes = l.filter((x) => x[cle] != null);
-    return { effectif: l.length, presents: presents.length, absents: l.length - presents.length, admis: notes.filter((x) => x.admis).length };
+    const moyenne = notes.length ? arrondi(notes.reduce((t, x) => t + x[cle], 0) / notes.length) : null;
+    return { effectif: l.length, presents: presents.length, absents: l.length - presents.length, admis: notes.filter((x) => x.admis).length, moyenne };
   };
   return { G: par("G"), F: par("F"), T: par(null) };
 }
+// DRENA et inspection : celles de la classe, sinon celles données à l'inscription
+const lieux = (d) => { const u = (typeof state !== "undefined" && state.user) || {}; return { ...d, drena: d.drena || u.drena || "", iepp: d.iepp || u.iepp || "" }; };
 function enTeteDivo(d, titre) {
+  d = lieux(d);
   return `<div class="dv-head">
       <div class="dv-gauche"><p><u class="dv-esp">DRENA</u> : ${esc(d.drena) || pts(30)}</p><p><u class="dv-esp">IEPP</u> : ${esc(d.iepp) || pts(30)}</p><p><u>EPP</u> : ${esc(sansEpp(d.ecole)) || pts(36)}</p></div>
       <div class="dv-droite"><p><u>ANNEE SCOLAIRE</u> : ${esc(d.annee) || pts(20)}</p><p class="dv-cours"><u>COURS</u> : ${esc(d.classe || niveauClasse(d))}</p></div>
     </div><div class="dv-titre">${titre}</div>`;
 }
-function statsDivo(lignes, cle) {
+function statsDivo(lignes, cle, sur) {
   const c = comptes(lignes, cle);
-  const ligne = (nom, x) => `<tr><th>${nom}</th><td>${x.effectif}</td><td>${x.presents}</td><td>${x.absents}</td><td>${x.admis}</td><td>${x.presents ? pct(x.admis, x.presents) + " %" : ""}</td><td></td></tr>`;
+  const obs = (x) => (x.moyenne == null ? "" : `${appreciation(x.moyenne, sur)} (moy. ${nombreFr(x.moyenne)})`);
+  const ligne = (nom, x) => `<tr><th>${nom}</th><td>${x.effectif}</td><td>${x.presents}</td><td>${x.absents}</td><td>${x.admis}</td><td>${x.presents ? pct(x.admis, x.presents) + " %" : ""}</td><td class="obs">${obs(x)}</td></tr>`;
   return `<div class="dv-bas"><h2 class="dv-stat-titre">STATISTIQUES</h2>
     <table class="dv-stat"><thead><tr><td class="vide"></td><th>EFFECTIF</th><th>PRESENTS</th><th>ABSENTS</th><th>ONT OBTENU LA MOYENNE</th><th>POURCENTAGE</th><th>Observation</th></tr></thead>
     <tbody>${ligne("Garçons", c.G)}${ligne("Filles", c.F)}${ligne("Total", c.T)}</tbody></table>
@@ -331,15 +344,17 @@ function ficheCompo(d, k) {
     <thead><tr><th>Rang</th><th>NOM ET PRENOMS</th>${b.matieres.map((m) => `<th>${m.fiche}</th>`).join("")}<th>Total</th><th>Moy.</th></tr></thead>
     <tbody>${alpha(r.lignes).map((l) => `<tr><td>${rangTexte(l)}</td><td class="nom">${esc(l.e.nom)}</td>
       ${l.absent ? `<td colspan="${nb + 2}" class="abs">Absent</td>` : `${l.notes.map((v) => `<td>${noteFr(v)}</td>`).join("")}<td>${l.complet ? noteFr(l.total) : ""}</td><td class="moy">${l.moyenne == null ? "" : nombreFr(l.moyenne)}</td>`}</tr>`).join("")}</tbody></table>
-    ${statsDivo(r.lignes, "moyenne")}`;
+    ${statsDivo(r.lignes, "moyenne", b.sur)}`;
 }
 // Modèle officiel CM2 (cellule des évaluations), A4 paysage
 function enTeteOfficiel(d, titre) {
+  d = lieux(d);
   const drena = String(d.drena || "").trim().toUpperCase(), de = /^[AEIOUYÉH]/.test(drena) ? "D’" : "DE ";
   return `<div class="cm-head">
       <div class="cm-min"><p>MINISTERE DE L’EDUCATION NATIONALE<br>ET DE L’ALPHABETISATION</p><p class="tiret">-----------------------------------</p>
         <p class="g">DIRECTION REGIONALE ${drena ? de + esc(drena) : "DE " + pts(20)}</p><p class="tiret">-----------------------------------</p>
-        <p>INSPECTION DE L’ENSEIGNEMENT<br>PRESCOLAIRE ET PRIMAIRE</p><p class="g">${esc(String(d.iepp || "").toUpperCase()) || pts(20)}</p></div>
+        <p>INSPECTION DE L’ENSEIGNEMENT<br>PRESCOLAIRE ET PRIMAIRE</p><p class="g">${esc(String(d.iepp || "").toUpperCase()) || pts(20)}</p>
+        <p>CELLULE DES EVALUATIONS</p><p class="g">CEL : ${esc(d.celluleTel) || pts(20)}</p><p class="g">E-mail : ${esc(d.celluleEmail)}</p></div>
       <div class="cm-rep"><p class="g">REPUBLIQUE DE COTE D’IVOIRE</p><p class="i">Union – Discipline – Travail</p><p class="tiret">---------------------------</p>
         <p class="g i">Année Scolaire ${esc(d.annee) || pts(14)}</p></div>
     </div>
@@ -350,11 +365,15 @@ function enTeteOfficiel(d, titre) {
 function ficheCm2(d, k, r, compo) {
   const b = r.b, nb = b.matieres.length;
   const nomCompo = k >= 3 ? `EXAMEN BLANC N°${k - 2}` : `EVALUATION N°${k}`;
+  const cols = `<colgroup><col class="c-n"><col class="c-mat"><col class="c-nom"><col class="c-s">${b.matieres.map(() => "<col>").join("")}<col><col><col class="c-dec"><col class="c-r"></colgroup>`;
   const c = comptes(r.lignes, "moyenne");
   const st = (nom, f) => `<tr><th>${nom}</th><td>${f(c.G)}</td><td>${f(c.F)}</td><td>${f(c.T)}</td></tr>`;
   return `${enTeteOfficiel(d, `${nomCompo}.CM2`)}
     ${compo.date ? `<p class="cm-info">DATE : <b>${dateFr(compo.date)}</b></p>` : ""}
-    <table class="cm"><colgroup><col class="c-n"><col class="c-mat"><col class="c-nom"><col class="c-s">${b.matieres.map(() => "<col>").join("")}<col><col><col class="c-dec"><col class="c-r"></colgroup>
+    <table class="cm cm-bandeaux">${cols}<tbody>
+      <tr><td colspan="${nb + 9}" class="cm-nb">NB: REMPLIR LES CHAMPS EN BLANC&nbsp; Sexe: "F"pour fille et&nbsp; "M"pour garçon obligatoires -<br>(Saisir le nom des abandons en mettant dans la case du sexe "FAB"pour fille ---"MAB"pour garçon )<br>Pour les absents les notes sont à rattraper</td><td class="vide"></td></tr>
+      <tr><td colspan="2" class="vide"></td><td colspan="${nb + 3}" class="cm-contact">POUR TOUTES INFORMATIONS CONTACTER ${d.celluleContact ? esc(d.celluleContact) : "LA CELLULE DES EVALUATIONS"}${d.celluleTel ? " au " + esc(d.celluleTel) : ""}</td><td colspan="4" class="vide"></td></tr></tbody></table>
+    <table class="cm">${cols}
     <thead><tr><th>N°</th><th>MATRICULE</th><th>NOM &amp; PRENOMS</th><th>SEXE</th>${b.matieres.map((m) => `<th>${m.officiel}<br>/${m.max}</th>`).join("")}
       <th>TOT<br>/${b.totalMax}</th><th>MOY/${b.sur}</th><th>DECISION</th><th>RANG</th></tr></thead>
     <tbody>${alpha(r.lignes).map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.e.matricule || "")}</td><td class="nom${l.e.sexe === "F" ? " fille" : ""}">${esc(String(l.e.nom || "").toUpperCase())}</td><td>${l.e.sexe === "G" ? "M" : esc(l.e.sexe || "")}</td>
@@ -376,13 +395,23 @@ function ficheBilan(d, admisSeuls) {
       <table class="dv"><colgroup><col class="c-rang"><col class="c-nom"><col class="c-tot"><col class="c-tot"></colgroup>
       <thead><tr><th>N°</th><th>NOM ET PRENOMS</th><th>Moy. annuelle</th><th>Rang</th></tr></thead>
       <tbody>${admis.map((l, i) => `<tr><td>${i + 1}</td><td class="nom">${esc(l.e.nom)}</td><td class="moy">${nombreFr(l.annuelle)}</td><td>${rangTexte(l)}</td></tr>`).join("")
-        || `<tr><td colspan="4" class="abs">Aucun élève admis pour l’instant.</td></tr>`}</tbody></table>${note}${statsDivo(r.lignes, "annuelle")}`;
+        || `<tr><td colspan="4" class="abs">Aucun élève admis pour l’instant.</td></tr>`}</tbody></table>${note}${statsDivo(r.lignes, "annuelle", r.b.sur)}`;
   }
   return `${enTeteDivo(d, "BILAN ANNUEL DES RESULTATS")}
     <table class="dv"><colgroup><col class="c-rang"><col class="c-nom">${COMPOS.map(() => "<col>").join("")}<col class="c-tot"><col class="c-dec"></colgroup>
     <thead><tr><th>Rang</th><th>NOM ET PRENOMS</th>${COMPOS.map((k) => `<th>${libelleCompo(niv, k, true)}</th>`).join("")}<th>Moy. annuelle</th><th>Décision</th></tr></thead>
-    <tbody>${alpha(r.lignes).map((l) => `<tr><td>${rangTexte(l)}</td><td class="nom">${esc(l.e.nom)}</td>${l.moys.map((x) => `<td>${x == null ? "" : nombreFr(x)}</td>`).join("")}
-      <td class="moy">${l.annuelle == null ? "" : nombreFr(l.annuelle)}</td><td>${l.decision}</td></tr>`).join("")}</tbody></table>${note}${statsDivo(r.lignes, "annuelle")}`;
+    <tbody>${alpha(r.lignes).map((l) => `<tr><td>${rangTexte(l)}</td><td class="nom">${esc(l.e.nom)}</td>${l.moys.map((x, j) => `<td>${x == null ? (l.abs[j] ? "Abs" : "") : nombreFr(x)}</td>`).join("")}
+      <td class="moy">${l.annuelle == null ? "" : nombreFr(l.annuelle)}</td><td>${l.decision}</td></tr>`).join("")}</tbody></table>${note}${statsDivo(r.lignes, "annuelle", r.b.sur)}`;
+}
+// Élèves présents à qui il manque des notes : ils n'ont ni total, ni moyenne, ni rang tant que tout n'est pas saisi
+function manquants(d, k) {
+  const r = resultatsCompo(d, k);
+  return r.lignes.filter((l) => !l.absent && !l.complet).map((l) => ({ nom: l.e.nom || "Sans nom", matieres: r.b.matieres.filter((m, i) => l.notes[i] == null).map((m) => m.nom) }));
+}
+function alerteManquants(id, k, manque) {
+  return `<div class="alert alert-warning"><b>${manque.length} élève${manque.length > 1 ? "s n’ont" : " n’a"} pas toutes ses notes</b> : sans elles, Fichéo ne peut pas calculer le total, la moyenne et le rang.
+    <ul class="manque">${manque.slice(0, 8).map((x) => `<li>${esc(x.nom)} : ${x.matieres.join(", ")}</li>`).join("")}${manque.length > 8 ? `<li>… et ${manque.length - 8} autre${manque.length - 8 > 1 ? "s" : ""}</li>` : ""}</ul>
+    <a href="#/classe/${id}/notes/${k}">Compléter les notes</a> ou marquez l’élève absent.</div>`;
 }
 function renderNotesFiche(id, quoi) {
   const c = state.store.classes[id];
@@ -391,11 +420,13 @@ function renderNotesFiche(id, quoi) {
   if (!BAREMES[niveauClasse(d)]) { location.hash = `#/classe/${id}/notes`; return; }
   const k = Number(quoi), compo = COMPOS.includes(k), paysage = compo && niveauClasse(d) === "CM2";
   const retour = compo ? `#/classe/${id}/notes/${k}/resultats` : `#/classe/${id}/notes/bilan`;
+  const manque = compo ? manquants(d, k) : [];
   document.body.classList.add("print-mode");
   if (paysage) document.head.insertAdjacentHTML("beforeend", `<style id="page-paysage">@page { size: A4 landscape; }</style>`);
   setView(`<div class="no-print">
       <a href="${retour}" class="btn btn-text back">${ic("back")} ${compo ? "Résultats" : "Bilan annuel"}</a>
       <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">${paysage ? "A4 paysage, modèle officiel du CM2" : "A4 vertical"}, remplie automatiquement.</p></div></div>
+      ${manque.length ? alerteManquants(id, k, manque) : ""}
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
     </div>
     <div class="fiche-wrap"><div class="fiche nf-fiche${paysage ? " nf-paysage" : ""}" id="fiche">${compo ? ficheCompo(d, k) : ficheBilan(d, quoi === "admis")}</div></div>`);

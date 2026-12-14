@@ -505,6 +505,8 @@ function renderCompte(versParrainage = false) {
     <form class="card" id="profil" novalidate><b class="card-t">Mes coordonnées</b>
       <label class="field" id="p-nom" style="margin-top:10px"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}"><small class="err" hidden></small></label>
       <label class="field" id="p-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" value="${esc(telAffiche(u.whatsapp))}"><small class="err" hidden></small></label>
+      <label class="field" id="p-drena"><span>DRENA (direction régionale)</span><input class="input" name="drena" maxlength="60" placeholder="Ex. Divo" value="${esc(u.drena || "")}"><small class="err" hidden></small></label>
+      <label class="field" id="p-iepp"><span>Inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${esc(u.iepp || "")}"><small class="err" hidden></small></label>
       <div class="kv"><span class="muted">Email (Google)</span><span style="overflow-wrap:anywhere;text-align:right">${esc(u.email || "")}</span></div>
       <button class="btn btn-primary btn-sm" type="submit" style="margin-top:10px">Enregistrer</button></form>
     ${installPossible() ? `<div class="card" id="installCompte"><b class="card-t">Fichéo sur l’écran d’accueil</b><p class="muted small" style="margin:6px 0 10px">Ouvrez Fichéo d’un toucher, comme une application.</p><button class="btn btn-ghost btn-sm" data-installer>${ic("phone")} Installer Fichéo</button></div>` : ""}
@@ -540,7 +542,7 @@ function renderCompte(versParrainage = false) {
 
   // Coordonnées
   const f = $("#profil");
-  const montrer = (erreurs = {}) => ["nom", "whatsapp"].forEach((k) => {
+  const montrer = (erreurs = {}) => ["nom", "whatsapp", "drena", "iepp"].forEach((k) => {
     const box = $("#p-" + k), e = $(".err", box);
     box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
   });
@@ -549,8 +551,9 @@ function renderCompte(versParrainage = false) {
     if (!navigator.onLine) return toast("Connectez-vous à internet pour modifier vos coordonnées.");
     const b = $("button[type=submit]", f); b.disabled = true;
     try {
-      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value }) });
+      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
+      completerLieux(r.user);
       montrer(); f.whatsapp.value = telAffiche(r.user.whatsapp); renderUser(); toast("Coordonnées enregistrées.");
     } catch (e) { montrer(e.erreurs || {}); toast(e.message || "Vérifiez votre connexion puis réessayez."); }
     b.disabled = false;
@@ -632,6 +635,9 @@ function renderBienvenue() {
       <label class="field" id="f-nom"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}" required><small class="err" hidden></small></label>
       <label class="field" id="f-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="07 12 34 56 78" value="${esc((u.whatsapp || "").replace(/^\+225/, ""))}" required>
         <small class="aide">Pour vous aider en cas de besoin. Jamais de publicité.</small><small class="err" hidden></small></label>
+      <label class="field" id="f-drena"><span>Votre DRENA (direction régionale)</span><input class="input" name="drena" maxlength="60" placeholder="Ex. Divo" value="${esc(u.drena || "")}" required><small class="err" hidden></small></label>
+      <label class="field" id="f-iepp"><span>Votre inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${esc(u.iepp || "")}" required>
+        <small class="aide">Elles s’impriment en haut de vos fiches.</small><small class="err" hidden></small></label>
       <div class="field" id="f-cgu"><label class="check"><input type="checkbox" name="cgu"><span>J’accepte les <a href="/cgu" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label><small class="err" hidden></small></div>
       <button class="btn btn-accent btn-block" type="submit">Commencer mon essai gratuit</button>
     </form>`);
@@ -645,7 +651,7 @@ function renderBienvenue() {
     $("#invitation").hidden = false;
     $("#sousTitre").textContent = `Encore une étape, et votre essai gratuit de ${total} jours commence.`;
   }).catch(() => {});
-  const montrer = (erreurs = {}) => ["nom", "whatsapp", "cgu"].forEach((k) => {
+  const montrer = (erreurs = {}) => ["nom", "whatsapp", "drena", "iepp", "cgu"].forEach((k) => {
     const box = $("#f-" + k), e = $(".err", box);
     box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
   });
@@ -654,10 +660,11 @@ function renderBienvenue() {
     const b = $("button[type=submit]", f); b.disabled = true;
     let source = null; try { source = JSON.parse(localStorage.getItem("ficheo:source")); } catch {}
     try {
-      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
+      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       // le nom choisi devient le nom du maître des classes qui n'en ont pas
       liveClasses().forEach((c) => { if (!c.data.enseignant) update(c.id, (d) => { d.enseignant = r.user.name; }); });
+      completerLieux(r.user);
       try { localStorage.removeItem(CLE_PARRAIN); } catch {}
       const jours = r.acces.essaiFin ? Math.round((r.acces.essaiFin - Date.now()) / 86400_000) : 0;
       fete(); toast(jours > 0 ? `Votre essai gratuit de ${jours} jours commence !` : "Bienvenue sur Fichéo !");
@@ -669,11 +676,17 @@ function renderBienvenue() {
   };
 }
 
+// DRENA et inspection du compte : reportées dans les classes où elles ne sont pas encore remplies
+function completerLieux(u) {
+  liveClasses().forEach((c) => {
+    if ((!c.data.drena && u.drena) || (!c.data.iepp && u.iepp)) update(c.id, (d) => { d.drena = d.drena || u.drena; d.iepp = d.iepp || u.iepp; });
+  });
+}
 function newClass() {
   const id = uid();
   state.store.classes[id] = {
     id, updatedAt: Date.now(), deleted: false,
-    data: { creeLe: Date.now(), enseignant: state.user?.name || "", iepp: "", drena: "", ecole: "", classe: "", annee: anneeScolaire(), tauxPassage: "", eleves: [], tests: {} },
+    data: { creeLe: Date.now(), enseignant: state.user?.name || "", iepp: state.user?.iepp || "", drena: state.user?.drena || "", ecole: "", classe: "", annee: anneeScolaire(), tauxPassage: "", eleves: [], tests: {} },
   };
   markDirty(id);
   location.hash = `#/classe/${id}`;
