@@ -1,0 +1,109 @@
+# Bande son d'une vidéo de navigation : voix off (MiniMax) + musique marimba + un son à chaque toucher.
+# Les moments des touchers viennent de marques-<video>.json (écrit pendant l'enregistrement de la vidéo).
+# Utilisation : python3 montage.py VOIX.mp3 marques-classe.json  → bande-son.wav (puis assemblage avec ffmpeg)
+import numpy as np, wave, json, subprocess, sys, os
+
+SR = 44100
+voix_src, marques = sys.argv[1], json.load(open(sys.argv[2]))
+M = marques["marques"]
+def quand(k, n=0): return [x["t"] for x in M if x["k"] == k][n]
+def apres(t0, k="tap"): return next(x["t"] for x in M if x["k"] == k and x["t"] >= t0)
+
+# Voix « Female Anchor » du 14/12/2026 (19,9 s) : (début, fin) de chaque morceau dans le fichier, moment dans la vidéo
+PLACEMENT = [
+    ((0.15, 1.06), 0.4),                                  # « Une nouvelle classe ? »
+    ((1.82, 2.86), apres(quand("nouvelle")) - 1.15),      # « Touchez “Nouvelle classe”. »  (finit juste avant le toucher)
+    ((3.30, 4.68), apres(quand("nouvelle")) + 0.35),      # « Votre nom est déjà là. »
+    ((5.32, 8.00), quand("ecrire") + 0.35),               # « Écrivez la classe, l'école et l'inspection. »
+    ((8.38, 9.81), apres(quand("coller")) - 0.9),         # « Vous avez déjà la liste de vos élèves ? »
+    ((10.22, 11.00), quand("colle")),                     # « Collez-la d'un seul coup. »
+    ((11.46, 13.24), apres(quand("ajout")) + 0.35),       # « Fichéo reconnaît les garçons et les filles. »
+    ((13.54, 15.60), quand("defile") + 0.25),             # « Votre classe est prête pour toutes vos fiches. »
+    ((16.04, 16.58), apres(quand("retour")) + 0.5),       # « Fichéo. »
+    ((17.42, 18.39), None),                               # « Vos fiches PNAPAS, »
+    ((18.78, 19.74), None),                               # « prêtes en quelques minutes. »
+]
+PAUSE_MAX = 0.5   # les pauses naturelles trop longues sont raccourcies
+MARGE = 0.06
+EGALISEUR = "highpass=f=90,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=3,equalizer=f=10000:t=q:w=1:g=2,acompressor=threshold=-20dB:ratio=3:attack=5:release=120"
+
+def lire(nom):
+    w = wave.open(nom); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float) / 32768
+    return x.reshape(-1, 2).mean(axis=1) if w.getnchannels() == 2 else x
+def ecrire(nom, x):
+    x = x / max(1e-9, np.abs(x).max()) * 0.89; st = np.stack([x, x], axis=1)
+    with wave.open(nom, "wb") as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype(np.int16).tobytes())
+
+# ---------- Voix ----------
+morceaux, fin_prec, b_prec = [], 0.0, None
+for (a, b), t in PLACEMENT:
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(max(0, a - MARGE)), "-to", str(b + MARGE), "-i", voix_src,
+                    "-ac", "1", "-ar", str(SR), "-af", EGALISEUR, "_m.wav"], check=True)
+    x = lire("_m.wav"); os.remove("_m.wav")
+    f = int(0.012 * SR); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f)
+    if t is None: t = fin_prec + min(a - b_prec, PAUSE_MAX)
+    t = max(t, fin_prec + 0.15)  # jamais deux phrases l'une sur l'autre
+    morceaux.append((t, x)); fin_prec = t + (b - a); b_prec = b
+    print(f"{t:6.2f} s → {fin_prec:6.2f} s")
+DUREE = max(marques["duree"], fin_prec + 1.6)
+voix = np.zeros(int(DUREE * SR))
+for t, x in morceaux:
+    i = int((t - MARGE) * SR); voix[i:i + len(x)] += x[: len(voix) - i]
+
+# ---------- Sons ----------
+rng = np.random.default_rng(7)
+def t_(d): return np.arange(int(d * SR)) / SR
+def env(n, a=0.005, r=None):
+    e = np.ones(n); na = max(1, int(a * SR)); e[:na] = np.linspace(0, 1, na)
+    if r: e *= np.exp(-np.arange(n) / (r * SR))
+    return e
+def poser(piste, son, debut, gain=1.0):
+    i = int(debut * SR); j = min(len(piste), i + len(son)); piste[i:j] += son[: j - i] * gain
+def passe_bas(x, k): return np.convolve(x, np.ones(k) / k, mode="same")
+def bruit(d): return rng.uniform(-1, 1, int(d * SR))
+def clic(f=2200, d=0.03): t = t_(d); return np.sin(2 * np.pi * f * t) * env(len(t), 0.001, 0.006)
+def pop(f0=500, f1=900, d=0.12):
+    t = t_(d); ph = 2 * np.pi * np.cumsum(np.linspace(f0, f1, len(t))) / SR; return np.sin(ph) * env(len(t), 0.002, 0.03)
+def cloche(f, d=1.2, g=1.0):
+    t = t_(d); s = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 6) + 0.2 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 10)
+    return s * env(len(t), 0.002, 0.45) * g
+def touche(): return clic(1500, 0.06) * 0.6 + pop(900, 1300, 0.06) * 0.5
+def frappe():  # touche du clavier, très légère
+    d = 0.03; x = passe_bas(bruit(d), 6); x /= np.abs(x).max(); return x * env(int(d * SR), 0.001, 0.006) * 0.5 + clic(rng.uniform(2600, 3200), d) * 0.3
+def souffle(d=0.6):
+    n = int(d * SR); x = passe_bas(passe_bas(bruit(d), 30), 30); x /= np.abs(x).max(); return x * np.sin(np.linspace(0, np.pi, n)) ** 2 * 0.6
+
+fx = np.zeros(len(voix))
+for x in M:
+    if x["k"] == "tap": poser(fx, touche(), x["t"] + 0.01, 0.75)
+    if x["k"] == "key": poser(fx, frappe(), x["t"] + 0.01, 0.22)
+poser(fx, pop(500, 1000, 0.14), quand("colle") + 0.02, 0.55)                                    # la liste se colle
+for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.35), apres(quand("ajout")) + 0.25 + i * 0.07)  # élèves ajoutés
+poser(fx, souffle(0.7), quand("defile"), 0.25)
+for i, f in enumerate((523.25, 659.25, 783.99, 1046.5)): poser(fx, cloche(f, 2.0, 0.4), apres(quand("retour")) + 0.45 + i * 0.07)  # fin, avec « Fichéo »
+
+# ---------- Musique : marimba doux, do – sol – la mineur – fa (100 bpm) ----------
+def marimba(f, d=0.7):
+    t = t_(d); s = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * f * 4 * t) * np.exp(-t * 18); return s * env(len(t), 0.003, 0.18)
+NOTE = lambda n: 440 * 2 ** ((n - 69) / 12)
+accords = [(60, 64, 67), (55, 59, 62), (57, 60, 64), (53, 57, 60)]
+mus = np.zeros(len(voix)); croche = 60 / 100 / 2; n = 0; t = 0.0
+while t < DUREE - 0.5:
+    a = accords[int(t / (croche * 8)) % 4]
+    motif = [a[0] + 12, a[1] + 12, a[2] + 12, a[1] + 12, a[0] + 24, a[2] + 12, a[1] + 12, a[2] + 12]
+    poser(mus, marimba(NOTE(motif[n % 8])), t, 0.18 if n % 2 == 0 else 0.13)
+    if n % 8 == 0: poser(mus, marimba(NOTE(a[0] - 12), 1.6), t, 0.22)
+    n += 1; t += croche
+mus *= np.clip(t_(DUREE)[: len(mus)] / 1.0, 0, 1)
+fin = int((DUREE - 1.5) * SR); mus[fin:] *= np.linspace(1, 0, len(mus) - fin)
+
+# ---------- Mélange : la musique baisse quand la voix parle ----------
+niveau = np.convolve(np.abs(voix), np.ones(int(0.05 * SR)) / int(0.05 * SR), mode="same")
+parle = (niveau > 0.01).astype(float); duck = np.empty_like(parle); g = 0.0
+att, rel = 1 - np.exp(-1 / (0.05 * SR)), 1 - np.exp(-1 / (0.4 * SR))
+for i, p in enumerate(parle):
+    g += (p - g) * (att if p > g else rel); duck[i] = g
+mix = mus / np.abs(mus).max() * 0.40 * (1 - 0.65 * duck) + fx / np.abs(fx).max() * 0.55 * (1 - 0.30 * duck) + voix / np.abs(voix).max()
+ecrire("bande-son.wav", mix)
+print(f"durée {DUREE:.2f} s (vidéo {marques['duree']:.2f} s)")
