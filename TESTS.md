@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **14/12/2026**. Résultat : **268 vérifications réussies, 0 échec**, en 6 minutes (245 en phase 6, plus 7 pour la sauvegarde ajoutée en phase 7, plus 12 pour l'installation sur l'écran d'accueil, plus 4 pour « Contacter » dans l'admin ; ce dernier ajout vérifié en relançant `05-admin` seul : 83/83).
+Dernier passage complet : **14/12/2026**. Résultat : **274 vérifications réussies, 0 échec** (245 en phase 6, plus 7 pour la sauvegarde ajoutée en phase 7, plus 12 pour l'installation sur l'écran d'accueil, plus 4 pour « Contacter » dans l'admin, plus 6 pour la police des fiches imprimées : polices Arimo et Tinos dans le PDF, fiche ASER sur une seule feuille).
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
@@ -15,7 +15,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 
 | Fichier | Ce qu'il teste | Résultat |
 |---|---|---|
-| `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 65 / 65 |
+| `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 71 / 71 |
 | `tests/02-paiement.js` | Tous les scénarios de paiement en mode test | ✅ 41 / 41 |
 | `tests/03-protection.js` | Pas de fiche imprimable sans droit, un paiement = un seul droit | ✅ 34 / 34 |
 | `tests/04-securite.js` | Admin sans droits, données des autres, entrées invalides, attaques courantes | ✅ 45 / 45 |
