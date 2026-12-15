@@ -86,7 +86,8 @@
   - [ ] Côté propriétaire : enregistrer la voix off (VOIX.md) et l'envoyer pour le montage final
 - [x] Groupes d'EPS : groupes équilibrés filles / garçons, ajustés à la main, noms des groupes, fiche A4 (15/12/2026)
   - [ ] Côté propriétaire : faire essayer à un enseignant (nombre de groupes habituel, faut-il un capitaine ou une couleur par groupe sur la fiche ?)
-- [ ] Suite des modules vus chez le concurrent : statut RED / NON RED (sens de Sco-Clas / Sco-Total à confirmer), présences (photo du registre d'appel), tableau récapitulatif officiel (photo), bulletin individuel (photo), répartition mensuelle (progressions officielles)
+- [x] Scolarité des élèves : RED / NON RED, Sco-Clas, Sco-Total dans les détails de l'élève (définitions du propriétaire, 15/12/2026)
+- [ ] Suite des modules vus chez le concurrent : présences (photo du registre d'appel), tableau récapitulatif officiel (photo), bulletin individuel (photo), répartition mensuelle (progressions officielles)
 
 ## Bloqué / à faire de votre côté
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).

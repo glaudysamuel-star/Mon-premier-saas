@@ -955,17 +955,31 @@ function update(id, fn) {
   fn(c.data); c.updatedAt = Date.now(); markDirty(id);
 }
 
+// Scolarité d'un élève (fiches officielles) : RED = redoublant (il reprend la classe), NON RED sinon.
+// Sco-Clas : années passées dans cette classe (1, 2 s'il la reprend, 3 s'il la reprend deux fois…).
+// Sco-Total : années d'école depuis le CP1, cette année comprise. Sans autre redoublement : rang du niveau + Sco-Clas − 1
+// (CP1 = 1, CP2 = 2… ; un élève qui reprend le CP2 une fois : 3). On ne garde e.scoTotal que s'il diffère de ce calcul,
+// pour qu'il suive un changement de niveau de la classe.
+const SCO_CLAS_MAX = 6, SCO_TOTAL_MAX = 15;
+function scolarite(d, e) {
+  const clas = Math.min(SCO_CLAS_MAX, Math.max(1, Math.round(Number(e.scoClas)) || 1));
+  const min = Math.max(clas, NIVEAUX.indexOf(niveauClasse(d)) + clas);
+  const t = Math.round(Number(e.scoTotal));
+  return { clas, min, total: t >= min && t <= SCO_TOTAL_MAX ? t : min, red: clas > 1, statut: clas > 1 ? "RED" : "NON RED" };
+}
+
 function drawPupils(id, focusLast = false) {
   const d = state.store.classes[id].data, list = d.eleves, cm2 = niveauClasse(d) === "CM2";
   const g = list.filter((e) => e.sexe === "G").length, f = list.filter((e) => e.sexe === "F").length;
   $("#stats").innerHTML = `<div class="stat"><b>${list.length}</b><span>élèves</span></div><div class="stat"><b>${g}</b><span>garçons</span></div><div class="stat"><b>${f}</b><span>filles</span></div>`;
-  $("#limit").innerHTML = list.length > MAX_ELEVES ? `<div class="alert alert-warning">La fiche officielle ASER prévoit ${MAX_ELEVES} élèves au maximum. Les élèves au-delà ne pourront pas y figurer.</div>` : "";
+  const reds = list.filter((e) => scolarite(d, e).red).length;
+  $("#limit").innerHTML = (reds ? `<p class="muted small red-total">${reds} redoublant${reds > 1 ? "s" : ""} (RED) · ${list.length - reds} non redoublant${list.length - reds > 1 ? "s" : ""}</p>` : "") + (list.length > MAX_ELEVES ? `<div class="alert alert-warning">La fiche officielle ASER prévoit ${MAX_ELEVES} élèves au maximum. Les élèves au-delà ne pourront pas y figurer.</div>` : "");
   const ol = $("#pupils");
   ol.innerHTML = list.length ? list.map((e, i) => `<li class="pupil${cm2 ? " avec-mat" : ""}" data-i="${i}">
       <span class="n">${i + 1}</span>
       <input class="input" aria-label="Nom et prénom de l’élève ${i + 1}" placeholder="Nom et prénom" value="${esc(e.nom)}" autocapitalize="words">
       <span class="sex" role="group" aria-label="Sexe"><button type="button" class="g" aria-pressed="${e.sexe === "G"}" title="Garçon">G</button><button type="button" class="f" aria-pressed="${e.sexe === "F"}" title="Fille">F</button></span>
-      <button type="button" class="icon-btn details${(cm2 && e.matricule) || e.dateNaissance ? " rempli" : ""}" aria-label="Détails de l’élève ${i + 1}">${ic("dots")}</button>
+      <button type="button" class="icon-btn details${(cm2 && e.matricule) || e.dateNaissance || e.scoTotal ? " rempli" : ""}${scolarite(d, e).red ? " red" : ""}" aria-label="Détails de l’élève ${i + 1}${scolarite(d, e).red ? " (redoublant)" : ""}">${scolarite(d, e).red ? "RED" : ic("dots")}</button>
       ${cm2 ? `<input class="input num mat" aria-label="Matricule de l’élève ${i + 1}" placeholder="Matricule" maxlength="20" autocapitalize="characters" autocomplete="off" value="${esc(e.matricule || "")}">` : ""}
     </li>`).join("") : `<li class="empty">Aucun élève pour l’instant. Ajoutez-les un par un ou collez votre liste.</li>`;
   ol.querySelectorAll(".pupil").forEach((li) => {
@@ -996,17 +1010,41 @@ function detailsEleve(id, i) {
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="detTitle">
     <h2 id="detTitle">${esc(e.nom || `Élève ${i + 1}`)}</h2>
     ${cm2 ? `<label class="field"><span>Matricule</span><input class="input num" id="detMat" maxlength="20" autocapitalize="characters" value="${esc(e.matricule || "")}"><small>Seuls les élèves de CM2 ont un matricule.</small></label>` : ""}
+    <div class="field"><span>Statut</span><div class="levels" id="detRed" role="group" aria-label="Statut">
+      <button type="button" class="level" data-red="0">NON RED</button><button type="button" class="level" data-red="1">RED (redoublant)</button></div></div>
+    <label class="field" id="detClasF"><span>Sco-Clas : années dans cette classe</span><select class="input" id="detClas">${[...Array(SCO_CLAS_MAX - 1)].map((_, k) => `<option value="${k + 2}">${k + 2}</option>`).join("")}</select>
+      <small>2 s’il reprend la classe pour la 1re fois, 3 s’il la reprend une 2e fois.</small></label>
+    <label class="field"><span>Sco-Total : années d’école depuis le CP1</span><select class="input" id="detTot"></select><small id="detTotAide"></small></label>
     <label class="field"><span>Date de naissance (facultatif)</span><input class="input num" id="detNai" type="date" min="1995-01-01" max="${new Date().toISOString().slice(0, 10)}" value="${esc(e.dateNaissance || "")}"><small id="detAge">${ageTexte(e.dateNaissance)}</small></label>
     <div class="row-actions"><button class="btn btn-text danger" id="detSuppr">${ic("trash")} Retirer de la classe</button><button class="btn btn-accent" id="detOk">Enregistrer</button></div>
   </div>`;
   document.body.appendChild(bg);
   const close = () => bg.remove();
   $("#detNai", bg).addEventListener("input", (ev) => { $("#detAge", bg).textContent = ageTexte(ev.target.value); });
+  // Scolarité : Sco-Total proposé sans autre redoublement, modifiable vers le haut (redoublement dans une classe précédente)
+  const sco0 = scolarite(dc, e);
+  let clas = sco0.clas, totalAuto = !e.scoTotal || sco0.total === sco0.min, total = sco0.total;
+  const dessinerSco = () => {
+    const min = scolarite(dc, { scoClas: clas }).min;
+    if (totalAuto || total < min) total = min;
+    bg.querySelectorAll("#detRed [data-red]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.red === "1") === clas > 1)));
+    $("#detClasF", bg).hidden = clas === 1; $("#detClas", bg).value = String(Math.max(2, clas));
+    $("#detTot", bg).innerHTML = [...Array(SCO_TOTAL_MAX - min + 1)].map((_, k) => `<option value="${min + k}"${min + k === total ? " selected" : ""}>${min + k}</option>`).join("");
+    $("#detTotAide", bg).textContent = NIVEAUX.includes(niveauClasse(dc))
+      ? `${min} s’il n’a jamais redoublé avant cette classe. Ajoutez 1 par redoublement dans une classe précédente.`
+      : "Choisissez d’abord le niveau de la classe : Fichéo proposera le bon nombre.";
+  };
+  bg.querySelectorAll("#detRed [data-red]").forEach((b) => (b.onclick = () => { clas = b.dataset.red === "1" ? Math.max(2, clas) : 1; dessinerSco(); }));
+  $("#detClas", bg).onchange = (ev) => { clas = Number(ev.target.value); dessinerSco(); };
+  $("#detTot", bg).onchange = (ev) => { total = Number(ev.target.value); totalAuto = total === scolarite(dc, { scoClas: clas }).min; };
+  dessinerSco();
   bg.addEventListener("click", (ev) => { if (ev.target === bg) close(); });
   $("#detOk", bg).onclick = () => {
     const mat = cm2 ? $("#detMat", bg).value.trim().toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 20) : e.matricule, nai = $("#detNai", bg).value;
     if (nai && ageEleve(nai) == null) return toast("Vérifiez la date de naissance.");
-    update(id, (d) => { const el = d.eleves[i]; if (mat) el.matricule = mat; else delete el.matricule; if (nai) el.dateNaissance = nai; else delete el.dateNaissance; });
+    update(id, (d) => { const el = d.eleves[i]; if (mat) el.matricule = mat; else delete el.matricule; if (nai) el.dateNaissance = nai; else delete el.dateNaissance;
+      if (clas > 1) el.scoClas = clas; else delete el.scoClas;
+      if (total !== scolarite(d, { scoClas: clas }).min) el.scoTotal = total; else delete el.scoTotal; });
     close(); drawPupils(id); toast("Élève enregistré.");
   };
   $("#detSuppr", bg).onclick = () => {

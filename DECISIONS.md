@@ -370,3 +370,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Données** : `data.eps = { n, noms, aff }` dans le document de la classe (hors connexion, synchronisé). Aucun nouvel endpoint ; le serveur garde sa limite de taille de classe.
 - **Fiche** : A4 vertical, même en-tête que les fiches de notes, deux groupes par ligne, lignes vides pour que les tableaux d'une même ligne aient la même hauteur. Type d'impression `eps` ajouté à `TYPES_FICHE` (essai, année scolaire ou fiche débloquée avec le carnet, comme les autres fiches).
 - Aucun texte ni présentation repris du concurrent : seule l'idée du module vient de l'étude.
+
+## 15/12/2026 — Scolarité des élèves : RED / NON RED, Sco-Clas, Sco-Total
+
+- Définitions données par le propriétaire (15/12/2026) : **RED** = redoublant, l'élève reprend la classe ; **NON RED** = non redoublant. **Sco-Clas** = scolarité dans la classe (2 s'il la reprend, 3 s'il la reprend deux fois). **Sco-Total** = nombre d'années d'école depuis le CP1 (CP1 puis CP2 : 2 ; reprise du CP2 : 3 ; 2e reprise : 4).
+- Le statut **se déduit** de Sco-Clas (RED dès 2) : on ne garde pas deux informations qui pourraient se contredire.
+- Sco-Total ne peut pas être plus petit que « rang du niveau + Sco-Clas − 1 » (CP1 = 1 … CM2 = 6) : c'est la valeur proposée, et la liste commence à cette valeur. L'enseignant l'augmente pour un élève qui a redoublé une classe précédente. Fichéo n'enregistre `scoTotal` que s'il diffère de ce calcul, pour qu'il suive un changement de niveau de la classe ; `scoClas` n'est enregistré que pour un redoublant.
+- Saisie dans les détails de l'élève (« ⋮ »), pas dans la ligne : à 360 px, la ligne n'a pas la place, et les redoublants sont peu nombreux. Par défaut, tout élève est NON RED.
+- Pas encore de fiche : le tableau récapitulatif officiel attend la photo du modèle (rien n'est inventé).

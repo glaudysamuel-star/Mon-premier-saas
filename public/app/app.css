@@ -730,3 +730,8 @@ table.tb.tb-fin td, table.tb.tb-fin th { padding-right: 2px; }
 .eps-t .c-n { width: 9mm; } .eps-t .c-s { width: 13mm; }
 .eps-t th.eps-gnom { font: 700 11pt 'Fiche Calibri', Calibri, Carlito, sans-serif; height: 8mm; background: #eee; color: #000; }
 .eps-t tfoot td { font-size: 8.5pt; text-align: left; height: 6mm; }
+
+/* Scolarité : RED / NON RED */
+.pupil .details.red { width: auto; min-width: 40px; padding: 0 6px; font: 700 12px var(--font-title); color: #8A5A00; background: #FDEBCB; }
+.red-total { margin: -6px 0 10px; }
+#detRed { margin-top: 0; }
