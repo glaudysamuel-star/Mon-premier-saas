@@ -5,7 +5,7 @@
 import numpy as np, wave, os
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "102"))
+DUREE = float(os.environ.get("DUREE", "111"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -81,20 +81,23 @@ poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord fi
 
 # ---------- Effets ----------
 effets = vide()
-for tc in (7.4, 12.4, 19.4, 31.4, 43.4, 57.4, 69.4, 81.4, 87.0, 94.9):
+for tc in (7.4, 12.4, 19.4, 31.4, 43.4, 57.4, 69.4, 78.4, 90.4, 96.0, 103.9):
     poser(effets, souffle(), tc - 0.35, 0.22)
 for tp in (1.4, 1.8, 2.2): poser(effets, pop(300, 200, 0.12), tp + 0.45, 0.25)        # feuilles qui tombent
 for tp in (3.0, 3.6, 4.2): poser(effets, pop(), tp, 0.18)                             # étiquettes du problème
 for tp in (13.4, 14.4, 15.4): poser(effets, pop(400, 700), tp, 0.18)                  # les 3 maillons
-for base, ds in ((19.5, (3.4, 5.0, 6.6, 8.2)), (31.5, (3.4, 5.2, 7.2)), (43.5, (3.6, 5.4, 7.4, 9.4)), (57.5, (6.2, 7.8, 9.4)), (69.6, (6.8, 8.6)), (87.1, (1.0, 2.4, 3.8))):
+for base, ds in ((19.5, (3.4, 5.0, 6.6, 8.2)), (31.5, (3.4, 5.2, 7.2)), (43.5, (3.6, 5.4, 7.4, 9.4)), (57.5, (6.2, 7.8, 9.4)), (69.5, (7.0,)), (78.6, (6.8, 8.6)), (96.1, (1.0, 2.4, 3.8))):
     for x in ds: poser(effets, pop(), base + x, 0.2)
 for tp in (60.6, 61.1, 61.6, 62.1): poser(effets, pop(800, 1200, 0.06), tp, 0.2)          # grille cochée
 poser(effets, souffle(0.9), 62.9, 0.2)                                                 # le bulletin sort, imprimé
-poser(effets, souffle(1.4), 70.6, 0.12)                                               # le trajet vers l'inspection
-poser(effets, pop(700, 250, 0.18), 72.3, 0.3)                                          # barré
-for tp in (73.9, 74.6): poser(effets, pop(800, 1200, 0.06), tp, 0.22)                 # choix de l'année
-poser(effets, cloche(1046.5), 92.3, 0.22)                                             # « 100 % gratuit pour vous »
-poser(effets, cloche(784), 95.3, 0.25); poser(effets, cloche(1174.7), 98.0, 0.2)
+for tp in (70.3, 71.1): poser(effets, pop(600, 900, 0.08), tp, 0.18)                    # captures de l'application
+poser(effets, souffle(2.4), 72.5, 0.1)                                                 # la fiche défile
+poser(effets, cloche(1046.5), 75.8, 0.18)                                             # le total entouré
+poser(effets, souffle(1.4), 79.6, 0.12)                                               # le trajet vers l'inspection
+poser(effets, pop(700, 250, 0.18), 81.3, 0.3)                                          # barré
+for tp in (82.9, 83.6): poser(effets, pop(800, 1200, 0.06), tp, 0.22)                 # choix de l'année
+poser(effets, cloche(1046.5), 101.3, 0.22)                                             # « 100 % gratuit pour vous »
+poser(effets, cloche(784), 104.3, 0.25); poser(effets, cloche(1174.7), 107.0, 0.2)
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]

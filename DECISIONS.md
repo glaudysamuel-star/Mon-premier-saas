@@ -295,6 +295,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 15/12/2026 — Version 3, étape 5 (partie 2) : bulletins de visite et d'inspection du conseiller
 
+- **Troisième modèle (ajouté le 15/12/2026, verso reçu)** : « Développement de compétences », bulletin recto-verso de l'IEPP Divo 3 (appréciations TS, S, PS, INS, INEX, NA ; bilan Organisation / Animation / Évaluation, appréciation générale, signatures). Nom et prénoms séparés comme sur le modèle ; en choisissant une classe, le premier mot du nom du maître va dans « Nom », le reste dans « Prénoms ». Le nom de l'inspecteur imprimé sur le modèle n'est pas repris.
+- **Fiche d'inspection** : la colonne POINTS affiche les points obtenus sur le poids de la rubrique (« 8/10 »), comme sur le bulletin authentique rempli.
 - **Deux modèles, au choix du conseiller** (choix du propriétaire) : « Inspection (noté sur 100) », sur le bulletin d'inspection pédagogique authentique de l'IEPP Divo 3, et « Visite de classe », sur le bulletin de visite du primaire (appréciations TB, B, AB, P, Insf.), gardé lui aussi. Les grilles sont retranscrites dans `MODELES_CONSEILLER.md`, sans rien ajouter. Le bulletin « développement de compétences » viendra quand son verso sera reçu.
 - **Données personnelles** : la photo du bulletin d'inspection rempli porte les données d'un vrai enseignant ; aucune n'est reprise. Les tests et les vidéos utilisent des noms fictifs.
 - **Notes** : chaque élément du bulletin d'inspection se note de 0 au maximum du modèle, par demi-point (le serveur refuse tout le reste). Le téléphone montre les totaux par rubrique et sur 100 ; la fiche A4 les imprime (colonnes POIDS et NOTATION du modèle).

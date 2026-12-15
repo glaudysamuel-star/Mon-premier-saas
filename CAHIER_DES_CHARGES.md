@@ -64,7 +64,7 @@ Version 3 du 15/12/2026, écrite à partir des choix du propriétaire du 15/12/2
 - Son secteur et son code ; les écoles le rejoignent ; tableau de bord par école (mêmes chiffres que le directeur, jamais de noms d'élèves).
 - Bulletins de visite de classe et d'inspection pédagogique, sur les modèles officiels reçus (`MODELES_CONSEILLER.md`).
 - Gratuit.
-- Partie 1 (secteur, code, rattachement, tableau de bord par école, synthèse du secteur) : **faite le 15/12/2026**. Partie 2 (bulletins d'inspection noté sur 100 et de visite de classe) : **faite le 15/12/2026** ; le bulletin « développement de compétences » attend son verso.
+- Partie 1 (secteur, code, rattachement, tableau de bord par école, synthèse du secteur) : **faite le 15/12/2026**. Partie 2 (bulletins d'inspection noté sur 100 et de visite de classe) : **faite le 15/12/2026** ; bulletin « développement de compétences » (recto-verso) ajouté ensuite le même jour.
 
 ## 5. Règles métier
 - Les droits (profil, école, vérification, ce qu'on voit) sont décidés par le serveur.
@@ -75,7 +75,7 @@ Version 3 du 15/12/2026, écrite à partir des choix du propriétaire du 15/12/2
 
 ## 6. À fournir par le propriétaire
 - ~~Photo du modèle « Bilan de fin d'année » de l'IEPP~~ : reçue le 15/12/2026.
-- ~~Photos des fiches du conseiller pédagogique~~ : reçues le 15/12/2026. Reste : le verso du bulletin « développement de compétences ».
+- ~~Photos des fiches du conseiller pédagogique~~ : reçues le 15/12/2026. Verso du bulletin « développement de compétences » reçu aussi.
 - Prix exacts de la formule école avant l'étape 4.
 
 ## 7. Validation

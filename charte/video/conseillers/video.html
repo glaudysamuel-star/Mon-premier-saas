@@ -107,6 +107,15 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
 .el .rg { font-family: DMM; font-size: 22px; text-align: center; justify-self: end; width: 56px; padding: 4px 0; border-radius: 12px; background: var(--mangue); color: var(--texte); }
 .el .moy, .el .rg { animation: pop .4s calc(var(--t) + var(--d)); }
 
+/* ---------- Scène 8 : captures de l'application ---------- */
+.cap-tel { top: 450px; width: 460px; height: 900px; padding: 14px; border-radius: 52px; background: var(--texte); box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.cap-ecran { width: 432px; height: 872px; border-radius: 40px; overflow: hidden; background: #F7F8FC; }
+.cap-ecran img { display: block; width: 432px; }
+.defil { animation: defil 2.6s calc(var(--t) + var(--d)) ease-in-out; }
+@keyframes defil { from { transform: translateY(0); } to { transform: translateY(-255px); } }
+.cap-zoom { left: 70px; top: 1385px; width: 940px; padding: 14px; background: #fff; border-radius: 24px; box-shadow: 0 24px 50px rgba(0,0,0,.35); }
+.cap-zoom img { display: block; width: 100%; }
+.cap-cercle { position: absolute; right: 6px; bottom: 2px; width: 190px; height: 52px; border: 5px solid var(--mangue); border-radius: 30px; animation: pop .45s calc(var(--t) + var(--d)); }
 /* ---------- Scène 7 : bulletin de visite ---------- */
 .bv-tel { left: 80px; top: 420px; width: 520px; height: 820px; margin: 0; }
 .bv-champ { display: grid; grid-template-columns: 150px 1fr auto; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--trait); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; font-size: 24px; }
@@ -342,9 +351,19 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
   </div>
 </div>
 
-<!-- 8. Les résultats des années passées (69,5 → 81,5 s) -->
-<div class="fond clair" style="--t:69.5s;--f:81.4s"></div>
-<div class="scene fonce" style="--t:69.6s;--f:81.5s">
+<!-- 8. Les captures de l'application : le bulletin prêt à imprimer (69,5 → 78,5 s) -->
+<div class="scene sombre" style="--t:69.5s;--f:78.5s">
+  <div class="abs puce in" style="--d:.1s">Dans l’application</div>
+  <div class="abs titre in" style="top:200px;font-size:76px;--d:.3s">Le bulletin,<br><span class="m">prêt à imprimer.</span></div>
+  <div class="abs cap-tel in" style="left:70px;--d:.8s"><div class="cap-ecran"><img src="cap-bulletin-ecran.png" alt=""></div></div>
+  <div class="abs cap-tel in" style="left:550px;--d:1.6s"><div class="cap-ecran"><img class="defil" style="--d:3s" src="cap-bulletin-entier.png" alt=""></div></div>
+  <div class="abs cap-zoom glisse" style="--d:5.6s"><img src="cap-bulletin-total.png" alt=""><i class="cap-cercle" style="--d:6.3s"></i></div>
+  <div class="abs gains" style="top:1690px"><div class="gain glisse" style="--d:7s"><span class="ok"><svg><use href="#coche"/></svg></span>Note sur 100, prête en A4 ou en PDF</div></div>
+</div>
+
+<!-- 9. Les résultats des années passées (78,5 → 90,5 s) -->
+<div class="fond clair" style="--t:78.5s;--f:90.4s"></div>
+<div class="scene fonce" style="--t:78.6s;--f:90.5s">
   <div class="abs puce in" style="--d:.1s">Les résultats d’avant</div>
   <div class="abs titre in" style="top:200px;font-size:72px;--d:.3s">Plus besoin d’aller<br>à l’<span class="m">inspection</span><br>pour les retrouver.</div>
   <div class="abs trajet in" style="--d:.7s">
@@ -373,17 +392,17 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
   </div>
 </div>
 
-<!-- 9. Confidentialité (81,5 → 87 s) -->
-<div class="scene sombre" style="--t:81.5s;--f:87s">
+<!-- 10. Confidentialité (81,5 → 87 s) -->
+<div class="scene sombre" style="--t:90.5s;--f:96s">
   <svg class="abs cadenas" viewBox="0 0 100 120"><g fill="none" stroke="#F4A621" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M28 52V34a22 22 0 0 1 44 0v18"/><rect x="14" y="52" width="72" height="58" rx="12"/><path d="M50 74v14"/></g></svg>
   <div class="abs grand in" style="top:980px;font-size:84px;--d:.9s">Seulement<br><span class="m">des chiffres.</span></div>
   <div class="abs grand in" style="top:1230px;font-size:50px;font-weight:700;--d:1.8s">Jamais le nom ni la note<br>d’un élève.</div>
   <div class="abs grand in" style="top:1460px;font-family:SS3;font-weight:400;font-size:38px;color:#8FA8F0;--d:2.8s">Chaque enseignant choisit<br>les classes qu’il partage.</div>
 </div>
 
-<!-- 10. Trois étapes (87 → 95 s) -->
-<div class="fond clair" style="--t:87s;--f:94.9s"></div>
-<div class="scene fonce" style="--t:87.1s;--f:95s">
+<!-- 11. Trois étapes (87 → 95 s) -->
+<div class="fond clair" style="--t:96s;--f:103.9s"></div>
+<div class="scene fonce" style="--t:96.1s;--f:104s">
   <div class="abs titre in" style="top:200px;--d:.3s">Démarrez<br><span class="m">en 3 étapes.</span></div>
   <div class="abs etape glisse" style="top:560px;--d:1.0s"><span class="num">1</span><div>Créez votre secteur<small>Profil « Conseiller pédagogique »</small></div></div>
   <div class="abs etape glisse" style="top:840px;--d:2.4s"><span class="num">2</span><div>Envoyez le lien à vos directeurs<small>Sur WhatsApp, en un geste</small></div></div>
@@ -391,8 +410,8 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
   <div class="abs gratuit" style="top:1480px"><div class="badge pop" style="--d:5.2s">100 % gratuit pour vous</div></div>
 </div>
 
-<!-- 11. Fin (95 → 102 s) -->
-<div class="scene sombre" style="--t:95s;--f:999s">
+<!-- 12. Fin (95 → 102 s) -->
+<div class="scene sombre" style="--t:104s;--f:999s">
   <div class="abs final">
     <img class="logo pop" src="../ficheo-logo-blanc.svg" alt="Fichéo" style="--d:.3s">
     <div class="slogan in" style="--d:1.2s">Moins de paperasse,<br><b>plus de temps<br>pour vos élèves.</b></div>

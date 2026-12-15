@@ -4,7 +4,7 @@ Photos reçues du propriétaire le 15/12/2026 (gardées hors de Git, comme les a
 
 **Données personnelles** : une des photos (bulletin d'inspection rempli) porte le nom, le matricule et le téléphone d'un vrai enseignant. Aucune de ces données n'est reprise ici, dans le code, les tests ou les vidéos.
 
-**Dans Fichéo** (choix du propriétaire du 15/12/2026) : le conseiller choisit le type de bulletin. Deux modèles sont en service : le **bulletin d'inspection pédagogique** (n° 4, noté sur 100, complet) et le **bulletin de visite de classe** (n° 1, appréciations TB à Insf.). Le bulletin « développement de compétences » (n° 5) sera ajouté quand son verso sera reçu.
+**Dans Fichéo** (choix du propriétaire du 15/12/2026) : le conseiller choisit le type de bulletin. Trois modèles sont en service : le **bulletin d'inspection pédagogique** (n° 4, noté sur 100, complet) et le **bulletin de visite de classe** (n° 1, appréciations TB à Insf.). Depuis la réception de son verso, le bulletin « développement de compétences » (n° 5, recto-verso) est le troisième modèle en service.
 
 ## 1. Bulletin de visite de classe — primaire (modèle IEPP, « N° …/2018-2019 ») — en service (« Visite de classe »)
 
@@ -65,8 +65,27 @@ Titre : **BULLETIN D'INSPECTION PEDAGOGIQUE N° …/année scolaire**.
 
 Dans Fichéo, chaque élément se note de 0 au maximum par demi-point ; les totaux par rubrique et sur 100 sont calculés.
 
-## 5. Bulletin de visite de classe : développement de compétences — DRENA Divo / IEPP Divo 3 — recto seulement
+## 5. Bulletin de visite de classe : développement de compétences — DRENA Divo / IEPP Divo 3 — en service (« Développement de compétences »)
 
-Photo du recto, vierge. Identification : Nom, Prénoms, Ancienneté, Formation PNAPAS (oui / non), Statut (public / privé), profil de la classe (Simple, Jumelée, Double vacation, Multigrade, Double-flux). Colonnes d'appréciation : TS, S / PS, INS / INEX / NA. Rubriques visibles : **Organisation** (Aspect de la classe, Auxiliaires pédagogiques, Préparation des activités…) et **Animation** (Méthodologie de la routine, Administration du prérequis, Exploitation de la situation d'apprentissage / d'évaluation…).
+Recto (reçu le 15/12/2026) et verso (reçu le 15/12/2026, PDF), vierges. Recto-verso, A4.
 
-**À recevoir** : le verso (suite de la grille, observations, signatures). Ce modèle n'est pas encore dans Fichéo.
+En-tête, à gauche : MINISTÈRE DE L'ÉDUCATION NATIONALE ET DE L'ALPHABÉTISATION — DRENA DIVO — IEPP DIVO-3 (avec les armoiries). À droite : RÉPUBLIQUE DE CÔTE D'IVOIRE / Union – Discipline – Travail ; case « N°…… 20……/20…… ».
+Titre (bandeau gris) : **BULLETIN DE VISITE DE CLASSE : DÉVELOPPEMENT DE COMPÉTENCES**.
+
+**ENSEIGNANT VISITÉ** : Nom ; Prénoms ; Matricule ; Contact(s) ; EMPLOI (Instituteur Ordinaire, Instituteur Adjoint, Autre) ; STATUT (Fonctionnaire, Contrat Part) ; Ancienneté ; Formation PNAPAS : Oui / Non ; Date de la dernière visite de classe.
+**ÉCOLE ET CLASSE DE L'ENSEIGNANT** : Secteur ; École ; Statut : Public / Privé ; Classe visitée ; Profil de la classe : Simple, Jumelée, Double vacation, Multigrade, Double-flux ; Effectif, F, G.
+**Séance** : Discipline ; Thème ; Leçon ; Séance — Semaine ; Date ; Durée.
+
+**Grille** — ÉLÉMENTS D'APPRÉCIATION ; APPRÉCIATIONS : Correctement appliqué (TS, S), Peu appliqué (PS, INS), Pas appliqué (INEX), NA. Le sens des sigles n'est pas écrit sur le modèle : Fichéo ne l'invente pas.
+- **ORGANISATION**
+  - Aspect de la classe : Propreté de la classe ; Décoration de la classe ; Rangement des outils, du matériel didactique et pédagogique
+  - Auxiliaires pédagogiques : Registre d'appel renseigné ; Cahier journal renseigné ; Registre de notes rempli ; Cahier d'observations renseigné ; Cahiers des élèves régulièrement corrigés ; Affichages obligatoires à jour
+  - Préparation des activités d'enseignement-apprentissage : Disponibilité de la fiche de préparation de la séance/séquence ; Conformité de la fiche de séance/séquence avec la progression des contenus d'enseignement-apprentissage ; Habiletés et contenus de la fiche de séance/séquences ; Respect des phases didactiques de la fiche de séance / séquence d'acquisition systématique ; Respect des étapes méthodologiques de la fiche de séance / séquence ; Quantité du support didactique ; Matériel / outil didactique adapté à l'activité
+- **ANIMATION**
+  - (sans nom sur le modèle) : Méthodologie de la routine ; Administration du préréquis ; Exploitation de la situation d'apprentissage/ évaluation
+  - Pratiques enseignantes — Mise en œuvre des pratiques enseignantes au CP : La lecture individuelle à voix haute dans son propre livre (en lecture) / la manipulation (en mathématiques) ; La correction individuelle (feed-back correctif) (en lecture) / la schématisation (en mathématiques) ; L'explication des mots nouveaux et compréhension (en lecture) / le questionnement (comment et pourquoi) en mathématiques
+  - Pratiques enseignantes — Mise en œuvre des pratiques enseignantes au CE et CM : La lecture individuelle à voix haute dans son propre livre et le feedback correctif (en lecture) / la manipulation (en mathématiques) ; La lecture silencieuse dans son propre livre/ la schématisation (en mathématiques) ; Le retour sur le texte (compréhension) / le questionnement (comment et pourquoi) en mathématiques
+  - Autres aspects de l'animation : Respect des étapes de chaque phase didactique (présentation, développement et évaluation) ; Respect des phases d'apprentissage (en lecture) ; Exploitation des supports, outils et matériels didactiques ; Interaction enseignant-élèves ; Interaction élèves-élèves ; Langage de l'enseignant adapté ; Qualité des questions et des consignes ; Respect des stratégies pédagogiques (TC – TG – TI) ; Mobilité de l'enseignant pour s'assurer de l'exécution des consignes ; Gestion du temps imparti
+- **ÉVALUATION** (sans nom de rubrique) : Évaluation des habiletés et contenus installés ; Pertinence des exercices proposés ; Correction collective et individuelle ; Taux de réussite des apprenants
+
+**Verso, après la grille** : tableau Rubrique / Aspects positifs / Aspects à améliorer/Appui apporté / Recommandations/suggestions, lignes Organisation, Animation, Évaluation ; Appréciation générale ; signatures : Signature de l'Enseignant, L'Encadreur Pédagogique (Nom, signature et cachet), Le Chef de Circonscription. Le nom de l'inspecteur imprimé sur le modèle n'est pas repris : la case garde seulement « Inspecteur de l'Enseignement Préscolaire et Primaire ».

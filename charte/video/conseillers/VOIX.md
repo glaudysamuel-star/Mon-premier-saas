@@ -1,4 +1,4 @@
-# Voix off — vidéo pour les conseillers pédagogiques (102 s)
+# Voix off — vidéo pour les conseillers pédagogiques (111 s)
 
 Texte à copier dans le générateur de voix (une voix posée, rythme calme). Chaque paragraphe correspond à une scène ; les temps entre crochets sont ceux de la vidéo.
 
@@ -16,7 +16,9 @@ Vos directeurs voient toute leur école sur un seul écran : effectifs, moyennes
 
 Et vous ? Vous voyez le tableau de bord de chaque école de votre secteur. Vous repérez tout de suite les écoles à accompagner, et vous préparez mieux vos visites de classe. Pour vous, c'est totalement gratuit, fiches de vos écoles comprises.
 
-Le jour de votre visite, remplissez votre bulletin sur le téléphone : bulletin d'inspection ou bulletin de visite de classe. Le maître, la classe et l'effectif se remplissent tout seuls, la note sur 100 se calcule, et le bulletin s'imprime sur le modèle de l'inspection.
+Le jour de votre visite, remplissez votre bulletin sur le téléphone : inspection, visite de classe ou développement de compétences. Le maître, la classe et l'effectif se remplissent tout seuls.
+
+Voici le bulletin dans l'application : la note sur 100 se calcule toute seule, et le bulletin est prêt à imprimer sur le modèle de l'inspection, en A4 ou en PDF.
 
 Vous cherchez les résultats des années passées ? Plus besoin d'aller jusqu'à l'inspection. Dans Fichéo, chaque année reste gardée : vous choisissez l'année, et les chiffres s'affichent.
 
@@ -28,4 +30,4 @@ Fichéo est totalement gratuit pour les conseillers pédagogiques. Fichéo. Moin
 
 ---
 
-Repères (secondes) : 0 la course · 7,5 « Et si… » · 12,5 la chaîne · 19,5 enseignants · 31,5 directeurs · 43,5 vous · 57,5 bulletins de visite et d'inspection · 69,5 années passées · 81,5 seulement des chiffres · 87 trois étapes · 95 fin.
+Repères (secondes) : 0 la course · 7,5 « Et si… » · 12,5 la chaîne · 19,5 enseignants · 31,5 directeurs · 43,5 vous · 57,5 bulletins de visite et d'inspection · 69,5 le bulletin dans l'application · 78,5 années passées · 90,5 seulement des chiffres · 96 trois étapes · 104 fin.

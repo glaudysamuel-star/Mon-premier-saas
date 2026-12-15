@@ -1,6 +1,7 @@
 // Fichéo — bulletins de visite de classe et d'inspection du conseiller pédagogique (version 3, étape 5, partie 2).
-// Deux modèles (MODELES_CONSEILLER.md) : « Bulletin de visite de classe » (appréciations TB à Insf.)
-// et « Bulletin d’inspection pédagogique » (noté sur 100, par demi-point). Le conseiller choisit le modèle.
+// Trois modèles (MODELES_CONSEILLER.md) : « Bulletin de visite de classe » (appréciations TB à Insf.),
+// « Bulletin d’inspection pédagogique » (noté sur 100, par demi-point) et « Bulletin de visite de classe :
+// développement de compétences » (TS à NA, recto-verso avec bilan). Le conseiller choisit le modèle.
 // Le serveur vérifie tout (src/visites.js) ; le téléphone garde un brouillon tant que le bulletin n'est pas enregistré.
 // Écrans : #/visites (liste), #/visites/nouvelle, #/visites/vi_… (bulletin), #/visites/vi_…/fiche (A4 à imprimer).
 
@@ -23,8 +24,13 @@ const viDateFr = (j) => (j && /^\d{4}-\d{2}-\d{2}$/.test(j) ? j.split("-").rever
 const viAnnee = (j) => { const d = j ? new Date(j + "T12:00:00") : new Date(); const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${y + 1}`; };
 const viAujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const viInsp = (d) => d && d.modele === "inspection";
-const viGrilleDe = (d) => (viInsp(d) ? viModeles?.inspection?.grille : viModeles?.visite?.grille || viGrille) || [];
-const viTitre = (d) => (viInsp(d) ? "Bulletin d’inspection pédagogique" : "Bulletin de visite de classe");
+const viComp = (d) => d && d.modele === "competences";
+const VI_TITRES = { visite: "Bulletin de visite de classe", inspection: "Bulletin d’inspection pédagogique", competences: "Bulletin de visite de classe : développement de compétences" };
+const VI_TYPES = { visite: "Visite", inspection: "Inspection", competences: "Compétences" };
+const viGrilleDe = (d) => (viModeles?.[d.modele]?.grille || (d.modele === "visite" ? viGrille : null)) || [];
+const viNotesDe = (d) => (viComp(d) ? viModeles?.competences?.notes || [] : VI_NOTES);
+const viTitre = (d) => VI_TITRES[d.modele] || VI_TITRES.visite;
+const viNomComplet = (d) => [d.enseignant.nom, d.enseignant.prenoms].map((x) => (x || "").trim()).filter(Boolean).join(" ");
 const viNb = (x) => String(x).replace(".", ",");
 // Total d'un bulletin d'inspection : par rubrique et sur 100
 function viTotaux(d) {
@@ -61,7 +67,7 @@ async function renderVisites() {
     <a class="btn btn-accent btn-block" href="#/visites/nouvelle" id="nouvelleVisite">${ic("plus")} ${brouillon ? "Reprendre le bulletin commencé" : "Nouveau bulletin"}</a>
     <div class="card" style="margin-top:14px"><b class="card-t">Mes bulletins (<span class="num">${viListe.length}</span>)</b>
       ${viListe.length ? viListe.map((v) => `<a class="lst membre vi-ligne" href="#/visites/${esc(v.id)}"><div class="grow"><b>${esc(v.enseignant)}</b>
-          <div class="muted small">${v.modele === "inspection" ? "Inspection" : "Visite"} · ${esc([v.classe, v.ecole].filter(Boolean).join(" · "))}</div></div><span class="num small">${esc(viDateFr(v.date))}</span>${ic("chev", "ic chev")}</a>`).join("")
+          <div class="muted small">${VI_TYPES[v.modele] || "Visite"} · ${esc([v.classe, v.ecole].filter(Boolean).join(" · "))}</div></div><span class="num small">${esc(viDateFr(v.date))}</span>${ic("chev", "ic chev")}</a>`).join("")
         : `<p class="muted small" style="margin-top:6px">Aucun bulletin pour l’instant. Touchez « Nouveau bulletin » le jour de votre visite.</p>`}</div>`);
 }
 
@@ -69,9 +75,11 @@ async function renderVisites() {
 function viVide(modele = "visite") {
   const u = state.user || {};
   return { modele, numero: "", coordonnees: "", annee: viAnnee(), drena: u.drena || "", iepp: u.iepp || "", rs: "",
-    enseignant: { nom: "", matricule: "", contacts: "", emploi: "", statut: "", priseService: "", diplome: "", derniereVisite: "" },
-    ecole: { nom: "", secteur: u.secteur || "", classe: "", profil: "", date: viAujourdhui(), effectif: null, filles: null, garcons: null, aspect: "", construction: "" },
-    seance: { discipline: "", nature: "", semaine: "", theme: "", titre: "", seance: "", duree: "" }, grille: {} };
+    enseignant: { nom: "", prenoms: "", anciennete: "", pnapas: "", matricule: "", contacts: "", emploi: "", statut: "", priseService: "", diplome: "", derniereVisite: "" },
+    ecole: { nom: "", secteur: u.secteur || "", statut: "", classe: "", profil: "", date: viAujourdhui(), effectif: null, filles: null, garcons: null, aspect: "", construction: "" },
+    seance: { discipline: "", nature: "", semaine: "", theme: "", titre: "", seance: "", duree: "" }, grille: {}, bilan: viBilanVide(), appreciation: "" };
+}
+function viBilanVide() { return Object.fromEntries(["organisation", "animation", "evaluation"].map((k) => [k, { positifs: "", ameliorer: "", recommandations: "" }]));
 }
 async function renderVisite(id) {
   document.body.classList.remove("print-mode");
@@ -92,8 +100,10 @@ async function renderVisite(id) {
   let b = null; try { b = JSON.parse(localStorage.getItem(viCleBrouillon(id)) || "null"); } catch {}
   const d = b || v || viVide();
   // Anciens bulletins et brouillons : champs ajoutés depuis
-  d.modele = d.modele === "inspection" ? "inspection" : "visite";
-  d.ecole.construction ??= ""; d.seance.seance ??= ""; d.coordonnees ??= "";
+  d.modele = ["inspection", "competences"].includes(d.modele) ? d.modele : "visite";
+  d.ecole.construction ??= ""; d.ecole.statut ??= ""; d.seance.seance ??= ""; d.coordonnees ??= "";
+  d.enseignant.prenoms ??= ""; d.enseignant.anciennete ??= ""; d.enseignant.pnapas ??= "";
+  d.bilan = { ...viBilanVide(), ...(d.bilan || {}) }; d.appreciation ??= "";
   if (!id && !b) {
     if (secteur) { d.drena = secteur.drena || d.drena; d.iepp = secteur.iepp || d.iepp; d.ecole.secteur = secteur.nom || d.ecole.secteur; }
     viNumero(d);
@@ -112,12 +122,18 @@ function dessinerVisite(id, d, secteur, avecBrouillon) {
     ? viGrilleDe(d).map((r) => `<div class="vi-rub"><b class="vi-rub-t vi-rub-pts"><span>${esc(r.nom)}</span><span class="vi-sous num" data-sous="${r.k}"></span></b>
       ${r.elements.map(([k, lib, max]) => `<div class="vi-el"><span>${esc(lib)} <small class="muted num">(sur ${max})</small></span><div class="vi-pts" role="group" aria-label="${esc(lib)}" style="--n:${max + 2}">
         ${Array.from({ length: max + 1 }, (_, i) => `<button type="button" data-p="${k}" data-i="${i}">${i}</button>`).join("")}<button type="button" class="vi-demi" data-p="${k}" data-i="demi" aria-label="Ajouter ou enlever un demi-point">+½</button></div></div>`).join("")}</div>`).join("")
-    : viGrilleDe(d).map((r) => `<div class="vi-rub"><b class="vi-rub-t">${esc(r.nom)}</b>
-      ${r.elements.map(([k, lib]) => `<div class="vi-el"><span>${esc(lib)}</span><div class="vi-notes" role="group" aria-label="${esc(lib)}">
-        ${VI_NOTES.map((n) => `<button type="button" class="${d.grille[k] === n ? "on" : ""}" data-g="${k}" data-n="${n}" aria-pressed="${d.grille[k] === n}">${VI_LIB_NOTES[n]}</button>`).join("")}</div></div>`).join("")}</div>`).join("");
+    : viGrilleDe(d).map((r, i, t) => `${r.section && r.section !== t[i - 1]?.section ? `<p class="vi-section">${esc(r.section)}</p>` : ""}<div class="vi-rub">${r.nom || r.sous ? `<b class="vi-rub-t">${esc([r.nom, r.sous].filter(Boolean).join(" — "))}</b>` : ""}
+      ${r.elements.map(([k, lib]) => `<div class="vi-el"><span>${esc(lib)}</span><div class="vi-notes" role="group" aria-label="${esc(lib)}" style="--n:${viNotesDe(d).length}">
+        ${viNotesDe(d).map((n) => `<button type="button" class="${d.grille[k] === n ? "on" : ""}" data-g="${k}" data-n="${n}" aria-pressed="${d.grille[k] === n}">${VI_LIB_NOTES[n] || n}</button>`).join("")}</div></div>`).join("")}</div>`).join("");
+  const comp = viComp(d);
+  const bilan = comp ? `<div class="card"><b class="card-t">Bilan de la visite</b>
+      ${[["organisation", "Organisation"], ["animation", "Animation"], ["evaluation", "Évaluation"]].map(([k, t]) => `<div class="vi-rub"><b class="vi-rub-t">${t}</b>
+        ${[["positifs", "Aspects positifs"], ["ameliorer", "Aspects à améliorer / appui apporté"], ["recommandations", "Recommandations / suggestions"]].map(([c, l]) =>
+          `<label class="field"><span>${l}</span><textarea class="input" data-v="bilan.${k}.${c}" maxlength="400" rows="2">${val(d.bilan[k][c])}</textarea></label>`).join("")}</div>`).join("")}
+      <label class="field" style="margin-top:12px"><span>Appréciation générale</span><textarea class="input" data-v="appreciation" maxlength="600" rows="3">${val(d.appreciation)}</textarea></label></div>` : "";
   const choixModele = id ? "" : `<div class="card"><b class="card-t">Type de bulletin</b><div class="vi-choix" style="margin-top:8px">
-      <button type="button" class="vi-opt${insp ? "" : " on"}" data-modele="visite" aria-pressed="${!insp}">Visite de classe</button>
-      <button type="button" class="vi-opt${insp ? " on" : ""}" data-modele="inspection" aria-pressed="${insp}">Inspection (noté sur 100)</button></div></div>`;
+      ${[["inspection", "Inspection (noté sur 100)"], ["competences", "Développement de compétences"], ["visite", "Visite de classe"]].map(([m, t]) =>
+        `<button type="button" class="vi-opt${d.modele === m ? " on" : ""}" data-modele="${m}" aria-pressed="${d.modele === m}">${t}</button>`).join("")}</div></div>`;
   setView(`${viTete("#/visites", "Mes bulletins")}<div class="page-head"><div><p class="muted">${viTitre(d)}</p><h1>${id ? esc(d.enseignant.nom || "Bulletin") : "Nouveau bulletin"}</h1></div></div>
     ${avecBrouillon ? `<div class="alert alert-info">Brouillon gardé sur ce téléphone : touchez « Enregistrer » pour l’envoyer.</div>` : ""}
     ${choixModele}
@@ -130,37 +146,43 @@ function dessinerVisite(id, d, secteur, avecBrouillon) {
       ${champ("ecole.date", insp ? "Date de l’inspection" : "Date de la visite", d.ecole.date, `type="date"`)}
       ${champ("numero", `Bulletin N° (année ${esc(d.annee)})`, d.numero, `inputmode="numeric" maxlength="20"`)}
       ${insp ? champ("coordonnees", "Coordonnées de l’inspection (BP, téléphone) — facultatif", d.coordonnees, `maxlength="120"`) : ""}</div>
-    <div class="card"><b class="card-t">I. Identification de l’enseignant</b>
-      ${champ("enseignant.nom", "Nom et prénoms", d.enseignant.nom, `maxlength="80" autocapitalize="characters"`)}
+    <div class="card"><b class="card-t">${comp ? "Enseignant visité" : "I. Identification de l’enseignant"}</b>
+      ${comp ? champ("enseignant.nom", "Nom", d.enseignant.nom, `maxlength="80" autocapitalize="characters"`) + champ("enseignant.prenoms", "Prénoms", d.enseignant.prenoms, `maxlength="80"`)
+        : champ("enseignant.nom", "Nom et prénoms", d.enseignant.nom, `maxlength="80" autocapitalize="characters"`)}
       ${champ("enseignant.matricule", "Matricule", d.enseignant.matricule, `maxlength="20"`)}
       ${champ("enseignant.contacts", "Contact(s)", d.enseignant.contacts, `maxlength="60" inputmode="tel"`)}
       ${radios("enseignant.emploi", "Emploi", [["ordinaire", "Instituteur ordinaire"], ["adjoint", "Instituteur adjoint"], ["autre", "Autre"]], d.enseignant.emploi)}
       ${radios("enseignant.statut", "Statut", [["fonctionnaire", "Fonctionnaire"], ["contrat", "Contrat part."]], d.enseignant.statut)}
-      ${champ("enseignant.priseService", insp ? "Date de 1re prise de service" : "1re prise de service", d.enseignant.priseService, `maxlength="40"`)}
-      ${champ("enseignant.diplome", "Diplôme scolaire ou universitaire le plus élevé", d.enseignant.diplome, `maxlength="80"`)}
+      ${comp ? champ("enseignant.anciennete", "Ancienneté", d.enseignant.anciennete, `maxlength="20"`) + radios("enseignant.pnapas", "Formation PNAPAS", [["oui", "Oui"], ["non", "Non"]], d.enseignant.pnapas)
+        : champ("enseignant.priseService", insp ? "Date de 1re prise de service" : "1re prise de service", d.enseignant.priseService, `maxlength="40"`)
+        + champ("enseignant.diplome", "Diplôme scolaire ou universitaire le plus élevé", d.enseignant.diplome, `maxlength="80"`)}
       ${champ("enseignant.derniereVisite", insp ? "Date de la dernière inspection" : "Date de la dernière visite de classe", d.enseignant.derniereVisite, `maxlength="40"`)}
       <p class="muted small" id="viDerniere" hidden></p></div>
-    <div class="card"><b class="card-t">II. Identification de l’école${insp ? " et de la classe" : ""}</b>
+    <div class="card"><b class="card-t">${comp ? "École et classe de l’enseignant" : `II. Identification de l’école${insp ? " et de la classe" : ""}`}</b>
       ${champ("ecole.nom", "École", d.ecole.nom, `maxlength="80"`)}
       ${champ("ecole.secteur", "Secteur", d.ecole.secteur, `maxlength="60"`)}
+      ${comp ? radios("ecole.statut", "Statut de l’école", [["public", "Public"], ["prive", "Privé"]], d.ecole.statut) : ""}
       ${champ("ecole.classe", insp ? "Classe" : "Classe visitée", d.ecole.classe, `maxlength="40"`)}
-      ${radios("ecole.profil", "Profil de la classe", [["simple", "Simple"], ["jumele", "Jumelé"], ["multigrade", "Multigrade"]], d.ecole.profil)}
+      ${radios("ecole.profil", "Profil de la classe", comp ? [["simple", "Simple"], ["jumele", "Jumelée"], ["vacation", "Double vacation"], ["multigrade", "Multigrade"], ["flux", "Double-flux"]]
+        : [["simple", "Simple"], ["jumele", "Jumelé"], ["multigrade", "Multigrade"]], d.ecole.profil)}
       <div class="vi-eff">${champ("ecole.effectif", "Effectif", d.ecole.effectif, `inputmode="numeric" maxlength="3"`)}${champ("ecole.filles", "F", d.ecole.filles, `inputmode="numeric" maxlength="3"`)}${champ("ecole.garcons", "G", d.ecole.garcons, `inputmode="numeric" maxlength="3"`)}</div>
-      ${insp ? champ("ecole.construction", "Type de construction de la salle de classe", d.ecole.construction, `maxlength="60"`)
+      ${comp ? "" : insp ? champ("ecole.construction", "Type de construction de la salle de classe", d.ecole.construction, `maxlength="60"`)
         : `<label class="field"><span>Aspect physique de la classe</span><textarea class="input" data-v="ecole.aspect" maxlength="300" rows="2">${val(d.ecole.aspect)}</textarea></label>`}</div>
     <div class="card"><b class="card-t">La séance</b>
       ${champ("seance.discipline", "Discipline", d.seance.discipline, `maxlength="60"`)}
-      ${champ("seance.nature", insp ? "Nature de l’activité" : "Nature de la séance", d.seance.nature, `maxlength="60"`)}
+      ${comp ? "" : champ("seance.nature", insp ? "Nature de l’activité" : "Nature de la séance", d.seance.nature, `maxlength="60"`)}
       ${champ("seance.semaine", "Semaine", d.seance.semaine, `maxlength="20"`)}
       ${champ("seance.theme", "Thème", d.seance.theme, `maxlength="120"`)}
-      ${champ("seance.titre", "Titre de la leçon", d.seance.titre, `maxlength="160"`)}
-      ${insp ? champ("seance.seance", "Titre de la séance", d.seance.seance, `maxlength="160"`) : ""}
+      ${champ("seance.titre", comp ? "Leçon" : "Titre de la leçon", d.seance.titre, `maxlength="160"`)}
+      ${insp || comp ? champ("seance.seance", comp ? "Séance" : "Titre de la séance", d.seance.seance, `maxlength="160"`) : ""}
       ${champ("seance.duree", "Durée", d.seance.duree, `maxlength="20"`)}</div>
-    <div class="card"><b class="card-t">III. Grille d’observation de cours</b>
+    <div class="card"><b class="card-t">${comp ? "Éléments d’appréciation" : "III. Grille d’observation de cours"}</b>
       <p class="muted small" style="margin:6px 0 4px">${insp ? "Touchez la note de chaque élément. « +½ » ajoute ou enlève un demi-point. Touchez encore la note pour l’effacer."
+        : comp ? "Touchez l’appréciation de chaque élément : TS et S (correctement appliqué), PS et INS (peu appliqué), INEX (pas appliqué), NA. Touchez encore pour effacer."
         : "Touchez l’appréciation de chaque élément : TB (très bien), B (bien), AB (assez bien), P (passable), Insf. (insuffisant). Touchez encore pour effacer."}</p>
       ${grille}${insp ? `<div class="vi-total" id="viTotal"></div>` : ""}</div>
-    ${insp ? "" : `<div class="alert alert-info small">La suite du modèle (page 2 : observations, conseils, signatures) sera ajoutée dès que Fichéo aura reçu le modèle complet.</div>`}
+    ${bilan}
+    ${insp || comp ? "" : `<div class="alert alert-info small">La suite du modèle (page 2 : observations, conseils, signatures) sera ajoutée dès que Fichéo aura reçu le modèle complet.</div>`}
     <div class="vi-actions"><button class="btn btn-accent btn-block" type="submit" id="viEnregistrer">Enregistrer</button>
       ${id ? `<a class="btn btn-primary btn-block" href="#/visites/${esc(id)}/fiche" id="viImprimer">${ic("print")} Voir et imprimer le bulletin</a>` : ""}</div>
     </form>
@@ -179,7 +201,7 @@ function brancherVisite(id, d, ecolesOk, secteurDe) {
     if (num(k)) { x = x.replace(/\D/g, "").slice(0, 3); if (el.value !== x) el.value = x; x = x === "" ? null : Number(x); }
     ecrire(k, x);
     if (k === "ecole.date") { const a = viAnnee(x); if (!id && a !== d.annee) { d.annee = a; viNumero(d); const n = f.querySelector('[data-v="numero"]'); if (n) n.value = d.numero; } else d.annee = a; }
-    if (k === "enseignant.nom" || k === "ecole.date") majDerniere();
+    if (k === "enseignant.nom" || k === "enseignant.prenoms" || k === "ecole.date") majDerniere();
     garder();
   }));
   f.querySelectorAll("[data-r]").forEach((bt) => bt.onclick = () => {
@@ -229,7 +251,7 @@ function brancherVisite(id, d, ecolesOk, secteurDe) {
   const remplir = (k, x) => { ecrire(k, x); const el = f.querySelector(`[data-v="${k}"]`); if (el) el.value = x == null ? "" : x; };
   // Date de la dernière visite : le bulletin précédent du même enseignant (dans vos bulletins)
   function majDerniere() {
-    const p = $("#viDerniere"), nom = (d.enseignant.nom || "").trim().toLowerCase();
+    const p = $("#viDerniere"), nom = viNomComplet(d).toLowerCase();
     const avant = nom ? (viListe || []).filter((x) => x.id !== id && (x.modele || "visite") === d.modele && x.enseignant.trim().toLowerCase() === nom && x.date < (d.ecole.date || "9999")).sort((a, b) => (a.date < b.date ? 1 : -1))[0] : null;
     if (!avant) { p.hidden = true; return; }
     p.hidden = false;
@@ -255,7 +277,9 @@ function brancherVisite(id, d, ecolesOk, secteurDe) {
     selE.onchange = () => chargerClasses(selE.value, false);
     selC.onchange = () => {
       const c = classes[Number(selC.value)]; if (!c) return;
-      remplir("ecole.classe", c.classe); remplir("enseignant.nom", c.enseignant);
+      remplir("ecole.classe", c.classe);
+      if (viComp(d)) { const [n, ...pr] = String(c.enseignant).trim().split(/\s+/); remplir("enseignant.nom", n || ""); remplir("enseignant.prenoms", pr.join(" ")); }
+      else remplir("enseignant.nom", c.enseignant);
       remplir("ecole.effectif", c.effectif.T); remplir("ecole.filles", c.effectif.F); remplir("ecole.garcons", c.effectif.G);
       garder(); majDerniere(); toast("École, classe, maître et effectif remplis.");
     };
@@ -300,10 +324,10 @@ async function renderFicheVisite(id) {
   const brouillon = !!localStorage.getItem(viCleBrouillon(id));
   document.body.classList.add("print-mode");
   setView(`<div class="no-print">${retour}
-      <div class="page-head"><div><h1>Bulletin à imprimer</h1><p class="muted">${viTitre(v)}. A4 vertical, sur le modèle de l’inspection.</p></div></div>
+      <div class="page-head"><div><h1>Bulletin à imprimer</h1><p class="muted">${viTitre(v)}. A4 vertical${viComp(v) ? ", recto-verso (2 pages)" : ""}, sur le modèle de l’inspection.</p></div></div>
       ${brouillon ? `<div class="alert alert-warning">Des changements ne sont pas encore enregistrés : la fiche montre la dernière version enregistrée.</div>` : ""}
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div></div>
-    <div class="fiche-wrap"><div class="fiche nf-fiche bv-fiche" id="fiche">${viInsp(v) ? ficheInspection(v) : ficheVisite(v)}</div></div>`);
+    <div class="fiche-wrap"><div class="fiche nf-fiche bv-fiche" id="fiche">${viInsp(v) ? ficheInspection(v) : viComp(v) ? ficheCompetences(v) : ficheVisite(v)}</div></div>`);
   $("#print").onclick = async () => { journalImpression("visite", "conseiller", `${id}:visite`); await chargerPolicesFiche(); window.print(); };
   const fit = () => { const w = $(".fiche-wrap"), fi = $("#fiche"); if (!w || !fi) return; const s = Math.min(1, w.clientWidth / fi.offsetWidth); fi.style.transform = `scale(${s})`; w.style.height = fi.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
@@ -350,8 +374,8 @@ function ficheInspection(v) {
   const case_ = (on) => `<span class="bv-case">${on ? "X" : ""}</span>`;
   const profil = (k, t) => `<span class="${v.ecole.profil === k ? "bv-entoure" : ""}">${t}</span>`;
   const t = viTotaux(v), note = (k) => (typeof v.grille[k] === "number" ? viNb(v.grille[k]) : "");
-  const rangees = viGrilleDe(v).map((r, ri) => r.elements.map(([k, lib, max], i) => `<tr>${i === 0 ? `<td class="bv-rub" rowspan="${r.elements.length}">${esc(r.nom)}<span class="bi-sous">${t.rub[ri].notes ? `Note : ${viNb(t.rub[ri].pts)} / ${t.rub[ri].max}` : ""}</span></td>
-      <td class="bv-n" rowspan="${r.elements.length}">${t.rub[ri].max}</td><td class="bv-n" rowspan="${r.elements.length}">${Math.round((t.rub[ri].max / t.max) * 100)}%</td>` : ""}
+  const rangees = viGrilleDe(v).map((r, ri) => r.elements.map(([k, lib, max], i) => `<tr>${i === 0 ? `<td class="bv-rub" rowspan="${r.elements.length}">${esc(r.nom)}</td>
+      <td class="bv-n" rowspan="${r.elements.length}">${t.rub[ri].notes ? `${viNb(t.rub[ri].pts)}/` : ""}${t.rub[ri].max}</td><td class="bv-n" rowspan="${r.elements.length}">${Math.round((t.rub[ri].max / t.max) * 100)}%</td>` : ""}
     <td class="bv-elt">${esc(lib)}</td><td class="bi-note"><b>${note(k)}</b>/${max}</td></tr>`).join("")).join("");
   return `<div class="bv-head"><div class="bv-g"><p>MINISTERE DE L’EDUCATION NATIONALE,<br>DE L’ALPHABETISATION ET DE L’ENSEIGNEMENT TECHNIQUE</p><p class="bv-tr">------------------------------</p>
       <p class="bv-al">DIRECTION REGIONALE DE : ${p(v.drena, 30)}</p><p class="bv-tr">------------------------------</p>
@@ -382,4 +406,64 @@ function ficheInspection(v) {
         <tr><th>POINTS</th><th>%</th></tr></thead>
       <tbody>${rangees}
         <tr class="bi-total"><td>TOTAL (T)</td><td class="bv-n">${t.max}</td><td class="bv-n">100%</td><td></td><td class="bi-note"><b>${Object.keys(v.grille).length ? viNb(t.total) : ""}</b>/${t.max}</td></tr></tbody></table>`;
+}
+
+// Bulletin de visite de classe : développement de compétences (DRENA Divo, IEPP Divo 3) : recto-verso, A4
+function ficheCompetences(v) {
+  const p = (x, n) => (x === null || x === undefined || x === "" ? pts(n) : esc(String(x)));
+  const case_ = (on) => `<span class="bv-case">${on ? "X" : ""}</span>`;
+  const notes = viNotesDe(v), grille = viGrilleDe(v);
+  const coupe = grille.findIndex((r) => r.k === "pratiquesCP"); // le verso commence aux pratiques enseignantes
+  const lignes = (rubs) => {
+    let h = "", sec = null;
+    rubs.forEach((r, i) => {
+      if (r.section !== sec) { if (sec !== null || rubs === grille.slice(0, coupe)) h += `<tr><td class="bc-sec" colspan="${3 + notes.length}">${esc(r.section.toUpperCase())}</td></tr>`; sec = r.section; }
+      // Rubrique sur plusieurs sous-parties (pratiques enseignantes) : une seule cellule pour toutes
+      const memeAvant = i > 0 && r.nom && rubs[i - 1].nom === r.nom;
+      const n = r.nom ? rubs.slice(i).filter((x, j) => rubs.slice(i, i + j + 1).every((y) => y.nom === r.nom)).reduce((s, x) => s + x.elements.length, 0) : r.elements.length;
+      r.elements.forEach(([k, lib], j) => {
+        h += `<tr>${j === 0 && !memeAvant ? `<td class="bv-rub" rowspan="${n}" ${r.sous ? "" : `colspan="2"`}>${esc(r.nom)}</td>` : ""}${j === 0 && r.sous ? `<td class="bc-sous" rowspan="${r.elements.length}">${esc(r.sous)}</td>` : ""}
+          <td class="bv-elt">${esc(lib)}</td>${notes.map((x) => `<td class="bv-n">${v.grille[k] === x ? "X" : ""}</td>`).join("")}</tr>`;
+      });
+    });
+    return h;
+  };
+  const cols = `<colgroup><col style="width:15%"><col style="width:11%"><col>${notes.map((n) => `<col style="width:${n === "INEX" ? 11 : 9}mm">`).join("")}</colgroup>`;
+  const prof = (k, t) => `${t} ${case_(v.ecole.profil === k)}`;
+  const b = v.bilan || {};
+  return `<div class="bc-head"><div class="bc-g"><p>MINISTÈRE DE L’ÉDUCATION NATIONALE<br>ET DE L’ALPHABÉTISATION</p><p class="bv-tr">---------------------</p>
+      <p class="bc-gras">DRENA ${p(v.drena ? v.drena.toUpperCase() : "", 20)}</p><p class="bc-gras">IEPP ${p(v.iepp ? v.iepp.toUpperCase() : "", 20)}</p></div>
+    <div class="bc-d"><p>RÉPUBLIQUE DE CÔTE D’IVOIRE<br>Union – Discipline – Travail</p><p class="bc-num">N° ${p(v.numero, 8)} &nbsp;&nbsp; ${v.annee ? esc(v.annee.replace("-", "/")) : "20……/20……"}</p></div></div>
+    <div class="bc-titre">BULLETIN DE VISITE DE CLASSE : DÉVELOPPEMENT DE COMPÉTENCES</div>
+    <table class="bv-id"><colgroup><col style="width:42%"><col></colgroup>
+      <thead><tr><th>ENSEIGNANT VISITÉ</th><th>ÉCOLE ET CLASSE DE L’ENSEIGNANT</th></tr></thead>
+      <tbody><tr><td>
+        <p>Nom : ${p(v.enseignant.nom, 40)}</p><p>Prénoms : ${p(v.enseignant.prenoms, 36)}</p><p>Matricule : ${p(v.enseignant.matricule, 34)}</p><p>Contact(s) : ${p(v.enseignant.contacts, 32)}</p>
+        <div class="bv-cols"><div><p><b>EMPLOI :</b></p><p>Instituteur Ordinaire ${case_(v.enseignant.emploi === "ordinaire")}</p><p>Instituteur Adjoint ${case_(v.enseignant.emploi === "adjoint")}</p><p>Autre ${case_(v.enseignant.emploi === "autre")}</p></div>
+          <div><p><b>STATUT :</b></p><p>Fonctionnaire ${case_(v.enseignant.statut === "fonctionnaire")}</p><p>Contrat Part ${case_(v.enseignant.statut === "contrat")}</p></div></div>
+        <div class="bv-sep"><p>Ancienneté : ${p(v.enseignant.anciennete, 14)}</p><p>Formation PNAPAS : &nbsp; Oui ${case_(v.enseignant.pnapas === "oui")} &nbsp; Non ${case_(v.enseignant.pnapas === "non")}</p>
+          <p>Date de la dernière visite de classe : ${p(v.enseignant.derniereVisite, 14)}</p></div></td>
+      <td><p>Secteur : ${p(v.ecole.secteur, 50)}</p><p>École : ${p(v.ecole.nom, 50)}</p>
+        <p>Statut : &nbsp; Public ${case_(v.ecole.statut === "public")} &nbsp;&nbsp; Privé ${case_(v.ecole.statut === "prive")}</p>
+        <p>Classe visitée : ${p(v.ecole.classe, 20)}</p><p>Profil de la classe :</p>
+        <p class="bc-profils"><span>${prof("simple", "Simple")}</span><span>${prof("jumele", "Jumelée")}</span><span>${prof("vacation", "Double vacation")}</span><span>${prof("multigrade", "Multigrade")}</span><span>${prof("flux", "Double-flux")}</span></p>
+        <p>Effectif : ${p(v.ecole.effectif, 10)} F : ${p(v.ecole.filles, 8)} G : ${p(v.ecole.garcons, 8)}</p></td></tr></tbody></table>
+    <table class="bv-seance"><colgroup><col><col style="width:27%"></colgroup><tbody><tr>
+      <td><p>Discipline : ${p(v.seance.discipline, 60)}</p><p>Thème : ${p(v.seance.theme, 60)}</p><p>Leçon : ${p(v.seance.titre, 60)}</p><p>Séance : ${p(v.seance.seance, 60)}</p></td>
+      <td><p>Semaine : ${p(v.seance.semaine, 16)}</p><p>Date : ${v.ecole.date ? esc(viDateFr(v.ecole.date)) : pts(18)}</p><p>Durée : ${p(v.seance.duree, 16)}</p></td></tr></tbody></table>
+    <table class="bv-grille bc-grille">${cols}
+      <thead><tr><th colspan="3" rowspan="3">ÉLÉMENTS D’APPRÉCIATION</th><th colspan="${notes.length}">APPRÉCIATIONS</th></tr>
+        <tr><th colspan="2" class="bc-pt">Correctement appliqué</th><th colspan="2" class="bc-pt">Peu appliqué</th><th class="bc-pt">Pas appliqué</th><th rowspan="2">NA</th></tr>
+        <tr><th>TS</th><th>S</th><th>PS</th><th>INS</th><th>INEX</th></tr></thead>
+      <tbody>${lignes(grille.slice(0, coupe))}</tbody></table>
+    <div class="bc-p2">
+    <table class="bv-grille bc-grille">${cols}<tbody>${lignes(grille.slice(coupe))}</tbody></table>
+    <table class="bc-bilan"><colgroup><col style="width:17%"><col><col><col></colgroup>
+      <thead><tr><th>Rubrique</th><th>Aspects positifs</th><th>Aspects à améliorer/Appui apporté</th><th>Recommandations/ suggestions</th></tr></thead>
+      <tbody>${[["organisation", "Organisation"], ["animation", "Animation"], ["evaluation", "Évaluation"]].map(([k, t]) => `<tr><th>${t}</th>
+        <td>${esc(b[k]?.positifs || "")}</td><td>${esc(b[k]?.ameliorer || "")}</td><td>${esc(b[k]?.recommandations || "")}</td></tr>`).join("")}</tbody></table>
+    <div class="bc-app"><p><b><u><i>Appréciation générale</i></u> :</b> ${esc(v.appreciation || "")}</p></div>
+    <table class="bc-sign"><tbody><tr><td><p><b><u><i>Signature de l’Enseignant</i></u></b></p></td>
+      <td><p><b><u><i>L’Encadreur Pédagogique</i></u></b></p><p class="bc-petit">Nom, signature et cachet</p></td>
+      <td><p>Le Chef de Circonscription</p><p class="bc-bas">Inspecteur de l’Enseignement Préscolaire et Primaire</p></td></tr></tbody></table></div>`;
 }

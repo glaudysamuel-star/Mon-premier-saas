@@ -1,4 +1,4 @@
-// Bulletins de visite de classe et d'inspection pédagogique du conseiller (MODELES_CONSEILLER.md) :
+// Bulletins du conseiller (visite de classe, inspection pédagogique, développement de compétences) (MODELES_CONSEILLER.md) :
 // réservés au conseiller, validation par le serveur, un bulletin n'est vu que par son auteur, pré-remplissage depuis le tableau
 // de bord d'une école du secteur, grille d'observation, fiche A4 imprimée gratuitement, export et suppression du compte, écrans (téléphone).
 // Comptes : dev:6 conseiller ; dev:3 et dev:7 directeurs (écoles vérifiées par l'équipe) ; dev:4 enseignant (classe CE1 B) ;
@@ -172,6 +172,46 @@ const aujourdhui = jourLocal(Date.now()), avant = jourLocal(Date.now() - 10 * 86
     ok(pagesI === 1, `le bulletin d’inspection tient sur 1 page A4 (${pagesI})`);
     ok(p.erreurs.length === 0, "aucune erreur JavaScript (inspection)");
     await p.screenshot({ path: require("path").join(require("os").tmpdir(), "ficheo-18-inspection.png"), fullPage: true });
+
+    section("Bulletin de visite de classe : développement de compétences (recto-verso)");
+    r = await appel(C, "/api/secteur/visites");
+    const gc = r.j.modeles.competences;
+    ok(gc && gc.grille.length === 8 && gc.grille.flatMap((g) => g.elements).length === 39 && gc.notes.join(",") === "TS,S,PS,INS,INEX,NA",
+      "modèle « développement de compétences » : 39 éléments, appréciations TS, S, PS, INS, INEX, NA");
+    r = await appel(C, "/api/secteur/visites", "POST", { ...bulletin, modele: "competences", enseignant: { ...bulletin.enseignant, nom: "YAO", prenoms: "Koffi", pnapas: "oui", anciennete: "6 ans" },
+      ecole: { ...bulletin.ecole, statut: "prive", profil: "flux" }, grille: { proprete: "TS", reussite: "NA", programme: "TB", temps: "INEX", fiche: 3 },
+      bilan: { organisation: { positifs: "Classe bien tenue", ameliorer: "x".repeat(500) }, pirate: { positifs: "x" } }, appreciation: "Bon travail <script>" });
+    const vc = r.j.visite;
+    ok(r.s === 201 && vc.modele === "competences" && JSON.stringify(vc.grille) === JSON.stringify({ proprete: "TS", reussite: "NA", temps: "INEX" })
+      && vc.ecole.statut === "prive" && vc.ecole.profil === "flux" && vc.enseignant.pnapas === "oui" && vc.bilan.organisation.ameliorer.length === 400 && !vc.bilan.pirate && !/[<>]/.test(vc.appreciation),
+      "compétences : grille du modèle seulement, statut de l’école, profil, PNAPAS, bilan limité et nettoyé");
+    ok((await appel(C, "/api/secteur/visites")).j.visites.find((x) => x.id === vc.id).enseignant === "YAO Koffi", "liste : nom et prénoms réunis");
+    await appel(C, `/api/secteur/visites/${vc.id}`, "DELETE");
+    await p.goto(`${B}/app/#/visites`); await p.waitForSelector("#nouvelleVisite");
+    await p.click("#nouvelleVisite"); await p.waitForSelector("#formVisite");
+    await p.click('[data-modele="competences"]'); await p.waitForSelector('[data-v="enseignant.prenoms"]');
+    const vc1 = await p.textContent("#view");
+    ok(/Enseignant visité/.test(vc1) && /Formation PNAPAS/.test(vc1) && /Double-flux/.test(vc1) && /Statut de l’école/.test(vc1) && /Pratiques enseignantes — Mise en œuvre des pratiques enseignantes au CP/.test(vc1)
+      && /Bilan de la visite/.test(vc1) && /Appréciation générale/.test(vc1) && !(await p.$("#viTotal")), "compétences : champs, parties et bilan du modèle");
+    await p.selectOption("#viEcole", rsA); await p.waitForSelector("#viClasseBox:not([hidden])"); await p.selectOption("#viClasse", "0");
+    ok(await p.inputValue('[data-v="enseignant.nom"]') === "KOUADIO" && await p.inputValue('[data-v="enseignant.prenoms"]') === "Marie", "classe choisie : nom et prénoms séparés");
+    await p.click('[data-g="proprete"][data-n="TS"]'); await p.click('[data-g="reussite"][data-n="INEX"]'); await p.click('[data-r="ecole.statut"][data-o="public"]');
+    await p.fill('[data-v="bilan.animation.recommandations"]', "Varier les supports"); await p.fill('[data-v="appreciation"]', "Séance bien conduite");
+    ok(await largeur(p) <= 360, "compétences : sans débordement sur 360 px");
+    await p.click("#viEnregistrer"); await p.waitForSelector("#viImprimer");
+    const idC = p.url().match(/vi_[a-f0-9]{20}/)[0];
+    const vc2 = (await appel(C, `/api/secteur/visites/${idC}`)).j.visite;
+    ok(vc2.modele === "competences" && vc2.grille.proprete === "TS" && vc2.grille.reussite === "INEX" && vc2.ecole.statut === "public"
+      && vc2.bilan.animation.recommandations === "Varier les supports" && vc2.appreciation === "Séance bien conduite", "compétences enregistrées par le serveur (grille, statut, bilan)");
+    await p.click("#viImprimer"); await p.waitForSelector("#fiche");
+    const tc = await p.textContent("#fiche");
+    ok(/BULLETIN DE VISITE DE CLASSE : DÉVELOPPEMENT DE COMPÉTENCES/.test(tc) && /ENSEIGNANT VISITÉ/.test(tc) && /Taux de réussite des apprenants/.test(tc) && /Recommandations\/ suggestions/.test(tc)
+      && /Varier les supports/.test(tc) && /Séance bien conduite/.test(tc) && /Le Chef de Circonscription/.test(tc), "fiche recto-verso : titre, grille, bilan, appréciation, signatures");
+    const pdfC = await p.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
+    const pagesC = (pdfC.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+    ok(pagesC === 2, `le bulletin « développement de compétences » tient sur 2 pages A4, recto-verso (${pagesC})`);
+    ok(p.erreurs.length === 0, "aucune erreur JavaScript (compétences)");
+    await p.pdf({ path: require("path").join(require("os").tmpdir(), "ficheo-18-competences.pdf"), format: "A4", printBackground: true, preferCSSPageSize: true });
 
     section("Suppression");
     r = await appel(C, `/api/secteur/visites/${id}`, "DELETE");
