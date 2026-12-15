@@ -459,7 +459,7 @@ async function renderFicheEcole(k) {
   const e = t.etablissement;
   document.body.classList.add("print-mode");
   setView(`<div class="no-print">${retour}
-      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">A4 vertical, remplie avec les chiffres de vos classes.</p></div></div>
+      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">A4 vertical, remplie avec les chiffres ${ctxT.cle ? "des classes de l’école" : "de vos classes"}.</p></div></div>
       ${t.horsLigne ? `<div class="alert alert-info">Hors connexion : chiffres du ${jourFr(t.horsLigne)}.</div>` : ""}
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div></div>
     <div class="fiche-wrap"><div class="fiche nf-fiche" id="fiche">
