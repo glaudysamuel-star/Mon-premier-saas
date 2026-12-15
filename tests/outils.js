@@ -103,4 +103,8 @@ async function policesImprimees(p) {
 }
 const largeur = (p) => p.evaluate(() => document.documentElement.scrollWidth);
 
-module.exports = { RACINE, B, M, SECRET, J, sleep, sql, suite, session, appel, remiseAZero, page, largeur, texteImprime, policesImprimees, APPAREILS };
+// Comptes de test qui ont volontairement plusieurs classes la même année : limite levée (dev:7 garde la limite normale, voir 17-classes)
+function sansLimite(ids = ["dev:1", "dev:2", "dev:3", "dev:4", "dev:5", "dev:6", "dev:8"]) {
+  sql(`UPDATE users SET classes_max = 20 WHERE id IN (${ids.map((i) => `'${i}'`).join(", ")})`);
+}
+module.exports = { RACINE, B, M, SECRET, J, sleep, sql, suite, session, appel, remiseAZero, sansLimite, page, largeur, texteImprime, policesImprimees, APPAREILS };

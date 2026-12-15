@@ -4,7 +4,7 @@
 // Comptes : dev:1 super-admin, dev:3 directeur (admin le temps du test : le mode test est réservé aux administrateurs),
 // dev:4 et dev:5 enseignants. Ne dépend d'aucun autre test.
 const { chromium } = require("playwright");
-const { B, M, SECRET, J, sleep, sql, suite, session, appel, remiseAZero, page, largeur } = require("./outils");
+const { B, M, SECRET, J, sleep, sql, suite, session, appel, remiseAZero, sansLimite, page, largeur } = require("./outils");
 const { ok, section, fin } = suite("12-formule-ecole");
 
 const finAnnee = (t) => { const d = new Date(t); return Date.UTC(d.getUTCMonth() >= 5 ? d.getUTCFullYear() + 1 : d.getUTCFullYear(), 8, 1); };
@@ -18,6 +18,7 @@ const finAnnee = (t) => { const d = new Date(t); return Date.UTC(d.getUTCMonth()
     sql("DELETE FROM sessions WHERE user_id IN ('dev:3', 'dev:4', 'dev:5')"); sql("DELETE FROM users WHERE id IN ('dev:3', 'dev:4', 'dev:5')");
     sql("UPDATE offres SET prix_xof = 2000, active = 1 WHERE id = 'ecole'"); sql("UPDATE offres SET prix_xof = 5000, active = 1 WHERE id = 'directeur'");
     const A = await session(1), D = await session(3), T1 = await session(4), T2 = await session(5);
+    sansLimite();
     ok((await appel(A, "/api/admin/paiement", "POST", { sandboxCle: "sk_test_imitation_ABCD1234wxyz", sandboxWebhook: SECRET, mode: "sandbox" })).s === 200, "paiement en mode test (imitation locale)");
     const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, profil });
     await inscrire(D, "KONAN Paul", "0701010101", "directeur");

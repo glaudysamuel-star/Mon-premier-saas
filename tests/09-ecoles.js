@@ -2,7 +2,7 @@
 // vérification par 2 enseignants (numéros différents), ce que chacun voit, garde-fous, admin, export, suppression, écrans.
 // Comptes : dev:3 directeur, dev:4 et dev:2 enseignants, dev:5 second directeur. Ne dépend d'aucun autre test.
 const { chromium } = require("playwright");
-const { B, sql, suite, session, appel, remiseAZero, page, largeur } = require("./outils");
+const { B, sql, suite, session, appel, remiseAZero, sansLimite, page, largeur } = require("./outils");
 const { ok, section, fin } = suite("09-ecoles");
 
 (async () => {
@@ -12,6 +12,7 @@ const { ok, section, fin } = suite("09-ecoles");
     sql("DELETE FROM membres"); sql("DELETE FROM ecoles");
     sql("DELETE FROM sessions WHERE user_id IN ('dev:3', 'dev:4', 'dev:5')"); sql("DELETE FROM users WHERE id IN ('dev:3', 'dev:4', 'dev:5')");
     const A = await session(1), T2 = await session(2), D = await session(3), T1 = await session(4), D2 = await session(5);
+    sansLimite();
     const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST",
       { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, ...(profil ? { profil } : {}) });
     const ecole = (qui) => appel(qui, "/api/ecole");

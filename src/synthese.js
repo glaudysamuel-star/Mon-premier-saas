@@ -171,6 +171,16 @@ export function anneeEnCours(now = Date.now()) {
   return `${y}-${y + 1}`;
 }
 export const MOTIF_ANNEE = /^\d{4}-\d{4}$/;
+// Limite de classes par compte : elle compte par année scolaire. Une classe d'une année passée ne compte plus
+// (elle reste dans le compte avec ses résultats, pour l'historique du tableau de bord). Sans année valable : année en cours.
+export function anneePassee(annee, now = Date.now()) {
+  const a = String(annee ?? "").trim();
+  return MOTIF_ANNEE.test(a) && +a.slice(0, 4) < +anneeEnCours(now).slice(0, 4);
+}
+export async function classesDeLAnnee(db, userId, idExclu = "") {
+  const { results } = await db.prepare(`SELECT id, json_extract(data, '$.annee') AS annee FROM classes WHERE user_id = ? AND deleted = 0`).bind(userId).all();
+  return results.filter((r) => r.id !== idExclu && !anneePassee(r.annee)).length;
+}
 
 // Tableau de bord : classes partagées des enseignants acceptés et du directeur, pour une année scolaire
 export async function tableauEcole(env, ecole, annee) {

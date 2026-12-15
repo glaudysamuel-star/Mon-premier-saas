@@ -8,6 +8,7 @@ import { routesAdmin } from "./admin.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
+import { anneePassee, classesDeLAnnee } from "./synthese.js";
 import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPourExport } from "./avis.js";
 import { PROFILS, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
@@ -195,7 +196,8 @@ const vueUser = (u) => ({
   profil: PROFILS.includes(u.profil) ? u.profil : "enseignant",
   nomFiches: u.nom_fiches || null, classesMax: classesMax(u),
 });
-// Anti-partage d'un compte entre collègues : au plus CLASSES_MAX classes (l'admin peut en accorder plus),
+// Anti-partage d'un compte entre collègues : au plus CLASSES_MAX classes par année scolaire (l'admin peut en accorder plus ;
+// les classes des années passées ne comptent pas),
 // et le nom de l'enseignant imprimé sur les fiches est celui de la première classe, le même partout, non modifiable.
 const CLASSES_MAX = 2;
 const classesMax = (u) => (Number.isInteger(u.classes_max) && u.classes_max > 0 ? u.classes_max : CLASSES_MAX);
@@ -758,7 +760,7 @@ async function handleApi(req, env, ctx) {
   if (m && (method === "PUT" || method === "DELETE")) {
     if (!(await limite(env, "sync:" + user.id, 600, 600_000))) return tropDeTentatives();
     const id = m[1];
-    const owner = await env.DB.prepare(`SELECT user_id, updated_at, deleted FROM classes WHERE id = ?`).bind(id).first();
+    const owner = await env.DB.prepare(`SELECT user_id, updated_at, deleted, json_extract(data, '$.annee') AS annee FROM classes WHERE id = ?`).bind(id).first();
     if (owner && owner.user_id !== user.id) return json({ error: "Classe introuvable." }, 404);
     const body = await req.json().catch(() => ({}));
     const updatedAt = Number(body.updatedAt) || Date.now();
@@ -772,11 +774,12 @@ async function handleApi(req, env, ctx) {
       return json({ ok: true, updatedAt });
     }
     const d = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
-    // Nouvelle classe (ou classe supprimée qu'on recrée) : limite du nombre de classes du compte
-    if (!owner || owner.deleted) {
-      const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM classes WHERE user_id = ? AND deleted = 0 AND id != ?`).bind(user.id, id).first()).n;
-      const max = classesMax(user);
-      if (n >= max) return json({ error: `Votre compte a déjà ${max} classes. Pour en ajouter une autre, écrivez-nous sur WhatsApp.`, code: "limite_classes", max }, 409);
+    // Limite de classes par année scolaire : vérifiée pour une nouvelle classe (ou une classe supprimée qu'on recrée),
+    // et pour une classe d'une année passée qu'on remet à l'année en cours
+    const existe = !!owner && !owner.deleted;
+    if (!anneePassee(d.annee) && (!existe || anneePassee(owner.annee))) {
+      const n = await classesDeLAnnee(env.DB, user.id, id), max = classesMax(user);
+      if (n >= max) return json({ error: `Votre compte a déjà ${max} classes pour cette année scolaire. Pour en ajouter une autre, écrivez-nous sur WhatsApp.`, code: "limite_classes", max, existe }, 409);
     }
     // Nom de l'enseignant : fixé par la première classe enregistrée, puis repris dans toutes les classes du compte
     const nomFiches = await nomFichesDe(env, user, { idExclu: id, candidat: d.enseignant });

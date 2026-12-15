@@ -123,7 +123,7 @@ function resteTexte(ms) {
 async function api(path, opts = {}) {
   const res = await fetch(path, { credentials: "same-origin", headers: { "content-type": "application/json" }, ...opts });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(body.error || "Erreur"); e.status = res.status; e.erreurs = body.erreurs; e.acces = body.acces; throw e; }
+  if (!res.ok) { const e = new Error(body.error || "Erreur"); e.status = res.status; e.erreurs = body.erreurs; e.acces = body.acces; e.data = body; throw e; }
   return body;
 }
 
@@ -141,10 +141,14 @@ async function sync() {
       let r;
       try { r = await api(`/api/classes/${id}`, { method: c.deleted ? "DELETE" : "PUT", body: JSON.stringify({ updatedAt: c.updatedAt, data: c.data }) }); }
       catch (e) {
-        // Limite de classes atteinte (décidée par le serveur) : la classe n'est pas gardée
+        // Limite de classes atteinte (décidée par le serveur). Nouvelle classe : elle n'est pas gardée.
+        // Classe déjà enregistrée (année changée) : on reprend la version du serveur à la lecture qui suit.
         if (e.status !== 409) throw e;
-        delete state.store.classes[id]; state.store.dirty = state.store.dirty.filter((x) => x !== id); saveStore();
+        state.store.dirty = state.store.dirty.filter((x) => x !== id);
+        if (e.data && e.data.existe) state.store.classes[id].updatedAt = 0; else delete state.store.classes[id];
+        saveStore();
         messageLimiteClasses(e.message);
+        if (e.data && e.data.existe) continue;
         if (location.hash.startsWith(`#/classe/${id}`)) location.hash = "#/"; else render();
         continue;
       }
@@ -183,8 +187,8 @@ function messageLimiteClasses(texte) {
   const bg = document.createElement("div");
   bg.className = "sheet-bg";
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="limTitre">
-    <h2 id="limTitre">${max} classes au maximum</h2>
-    <p>${esc(texte || `Votre compte a déjà ${max} classes.`)} Un compte Fichéo est personnel : chaque collègue crée son propre compte (l’essai est gratuit). Vous avez vraiment plus de ${max} classes (double flux, cours multigrade) ? Écrivez-nous, nous vous en ouvrirons une de plus.</p>
+    <h2 id="limTitre">${max} classes par année au maximum</h2>
+    <p>${esc(texte || `Votre compte a déjà ${max} classes pour cette année scolaire.`)} Vos classes des années passées restent dans votre compte et ne comptent pas. Un compte Fichéo est personnel : chaque collègue crée son propre compte (l’essai est gratuit). Vous avez vraiment plus de ${max} classes (double flux, cours multigrade) ? Écrivez-nous, nous vous en ouvrirons une de plus.</p>
     <div class="row-actions"><button class="btn btn-text" id="limOk">Fermer</button><a class="btn btn-accent wa" href="${waLien("Bonjour Fichéo, j'ai besoin d'une classe de plus sur mon compte.")}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a></div></div>`;
   document.body.appendChild(bg);
   const fermer = () => bg.remove();
@@ -847,9 +851,11 @@ function completerLieux(u) {
     if (["drena", "iepp", "secteur"].some((k) => !c.data[k] && u[k])) update(c.id, (d) => { for (const k of ["drena", "iepp", "secteur"]) d[k] = d[k] || u[k] || ""; });
   });
 }
+// Limite de classes : par année scolaire (comme le serveur) ; une classe d'une année passée ne compte plus
+const anneePassee = (a) => { a = String(a ?? "").trim(); return /^\d{4}-\d{4}$/.test(a) && +a.slice(0, 4) < +anneeScolaire().slice(0, 4); };
 function newClass() {
   const max = state.user?.classesMax || 2;
-  if (liveClasses().length >= max) return messageLimiteClasses(`Votre compte a déjà ${max} classes.`);
+  if (liveClasses().filter((c) => !anneePassee(c.data.annee)).length >= max) return messageLimiteClasses(`Votre compte a déjà ${max} classes pour cette année scolaire.`);
   const id = uid();
   state.store.classes[id] = {
     id, updatedAt: Date.now(), deleted: false,

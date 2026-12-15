@@ -307,7 +307,7 @@ async function vueUtilisateur(id) {
         <div class="kv"><span class="muted">WhatsApp</span>${u.whatsapp ? `<a href="${waUser(u.whatsapp)}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : "<b>—</b>"}</div>
         <div class="kv"><span class="muted">Inscrit le</span><b>${dateHeure(u.inscritLe || u.creeLe)}</b></div>
         <div class="kv"><span class="muted">Dernière connexion</span><b>${dateHeure(u.vuLe)}</b></div>
-        <div class="kv"><span class="muted">Classes</span><b>${r.classes} <span class="muted small">sur ${u.classesMax} autorisées</span></b></div>
+        <div class="kv"><span class="muted">Classes</span><b>${r.classesAnnee ?? r.classes} cette année <span class="muted small">sur ${u.classesMax} autorisées${r.classes > (r.classesAnnee ?? r.classes) ? ` · ${r.classes} en tout` : ""}</span></b></div>
         <div class="kv"><span class="muted">Nom sur les fiches</span><b>${u.nomFiches ? esc(u.nomFiches) : '<span class="muted small">pas encore fixé (aucune classe)</span>'}</b></div>
         <div class="actions"><button class="btn btn-ghost btn-sm" id="regClasses">Classes et nom sur les fiches</button></div>
         <div class="kv"><span class="muted">Fiches imprimées</span><b>Notes ${impr("notes-compo") + impr("notes-bilan")} · Exports ${impr("notes-export")} · ASER ${impr("aser")} · Plans ${impr("plan")} · Réflexions ${impr("reflexion")}</b></div>

@@ -7,6 +7,7 @@ import { ajouterFiches } from "./carnet.js";
 import { PROFILS, etatVerification, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { secteurDuConseiller, etatSecteur, rattachementDe } from "./secteurs.js";
 import { routesAvisAdmin, avisDe } from "./avis.js";
+import { classesDeLAnnee } from "./synthese.js";
 import { lireConfig as configParrainage, ecrireConfig as ecrireParrainage, annulerRecompense, BORNES as BORNES_PARRAINAGE } from "./parrainage.js";
 
 const JOUR = 86400_000;
@@ -179,7 +180,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           nomFiches: cible.nom_fiches || null, classesMax: Number.isInteger(cible.classes_max) && cible.classes_max > 0 ? cible.classes_max : 2,
           role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
         acces: vueAcces(cible, now), commandes: commandes.results, droits: droits.results,
-        impressions: impressions.results, classes: classes.n, journal: journalCible.results,
+        impressions: impressions.results, classes: classes.n, classesAnnee: await classesDeLAnnee(db, cible.id), journal: journalCible.results,
         parrainage: { code: cible.code_parrain || null, parrain, filleuls: filleuls.results }, fichesDebloquees: debloquees.results,
         avis: av ? { id: av.id, note: av.note, texte: av.texte, statut: av.statut, publication: !!av.publication, modifieLe: av.modifie_le }
           : { aucun: true, jamais: !!cible.avis_jamais, reporteLe: cible.avis_reporte_le || null },

@@ -16,9 +16,11 @@ const { ok, section, fin } = suite("17-classes");
         drena = 'Abidjan 3', iepp = 'Yopougon 2', secteur = 'Niangon', nom_fiches = NULL, classes_max = NULL, avis_jamais = 1 WHERE id = 'dev:7'`);
     };
     remettre();
-    const classe = (enseignant, nom = "CE1 B") => ({ classe: nom, niveau: "CE1", ecole: "EPP Les Flamboyants", enseignant, annee: "2026-2027",
+    const annee = (() => { const d = new Date(); const y = d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; return `${y}-${y + 1}`; })();
+    const avant = annee.replace(/\d{4}/g, (y) => String(+y - 1));
+    const classe = (enseignant, nom = "CE1 B", an = annee) => ({ classe: nom, niveau: "CE1", ecole: "EPP Les Flamboyants", enseignant, annee: an,
       eleves: [["KONAN Paul", "G"], ["DIARRA Fanta", "F"]].map(([n, sexe], i) => ({ id: "e" + i, nom: n, sexe, ajouteLe: now })) });
-    const mettre = (id, ens, nom) => appel(E, `/api/classes/${id}`, "PUT", { data: classe(ens, nom), updatedAt: Date.now() });
+    const mettre = (id, ens, nom, an) => appel(E, `/api/classes/${id}`, "PUT", { data: classe(ens, nom, an), updatedAt: Date.now() });
     const nomStocke = (id) => JSON.parse(sql(`SELECT data FROM classes WHERE id = '${id}'`)[0].data).enseignant;
 
     section("Limite de 2 classes (serveur)");
@@ -32,7 +34,7 @@ const { ok, section, fin } = suite("17-classes");
     ok(r.s === 200 && r.j.nomFiches === "KOUADIO Marie Ange" && nomStocke("classeDeuxBB") === "KOUADIO Marie Ange",
       "2e classe : le nom de la 1re classe est repris, même si un autre nom est envoyé");
     r = await mettre("classeTroisC", "YAO Koffi", "CM1 C");
-    ok(r.s === 409 && r.j.code === "limite_classes" && /2 classes/.test(r.j.error) && /WhatsApp/.test(r.j.error), "3e classe : refusée par le serveur, message clair (WhatsApp)");
+    ok(r.s === 409 && r.j.code === "limite_classes" && /2 classes pour cette année/.test(r.j.error) && /WhatsApp/.test(r.j.error) && r.j.existe === false, "3e classe de l'année : refusée par le serveur, message clair (WhatsApp)");
     ok(sql("SELECT COUNT(*) AS n FROM classes WHERE id = 'classeTroisC'")[0].n === 0, "la 3e classe n'est pas enregistrée");
     r = await mettre("classeUnAAAA", "YAO Koffi");
     ok(r.s === 200 && nomStocke("classeUnAAAA") === "KOUADIO Marie Ange", "changer le nom dans une classe : le serveur remet le nom fixé");
@@ -41,6 +43,20 @@ const { ok, section, fin } = suite("17-classes");
     await appel(E, "/api/classes/classeDeuxBB", "DELETE", { updatedAt: Date.now() });
     ok((await mettre("classeTroisC", "YAO Koffi", "CM1 C")).s === 200, "une classe supprimée libère une place");
     ok((await mettre("classeDeuxBB", "KONAN Paul", "CE2 A")).s === 409, "recréer la classe supprimée compte comme une nouvelle classe : refusé");
+
+    section("Classes des années passées (historique)");
+    remettre();
+    await mettre("classeAvantA", "KOUADIO Marie", "CE1 A", avant);
+    await mettre("classeAvantB", "KOUADIO Marie", "CE2 A", avant);
+    ok((await mettre("classeUnAAAA", "KOUADIO Marie")).s === 200 && (await mettre("classeDeuxBB", "KOUADIO Marie", "CE2 B")).s === 200,
+      `2 classes de ${avant} gardées : 2 classes de ${annee} restent possibles`);
+    ok((await mettre("classeTroisC", "KOUADIO Marie", "CM1 C")).s === 409, `une 3e classe de ${annee} : refusée`);
+    r = await mettre("classeAvantA", "KOUADIO Marie", "CE1 A", annee);
+    ok(r.s === 409 && r.j.existe === true && JSON.parse(sql("SELECT data FROM classes WHERE id = 'classeAvantA'")[0].data).annee === avant,
+      "remettre une classe d'une année passée à l'année en cours compte comme une nouvelle classe : refusé, la classe garde son année");
+    ok((await mettre("classeAvantB", "KOUADIO Marie", "CE2 A", avant)).s === 200, "une classe d'une année passée se modifie toujours");
+    r = await appel(A, "/api/admin/utilisateurs/dev%3A7");
+    ok(r.j.classesAnnee === 2 && r.j.classes === 4, "admin : 2 classes cette année, 4 en tout");
 
     section("Nom fixé à la première impression");
     remettre();
@@ -65,7 +81,7 @@ const { ok, section, fin } = suite("17-classes");
     ok(nomStocke("classeTroisC") === "TRAORÉ Awa Bintou" && (await mettre("classeQuatre", "Z")).s === 409, "avec 3 classes accordées : la 3e passe, la 4e est refusée ; le nom corrigé s'applique");
     const pa = await page(nav, "ordinateur", A);
     await pa.goto(`${B}/admin/#/utilisateurs/dev%3A7`); await pa.waitForSelector("#regClasses");
-    ok(/3 sur 3 autorisées/.test(await pa.textContent("main")) && /TRAORÉ Awa Bintou/.test(await pa.textContent("main")), "fiche de l'utilisateur : classes autorisées et nom sur les fiches");
+    ok(/3 cette année\s*sur 3 autorisées/.test(await pa.textContent("main")) && /TRAORÉ Awa Bintou/.test(await pa.textContent("main")), "fiche de l'utilisateur : classes autorisées et nom sur les fiches");
 
     section("Dans l'application");
     remettre();
@@ -80,8 +96,8 @@ const { ok, section, fin } = suite("17-classes");
     ok(/WhatsApp/.test(await p.textContent("#view")) && await largeur(p) <= 360, "un lien WhatsApp pour corriger une erreur ; rien ne dépasse");
     await p.goto(`${B}/app/#/`); await p.waitForSelector("#newClass");
     await p.click("#newClass"); await p.waitForSelector("#limTitre");
-    ok(/2 classes au maximum/.test(await p.textContent("#limTitre")) && await p.isVisible(".sheet a.wa") && /propre compte/.test(await p.textContent(".sheet")),
-      "3e classe : message « 2 classes au maximum », chaque collègue crée son compte, lien WhatsApp");
+    ok(/2 classes par année au maximum/.test(await p.textContent("#limTitre")) && await p.isVisible(".sheet a.wa") && /propre compte/.test(await p.textContent(".sheet")),
+      "3e classe : message « 2 classes par année au maximum », chaque collègue crée son compte, lien WhatsApp");
     const nb = await p.evaluate(() => Object.values(state.store.classes).filter((c) => !c.deleted).length);
     ok(nb === 2 && p.url().endsWith("#/"), "aucune 3e classe créée");
     await p.click("#limOk");

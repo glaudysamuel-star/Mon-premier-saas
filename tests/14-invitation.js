@@ -3,7 +3,7 @@
 // le visiteur pas connecté, le mauvais profil, le code changé, le lien de parrainage gardé, le lien du conseiller.
 // Comptes : dev:3 directeur, dev:4 enseignant inscrit, dev:5 nouvel enseignant, dev:6 conseiller. Ne dépend d'aucun autre test.
 const { chromium } = require("playwright");
-const { B, sql, suite, session, appel, remiseAZero, page, largeur } = require("./outils");
+const { B, sql, suite, session, appel, remiseAZero, sansLimite, page, largeur } = require("./outils");
 const { ok, section, fin } = suite("14-invitation");
 
 (async () => {
@@ -14,6 +14,7 @@ const { ok, section, fin } = suite("14-invitation");
     const ids = "'dev:3', 'dev:4', 'dev:5', 'dev:6'";
     sql(`DELETE FROM sessions WHERE user_id IN (${ids})`); sql(`DELETE FROM classes WHERE user_id IN (${ids})`); sql(`DELETE FROM users WHERE id IN (${ids})`);
     const D = await session(3), T = await session(4), N = await session(5), C = await session(6);
+    sansLimite();
     const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, profil });
     await inscrire(D, "KONAN Paul", "0701010101", "directeur");
     await inscrire(T, "KOUADIO Marie", "0702020202", "enseignant");

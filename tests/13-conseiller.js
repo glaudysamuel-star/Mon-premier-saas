@@ -5,7 +5,7 @@
 // Comptes : dev:6 conseiller ; dev:3 directeur de l'école A (dev:4 et dev:5 enseignants) ; dev:7 directeur de l'école B
 // (vérifiée à la main) ; dev:8 directeur de l'école C (non vérifiée) ; dev:2 enseignant. Ne dépend d'aucun autre test.
 const { chromium } = require("playwright");
-const { B, sql, suite, session, appel, remiseAZero, page, largeur } = require("./outils");
+const { B, sql, suite, session, appel, remiseAZero, sansLimite, page, largeur } = require("./outils");
 const { ok, section, fin } = suite("13-conseiller");
 
 const annee = (() => { const d = new Date(), y = d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; return `${y}-${y + 1}`; })();
@@ -27,6 +27,7 @@ function classe(niveau, nom) {
     const ids = "'dev:3', 'dev:4', 'dev:5', 'dev:6', 'dev:7', 'dev:8'";
     sql(`DELETE FROM sessions WHERE user_id IN (${ids})`); sql(`DELETE FROM classes WHERE user_id IN (${ids})`); sql(`DELETE FROM users WHERE id IN (${ids})`);
     const T0 = await session(2), DA = await session(3), T1 = await session(4), T2 = await session(5), C = await session(6), DB_ = await session(7), DC = await session(8);
+    sansLimite();
     const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, profil });
     await inscrire(DA, "KONAN Paul", "0701010101", "directeur");
     await inscrire(T1, "KOUADIO Marie", "0702020202", "enseignant");
