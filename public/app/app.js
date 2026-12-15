@@ -1125,7 +1125,8 @@ async function boot() {
   $("#logout").onclick = logout;
   $("#menuCompte").onclick = () => { $("#userMenu").hidden = true; };
   $("#menuParrainage").onclick = () => { $("#userMenu").hidden = true; };
-  window.addEventListener("hashchange", render);
+  // Changer de page referme une fenêtre restée ouverte (détails d'un élève, liste collée…)
+  window.addEventListener("hashchange", () => { document.querySelectorAll(".sheet-bg").forEach((x) => x.remove()); render(); });
   window.addEventListener("online", () => { setSync(); sync(); toast("Connexion retrouvée."); });
   window.addEventListener("offline", () => { setSync(); toast("Hors connexion : vos saisies restent sur ce téléphone."); });
   setInterval(() => { if (state.store.dirty.length || Date.now() - (state.lastSync || 0) > 60000) sync(); }, 30000);
