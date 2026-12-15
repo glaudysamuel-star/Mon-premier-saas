@@ -47,3 +47,17 @@ Le fichier de voix lui-même n'est pas dans Git.
 - `videos/navigation-installer.mp4` (muette, 17 s ; la vidéo utile commence à la marque « debut », 1,8 s) : installer Fichéo sur l'écran d'accueil d'un téléphone Android — carte « Installer Fichéo », fenêtre d'installation, icône qui apparaît sur l'écran d'accueil, ouverture en plein écran. Le décor du téléphone (barre du navigateur, fenêtre, écran d'accueil) est dessiné par `telephone.js` : c'est une reconstitution générique, sans marque. Repères : `marques-installer.json`. Version avec voix, musique, sons et image de fin : `videos/installer-android-voix.mp4` (24 s, `python3 montage.py VOIX.mp3 installer`).
 - `videos/navigation-installeriphone.mp4` (muette, 22 s ; début utile à la marque « debut ») : la même chose sur iPhone — carte « Installer Fichéo », guide des 3 gestes, Partager, « Sur l'écran d'accueil », « Ajouter », icône, ouverture en plein écran. Décor Safari et iPhone dessiné par `telephone.js` (générique, sans marque). Repères : `marques-installeriphone.json`. Version avec voix, musique, sons et image de fin : `videos/installer-iphone-voix.mp4` (30 s, `python3 montage.py VOIX.mp3 installeriphone`).
 - `publicite/couverture-facebook.jpg` (1640 × 624) : photo de couverture de la Page Facebook ; tout le contenu tient dans la partie centrale que Facebook montre sur téléphone. `publicite/profil-facebook.png` (720 × 720) : photo de profil (logo sur fond bleu, prévu pour l'affichage en rond). Refaits avec `node publicite/fabriquer.js`.
+
+## Tutoriel « fiche de résultats » (`videos/tutoriel-fiche-resultats.mp4`)
+
+Vidéo verticale 1080 × 1920, 88 s, **sous-titres incrustés** (pas de voix : elle se comprend sans le son), musique marimba et un son à chaque toucher.
+Parcours : ouvrir la classe → « Notes et moyennes » → évaluation 1 → date → saisie des notes des **45 élèves** (les premiers à vitesse réelle, puis en accéléré, ce que dit le sous-titre), un élève absent (« Abs ») → résultats (moyennes, rangs, taux de réussite) → fiche à imprimer, avec un zoom sur l'en-tête, le tableau et les statistiques → « Imprimer ou enregistrer en PDF ».
+Carton de titre au début (« Votre fiche de résultats en 4 étapes »), image de fin `publicite/statut-whatsapp.jpg`. Données fictives (`tutoriel-classe.js`), ni prix ni adresse du site.
+
+Pour la refaire, avec `wrangler dev` lancé sur le port 8787 (base locale, `DEV_LOGIN=1`) :
+
+    LANG=fr_FR.UTF-8 node tutoriel-notes.js DOSSIER   # prépare le compte de démonstration et filme l'application
+    node tutoriel-cartons.js DOSSIER                  # carton de titre et bandeaux de sous-titres
+    python3 tutoriel.py DOSSIER                       # → videos/tutoriel-fiche-resultats.mp4
+
+Les sous-titres sont écrits dans `tutoriel-notes.js` (appels `dit("…")`).
