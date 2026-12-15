@@ -61,3 +61,9 @@ Pour la refaire, avec `wrangler dev` lancé sur le port 8787 (base locale, `DEV_
     python3 tutoriel.py DOSSIER                       # → videos/tutoriel-fiche-resultats.mp4
 
 Les sous-titres sont écrits dans `tutoriel-notes.js` (appels `dit("…")`).
+
+Version avec **voix off** : `videos/tutoriel-fiche-resultats-voix.mp4` (89 s), voix MiniMax « Female Anchor » du 15/12/2026 (texte : `VOIX-TUTORIEL.md`), qui finit sur le slogan « Moins de paperasse, plus de temps pour vos élèves. », comme l'image de fin (faite par `tutoriel-cartons.js` à partir de `publicite/statut.html`).
+
+    python3 tutoriel.py DOSSIER VOIX.mp3              # → videos/tutoriel-fiche-resultats-voix.mp4
+
+Le placement de chaque phrase (début et fin dans le fichier de voix, sous-titre sur lequel elle tombe) est dans `PLACEMENT`, dans `tutoriel.py`. Le fichier de voix n'est pas dans Git.
