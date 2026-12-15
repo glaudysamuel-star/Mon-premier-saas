@@ -27,6 +27,9 @@ table.liste { width: 100%; border-collapse: collapse; font-size: 14px; backgroun
 .st { display: inline-block; padding: 2px 10px; border-radius: 999px; font: 700 12px var(--font-title); }
 .st.payee { background: #E3F3EA; color: var(--color-success); }
 .st.en_attente, .st.creation { background: #EAF0FC; color: var(--color-primary); }
+.st.profil-enseignant { background: #EEF0F5; color: #4A5068; }
+.st.profil-directeur { background: #EAF0FC; color: var(--color-primary); }
+.st.profil-conseiller { background: #FDF1DC; color: #8A5A00; }
 .st.echouee, .st.erreur { background: #FBE9E7; color: var(--color-error); }
 .cle-gen { font: 500 15px var(--font-accent); word-break: break-all; background: #fff; border: 2px dashed var(--color-primary); border-radius: 12px; padding: 14px; }
 ol.etapes li { margin: 6px 0; }

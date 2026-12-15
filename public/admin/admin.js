@@ -263,6 +263,8 @@ async function vueVue() {
 
 // ---------- Utilisateurs ----------
 const PROFILS = { enseignant: "Enseignant", directeur: "Directeur", conseiller: "Conseiller" };
+// Étiquette du profil, montrée pour chaque utilisateur (enseignant par défaut)
+const profilBadge = (p) => { const k = PROFILS[p] ? p : "enseignant"; return ` <span class="st profil-${k}">${PROFILS[k]}</span>`; };
 async function vueUtilisateurs(params) {
   const q = params.get("q") || "", statut = params.get("statut") || "", profil = params.get("profil") || "", page = parseInt(params.get("page"), 10) || 0;
   const qs = new URLSearchParams(); if (q) qs.set("q", q); if (statut) qs.set("statut", statut); if (profil) qs.set("profil", profil);
@@ -273,8 +275,8 @@ async function vueUtilisateurs(params) {
       <select class="input" name="profil"><option value="">Tous les profils</option>${Object.entries(PROFILS).map(([k, l]) => `<option value="${k}" ${k === profil ? "selected" : ""}>${l}</option>`).join("")}</select>
       <button class="btn btn-primary btn-sm">Chercher</button>
       <a class="btn btn-ghost btn-sm" href="/api/admin/utilisateurs?${qs}&format=csv">Exporter (CSV)</a></form>
-    <div class="defile"><table class="liste"><thead><tr><th>Enseignant</th><th>Statut</th><th>Inscrit le</th><th>Achats</th><th></th></tr></thead><tbody>
-    ${r.utilisateurs.length ? r.utilisateurs.map((u) => `<tr><td><b>${esc(u.nom || "—")}</b>${u.role !== "user" ? ` <span class="st creation">${esc(u.role)}</span>` : ""}${u.profil && u.profil !== "enseignant" ? ` <span class="st en_attente">${esc(PROFILS[u.profil] || u.profil)}</span>` : ""}<br><span class="muted small">${esc(u.email || "")}</span>${u.whatsapp ? `<br><span class="muted small">${esc(u.whatsapp)}</span>` : ""}</td>
+    <div class="defile"><table class="liste"><thead><tr><th>Utilisateur</th><th>Statut</th><th>Inscrit le</th><th>Achats</th><th></th></tr></thead><tbody>
+    ${r.utilisateurs.length ? r.utilisateurs.map((u) => `<tr><td><b>${esc(u.nom || "—")}</b>${u.role !== "user" ? ` <span class="st creation">${esc(u.role)}</span>` : ""}${profilBadge(u.profil)}<br><span class="muted small">${esc(u.email || "")}</span>${u.whatsapp ? `<br><span class="muted small">${esc(u.whatsapp)}</span>` : ""}</td>
       <td><span class="st ${CLASSE_USER[u.statut]}">${STATUTS_USER[u.statut] || esc(u.statut)}</span>${u.statut === "abonne" ? `<br><span class="muted small">jusqu'au ${jour(u.abonne_jusqua)}</span>` : u.statut === "essai" ? `<br><span class="muted small">fin ${dateHeure(u.essai_fin)}</span>` : ""}</td>
       <td>${jour(u.cgu_at || u.created_at)}</td><td>${u.achats ? `${u.achats} · ${prix(u.total)}` : "—"}</td>
       <td><a class="btn btn-ghost btn-sm" href="#/utilisateurs/${encodeURIComponent(u.id)}">Ouvrir</a></td></tr>`).join("")

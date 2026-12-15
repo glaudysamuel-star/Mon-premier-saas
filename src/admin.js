@@ -133,7 +133,8 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     const lignes = results.slice(0, limite).map((u) => ({ ...u, statut: vueAcces(u, now).statut }));
     if (export_) {
       await journal(env, user, "utilisateurs:export", { nombre: lignes.length, filtre: statut || null, recherche: !!q });
-      const lisibles = lignes.map((u) => ({ ...u, inscrit: iso(u.cgu_at || u.created_at), essai: iso(u.essai_fin), abonne: iso(u.abonne_jusqua) }));
+      const PROFIL_CSV = { enseignant: "Enseignant", directeur: "Directeur", conseiller: "Conseiller" };
+      const lisibles = lignes.map((u) => ({ ...u, profil: PROFIL_CSV[u.profil] || "Enseignant", inscrit: iso(u.cgu_at || u.created_at), essai: iso(u.essai_fin), abonne: iso(u.abonne_jusqua) }));
       return fichierCsv(csv(lisibles, [["nom", "Nom"], ["email", "Email"], ["whatsapp", "WhatsApp"], ["profil", "Profil"], ["statut", "Statut"],
         ["inscrit", "Inscrit le"], ["essai", "Fin d'essai"], ["abonne", "Accès jusqu'au"], ["achats", "Achats"], ["total", "Total payé (F)"]]),
         "ficheo-utilisateurs");

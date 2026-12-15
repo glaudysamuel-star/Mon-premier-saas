@@ -35,6 +35,7 @@ const { ok, section, fin } = suite("05-admin");
     const c=await appel(A,'/api/admin/utilisateurs?format=csv');ok(c.h.get('content-type').startsWith('text/csv')&&c.t.replace(/^\uFEFF/,'').startsWith('Nom;Email'),'export CSV (Excel, séparateur ;)');
     const raw=new Uint8Array(await (await fetch(B+'/api/admin/utilisateurs?format=csv',{headers:{cookie:A}})).arrayBuffer());ok(raw[0]===0xEF&&raw[1]===0xBB&&raw[2]===0xBF,'CSV avec BOM UTF-8 (accents corrects dans Excel)');
     ok(c.t.includes(`"'=HYPERLINK(""http://x"")"`),'formule désamorcée dans le CSV');
+    ok(/;Enseignant;/.test(c.t)&&!/;enseignant;/.test(c.t),'profil écrit en clair dans le CSV (Enseignant)');
     ok((await appel(E,'/api/admin/utilisateurs?format=csv')).s===403,'enseignant ne peut pas exporter');
     sql("UPDATE users SET nom='Second Enseignant' WHERE id='dev:2'");
     section("fiche + jours");
@@ -127,6 +128,10 @@ const { ok, section, fin } = suite("05-admin");
         ok(w <= max && !(await p.$(".alert-error")), `${appareil}, écran ${t} : affiché, sans débordement (${w}px)`);
       }
       if (appareil === "telephone") {
+        await p.goto(B + "/admin/#/utilisateurs"); await p.waitForSelector("table.liste tbody tr");
+        const badges = await p.$$eval("table.liste tbody tr", (rs) => rs.map((r) => r.querySelector("td .st[class*=profil-]")?.textContent || ""));
+        ok(badges.length > 0 && badges.every((b) => ["Enseignant", "Directeur", "Conseiller"].includes(b)) && (await p.textContent("table.liste thead th")) === "Utilisateur",
+          "liste des utilisateurs : profil affiché pour chacun (Enseignant, Directeur ou Conseiller)");
         await p.goto(B + "/admin/#/utilisateurs/dev%3A2"); await sleep(1000);
         await p.click("#ajJours"); await p.fill("[name=motif]", "Essai depuis l'écran");
         await p.click(".dlg button[type=submit]"); await sleep(1200);

@@ -387,3 +387,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Matricule** : la colonne MAT du modèle (CE2) montre qu'un élève peut avoir un matricule avant le CM2 ; il devient facultatif dans les détails de l'élève à tous les niveaux. La saisie rapide dans la liste reste réservée au CM2.
 - **Mise en page** : la hauteur des lignes s'adapte à l'effectif pour garder la page 1 entière (lignes vides comme sur le modèle quand il y a de la place) ; la page 2 commence toujours au tableau des âges. Au-delà d'environ 75 élèves, la page 1 continue sur une page de plus.
 - Chants et récitations : texte libre (`data.recap`, 600 caractères chacun), imprimé tel quel.
+
+## Admin : profil affiché pour chaque utilisateur (15/12/2026)
+- La liste des utilisateurs montrait une étiquette seulement pour « Directeur » et « Conseiller », sous une colonne titrée « Enseignant » : le propriétaire ne savait pas qui était enseignant. La colonne s'appelle maintenant « Utilisateur » et chaque compte porte son étiquette (Enseignant, Directeur ou Conseiller, une couleur par profil).
+- L'export CSV écrit le profil en clair (« Enseignant » et non « enseignant ») pour préparer des messages adaptés à chaque profil.
