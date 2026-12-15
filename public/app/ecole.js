@@ -104,7 +104,14 @@ function dessinerMonEcole(box, r) {
       ? `<p class="small" style="margin:6px 0 4px">Vous êtes membre de <b>${esc(e.nom)}</b>${e.directeur ? `, directeur : ${esc(e.directeur)}` : ""}.</p>`
       : `<div class="alert alert-info" style="margin:8px 0"><b>Demande envoyée à ${esc(e.nom)}</b> En attente de l’accord du directeur${e.directeur ? ` (${esc(e.directeur)})` : ""}.</div>`}
       <p class="muted small" style="margin-bottom:10px">${CE_QUE_VOIT_LE_DIRECTEUR}</p>
+      ${a.statut === "accepte" && liveClasses().length ? `<div class="partage"><b class="small">Classes partagées avec l’école</b>
+        ${liveClasses().map((c) => `<label class="check"><input type="checkbox" data-partage="${esc(c.id)}" ${c.data.partageEcole === false ? "" : "checked"}><span>${esc(c.data.classe || "Classe sans nom")}${c.data.annee ? ` <span class="muted small">· ${esc(c.data.annee)}</span>` : ""}</span></label>`).join("")}
+        <p class="muted small">Décochez une classe pour que le directeur ne voie pas ses chiffres.</p></div>` : ""}
       <button class="btn btn-text btn-sm danger" id="quitterEcole" style="padding:0">${a.statut === "accepte" ? "Quitter l’école" : "Annuler la demande"}</button>`;
+    box.querySelectorAll("[data-partage]").forEach((cb) => cb.onchange = () => {
+      update(cb.dataset.partage, (d) => { if (cb.checked) delete d.partageEcole; else d.partageEcole = false; });
+      toast(cb.checked ? "Classe partagée avec l’école." : "Classe retirée du tableau de l’école.");
+    });
     $("#quitterEcole").onclick = async () => {
       if (!confirm(a.statut === "accepte" ? `Quitter ${e.nom} ? Le directeur ne verra plus les chiffres de vos classes.` : "Annuler votre demande ?")) return;
       try { dessinerMonEcole(box, await api("/api/ecole/quitter", { method: "POST" })); toast(a.statut === "accepte" ? "Vous avez quitté l’école." : "Demande annulée."); }
@@ -139,9 +146,11 @@ function dessinerMonEcole(box, r) {
 
 // ---------- Écran du directeur : Mon école ----------
 function routeEcole(hash) {
-  if (hash !== "#/ecole") return false;
-  renderEcole();
-  return true;
+  if (hash === "#/ecole") { renderEcole(); return true; }
+  if (hash === "#/ecole/tableau") { renderTableau(); return true; }
+  const m = hash.match(/^#\/ecole\/fiche\/([1-4]|bilan)$/);
+  if (m) { renderFicheEcole(m[1]); return true; }
+  return false;
 }
 async function renderEcole() {
   const tete = `<a href="#/" class="btn btn-text back">${ic("back")} Accueil</a>`;
@@ -200,8 +209,10 @@ function dessinerEcole(r) {
       : `<button class="btn btn-text btn-sm danger" data-act="retirer" data-id="${esc(m.id)}" data-nom="${esc(m.nom)}">Retirer</button>`}</div>`;
   setView(`${tete}<div class="page-head"><div><p class="muted">Mon école</p><h1>${esc(e.nom)}</h1>
       <p class="muted small">${esc([e.iepp && "IEPP " + e.iepp, e.drena && "DRENA " + e.drena, e.secteur && "Secteur " + e.secteur].filter(Boolean).join(" · "))}</p></div></div>
-    ${v.verifiee ? `<div class="alert alert-success"><b>École vérifiée</b> ${v.parAdmin ? "Vérifiée par l’équipe Fichéo." : `${v.enseignants} enseignants l’ont rejointe.`} Le tableau de bord de l’école arrive à la prochaine mise à jour.</div>`
-      : `<div class="alert alert-info"><b>École en attente de vérification</b> Elle sera vérifiée quand ${v.seuil} enseignants l’auront rejointe (<span class="num">${Math.min(v.enseignants, v.seuil)}</span> sur <span class="num">${v.seuil}</span>).${v.parAdmin === "non" ? " L’équipe Fichéo a suspendu la vérification : écrivez-nous sur WhatsApp." : ""}</div>`}
+    ${v.verifiee ? `<div class="alert alert-success"><b>École vérifiée</b> ${v.parAdmin ? "Vérifiée par l’équipe Fichéo." : `${v.enseignants} enseignants l’ont rejointe.`}</div>
+      <a class="card class-card espace" href="#/ecole/tableau" id="ouvrirTableau"><span class="badge mango">${ic("users")}</span><span class="grow"><h2>Tableau de bord</h2>
+        <span class="muted">Effectifs, moyennes, admis et ASER de vos classes</span></span>${ic("chev", "ic chev")}</a>`
+      : `<div class="alert alert-info"><b>École en attente de vérification</b> Le tableau de bord de l’école s’ouvrira quand ${v.seuil} enseignants l’auront rejointe (<span class="num">${Math.min(v.enseignants, v.seuil)}</span> sur <span class="num">${v.seuil}</span>).${v.parAdmin === "non" ? " L’équipe Fichéo a suspendu la vérification : écrivez-nous sur WhatsApp." : ""}</div>`}
     <div class="card"><b class="card-t">Code de l’école</b>
       <p class="muted small" style="margin:6px 0 10px">Vos enseignants le tapent dans Mon compte, Mon école. Vous acceptez ensuite leur demande.</p>
       <div class="code-ecole num" id="codeEcole">${esc(e.code)}</div>
@@ -240,4 +251,166 @@ function dessinerEcole(r) {
     try { dessinerEcole(await api("/api/ecole", { method: "DELETE", body: JSON.stringify({ confirmation: $("#confFermer").value }) })); toast("L’école est fermée."); }
     catch (err) { toast(err.message || "Vérifiez votre connexion puis réessayez."); $("#confirmerFermer").disabled = false; }
   };
+}
+
+// ---------- Version 3, étape 2 : tableau de bord du directeur ----------
+// Les chiffres viennent du serveur (classes partagées par les enseignants de l'école) ; le dernier tableau reçu
+// est gardé sur le téléphone pour être relu (et imprimé) sans connexion.
+const cleTableau = () => `ficheo:tableau:${state.user?.id}`;
+let choixTableau = { annee: null, vue: null, periode: null };
+const tauxFr = (a, b) => (b ? String(Math.round((a / b) * 1000) / 10).replace(".", ",") + "\u00a0%" : "—");
+const moyFr = (x, sur) => (x == null ? "—" : `${nombreFr(x)}<span class="muted small">/${sur}</span>`);
+const pluriel = (n, mot, motP = mot + "s") => `<span class="num">${n}</span> ${n > 1 ? motP : mot}`;
+
+async function chargerTableau(annee) {
+  let cache = null; try { cache = JSON.parse(localStorage.getItem(cleTableau())); } catch {}
+  if (!navigator.onLine) {
+    if (cache && (!annee || cache.t.annee === annee)) return { ...cache.t, horsLigne: cache.le };
+    throw Object.assign(new Error("Connectez-vous à internet pour voir le tableau de bord de l’école."), { status: 0 });
+  }
+  const t = await api("/api/ecole/tableau" + (annee ? "?annee=" + encodeURIComponent(annee) : ""));
+  try { localStorage.setItem(cleTableau(), JSON.stringify({ le: Date.now(), t })); } catch {}
+  return t;
+}
+// Les vues possibles : chaque évaluation saisie, le bilan annuel, l'ASER
+function vuesTableau(t) {
+  const v = t.ecole.evaluations.map((e) => ({ k: String(e.k), nom: `Évaluation ${e.k}` }));
+  if (t.niveaux.some((n) => n.bilan)) v.push({ k: "bilan", nom: "Bilan annuel" });
+  if (t.niveaux.some((n) => Object.keys(n.aser).length)) v.push({ k: "aser", nom: "ASER" });
+  return v;
+}
+async function renderTableau() {
+  const tete = `<a href="#/ecole" class="btn btn-text back">${ic("back")} Mon école</a>`;
+  setView(`${tete}<div class="spinner" aria-label="Chargement"></div>`);
+  let t;
+  try { t = await chargerTableau(choixTableau.annee); }
+  catch (e) {
+    if (location.hash !== "#/ecole/tableau") return;
+    setView(`${tete}<div class="page-head"><div><h1>Tableau de bord</h1></div></div>
+      <div class="alert ${e.status === 403 ? "alert-info" : "alert-error"}">${esc(e.message || "Impossible d’afficher le tableau de bord. Réessayez.")}</div>`);
+    return;
+  }
+  if (location.hash !== "#/ecole/tableau") return;
+  dessinerTableau(t);
+}
+function dessinerTableau(t) {
+  const vues = vuesTableau(t);
+  if (!vues.some((v) => v.k === choixTableau.vue)) choixTableau.vue = (vues.filter((v) => /^\d$/.test(v.k)).pop() || vues[0] || {}).k || null;
+  const vue = choixTableau.vue, e = t.ecole, sansClasse = t.enseignants.filter((x) => !x.classes);
+  const tuile = (titre, valeur, sous) => `<div class="tb-tuile"><span class="muted small">${titre}</span><b class="num">${valeur}</b>${sous ? `<span class="muted small">${sous}</span>` : ""}</div>`;
+  const chips = vues.map((v) => `<button type="button" class="tb-chip ${v.k === vue ? "on" : ""}" data-vue="${v.k}" aria-pressed="${v.k === vue}">${v.nom}</button>`).join("");
+  setView(`<a href="#/ecole" class="btn btn-text back">${ic("back")} Mon école</a>
+    <div class="page-head"><div><p class="muted">${esc(t.etablissement.nom || "")}</p><h1>Tableau de bord</h1></div>
+      ${t.annees.length > 1 ? `<select class="input tb-annee" id="tbAnnee" aria-label="Année scolaire">${t.annees.map((a) => `<option ${a === t.annee ? "selected" : ""}>${a}</option>`).join("")}</select>` : ""}</div>
+    ${t.horsLigne ? `<div class="alert alert-info">Hors connexion : chiffres du ${jourFr(t.horsLigne)}.</div>` : ""}
+    <p class="muted small" style="margin:-6px 4px 14px">Année ${esc(t.annee)}. Chiffres des classes partagées par vos enseignants (et des vôtres). Aucun nom d’élève.</p>
+    ${!t.classes.length ? `<div class="card empty"><h2>Aucune classe pour ${esc(t.annee)}</h2><p style="margin-top:6px">Les chiffres apparaissent quand vos enseignants ont créé leur classe dans Fichéo (avec l’année scolaire ${esc(t.annee)}) et l’ont partagée avec l’école.</p></div>` : `
+    <div class="tb-tuiles">${tuile("Classes", t.classes.length)}${tuile("Élèves", e.effectif.T, `${e.effectif.G} garçons · ${e.effectif.F} filles`)}
+      ${tuile("Enseignants", t.enseignants.length, sansClasse.length ? `${sansClasse.length} sans classe partagée` : "toutes classes partagées")}</div>
+    ${vues.length ? `<div class="tb-chips" role="group" aria-label="Résultats à afficher">${chips}</div><div id="tbVue"></div>`
+      : `<div class="card"><p class="small">Aucune note ni aucun test ASER saisi pour l’instant dans ces classes.</p></div>`}
+    ${blocEffectifs(t)}`}
+    ${sansClasse.length ? `<div class="card"><b class="card-t">Sans classe partagée pour ${esc(t.annee)}</b><p class="muted small" style="margin:6px 0 4px">Ces enseignants n’ont pas encore de classe dans Fichéo pour cette année, ou ne l’ont pas partagée (Mon compte, Mon école).</p>
+      <p class="small">${sansClasse.map((x) => esc(x.nom)).join(" · ")}</p></div>` : ""}`);
+  const sel = $("#tbAnnee");
+  if (sel) sel.onchange = () => { choixTableau.annee = sel.value; choixTableau.vue = null; renderTableau(); };
+  view.querySelectorAll("[data-vue]").forEach((b) => b.onclick = () => { choixTableau.vue = b.dataset.vue; dessinerTableau(t); });
+  const box = $("#tbVue");
+  if (box) box.innerHTML = vue === "aser" ? vueAser(t) : vue === "bilan" ? vueResultats(t, "bilan") : vueResultats(t, Number(vue));
+  view.querySelectorAll("[data-periode]").forEach((b) => b.onclick = () => { choixTableau.periode = b.dataset.periode; dessinerTableau(t); });
+}
+// Effectifs par niveau et par classe (toujours affichés)
+function blocEffectifs(t) {
+  return `<div class="card"><b class="card-t">Effectifs</b>
+    <div class="defile"><table class="tb"><thead><tr><th>Classe</th><th>G</th><th>F</th><th>Total</th></tr></thead><tbody>
+    ${t.niveaux.map((n) => t.classes.filter((c) => (c.niveau || "Autre") === n.niveau).map((c) => `<tr><td>${esc(c.classe)}<span class="muted small"> · ${esc(c.enseignant)}</span></td><td class="num">${c.effectif.G}</td><td class="num">${c.effectif.F}</td><td class="num">${c.effectif.T}</td></tr>`).join("")
+      + (n.classes > 1 ? `<tr class="st"><td>Total ${esc(n.niveau)}</td><td class="num">${n.effectif.G}</td><td class="num">${n.effectif.F}</td><td class="num">${n.effectif.T}</td></tr>` : "")).join("")}
+    <tr class="tot"><td>École</td><td class="num">${t.ecole.effectif.G}</td><td class="num">${t.ecole.effectif.F}</td><td class="num">${t.ecole.effectif.T}</td></tr></tbody></table></div></div>`;
+}
+// Résultats d'une évaluation (1 à 4) ou du bilan annuel : école, puis chaque niveau et ses classes
+function vueResultats(t, k) {
+  const bilan = k === "bilan";
+  const deClasse = (c) => (bilan ? c.bilan : c.evaluations.find((e) => e.k === k));
+  const deNiveau = (n) => (bilan ? n.bilan : n.evaluations.find((e) => e.k === k));
+  const barre = (a, b) => `<span class="tb-barre" aria-hidden="true"><i style="width:${b ? Math.round((a / b) * 100) : 0}%"></i></span>`;
+  const ligneSexe = (x) => `<span class="muted small">Garçons ${x.G.admis}/${x.G.presents} (${tauxFr(x.G.admis, x.G.presents)}) · Filles ${x.F.admis}/${x.F.presents} (${tauxFr(x.F.admis, x.F.presents)})</span>`;
+  const tot = bilan ? null : t.ecole.evaluations.find((e) => e.k === k);
+  let html = tot ? `<div class="card tb-ecole"><b class="card-t">Toute l’école</b>
+      <p class="tb-grand"><b class="num">${tauxFr(tot.T.admis, tot.T.presents)}</b> d’admis</p>
+      <p class="small">${pluriel(tot.T.admis, "admis", "admis")} sur ${pluriel(tot.T.presents, "élève composé", "élèves composés")} · ${pluriel(tot.T.absents, "absent")} · ${tot.classesNotees} classe${tot.classesNotees > 1 ? "s" : ""} sur ${t.classes.length}</p>
+      ${ligneSexe(tot)}${k >= 3 && t.classes.some((c) => c.niveau === "CM2") ? `<p class="muted small" style="margin-top:4px">Au CM2, l’évaluation ${k} est l’examen blanc ${k - 2}.</p>` : ""}</div>` : "";
+  for (const n of t.niveaux) {
+    const r = deNiveau(n), cl = t.classes.filter((c) => (c.niveau || "Autre") === n.niveau);
+    if (bilan && n.niveau === "CM2") continue; // pas de bilan annuel au CM2
+    html += `<div class="card tb-niveau"><div class="tb-niv-tete"><h2>${esc(n.niveau)}</h2><span class="muted small">${pluriel(n.effectif.T, "élève")}</span></div>
+      ${r ? `<p class="small"><b>Moyenne ${moyFr(r.T.moyenne, r.sur)}</b> · admis ${r.T.admis}/${r.T.presents} (<b>${tauxFr(r.T.admis, r.T.presents)}</b>)</p>${ligneSexe(r)}` : `<p class="muted small">${bilan ? "Bilan annuel pas encore calculé." : "Pas encore saisie."}</p>`}
+      ${cl.map((c) => { const x = deClasse(c);
+        return `<div class="tb-classe"><div class="grow"><b>${esc(c.classe)}</b> <span class="muted small">${esc(c.enseignant)}</span>
+          ${x ? `<div class="small">Moy. ${moyFr(x.T.moyenne, x.sur)} · admis ${x.T.admis}/${x.T.presents}${x.T.classes < x.T.presents ? ` <span class="txt-accent small">· notes incomplètes</span>` : ""}</div>` : `<div class="muted small">${bilan ? "Pas encore de bilan" : "Pas encore saisie"}</div>`}</div>
+          ${x ? `<div class="tb-taux"><b class="num">${tauxFr(x.T.admis, x.T.presents)}</b>${barre(x.T.admis, x.T.presents)}</div>` : ""}</div>`; }).join("")}</div>`;
+  }
+  return html + `<a class="btn btn-accent btn-block" href="#/ecole/fiche/${k}">${ic("print")} Fiche « Résultats de l’école »</a>
+    <p class="muted small" style="margin:8px 4px 18px">Taux = admis ÷ élèves composés. Une moyenne n’est calculée que pour les élèves qui ont toutes leurs notes.</p>`;
+}
+// ASER : par niveau et par période, nombre d'élèves à chaque niveau de lecture et de calcul
+function vueAser(t) {
+  const periodes = ASER.periodes.filter((p) => t.niveaux.some((n) => n.aser[p.k]));
+  if (!periodes.some((p) => p.k === choixTableau.periode)) choixTableau.periode = (periodes[periodes.length - 1] || ASER.periodes[0]).k;
+  const p = choixTableau.periode;
+  const table = (titre, noms, l, testes) => `<table class="tb tb-aser"><thead><tr><th>${titre}</th><th>G</th><th>F</th><th>Total</th><th>%</th></tr></thead><tbody>
+    ${noms.map((nom, i) => `<tr><td>${nom}</td><td class="num">${l[i].g}</td><td class="num">${l[i].f}</td><td class="num">${l[i].t}</td><td class="num">${tauxFr(l[i].t, testes)}</td></tr>`).join("")}</tbody></table>`;
+  return `<div class="tb-chips" role="group" aria-label="Période du test ASER">${periodes.map((x) => `<button type="button" class="tb-chip petit ${x.k === p ? "on" : ""}" data-periode="${x.k}">${x.label}</button>`).join("")}</div>
+    ${t.niveaux.filter((n) => n.aser[p]).map((n) => { const a = n.aser[p];
+      return `<div class="card tb-niveau"><div class="tb-niv-tete"><h2>${esc(n.niveau)}</h2><span class="muted small">${pluriel(a.testes, "élève testé", "élèves testés")} sur ${n.effectif.T}</span></div>
+        <div class="defile">${table("Lecture", ASER.fr, a.fr, a.testes)}</div><div class="defile">${table("Calcul", ASER.ma, a.ma, a.testes)}</div></div>`; }).join("")}`;
+}
+
+// ---------- Fiche « Résultats de l'école » (A4 vertical, sur le canevas des fiches de notes) ----------
+async function renderFicheEcole(k) {
+  const bilan = k === "bilan";
+  const retour = `<a href="#/ecole/tableau" class="btn btn-text back">${ic("back")} Tableau de bord</a>`;
+  setView(`${retour}<div class="spinner" aria-label="Chargement"></div>`);
+  let t;
+  try { t = await chargerTableau(choixTableau.annee); }
+  catch (e) { setView(`${retour}<div class="alert alert-error">${esc(e.message || "Impossible d’afficher la fiche. Réessayez.")}</div>`); return; }
+  if (location.hash !== `#/ecole/fiche/${k}`) return;
+  const num = bilan ? null : Number(k);
+  const deClasse = (c) => (bilan ? c.bilan : c.evaluations.find((e) => e.k === num));
+  const deNiveau = (n) => (bilan ? n.bilan : n.evaluations.find((e) => e.k === num));
+  const cellules = (nom, maitre, eff, r, classe = "") => `<tr class="${classe}"><td class="nom">${nom}</td><td class="nom">${maitre}</td><td>${eff.G}</td><td>${eff.F}</td><td>${eff.T}</td>
+    ${r ? `<td>${r.T.presents}${r.T.classes < r.T.presents ? "*" : ""}</td><td>${r.G.admis}</td><td>${r.F.admis}</td><td>${r.T.admis}</td><td>${r.T.presents ? pct(r.T.admis, r.T.presents) : ""}</td><td class="moy">${r.T.moyenne == null ? "" : nombreFr(r.T.moyenne) + "/" + r.sur}</td>`
+      : `<td colspan="6" class="abs">${bilan ? "pas de bilan" : "non saisie"}</td>`}</tr>`;
+  let corps = "";
+  for (const n of t.niveaux) {
+    if (bilan && n.niveau === "CM2") continue;
+    const cl = t.classes.filter((c) => (c.niveau || "Autre") === n.niveau);
+    corps += cl.map((c) => cellules(esc(c.classe), esc(c.enseignant), c.effectif, deClasse(c))).join("");
+    if (cl.length > 1) corps += cellules(`Total ${esc(n.niveau)}`, "", n.effectif, deNiveau(n), "st");
+  }
+  const tot = bilan ? null : t.ecole.evaluations.find((e) => e.k === num);
+  const effTot = bilan ? t.niveaux.filter((n) => n.niveau !== "CM2").reduce((s, n) => ({ G: s.G + n.effectif.G, F: s.F + n.effectif.F, T: s.T + n.effectif.T }), { G: 0, F: 0, T: 0 }) : t.ecole.effectif;
+  const totBilan = bilan ? (() => { const l = t.niveaux.map((n) => n.bilan).filter(Boolean); if (!l.length) return null;
+    const s = (sx, c) => l.reduce((a, b) => a + b[sx][c], 0); return { T: { presents: s("T", "presents"), classes: s("T", "classes"), admis: s("T", "admis") }, G: { admis: s("G", "admis") }, F: { admis: s("F", "admis") } }; })() : tot;
+  corps += cellules("TOTAL ÉCOLE", "", effTot, totBilan && { ...totBilan, T: { ...totBilan.T, moyenne: null } }, "tot");
+  const titre = bilan ? "BILAN ANNUEL DES RÉSULTATS DE L’ÉCOLE" : `RÉSULTATS DE L’ÉCOLE – ÉVALUATION N° ${num}`;
+  const e = t.etablissement;
+  document.body.classList.add("print-mode");
+  setView(`<div class="no-print">${retour}
+      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">A4 vertical, remplie avec les chiffres de vos classes.</p></div></div>
+      ${t.horsLigne ? `<div class="alert alert-info">Hors connexion : chiffres du ${jourFr(t.horsLigne)}.</div>` : ""}
+      <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div></div>
+    <div class="fiche-wrap"><div class="fiche nf-fiche" id="fiche">
+      <div class="dv-head"><div class="dv-gauche"><p><u class="dv-esp">DRENA</u> : ${esc(e.drena) || pts(30)}</p><p><u class="dv-esp">IEPP</u> : ${esc(e.iepp) || pts(30)}</p><p><u>EPP</u> : ${esc(sansEpp(e.nom)) || pts(36)}</p></div>
+        <div class="dv-droite"><p><u>ANNEE SCOLAIRE</u> : ${esc(t.annee)}</p><p class="dv-cours"><u>SECTEUR</u> : ${esc(e.secteur) || pts(20)}</p></div></div>
+      <div class="dv-titre">${titre}</div>
+      <table class="dv ec-fiche"><colgroup><col class="c-cl"><col class="c-mt"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-cp"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-pc"><col class="c-my"></colgroup>
+        <thead><tr><th rowspan="2">Cours</th><th rowspan="2">Maître</th><th colspan="3">Effectif</th><th rowspan="2">Composés</th><th colspan="3">Admis</th><th rowspan="2">% admis</th><th rowspan="2">Moyenne de la classe</th></tr>
+          <tr><th>G</th><th>F</th><th>T</th><th>G</th><th>F</th><th>T</th></tr></thead>
+        <tbody>${corps}</tbody></table>
+      <p class="dv-note">Moyennes sur 10 (CP1 à CE1) et sur 20 (CE2 à CM2). % admis = admis ÷ composés. * notes pas toutes saisies.${!bilan && num >= 3 && t.classes.some((c) => c.niveau === "CM2") ? ` Au CM2 : examen blanc N° ${num - 2}.` : ""}${bilan ? " Pas de bilan annuel au CM2." : ""}</p>
+      <div class="dv-bas"><p class="dv-fait">Fait à${pts(40)}, le${pts(30)}</p><div class="dv-sign ec-sign"><span>Le Directeur</span></div></div>
+    </div></div>`);
+  porteImpression("ecole", `${e.id}:ecole:${k}`);
+  const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
+  fit(); window.onresize = fit;
 }

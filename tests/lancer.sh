@@ -26,7 +26,7 @@ for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:8787/api/config && 
 
 rm -rf tests/resultats && mkdir -p tests/resultats
 fichiers=()
-if [ $# -eq 0 ]; then fichiers=(tests/0*.js); else for p in "$@"; do fichiers+=(tests/"$p"*.js); done; fi
+if [ $# -eq 0 ]; then fichiers=(tests/[0-9][0-9]-*.js); else for p in "$@"; do fichiers+=(tests/"$p"*.js); done; fi
 code=0
 for f in "${fichiers[@]}"; do
   echo; echo "=================== $f"

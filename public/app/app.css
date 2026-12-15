@@ -533,3 +533,40 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
 .apercu-ecole b { font: 700 17px var(--font-title); color: var(--color-primary); }
 .lst.membre { flex-wrap: wrap; gap: 8px; }
 .lst.membre .grow { min-width: 150px; }
+
+/* Version 3, étape 2 : tableau de bord du directeur */
+.page-head .tb-annee { width: auto; min-width: 120px; }
+.tb-tuiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.tb-tuile { display: flex; flex-direction: column; gap: 2px; background: var(--color-surface); border-radius: 18px; padding: 12px 10px; box-shadow: var(--shadow-card); min-width: 0; }
+.tb-tuile b { font-size: 24px; color: var(--color-primary); line-height: 1.1; }
+.tb-tuile .small { font-size: 12.5px; line-height: 1.3; }
+.tb-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 10px; margin-bottom: 4px; }
+.tb-chip { flex: none; min-height: 44px; padding: 8px 14px; border: 2px solid var(--color-border); border-radius: 99px; background: var(--color-surface); font: 700 14px var(--font-title); color: var(--color-primary); cursor: pointer; }
+.tb-chip.petit { min-height: 38px; padding: 6px 12px; font-size: 13px; }
+.tb-chip.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.tb-ecole { border-left: 4px solid var(--color-secondary); }
+.tb-grand { margin: 4px 0 2px; } .tb-grand b { font: 700 32px var(--font-title); color: var(--color-primary); }
+.tb-niv-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.tb-niv-tete h2 { font-size: 20px; }
+.tb-classe { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--color-border); }
+.tb-classe:first-of-type { margin-top: 8px; }
+.tb-classe .grow { flex: 1; min-width: 0; }
+.tb-taux { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; width: 74px; }
+.tb-taux b { color: var(--color-primary); font: 700 15px var(--font-title); white-space: nowrap; }
+.tb-barre { display: block; width: 100%; height: 6px; border-radius: 99px; background: var(--color-border); overflow: hidden; }
+.tb-barre i { display: block; height: 100%; border-radius: 99px; background: var(--color-primary); }
+table.tb { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+table.tb th { text-align: left; font: 700 12.5px var(--font-title); color: var(--color-text-muted); padding: 4px 6px; border-bottom: 2px solid var(--color-border); }
+table.tb td { padding: 7px 6px; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+table.tb td:first-child { white-space: normal; }
+table.tb th:not(:first-child), table.tb td:not(:first-child) { padding-left: 12px; }
+table.tb th:not(:first-child), table.tb td:not(:first-child) { text-align: right; width: 1%; }
+table.tb tr.st td { font-weight: 700; background: var(--color-bg); }
+table.tb tr.tot td { font-weight: 800; color: var(--color-primary); border-bottom: 0; }
+.tb-aser { margin-top: 12px; }
+.partage { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 12px; padding: 12px; border-radius: 14px; background: var(--color-bg); }
+.ec-fiche .c-cl { width: 27mm; } .ec-fiche .c-mt { width: 34mm; } .ec-fiche .c-n { width: 11mm; } .ec-fiche .c-cp { width: 18mm; } .ec-fiche .c-pc { width: 15mm; } .ec-fiche .c-my { width: 21mm; }
+.ec-fiche td { height: 7mm; }
+.ec-fiche tr.st td { font-weight: 700; background: #eee; }
+.ec-fiche tr.tot td { font-weight: 700; background: #ddd; }
+.ec-sign { justify-content: flex-end; padding-right: 10%; }

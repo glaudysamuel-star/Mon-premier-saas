@@ -44,7 +44,8 @@ Module de l'application : `public/app/notes.js` (écrans, barèmes, calculs, fic
 ## Profils et écoles (version 3)
 - À l'inscription, chacun choisit son profil : enseignant tenant de classe, directeur d'école ou conseiller pédagogique. Le profil se change dans *Mon compte*.
 - Le directeur crée son école dans *Mon école* et partage son code (`EC-XXXXXX`) sur WhatsApp. L'enseignant tape le code dans *Mon compte → Mon école*, et le directeur accepte sa demande. L'école est vérifiée quand 2 enseignants l'ont rejointe.
-- Le directeur ne verra que des chiffres (étape 2), jamais les noms ni les notes des élèves. Code serveur : `src/ecoles.js` (tables `ecoles` et `membres`) ; écrans : `public/app/ecole.js` ; admin : onglet **Écoles**.
+- **Tableau de bord** (école vérifiée) : effectifs, moyennes, admis et ASER par classe, par niveau et pour l'école, et la fiche imprimable « Résultats de l'école ». Seulement des chiffres, jamais les noms ni les notes des élèves ; chaque enseignant choisit les classes qu'il partage.
+- Code serveur : `src/ecoles.js` (tables `ecoles` et `membres`) et `src/synthese.js` (calculs du tableau, recopiés de `notes.js` et `aser.js` : un barème modifié doit l'être aux deux endroits) ; écrans : `public/app/ecole.js` ; admin : onglet **Écoles**.
 
 ## Formules : année scolaire et carnet de fiches
 - **Essai** de 14 jours après l'inscription (18 pour un collègue invité). Saisir, calculer et voir les aperçus restent toujours gratuits.

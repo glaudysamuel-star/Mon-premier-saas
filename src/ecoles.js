@@ -4,6 +4,8 @@
 // de celui du directeur et entre eux) l'ont rejointe, ou si l'admin l'a vérifiée à la main.
 // Tout est décidé ici, par le serveur : le navigateur ne fait qu'afficher.
 
+import { tableauEcole, anneeEnCours, MOTIF_ANNEE } from "./synthese.js";
+
 export const PROFILS = ["enseignant", "directeur", "conseiller"];
 export const SEUIL_VERIFICATION = 2;
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans 0/O, 1/I/L : se lit et se dicte sans erreur
@@ -177,6 +179,16 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
   }
 
   if (!ecole) return json({ error: "Créez d'abord votre école." }, 404);
+
+  // Tableau de bord : chiffres des classes partagées, seulement pour une école vérifiée
+  if (path === "/api/ecole/tableau" && method === "GET") {
+    if (!(await limite(env, "tableau:" + user.id, 60, 600_000))) return tropDeTentatives();
+    const verification = await etatVerification(env, ecole);
+    if (!verification.verifiee) return json({ error: `Le tableau de bord s'ouvre quand votre école est vérifiée : ${SEUIL_VERIFICATION} enseignants doivent l'avoir rejointe.`, verification }, 403);
+    const a = new URL(req.url).searchParams.get("annee");
+    const t = await tableauEcole(env, ecole, a && MOTIF_ANNEE.test(a) ? a : anneeEnCours());
+    return json({ ...t, etablissement: { id: ecole.id, nom: ecole.nom, drena: ecole.drena, iepp: ecole.iepp, secteur: ecole.secteur } });
+  }
 
   // Nouveau code (si l'ancien a circulé trop largement) : les membres restent, l'ancien code ne marche plus
   if (path === "/api/ecole/code" && method === "POST") {

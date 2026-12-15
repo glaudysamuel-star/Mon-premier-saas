@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **15/12/2026**. Résultat : **518 vérifications réussies, 0 échec** (version 3, étape 1 : profils et écoles ; 73 nouvelles vérifications dans `09-ecoles.js`). Avant : 445 à la version 2.
+Dernier passage complet : **15/12/2026**. Résultat : **563 vérifications réussies, 0 échec** (version 3, étapes 1 et 2 : profils, écoles et tableau de bord du directeur ; 73 nouvelles vérifications dans `09-ecoles.js`, 45 dans `10-tableau-ecole.js`). Avant : 445 à la version 2.
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
@@ -24,6 +24,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 | `tests/07-notes.js` | Notes et moyennes : barèmes CP1 à CM2, moyennes, rangs ex aequo, appréciations, absents, bilan annuel (2 formules), saisie au téléphone, synchronisation, fiche sur le modèle « DRENA / IEPP / EPP » (ordre alphabétique, statistiques, polices), modèle officiel CM2 en paysage, export Excel, accès expiré | ✅ 60 / 60 |
 | `tests/08-carnet.js` | Carnet de fiches : carnet vide refusé, retrait d'une fiche, réimpression gratuite 7 jours (aussi sans réseau), deux appuis rapides = une seule fiche, carnet expiré, essai et suspension, bouton « Imprimer (1 fiche de votre carnet…) », ajout par l'admin, remboursement ; passage à la version 2 | ✅ 39 / 39 |
 | `tests/09-ecoles.js` | Profils et écoles : choix du profil, création de l'école et code, aperçu, demande, acceptation et refus, autre directeur sans droit, vérification par 2 enseignants (numéros différents), garde-fous du changement de profil, admin (liste, vérification à la main, journal, filtre), export, quitter, retirer, nouveau code, limite de tentatives, compte suspendu, écrans téléphone (directeur, enseignant, inscription), fermeture et suppression du compte | ✅ 73 / 73 |
+| `tests/10-tableau-ecole.js` | Tableau de bord du directeur : chiffres du serveur identiques aux calculs de l'application (classes tirées au hasard du CP1 au CM2 : effectifs, évaluations, bilan annuel, ASER), aucune donnée d'élève renvoyée, école non vérifiée, classes non partagées, supprimées ou d'une autre école, autre année, totaux par niveau et pour l'école, enseignant qui part, droits d'impression de la fiche, écrans du directeur (tuiles, évaluations, ASER, fiche, hors connexion, accès expiré) et de l'enseignant (classes partagées) | ✅ 45 / 45 |
 
 ## Ce qui passe
 

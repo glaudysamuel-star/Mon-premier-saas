@@ -236,3 +236,19 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Conseiller** : profil enregistré dès maintenant ; son espace arrive à l'étape 5 (carte « en préparation » sur l'accueil, toutes les fonctions enseignant restent disponibles).
 - Les étapes 1 et 2 seront mises en ligne ensemble : sans tableau de bord, l'espace du directeur ne sert qu'à réunir ses enseignants.
 - Tests locaux : la connexion de test accepte 5 comptes (`dev:1` à `dev:5`), seulement avec `DEV_LOGIN=1`.
+
+## 15/12/2026 — Version 3, étape 2 : tableau de bord du directeur
+- **Calculé par le serveur** (`src/synthese.js`, route `GET /api/ecole/tableau`), à partir des classes des enseignants acceptés et de celles du directeur. Les calculs (barèmes, moyennes, admis, absents, bilan annuel, niveaux ASER) sont **recopiés** de `notes.js` et `aser.js` : le serveur ne peut pas charger ces fichiers. Le test `10-tableau-ecole.js` compare les deux sur des classes tirées au hasard, du CP1 au CM2. **Un barème modifié doit l'être aux deux endroits.**
+- **Seulement pour une école vérifiée** (2 enseignants, ou vérifiée par l'admin). Sinon : refus, sans aucun chiffre.
+- **Seulement des nombres** : par classe (nom de la classe, maître, niveau), les effectifs G/F, et pour chaque évaluation saisie les présents, absents, classés, admis et la moyenne de la classe, par sexe. Puis le bilan annuel et l'ASER (nombre d'élèves à chaque niveau). Jamais un nom, un identifiant ou une note d'élève : le test le vérifie sur 271 élèves.
+- **Classes prises en compte** :
+  - celles de l'année scolaire choisie (par défaut l'année en cours, qui commence en août comme dans l'application) ; une classe sans année compte pour l'année en cours ;
+  - pas les classes que l'enseignant a décochées dans *Mon compte → Mon école*, ce qui ajoute `partageEcole: false` dans la classe ; les classes sont partagées par défaut quand on rejoint l'école ;
+  - quand un enseignant quitte l'école, ses classes disparaissent tout de suite.
+- **Totaux** :
+  - par niveau : les sommes, et la moyenne de tous les élèves classés du niveau, pas la moyenne des moyennes de classe ;
+  - pour l'école : effectifs, admis et composés seulement, sans moyenne, car les notes sont sur 10 (CP1 à CE1) et sur 20 (CE2 à CM2).
+- **Taux d'admis** = admis ÷ élèves composés (présents), comme dans le tableau STATISTIQUES des fiches de notes. « Notes incomplètes » est signalé quand des élèves présents n'ont pas encore toutes leurs notes.
+- **Fiche « Résultats de l'école »** (A4 vertical, en-tête DRENA / IEPP / EPP comme les fiches de notes) : une ligne par classe, total par niveau, total de l'école, « Le Directeur ». Il n'y a pas de modèle officiel connu, c'est une proposition à faire valider par un directeur.
+- **Impression de la fiche** : mêmes droits que les autres fiches (essai, année scolaire, ou 1 fiche du carnet, type `ecole`) en attendant la formule école (étape 4).
+- Le dernier tableau reçu est gardé sur le téléphone : il reste lisible et imprimable hors connexion, avec la date des chiffres.

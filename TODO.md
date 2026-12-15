@@ -54,8 +54,10 @@
   - [ ] Côté propriétaire : partager le lien du site dans un groupe WhatsApp pour vérifier la nouvelle image d'aperçu (WhatsApp garde parfois l'ancienne quelques jours)
 - [ ] Version 3 : trois profils (CAHIER_DES_CHARGES.md, choix du 15/12/2026)
   - [x] Cahier des charges version 3 écrit (15/12/2026)
-  - [x] Étape 1 : profils (enseignant, directeur, conseiller), écoles, code d'école, demandes, vérification par 2 enseignants, admin « Écoles » (15/12/2026, sur la branche, en ligne avec l'étape 2)
-  - [ ] Étape 2 : tableau de bord du directeur (chiffres par classe et par niveau, calculés par le serveur ; écoles vérifiées seulement)
+  - [x] Étape 1 : profils (enseignant, directeur, conseiller), écoles, code d'école, demandes, vérification par 2 enseignants, admin « Écoles » (15/12/2026, en ligne avec l'étape 2)
+  - [x] Étape 2 : tableau de bord du directeur (chiffres par classe et par niveau, calculés par le serveur ; écoles vérifiées seulement), fiche « Résultats de l'école » (15/12/2026, en ligne avec l'étape 1)
+  - [ ] Côté propriétaire : faire valider la fiche « Résultats de l'école » par un directeur (colonnes, titre), et demander s'il existe un modèle officiel de l'IEPP
+  - [ ] Côté propriétaire : essayer avec un vrai directeur et 2 enseignants (création de l'école, code envoyé sur WhatsApp, demandes, tableau de bord)
   - [ ] Étape 3 : bilan de fin d'année (abandons, exclusions, redoublants)
   - [ ] Côté propriétaire : renvoyer une photo du modèle « Bilan de fin d'année » de l'IEPP (sans données réelles si possible)
   - [ ] Étape 4 : formule école (prix par classe à fixer, 5 000 F l'espace directeur seul)
