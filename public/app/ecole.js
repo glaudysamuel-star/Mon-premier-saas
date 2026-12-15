@@ -148,7 +148,7 @@ function dessinerMonEcole(box, r) {
 function routeEcole(hash) {
   if (hash === "#/ecole") { renderEcole(); return true; }
   if (hash === "#/ecole/tableau") { renderTableau(); return true; }
-  const m = hash.match(/^#\/ecole\/fiche\/([1-4]|bilan)$/);
+  const m = hash.match(/^#\/ecole\/fiche\/([1-4]|bilan|fin)$/);
   if (m) { renderFicheEcole(m[1]); return true; }
   return false;
 }
@@ -277,6 +277,8 @@ function vuesTableau(t) {
   const v = t.ecole.evaluations.map((e) => ({ k: String(e.k), nom: `Évaluation ${e.k}` }));
   if (t.niveaux.some((n) => n.bilan)) v.push({ k: "bilan", nom: "Bilan annuel" });
   if (t.niveaux.some((n) => Object.keys(n.aser).length)) v.push({ k: "aser", nom: "ASER" });
+  const f = t.ecole.fin;
+  if (f && f.T.nonDecides < f.T.effectif) v.push({ k: "fin", nom: "Fin d’année" });
   return v;
 }
 async function renderTableau() {
@@ -316,7 +318,7 @@ function dessinerTableau(t) {
   if (sel) sel.onchange = () => { choixTableau.annee = sel.value; choixTableau.vue = null; renderTableau(); };
   view.querySelectorAll("[data-vue]").forEach((b) => b.onclick = () => { choixTableau.vue = b.dataset.vue; dessinerTableau(t); });
   const box = $("#tbVue");
-  if (box) box.innerHTML = vue === "aser" ? vueAser(t) : vue === "bilan" ? vueResultats(t, "bilan") : vueResultats(t, Number(vue));
+  if (box) box.innerHTML = vue === "aser" ? vueAser(t) : vue === "fin" ? vueFin(t) : vue === "bilan" ? vueResultats(t, "bilan") : vueResultats(t, Number(vue));
   view.querySelectorAll("[data-periode]").forEach((b) => b.onclick = () => { choixTableau.periode = b.dataset.periode; dessinerTableau(t); });
 }
 // Effectifs par niveau et par classe (toujours affichés)
@@ -365,6 +367,47 @@ function vueAser(t) {
         <div class="defile">${table("Lecture", ASER.fr, a.fr, a.testes)}</div><div class="defile">${table("Calcul", ASER.ma, a.ma, a.testes)}</div></div>`; }).join("")}`;
 }
 
+// Fin d'année : admis, redoublants, abandons et exclus, par niveau et par classe (décisions des enseignants)
+function vueFin(t) {
+  const f = t.ecole.fin, T = f.T;
+  const ligne = (nom, x, cls = "") => `<tr class="${cls}"><td>${nom}</td><td class="num">${x.T.effectif}</td><td class="num">${x.T.abandons}</td><td class="num">${x.T.admis}</td><td class="num">${x.T.redoublants}</td><td class="num">${x.T.exclus}</td><td class="num">${x.T.presents ? String(Math.round((x.T.admis / x.T.presents) * 1000) / 10).replace(".", ",") : "—"}</td></tr>`;
+  const sans = t.classes.filter((c) => c.fin && c.fin.T.nonDecides);
+  return `<div class="card tb-ecole"><b class="card-t">Toute l’école</b>
+      <p class="tb-grand"><b class="num">${tauxFr(T.admis, T.presents)}</b> d’admis</p>
+      <p class="small">${pluriel(T.admis, "admis", "admis")} · ${pluriel(T.redoublants, "redoublant")} · ${pluriel(T.abandons, "abandon")} · ${pluriel(T.exclus, "exclu")}</p>
+      <span class="muted small">Garçons ${f.G.admis}/${f.G.presents} (${tauxFr(f.G.admis, f.G.presents)}) · Filles ${f.F.admis}/${f.F.presents} (${tauxFr(f.F.admis, f.F.presents)})</span></div>
+    ${sans.length ? `<div class="alert alert-warning"><b>${pluriel(T.nonDecides, "élève", "élèves")} sans décision</b> dans ${sans.map((c) => `${esc(c.classe)} (${esc(c.enseignant)})`).join(", ")}. L’enseignant complète dans Notes et moyennes, Fin d’année.</div>` : ""}
+    <div class="card"><b class="card-t">Par niveau et par classe</b>
+      <div class="defile"><table class="tb tb-fin"><thead><tr><th>Classe</th><th title="Effectif">Eff.</th><th title="Abandons">Ab.</th><th>Admis</th><th title="Redoublants">Red.</th><th title="Exclus">Ex.</th><th>%</th></tr></thead><tbody>
+      ${t.niveaux.filter((n) => n.fin).map((n) => t.classes.filter((c) => (c.niveau || "Autre") === n.niveau && c.fin).map((c) => ligne(esc(c.classe), c.fin)).join("")
+        + (n.fin.classes > 1 ? ligne(`Total ${esc(n.niveau)}`, n.fin, "st") : "")).join("")}
+      ${ligne("École", f, "tot")}</tbody></table></div></div>
+    <a class="btn btn-accent btn-block" href="#/ecole/fiche/fin">${ic("print")} Fiche « Bilan de fin d’année »</a>
+    <p class="muted small" style="margin:8px 4px 18px">Eff. effectif · Ab. abandons · Red. redoublants · Ex. exclus · % d’admis. Présents = effectif − abandons. % admis = admis ÷ présents. Du CP1 au CM1, sans choix de l’enseignant, la moyenne annuelle décide (admis ou redouble).</p>`;
+}
+
+// ---------- Fiche « Bilan de fin d'année » (modèle de l'IEPP Divo 3, A4 paysage) ----------
+const sansIepp = (t) => String(t || "").replace(/^\s*I\.?E\.?P\.?P\.?\s*/i, "").trim();
+function ficheFinAnnee(t) {
+  const e = t.etablissement, iepp = sansIepp(e.iepp).toUpperCase(), ville = iepp.replace(/\s*\d+\s*$/, "");
+  const groupes = ["effectif", "abandons", "presents", "admis", "redoublants", "exclus"];
+  const base = { effectif: null, abandons: "effectif", presents: "effectif", admis: "presents", redoublants: "presents", exclus: "presents" };
+  const cellules = (x) => groupes.map((k) => `<td>${x ? x.G[k] : ""}</td><td>${x ? x.F[k] : ""}</td><td class="t">${x ? x.T[k] : ""}</td>${base[k] ? `<td class="pc">${x && x.T[base[k]] ? pct(x.T[k], x.T[base[k]]) : ""}</td>` : ""}`).join("");
+  const parNiv = Object.fromEntries(t.niveaux.map((n) => [n.niveau, n.fin]));
+  const corps = NIVEAUX.map((n) => `<tr><th>${n}</th>${cellules(parNiv[n])}</tr>`).join("") + `<tr class="tot"><th>TOTAL</th>${cellules(t.ecole.fin)}</tr>`;
+  const tetes = [["EFFECTIFS", 3], ["ABANDONS", 4], ["PRESENTS", 4], ["ADMIS", 4], ["REDOUBLANTS", 4], ["EXCLUS", 4]];
+  return `<div class="bf-head"><p class="bf-iepp">IEPP ${esc(iepp) || pts(24)}</p><p class="bf-ecole">ECOLE : ${esc(e.nom) || pts(40)}</p></div>
+    <div class="bf-titre">BILAN DE FIN D’ANNEE</div>
+    <p class="bf-annee">Année scolaire ${esc(t.annee)}</p>
+    <table class="bf"><colgroup><col class="c-cours">${groupes.map((k) => `<col><col><col>${base[k] ? `<col class="c-pc">` : ""}`).join("")}</colgroup>
+      <thead><tr><th rowspan="2">COURS</th>${tetes.map(([n, c]) => `<th colspan="${c}">${n}</th>`).join("")}</tr>
+        <tr>${groupes.map((k) => `<th>G</th><th>F</th><th>T</th>${base[k] ? "<th>%</th>" : ""}`).join("")}</tr></thead>
+      <tbody>${corps}</tbody></table>
+    <p class="bf-fait">Fait à ${esc(ville) || pts(24)}, le ${pts(8)}/${pts(8)}/20${pts(6)}</p>
+    <div class="bf-sign"><p class="bf-dir">LE DIRECTEUR</p><p>(Signature, Nom, Prénoms, Cachet du DR)</p></div>
+    <p class="bf-nb"><b>NB</b> : Cette fiche est à déposer le lendemain des résultats du CEPE en deux exemplaires</p>`;
+}
+
 // ---------- Fiche « Résultats de l'école » (A4 vertical, sur le canevas des fiches de notes) ----------
 async function renderFicheEcole(k) {
   const bilan = k === "bilan";
@@ -374,6 +417,7 @@ async function renderFicheEcole(k) {
   try { t = await chargerTableau(choixTableau.annee); }
   catch (e) { setView(`${retour}<div class="alert alert-error">${esc(e.message || "Impossible d’afficher la fiche. Réessayez.")}</div>`); return; }
   if (location.hash !== `#/ecole/fiche/${k}`) return;
+  if (k === "fin") return dessinerFicheFin(t, retour);
   const num = bilan ? null : Number(k);
   const deClasse = (c) => (bilan ? c.bilan : c.evaluations.find((e) => e.k === num));
   const deNiveau = (n) => (bilan ? n.bilan : n.evaluations.find((e) => e.k === num));
@@ -412,5 +456,20 @@ async function renderFicheEcole(k) {
     </div></div>`);
   porteImpression("ecole", `${e.id}:ecole:${k}`);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
+  fit(); window.onresize = fit;
+}
+function dessinerFicheFin(t, retour) {
+  const f = t.ecole.fin;
+  document.body.classList.add("print-mode");
+  document.head.insertAdjacentHTML("beforeend", `<style id="page-paysage">@page { size: A4 landscape; }</style>`);
+  setView(`<div class="no-print">${retour}
+      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">A4 paysage, sur le modèle de l’IEPP, remplie avec les décisions de fin d’année.</p></div></div>
+      ${t.horsLigne ? `<div class="alert alert-info">Hors connexion : chiffres du ${jourFr(t.horsLigne)}.</div>` : ""}
+      ${!f ? `<div class="alert alert-info">Aucune décision de fin d’année pour l’instant : la fiche est vide.</div>`
+        : f.T.nonDecides ? `<div class="alert alert-warning"><b>${f.T.nonDecides} élève${f.T.nonDecides > 1 ? "s" : ""} sans décision</b> : ils comptent dans les présents, pas dans les admis, redoublants ou exclus. Voir le tableau de bord.</div>` : ""}
+      <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div></div>
+    <div class="fiche-wrap"><div class="fiche nf-fiche nf-paysage bf-fiche" id="fiche">${ficheFinAnnee(t)}</div></div>`);
+  porteImpression("ecole", `${t.etablissement.id}:ecole:fin`);
+  const fit = () => { const w = $(".fiche-wrap"), fi = $("#fiche"); if (!w || !fi) return; const s = Math.min(1, w.clientWidth / fi.offsetWidth); fi.style.transform = `scale(${s})`; w.style.height = fi.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }

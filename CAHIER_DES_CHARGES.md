@@ -51,8 +51,8 @@ Version 3 du 15/12/2026, écrite à partir des choix du propriétaire du 15/12/2
 - Fiche imprimable « Résultats de l'école ».
 
 ### Étape 3 — Bilan de fin d'année (modèle de l'IEPP)
-- Dans la classe de l'enseignant : pour chaque élève, **abandon** ou **exclusion** (avec la date), et la décision de fin d'année (admis, redoublant).
-- Pour le directeur : le « Bilan de fin d'année » par cours (CP1 à CM2) et par sexe : effectifs, abandons, présents, admis, redoublants, exclus, avec les pourcentages, sur le modèle papier de l'IEPP (photo à fournir à nouveau, voir section 6).
+- Dans la classe de l'enseignant : pour chaque élève, la décision de fin d'année : **admis**, **redoublant**, **abandon** ou **exclu**. Du CP1 au CM1, la moyenne annuelle propose admis ou redoublant. Pas de date : le modèle ne la demande pas.
+- Pour le directeur : le « Bilan de fin d'année » par cours (CP1 à CM2) et par sexe : effectifs, abandons, présents, admis, redoublants, exclus, avec les pourcentages, sur le modèle papier de l'IEPP Divo 3 (photo reçue le 15/12/2026, décrite dans DECISIONS.md). **Fait le 15/12/2026.**
 
 ### Étape 4 — Formule école
 - Prix par classe réglé dans l'admin (2 000 F au départ) ; le directeur choisit les enseignants couverts.
@@ -72,7 +72,7 @@ Version 3 du 15/12/2026, écrite à partir des choix du propriétaire du 15/12/2
 - L'export « Mes données » contient le profil, l'école et les adhésions.
 
 ## 6. À fournir par le propriétaire
-- Photo du modèle « Bilan de fin d'année » de l'IEPP (pour l'étape 3 ; la photo du 14/12/2026 n'a pas été gardée car elle contenait des données réelles).
+- ~~Photo du modèle « Bilan de fin d'année » de l'IEPP~~ : reçue le 15/12/2026.
 - Photos des fiches du conseiller pédagogique (visite de classe, observation) pour l'étape 5.
 - Prix exacts de la formule école avant l'étape 4.
 

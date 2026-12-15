@@ -45,6 +45,7 @@ Module de l'application : `public/app/notes.js` (écrans, barèmes, calculs, fic
 - À l'inscription, chacun choisit son profil : enseignant tenant de classe, directeur d'école ou conseiller pédagogique. Le profil se change dans *Mon compte*.
 - Le directeur crée son école dans *Mon école* et partage son code (`EC-XXXXXX`) sur WhatsApp. L'enseignant tape le code dans *Mon compte → Mon école*, et le directeur accepte sa demande. L'école est vérifiée quand 2 enseignants l'ont rejointe.
 - **Tableau de bord** (école vérifiée) : effectifs, moyennes, admis et ASER par classe, par niveau et pour l'école, et la fiche imprimable « Résultats de l'école ». Seulement des chiffres, jamais les noms ni les notes des élèves ; chaque enseignant choisit les classes qu'il partage.
+- **Bilan de fin d'année** : l'enseignant indique pour chaque élève admis, redouble, abandon ou exclu (*Notes et moyennes → Fin d'année* ; du CP1 au CM1, la moyenne annuelle le propose). Le directeur voit les totaux et imprime la fiche « Bilan de fin d'année » sur le modèle de l'IEPP (A4 paysage).
 - Code serveur : `src/ecoles.js` (tables `ecoles` et `membres`) et `src/synthese.js` (calculs du tableau, recopiés de `notes.js` et `aser.js` : un barème modifié doit l'être aux deux endroits) ; écrans : `public/app/ecole.js` ; admin : onglet **Écoles**.
 
 ## Formules : année scolaire et carnet de fiches

@@ -116,6 +116,30 @@ function bilanAnnuel(d) {
   return { b, formule, lignes, stats: statistiques(lignes, "annuelle", b.seuil) };
 }
 
+// ---------- Fin d'année (version 3, étape 3) : la décision de chaque élève ----------
+// d.notes.finAnnee = { idÉlève: "admis" | "redouble" | "abandon" | "exclu" } : seulement les choix de l'enseignant.
+// Sans choix : du CP1 au CM1, la moyenne annuelle décide (admis ou redouble) ; au CM2, rien (l'enseignant reporte le CEPE).
+// Copie dans src/synthese.js (decisionsFin, comptesFin) : à modifier aux deux endroits.
+const DECISIONS = { admis: "Admis", redouble: "Redouble", abandon: "Abandon", exclu: "Exclu" };
+function decisionsFin(d) {
+  const b = BAREMES[niveauClasse(d)];
+  const fa = d.notes && d.notes.finAnnee, choix = fa && typeof fa === "object" ? fa : {};
+  const auto = new Map();
+  if (b && !b.sansBilan) bilanAnnuel(d).lignes.forEach((l) => { if (l.annuelle != null) auto.set(l.e.id, l.admis ? "admis" : "redouble"); });
+  return (d.eleves || []).map((e) => {
+    const a = auto.get(e.id) || "", c = Object.prototype.hasOwnProperty.call(DECISIONS, choix[e.id]) ? choix[e.id] : "";
+    return { e, auto: a, choisi: !!c, decision: c || a };
+  });
+}
+// Comptes du bilan de fin d'année : présents = effectif − abandons ; admis, redoublants et exclus parmi les présents
+function comptesFin(lignes) {
+  const par = (s) => {
+    const l = s ? lignes.filter((x) => x.e.sexe === s) : lignes, n = (k) => l.filter((x) => x.decision === k).length;
+    return { effectif: l.length, abandons: n("abandon"), presents: l.length - n("abandon"), admis: n("admis"), redoublants: n("redouble"), exclus: n("exclu"), nonDecides: n("") };
+  };
+  return { G: par("G"), F: par("F"), T: par(null) };
+}
+
 // ---------- Écrans ----------
 const parNom = (eleves) => [...(eleves || [])].sort((a, b) => String(a.nom || "").localeCompare(String(b.nom || ""), "fr", { sensitivity: "base" }));
 function enTeteNotes(id, titre, retour, sous = "") {
@@ -150,6 +174,8 @@ function renderNotesHome(id) {
     ${b1.sansBilan ? `<p class="muted small" style="margin:4px 4px 16px">Au CM2, pas de bilan annuel : les examens blancs préparent le CEPE.</p>`
       : `<a class="card class-card" href="#/classe/${id}/notes/bilan"><span class="badge orange">${ic("chart")}</span>
         <span class="grow"><h2>Bilan annuel</h2><span class="muted">Moyenne annuelle, rang et décision : admis ou refusé.</span></span>${ic("chev", "ic chev")}</a>`}
+    ${(() => { const f = comptesFin(decisionsFin(d)).T; return `<a class="card class-card" href="#/classe/${id}/notes/fin"><span class="badge mango">${ic("check")}</span>
+        <span class="grow"><h2>Fin d’année</h2><span class="muted">${f.effectif && !f.nonDecides ? `${f.admis} admis · ${f.redoublants} redoublant${f.redoublants > 1 ? "s" : ""} · ${f.abandons} abandon${f.abandons > 1 ? "s" : ""}` : "Admis, redoublants, abandons et exclus : pour le bilan de l’école."}</span></span>${ic("chev", "ic chev")}</a>`; })()}
     <section class="card"><div class="card-head"><span class="badge">${ic("edit")}</span><h2>Barème</h2></div>
       <p class="muted small" style="margin:-6px 0 8px">Moyenne = total ÷ ${nombreFr(arrondi(b1.diviseur), b1.diviseur % 1 ? 2 : 0)}${niv === "CP1" ? " (évaluation 1 : 5 matières, puis 9)" : niv === "CM2" ? " (examens blancs : EPS en plus)" : ""}</p>
       ${b1.matieres.map((m) => `<div class="kv"><span>${m.nom}</span><b class="num">/ ${m.max}</b></div>`).join("")}
@@ -297,6 +323,40 @@ function renderNotesBilan(id) {
       <button class="btn btn-ghost" id="exporter">Exporter (Excel)</button></div>`);
   view.querySelectorAll("[name=formule]").forEach((i) => (i.onchange = () => { update(id, (dd) => { notesDe(dd).formule = i.value; }); renderNotesBilan(id); }));
   $("#exporter").onclick = () => exporterNotes(id, "bilan");
+}
+
+// Écran « Fin d'année » : une décision par élève (proposée par la moyenne annuelle, modifiable)
+function renderFinAnnee(id) {
+  const c = state.store.classes[id];
+  if (!c || c.deleted) { location.hash = "#/"; return; }
+  const d = c.data, niv = niveauClasse(d);
+  if (!BAREMES[niv]) { location.hash = `#/classe/${id}/notes`; return; }
+  const lignes = decisionsFin(d), f = comptesFin(lignes).T, cm2 = BAREMES[niv].sansBilan;
+  const annuelles = new Map(cm2 ? [] : bilanAnnuel(d).lignes.map((l) => [l.e.id, l.annuelle]));
+  const stat = (v, t) => `<div class="stat"><b class="num">${v}</b><span>${t}</span></div>`;
+  const options = (l) => `${l.auto ? "" : `<option value="" ${l.decision ? "" : "selected"}>À choisir</option>`}
+    ${Object.entries(DECISIONS).map(([k, nom]) => `<option value="${k}" ${l.decision === k ? "selected" : ""}>${nom}${k === l.auto ? " (moy.)" : ""}</option>`).join("")}`;
+  setView(`${enTeteNotes(id, "Fin d’année", `#/classe/${id}/notes`, esc(d.classe || niv))}
+    <p class="muted small" style="margin:-6px 4px 14px">${cm2
+      ? "Pour chaque élève : admis (CEPE et entrée en 6e), redouble, abandon ou exclu."
+      : "Fichéo propose « Admis » ou « Redouble » selon la moyenne annuelle (moy.). Changez si besoin, et indiquez les abandons et les exclus."}
+      Ces chiffres remplissent le bilan de fin d’année de l’école. Aucun nom d’élève n’est montré au directeur.</p>
+    ${lignes.length ? `<section class="card"><div class="stats stats-fin">${stat(f.admis, "admis")}${stat(f.redoublants, "redoublants")}${stat(f.abandons, "abandons")}${stat(f.exclus, "exclus")}</div>
+      ${f.nonDecides ? `<div class="alert alert-warning" style="margin:12px 0 0"><b>${f.nonDecides} élève${f.nonDecides > 1 ? "s" : ""} sans décision.</b> ${cm2 ? "Choisissez pour chacun." : "Il manque la moyenne annuelle : choisissez pour chacun, ou complétez les notes."}</div>` : ""}
+      ${cm2 && f.nonDecides ? `<button class="btn btn-ghost btn-sm" id="tousAdmis" style="margin-top:10px">Mettre « Admis » aux ${f.nonDecides} élève${f.nonDecides > 1 ? "s" : ""} sans décision</button>` : ""}</section>
+    <section class="card"><ul class="fin-liste">${alpha(lignes.map((l, i) => ({ ...l, n: i }))).map((l) => `<li>
+        <span class="grow"><b>${esc(l.e.nom || "Sans nom")}</b><span class="muted small">${l.e.sexe === "F" ? "Fille" : l.e.sexe === "G" ? "Garçon" : ""}${annuelles.get(l.e.id) != null ? ` · moy. ${nombreFr(annuelles.get(l.e.id))}` : ""}</span></span>
+        <select class="input fin-choix ${l.decision ? "" : "vide"}" data-eleve="${esc(l.e.id)}" aria-label="Décision pour ${esc(l.e.nom || "cet élève")}">${options(l)}</select></li>`).join("")}</ul></section>`
+      : `<div class="alert alert-info">Ajoutez d’abord vos élèves dans <a href="#/classe/${id}">Ma classe</a>.</div>`}`);
+  view.querySelectorAll("[data-eleve]").forEach((s) => s.onchange = () => {
+    const l = lignes.find((x) => x.e.id === s.dataset.eleve);
+    update(id, (dd) => { const fa = notesDe(dd).finAnnee = notesDe(dd).finAnnee || {};
+      if (!s.value || s.value === l.auto) delete fa[l.e.id]; else fa[l.e.id] = s.value; });
+    renderFinAnnee(id);
+  });
+  const tous = $("#tousAdmis");
+  if (tous) tous.onclick = () => { update(id, (dd) => { const fa = notesDe(dd).finAnnee = notesDe(dd).finAnnee || {};
+    lignes.filter((l) => !l.decision).forEach((l) => { fa[l.e.id] = "admis"; }); }); renderFinAnnee(id); toast("Élèves marqués admis."); };
 }
 
 // ---------- Fiches à imprimer ----------
@@ -470,6 +530,8 @@ async function exporterNotes(id, quoi) {
 function routeNotes(hash) {
   let m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/([1-4]|bilan|admis)\/fiche$/);
   if (m) { renderNotesFiche(m[1], m[2]); return true; }
+  m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/fin$/);
+  if (m) { renderFinAnnee(m[1]); return true; }
   m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/bilan$/);
   if (m) { renderNotesBilan(m[1]); return true; }
   m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/([1-4])(\/resultats)?$/);

@@ -58,8 +58,9 @@
   - [x] Étape 2 : tableau de bord du directeur (chiffres par classe et par niveau, calculés par le serveur ; écoles vérifiées seulement), fiche « Résultats de l'école » (15/12/2026, en ligne avec l'étape 1)
   - [ ] Côté propriétaire : faire valider la fiche « Résultats de l'école » par un directeur (colonnes, titre), et demander s'il existe un modèle officiel de l'IEPP
   - [ ] Côté propriétaire : essayer avec un vrai directeur et 2 enseignants (création de l'école, code envoyé sur WhatsApp, demandes, tableau de bord)
-  - [ ] Étape 3 : bilan de fin d'année (abandons, exclusions, redoublants)
-  - [ ] Côté propriétaire : renvoyer une photo du modèle « Bilan de fin d'année » de l'IEPP (sans données réelles si possible)
+  - [x] Étape 3 : bilan de fin d'année : décision par élève (admis, redouble, abandon, exclu), vue « Fin d'année » du tableau de bord, fiche sur le modèle de l'IEPP Divo 3 (15/12/2026)
+  - [x] Côté propriétaire : photo du modèle « Bilan de fin d'année » (reçue le 15/12/2026)
+  - [ ] Côté propriétaire : faire confirmer par un directeur les calculs du bilan de fin d'année (présents = effectif − abandons ; % admis, redoublants et exclus sur les présents ; un exclu compte dans les présents)
   - [ ] Étape 4 : formule école (prix par classe à fixer, 5 000 F l'espace directeur seul)
   - [ ] Étape 5 : espace conseiller pédagogique
   - [ ] Côté propriétaire : photos des fiches du conseiller (visite de classe, observation)

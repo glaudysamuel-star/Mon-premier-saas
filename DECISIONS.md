@@ -252,3 +252,23 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Fiche « Résultats de l'école »** (A4 vertical, en-tête DRENA / IEPP / EPP comme les fiches de notes) : une ligne par classe, total par niveau, total de l'école, « Le Directeur ». Il n'y a pas de modèle officiel connu, c'est une proposition à faire valider par un directeur.
 - **Impression de la fiche** : mêmes droits que les autres fiches (essai, année scolaire, ou 1 fiche du carnet, type `ecole`) en attendant la formule école (étape 4).
 - Le dernier tableau reçu est gardé sur le téléphone : il reste lisible et imprimable hors connexion, avec la date des chiffres.
+
+## 15/12/2026 — Version 3, étape 3 : bilan de fin d'année
+- **Modèle** : photo du modèle vierge « BILAN DE FIN D'ANNEE » de l'IEPP Divo 3, envoyée le 15/12/2026. Elle n'est pas dans le dépôt (inutile) ; voici ce qu'elle contient. A4 paysage ; en haut à gauche « IEPP DIVO 3 », à droite « ECOLE : … » ; titre dans un cadre arrondi. Colonnes : COURS, puis EFFECTIFS (G F T), ABANDONS (G F T %), PRESENTS (G F T %), ADMIS (G F T %), REDOUBLANTS (G F T %), EXCLUS (G F T %). Lignes : CP1, CP2, CE1, CE2, CM1, CM2, TOTAL. En bas : « Fait à DIVO, le …/…/20… », « LE DIRECTEUR » souligné, « (Signature, Nom, Prénoms, Cachet du DR) », et « NB : Cette fiche est à déposer le lendemain des résultats du CEPE en deux exemplaires ».
+- **Chez l'enseignant** : *Notes et moyennes → Fin d'année*. Une décision par élève : admis, redouble, abandon ou exclu. Elle est rangée dans la classe (`d.notes.finAnnee`), qui garde seulement les choix de l'enseignant. Elle est synchronisée et marche hors connexion.
+  - Du CP1 au CM1, sans choix, la moyenne annuelle décide : admis à partir de la moyenne, sinon redouble. C'est noté « (moy.) ». Revenir à cette proposition efface le choix.
+  - Au CM2, il n'y a pas de bilan annuel : rien n'est proposé. L'enseignant reporte les résultats du CEPE. Un bouton met « Admis » aux élèves restants.
+  - Un élève sans moyenne annuelle et sans choix reste « sans décision ». C'est signalé à l'enseignant et au directeur.
+- **Hypothèses (à faire confirmer par un directeur)** :
+  - présents = effectif − abandons ;
+  - % abandons et % présents sont calculés sur l'effectif ;
+  - % admis, % redoublants et % exclus sont calculés sur les présents ;
+  - un exclu compte dans les présents : il était inscrit jusqu'à la fin de l'année, et il n'est ni admis ni redoublant ;
+  - au CM2, « admis » veut dire admis au CEPE ou en 6e, selon la consigne de l'IEPP.
+  - Pas de date d'abandon ou d'exclusion : le modèle ne la demande pas. On l'ajoutera si un directeur en a besoin.
+- **Calcul par le serveur** : `finAnnee` dans `src/synthese.js`, copie de `decisionsFin` et `comptesFin` (`public/app/notes.js`). Il donne les nombres par sexe pour chaque classe, chaque niveau et l'école, jamais une décision d'élève. Le test `11-fin-annee.js` compare les deux.
+- **Chez le directeur** :
+  - la vue « Fin d'année » du tableau de bord, avec l'école, les niveaux, les classes et les élèves sans décision ;
+  - la fiche sur le modèle de l'IEPP (A4 paysage, type d'impression `ecole`, fiche `<école>:ecole:fin`).
+  - « IEPP … » vient de l'IEPP de l'école. « Fait à … » reprend le nom de l'IEPP sans son numéro : « Divo 3 » donne « DIVO ». La date reste à écrire à la main, comme sur le modèle.
+

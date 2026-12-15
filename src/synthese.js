@@ -76,9 +76,32 @@ function bilanAnnuel(d) {
       const poids = moys.map((x, k) => (x == null ? 0 : k === 3 ? 2 : 1)), p = poids.reduce((s, x) => s + x, 0);
       if (p) annuelle = arrondi(moys.reduce((s, x, k) => s + (x || 0) * poids[k], 0) / p);
     }
-    return { sexe: e.sexe, absent: false, annuelle, admis: annuelle != null && annuelle >= b.seuil };
+    return { id: e.id, sexe: e.sexe, absent: false, annuelle, admis: annuelle != null && annuelle >= b.seuil };
   });
-  return { formule, c: comptes(lignes, "annuelle") };
+  return { formule, lignes, c: comptes(lignes, "annuelle") };
+}
+
+// ---------- Fin d'année (copie de decisionsFin et comptesFin dans public/app/notes.js) ----------
+// Décision par élève : choix de l'enseignant (d.notes.finAnnee), sinon la moyenne annuelle (CP1 à CM1), sinon aucune.
+const DECISIONS = ["admis", "redouble", "abandon", "exclu"];
+function finAnnee(d) {
+  const b = BAREMES[niveauClasse(d)], choix = objet(objet(d.notes).finAnnee), auto = new Map();
+  if (b && !b.sansBilan) bilanAnnuel(d).lignes.forEach((l) => { if (l.annuelle != null) auto.set(l.id, l.admis ? "admis" : "redouble"); });
+  const lignes = eleves(d).map((e) => {
+    const c = Object.prototype.hasOwnProperty.call(choix, e.id) && DECISIONS.includes(choix[e.id]) ? choix[e.id] : "";
+    return { sexe: e.sexe, decision: c || auto.get(e.id) || "" };
+  });
+  const par = (s) => {
+    const l = s ? lignes.filter((x) => x.sexe === s) : lignes, n = (k) => l.filter((x) => x.decision === k).length;
+    return { effectif: l.length, abandons: n("abandon"), presents: l.length - n("abandon"), admis: n("admis"), redoublants: n("redouble"), exclus: n("exclu"), nonDecides: n("") };
+  };
+  return { G: par("G"), F: par("F"), T: par(null) };
+}
+const CLES_FIN = ["effectif", "abandons", "presents", "admis", "redoublants", "exclus", "nonDecides"];
+function additionnerFin(liste) {
+  const t = {};
+  for (const s of ["G", "F", "T"]) { t[s] = {}; for (const k of CLES_FIN) t[s][k] = liste.reduce((a, x) => a + (x[s][k] || 0), 0); }
+  return t;
 }
 
 // ---------- ASER (copie de statsPeriode dans public/app/aser.js) ----------
@@ -110,7 +133,7 @@ export function syntheseClasse(d) {
   const out = {
     classe: String(d.classe || niveau || "Classe").slice(0, 60), niveau, annee: String(d.annee || "").slice(0, 20),
     effectif: { G: el.filter((e) => e.sexe === "G").length, F: el.filter((e) => e.sexe === "F").length, T: el.length },
-    evaluations: [], bilan: null, aser: {},
+    evaluations: [], bilan: null, aser: {}, fin: null,
   };
   if (BAREMES[niveau]) {
     for (const k of COMPOS) {
@@ -124,6 +147,7 @@ export function syntheseClasse(d) {
     }
   }
   for (const p of ASER_PERIODES) { const s = aserPeriode(d, p); if (s.testes) out.aser[p] = s; }
+  if (BAREMES[niveau]) out.fin = finAnnee(d); // décisions de fin d'année (admis, redoublants, abandons, exclus)
   return out;
 }
 
@@ -181,6 +205,7 @@ export async function tableauEcole(env, ecole, annee) {
       evaluations: COMPOS.map((k) => { const ev = cl.map((c) => c.evaluations.find((e) => e.k === k)).filter(Boolean);
         return ev.length ? { k, libelle: libelleCompo(niv, k), classesNotees: ev.length, sur: ev[0].sur, ...additionner(ev) } : null; }).filter(Boolean),
       bilan: (() => { const bl = cl.map((c) => c.bilan).filter(Boolean); return bl.length ? { classesNotees: bl.length, sur: bl[0].sur, ...additionner(bl) } : null; })(),
+      fin: (() => { const l = cl.map((c) => c.fin).filter(Boolean); return l.length ? { classes: l.length, ...additionnerFin(l) } : null; })(),
       aser: Object.fromEntries(ASER_PERIODES.map((p) => [p, cl.map((c) => c.aser[p]).filter(Boolean)]).filter(([, l]) => l.length).map(([p, l]) => [p, additionnerAser(l)])),
     });
   }
@@ -193,5 +218,6 @@ export async function tableauEcole(env, ecole, annee) {
   const nettoyer = (x) => { if (x) for (const s of ["G", "F", "T"]) delete x[s].somme; };
   classes.forEach((c) => { c.evaluations.forEach(nettoyer); nettoyer(c.bilan); });
   niveaux.forEach((n) => { n.evaluations.forEach(nettoyer); nettoyer(n.bilan); });
-  return { annee, annees: [...annees].sort().reverse(), enseignants, classes, niveaux, ecole: { classes: classes.length, effectif: total, evaluations: evalEcole } };
+  return { annee, annees: [...annees].sort().reverse(), enseignants, classes, niveaux, ecole: { classes: classes.length, effectif: total, evaluations: evalEcole,
+    fin: (() => { const l = classes.map((c) => c.fin).filter(Boolean); return l.length ? { classes: l.length, ...additionnerFin(l) } : null; })() } };
 }
