@@ -4,6 +4,7 @@
 // de celui du directeur et entre eux) l'ont rejointe, ou si l'admin l'a vérifiée à la main.
 // Tout est décidé ici, par le serveur : le navigateur ne fait qu'afficher.
 
+import { prixEffectif } from "./promo.js";
 import { tableauEcole, anneeEnCours, MOTIF_ANNEE } from "./synthese.js";
 import { finAnneeScolaire, MIN_CLASSES_ECOLE, MAX_CLASSES_ECOLE } from "./carnet.js";
 import { configPaiement, creerCommande } from "./paiement.js";
@@ -213,7 +214,8 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
     const { results } = await env.DB.prepare(`SELECT m.id, COALESCE(u.nom, u.name) AS nom, u.abonne_jusqua FROM membres m JOIN users u ON u.id = m.user_id
       WHERE m.ecole_id = ? AND m.statut = 'accepte' ORDER BY nom COLLATE NOCASE`).bind(ecole.id).all();
     return json({
-      prixClasse: offres.ecole ? offres.ecole.prix_xof : null, prixEspace: offres.directeur ? offres.directeur.prix_xof : null,
+      // Prix par classe : celui de la promotion en cours s'il y en a une (src/promo.js), le prix normal pour l'afficher barré
+      prixClasse: offres.ecole ? prixEffectif(offres.ecole).prix : null, prixClasseNormal: offres.ecole ? prixEffectif(offres.ecole).prixNormal : null, prixEspace: offres.directeur ? offres.directeur.prix_xof : null,
       minClasses: MIN_CLASSES_ECOLE, finAnnee: fin, espaceJusqua: ecole.espace_jusqua || null,
       verifiee: (await etatVerification(env, ecole)).verifiee,
       ouvert: cfg.pret && (cfg.mode === "live" || paiement.estAdmin(user)), modeTest: cfg.mode === "sandbox",
@@ -246,7 +248,7 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
       if (b.moi === true) beneficiaires.unshift(user.id);
       const n = beneficiaires.length;
       if (n < MIN_CLASSES_ECOLE) return json({ error: `La formule école commence à ${MIN_CLASSES_ECOLE} classes. Pour vous seul, choisissez l'espace directeur.` }, 400);
-      extra = { ...extra, montant: offre.prix_xof * n, classes: n, beneficiaires: JSON.stringify(beneficiaires), nom: `${offre.nom} (${n} classes)` };
+      extra = { ...extra, montant: prixEffectif(offre).prix * n, classes: n, beneficiaires: JSON.stringify(beneficiaires), nom: `${offre.nom} (${n} classes)` };
     }
     try {
       const c = await creerCommande(env, req, user, offre, extra);

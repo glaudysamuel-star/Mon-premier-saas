@@ -377,8 +377,8 @@ function guideInstaller() {
 }
 
 // Prix de l'année scolaire affiché dans les messages : celui de la promotion en cours si le serveur en annonce une
-const prixAnnee = () => (state.config && state.config.promo ? `${prixTexte(state.config.promo.prix)} au lieu de ${prixTexte(state.config.promo.prixNormal)} jusqu’au ${state.config.promo.finTexte}` : "2 500 F");
-const prixAnneeCourt = () => (state.config && state.config.promo ? prixTexte(state.config.promo.prix) : "2 500 F");
+const prixAnnee = () => (state.config && state.config.promo && state.config.promo.prixNormal ? `${prixTexte(state.config.promo.prix)} au lieu de ${prixTexte(state.config.promo.prixNormal)} jusqu’au ${state.config.promo.finTexte}` : "2 500 F");
+const prixAnneeCourt = () => (state.config && state.config.promo && state.config.promo.prixNormal ? prixTexte(state.config.promo.prix) : "2 500 F");
 
 // ---------- Impression : autorisée, avec mention d'essai, ou verrouillée ----------
 // Appelée par chaque écran « Fiche à imprimer » (ASER, plan de session, réflexion), après l'affichage.

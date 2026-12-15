@@ -40,7 +40,9 @@ const finAnnee = (t) => { const d = new Date(t); return Date.UTC(d.getUTCMonth()
     ok((await appel(A, "/api/paiement/commande", "POST", { offre: "ecole" })).s === 400, "la formule école ne s'achète pas par la page Abonnement");
     ok((await appel(T1, "/api/ecole/formule")).s === 403, "un enseignant n'a pas accès à la formule école");
     let r = await appel(D, "/api/ecole/formule");
-    ok(r.s === 200 && r.j.prixClasse === 2000 && r.j.prixEspace === 5000 && r.j.minClasses === 3 && r.j.finAnnee === f1, "prix par classe 2 000 F, espace directeur 5 000 F, au moins 3 classes, fin au 31 août");
+    // Prix par classe : 2 000 F, ou celui de la promotion en cours (src/promo.js, annoncée par /api/config)
+    const promoE = (await appel(A, "/api/config")).j.promo, PE = promoE && promoE.prixClasse ? promoE.prixClasse : 2000;
+    ok(r.s === 200 && r.j.prixClasse === PE && r.j.prixClasseNormal === (PE === 2000 ? null : 2000) && r.j.prixEspace === 5000 && r.j.minClasses === 3 && r.j.finAnnee === f1, "prix par classe 2 000 F, espace directeur 5 000 F, au moins 3 classes, fin au 31 août");
     ok(r.j.verifiee === false && (await appel(D, "/api/ecole/formule", "POST", { offre: "directeur" })).s === 403, "école pas encore vérifiée : pas de paiement");
     for (const T of [T1, T2]) { await appel(T, "/api/ecole/rejoindre", "POST", { code }); await accepter(); }
     sql(`UPDATE users SET abonne_jusqua = ${f1} WHERE id = 'dev:5'`); // TRAORÉ déjà abonnée pour l'année
@@ -60,8 +62,8 @@ const finAnnee = (t) => { const d = new Date(t); return Date.UTC(d.getUTCMonth()
     ok(r.s === 400 && !sql("SELECT COUNT(*) n FROM commandes WHERE user_id = 'dev:3'")[0].n, "identifiant invalide : refusé, aucune commande");
     r = await appel(D, "/api/ecole/formule", "POST", { offre: "ecole", enseignants: [ids[0], ids[1], ids[1]], moi: true });
     const cmd = r.j.commande.id;
-    ok(r.s === 200 && r.j.commande.montant === 6000 && r.j.commande.offre === "Formule école (3 classes)" && /8790\/checkout/.test(r.j.checkoutUrl), "3 classes (doublon ignoré) : 6 000 F, page de paiement SasPay");
-    ok(await dernierMontant() === "6000.00", "montant envoyé à SasPay : « 6000.00 » (chaîne décimale)");
+    ok(r.s === 200 && r.j.commande.montant === 3 * PE && r.j.commande.offre === "Formule école (3 classes)" && /8790\/checkout/.test(r.j.checkoutUrl), "3 classes (doublon ignoré) : 6 000 F, page de paiement SasPay");
+    ok(await dernierMontant() === `${3 * PE}.00`, `montant envoyé à SasPay : « ${3 * PE}.00 » (chaîne décimale)`);
     ok((await appel(D, "/api/ecole/formule", "POST", { offre: "ecole", enseignants: [ids[1], ids[0]], moi: true })).j.commande.id === cmd, "double appui : la même commande est réutilisée");
     ok(champ("commandes", "statut", cmd) === "en_attente" && champ("users", "abonne_jusqua", "dev:4") === null, "rien n'est accordé avant le paiement");
 
@@ -122,7 +124,7 @@ const finAnnee = (t) => { const d = new Date(t); return Date.UTC(d.getUTCMonth()
     ok(await p.isDisabled("#payerEcole") && /commence à 3 classes/.test(await p.textContent("#minimum")), "moins de 3 classes : bouton grisé, explication");
     for (const c of coches) if (!(await c.isChecked())) await c.check();
     await p.check("#moi");
-    ok(/3 classes/.test(await p.textContent("#nbClasses")) && /6\s000\sF/.test(await p.textContent("#montant")) && !(await p.isDisabled("#payerEcole")), "3 classes : 6 000 F, bouton actif");
+    ok(/3 classes/.test(await p.textContent("#nbClasses")) && new RegExp(String(3 * PE).replace(/(\d)(\d{3})$/, "$1\\s$2") + "\\sF").test(await p.textContent("#montant")) && !(await p.isDisabled("#payerEcole")), "3 classes : 6 000 F, bouton actif");
     ok(await largeur(p) <= 360 && p.erreurs.length === 0, "écran sans débordement ni erreur JavaScript" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
     await Promise.all([p.waitForURL(/8790\/checkout/), p.click("#payerEcole")]);
     ok(true, "« Payer » ouvre la page de paiement SasPay");

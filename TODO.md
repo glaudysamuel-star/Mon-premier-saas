@@ -85,7 +85,7 @@
 - [x] Vidéo pour les conseillers pédagogiques (charte/video/conseillers, 90 s, sans voix) et texte de la voix off (15/12/2026)
   - [ ] Côté propriétaire : enregistrer la voix off (VOIX.md) et l'envoyer pour le montage final
 - [x] Vidéo pour les directeurs d'école (charte/video/directeurs, 118 s, avec voix off reçue le 15/12/2026)
-- [x] Habillage de Noël automatique (15 décembre → 6 janvier) et promotion de Noël : année scolaire à 2 000 F jusqu'au 6 janvier, retour tout seul à 2 500 F le 7 (15/12/2026)
+- [x] Habillage de Noël automatique (15 décembre → 6 janvier) et promotion de Noël : année scolaire à 2 000 F et formule école à 1 500 F par classe jusqu'au 6 janvier, retour tout seul aux prix normaux le 7 (15/12/2026)
   - [ ] Côté propriétaire : publier le visuel et le texte (charte/promo-noel) ; après le 7 janvier, vérifier que le prix est revenu à 2 500 F
 - [x] Vidéo sur le parrainage pour les enseignants (charte/video/parrainage, 74 s, avec voix off reçue le 15/12/2026)
   - [ ] Côté propriétaire : si les réglages du parrainage changent, refaire la vidéo

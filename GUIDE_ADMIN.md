@@ -90,7 +90,7 @@ Chaque compte a droit à 2 classes par année scolaire (les classes des années 
 Fiche de l'utilisateur → **Suspendre le compte** → motif obligatoire. La personne peut encore se connecter et récupérer ses données, mais elle ne peut plus imprimer ni payer. Pour annuler : **Réactiver le compte**. Le super-admin ne peut pas être suspendu, et personne ne peut suspendre son propre compte.
 
 ### Changer un prix
-**Promotion de Noël** : jusqu'au 6 janvier 2027 inclus, l'année scolaire est vendue 2 000 F, quel que soit le prix de l'onglet Offres (s'il est plus haut). Le 7 janvier, le prix de l'onglet Offres revient tout seul : rien à faire.
+**Promotion de Noël** : jusqu'au 6 janvier 2027 inclus, l'année scolaire est vendue 2 000 F et la formule école 1 500 F par classe, quel que soit le prix de l'onglet Offres (s'il est plus haut). Le 7 janvier, les prix de l'onglet Offres reviennent tout seuls : rien à faire.
 
 **Offres** (super-admin) → modifier le prix → **Enregistrer**. Le nouveau prix vaut tout de suite pour les nouveaux paiements ; les abonnements déjà payés ne changent pas.
 **Prévenez aussi le développeur** : les pages publiques (accueil, tarifs) affichent le prix écrit dans le site. Pensez enfin aux CGV.

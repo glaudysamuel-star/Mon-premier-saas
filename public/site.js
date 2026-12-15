@@ -53,18 +53,25 @@ try {
 
 // Réglages publics (email de contact…) affichés dans les pages
 const cfgEls = document.querySelectorAll("[data-cfg]");
-const prixEls = document.querySelectorAll("[data-prix-annee], [data-prix-annee-texte]");
+const prixEls = document.querySelectorAll("[data-prix-annee], [data-prix-annee-texte], [data-prix-ecole], [data-prix-ecole-texte]");
 if (cfgEls.length || prixEls.length || NOEL) fetch("/api/config").then((r) => r.ok ? r.json() : {}).then((cfg) => {
   // Promotion en cours (le serveur l'annonce ; le prix payé est décidé par le serveur à la commande)
   const p = cfg.promo, f = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0F";
   if (p) {
-    document.querySelectorAll("[data-prix-annee]").forEach((el) => {
+    if (p.prixNormal) document.querySelectorAll("[data-prix-annee]").forEach((el) => {
       el.innerHTML = `<s class="barre">${f(p.prixNormal)}</s> ${f(p.prix)}`;
       const n = document.createElement("p"); n.className = "promo-note"; n.textContent = `${p.libelle}, jusqu’au ${p.finTexte}`; el.after(n);
     });
-    document.querySelectorAll("[data-prix-annee-texte]").forEach((el) => { el.textContent = `${f(p.prix)} au lieu de ${f(p.prixNormal)} jusqu’au ${p.finTexte}`; });
+    if (p.prixNormal) document.querySelectorAll("[data-prix-annee-texte]").forEach((el) => { el.textContent = `${f(p.prix)} au lieu de ${f(p.prixNormal)} jusqu’au ${p.finTexte}`; });
+    if (p.prixClasse) {
+      document.querySelectorAll("[data-prix-ecole]").forEach((el) => {
+        el.innerHTML = `<s class="barre">${f(p.prixClasseNormal)}</s> ${f(p.prixClasse)}`;
+        const n = document.createElement("p"); n.className = "promo-note"; n.textContent = `${p.libelle}, jusqu’au ${p.finTexte}`; el.after(n);
+      });
+      document.querySelectorAll("[data-prix-ecole-texte]").forEach((el) => { el.textContent = `${f(p.prixClasse)} (au lieu de ${f(p.prixClasseNormal)} jusqu’au ${p.finTexte})`; });
+    }
     const b = document.querySelector(".noel-bandeau");
-    if (b) b.innerHTML = `<span aria-hidden="true">🎄</span> ${p.libelle} : l’année scolaire à ${f(p.prix)} au lieu de ${f(p.prixNormal)}, jusqu’au ${p.finTexte}. <a href="/tarifs">Voir les tarifs</a>`;
+    if (b && p.prixNormal) b.innerHTML = `<span aria-hidden="true">🎄</span> ${p.libelle} : l’année scolaire à ${f(p.prix)} au lieu de ${f(p.prixNormal)}, jusqu’au ${p.finTexte}. <a href="/tarifs">Voir les tarifs</a>`;
   }
   cfgEls.forEach((el) => {
     if (el.dataset.cfg === "email" && cfg.contactEmail) {

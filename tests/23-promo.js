@@ -16,6 +16,9 @@ const { ok, section, fin } = suite("23-promo");
     ok(prixEffectif(annee, dernier).prix === 2000, "encore valable le 6 janvier à 23 h 59");
     ok(prixEffectif(annee, apres).prix === 2500 && prixEffectif(annee, apres).prixNormal === null && !promoActive(apres), "le 7 janvier : retour tout seul au prix normal");
     ok(prixEffectif(carnet, avant).prix === 500, "le carnet ne change pas");
+    ok(prixEffectif({ type: "ecole", prix_xof: 2000 }, avant).prix === 1500 && prixEffectif({ type: "ecole", prix_xof: 2000 }, apres).prix === 2000,
+      "formule école : 1 500 F par classe pendant les fêtes, 2 000 F à partir du 7 janvier");
+    ok(prixEffectif({ type: "espace_directeur", prix_xof: 5000 }, avant).prix === 5000, "l'espace directeur seul ne change pas");
     ok(prixEffectif({ type: "annee_scolaire", prix_xof: 1500 }, avant).prix === 1500, "un prix de l'admin plus bas que la promotion reste le prix payé");
 
     const actif = Date.now() < PROMO.fin;
@@ -25,6 +28,7 @@ const { ok, section, fin } = suite("23-promo");
     section(actif ? "Serveur (promotion en cours)" : "Serveur (promotion terminée)");
     const cfg = (await appel(A, "/api/config")).j;
     ok(actif ? cfg.promo && cfg.promo.prix === 2000 && cfg.promo.prixNormal === 2500 && cfg.promo.finTexte === "6 janvier" : cfg.promo === null, "/api/config annonce la promotion");
+    ok(actif ? cfg.promo.prixClasse === 1500 && cfg.promo.prixClasseNormal === 2000 : true, "… et le prix par classe de la formule école");
     const o = (await appel(A, "/api/paiement/offres")).j.offres.find((x) => x.id === "annee");
     ok(actif ? o.prix_xof === 2000 && o.prix_normal === 2500 : o.prix_xof === 2500 && !o.prix_normal, "offres : prix réduit et prix normal");
     sql("UPDATE commandes SET statut = 'echouee' WHERE statut IN ('en_attente', 'creation')");
@@ -40,6 +44,8 @@ const { ok, section, fin } = suite("23-promo");
       await p.goto(B + "/tarifs"); await p.waitForSelector(".promo-note");
       const t = await p.textContent(".price.best");
       ok(/2\s500\sF/.test(await p.textContent(".price.best .barre")) && /2\s000\sF/.test(t) && /jusqu’au 6 janvier/.test(t), "page Tarifs : 2 500 F barré, 2 000 F, jusqu’au 6 janvier");
+      const e = await p.$$eval("[data-prix-ecole]", (els) => els.map((x) => x.textContent));
+      ok(e.length === 1 && /2\s000\sF\s*1\s500\sF/.test(e[0]), "page Tarifs : formule école 2 000 F barré, 1 500 F par classe");
       await p.goto(B + "/?noel=1"); await p.waitForFunction(() => /2\s000/.test(document.querySelector(".noel-bandeau")?.textContent || ""));
       ok(/Cadeau de Noël/.test(await p.textContent(".noel-bandeau")) && await p.$(".noel-bandeau a[href='/tarifs']"), "bandeau du site : l’offre de Noël et le lien vers les tarifs");
       ok(p.erreurs.length === 0, "aucune erreur JavaScript " + p.erreurs.join(" | "));

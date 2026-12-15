@@ -516,6 +516,7 @@ async function renderFormule() {
     ${actif ? `<div class="alert alert-success"><b>Espace directeur actif</b> jusqu’au <span class="num">${jourFr(f.espaceJusqua - 1)}</span> : vous pouvez imprimer les fiches de l’école.</div>` : ""}
     ${!f.verifiee ? `<div class="alert alert-info">Votre école doit d’abord être vérifiée : 2 enseignants doivent l’avoir rejointe.</div>` : ""}
     ${f.prixClasse ? `<section class="card"><b class="card-t">Classes couvertes</b>
+      ${f.prixClasseNormal ? `<p class="promo-offre small" id="promoEcole">Cadeau de Noël : ${prixFr(f.prixClasse)} par classe au lieu de ${prixFr(f.prixClasseNormal)}, jusqu’au 6 janvier.</p>` : ""}
       <p class="muted small" style="margin:4px 0 10px">Chaque enseignant coché reçoit l’année scolaire : impression et export illimités jusqu’au ${jourFr(f.finAnnee - 1)}. Un enseignant déjà abonné garde ses jours en plus.</p>
       ${f.enseignants.map(ligne).join("") || `<p class="small">Aucun enseignant dans votre école pour l’instant.</p>`}
       <label class="check formule-ens"><input type="checkbox" id="moi"><span class="grow"><b>Moi aussi</b><span class="muted small">${f.moi.couvert ? "vous êtes déjà couvert cette année" : "j’ai aussi une classe"}</span></span></label>
@@ -529,7 +530,7 @@ async function renderFormule() {
   const maj = () => {
     if (!$("#payerEcole")) return;
     const n = choix.size + (moi ? 1 : 0), ok = n >= f.minClasses;
-    $("#nbClasses").textContent = `${n} classe${n > 1 ? "s" : ""} × ${prixFr(f.prixClasse)}`;
+    $("#nbClasses").innerHTML = `${n} classe${n > 1 ? "s" : ""} × ${f.prixClasseNormal ? `<s class="muted">${prixFr(f.prixClasseNormal)}</s> ` : ""}${prixFr(f.prixClasse)}`;
     $("#montant").textContent = prixFr(n * f.prixClasse).split(" ").join(" "); // espaces simples : la police des chiffres élargit les insécables
     $("#minimum").textContent = ok ? "" : `La formule école commence à ${f.minClasses} classes. Pour vous seul, choisissez l’espace directeur.`;
     $("#payerEcole").disabled = !f.verifiee || !ok;

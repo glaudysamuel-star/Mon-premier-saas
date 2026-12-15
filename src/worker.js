@@ -390,7 +390,10 @@ async function handleApi(req, env, ctx) {
     // Promotion en cours (affichée sur le site et dans l'application ; le prix payé est décidé à la commande)
     const annee = await env.DB.prepare(`SELECT prix_xof, type FROM offres WHERE type = 'annee_scolaire' AND active = 1 ORDER BY ordre LIMIT 1`).first();
     const pa = annee ? prixEffectif(annee) : { prixNormal: null };
-    const promo = pa.prixNormal ? { prix: pa.prix, prixNormal: pa.prixNormal, libelle: PROMO.libelle, finTexte: PROMO.finTexte } : null;
+    const ecole = await env.DB.prepare(`SELECT prix_xof, type FROM offres WHERE type = 'ecole' AND active = 1 LIMIT 1`).first();
+    const pe = ecole ? prixEffectif(ecole) : { prixNormal: null };
+    const promo = pa.prixNormal || pe.prixNormal ? { prix: pa.prix, prixNormal: pa.prixNormal, prixClasse: pe.prixNormal ? pe.prix : null, prixClasseNormal: pe.prixNormal,
+      libelle: PROMO.libelle, finTexte: PROMO.finTexte } : null;
     return json({ promo, googleClientId: env.GOOGLE_CLIENT_ID || null, devLogin: env.DEV_LOGIN === "1",
       contactEmail: r["general.email"] || env.CONTACT_EMAIL || null, whatsapp: r["general.whatsapp"] ? r["general.whatsapp"].replace(/^\+/, "") : null });
   }
