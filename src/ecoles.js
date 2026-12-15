@@ -5,6 +5,8 @@
 // Tout est décidé ici, par le serveur : le navigateur ne fait qu'afficher.
 
 import { tableauEcole, anneeEnCours, MOTIF_ANNEE } from "./synthese.js";
+import { finAnneeScolaire, MIN_CLASSES_ECOLE, MAX_CLASSES_ECOLE } from "./carnet.js";
+import { configPaiement, creerCommande } from "./paiement.js";
 
 export const PROFILS = ["enseignant", "directeur", "conseiller"];
 export const SEUIL_VERIFICATION = 2;
@@ -64,6 +66,7 @@ async function vueEcoleDirecteur(env, ecole) {
   const m = (r) => ({ id: r.id, nom: r.nom || "Enseignant", demandeLe: r.demande_le, accepteLe: r.accepte_le });
   return {
     id: ecole.id, nom: ecole.nom, drena: ecole.drena, iepp: ecole.iepp, secteur: ecole.secteur, code: ecole.code, creeLe: ecole.cree_le,
+    espaceJusqua: ecole.espace_jusqua || null,
     verification: await etatVerification(env, ecole),
     enseignants: results.filter((r) => r.statut === "accepte").map(m),
     demandes: results.filter((r) => r.statut === "en_attente").map(m),
@@ -110,7 +113,7 @@ export function opsSuppressionEcole(env, userId) {
   ];
 }
 
-export async function routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives }) {
+export async function routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives, paiement }) {
   if (!path.startsWith("/api/ecole")) return null;
   if (!user.cgu_at) return json({ error: "Terminez d'abord votre inscription." }, 403);
   if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
@@ -190,6 +193,61 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
     return json({ ...t, etablissement: { id: ecole.id, nom: ecole.nom, drena: ecole.drena, iepp: ecole.iepp, secteur: ecole.secteur } });
   }
 
+  // ---------- Version 3, étape 4 : formule école et espace directeur ----------
+  // Ce que le directeur peut payer : prix (réglés dans l'admin), enseignants acceptés et s'ils sont déjà couverts cette année.
+  // On ne montre pas la date d'abonnement d'un enseignant, seulement « déjà couvert jusqu'au 31 août ».
+  if (path === "/api/ecole/formule" && method === "GET") {
+    const offres = await offresEcole(env);
+    const cfg = await configPaiement(env);
+    const fin = finAnneeScolaire(now);
+    const { results } = await env.DB.prepare(`SELECT m.id, COALESCE(u.nom, u.name) AS nom, u.abonne_jusqua FROM membres m JOIN users u ON u.id = m.user_id
+      WHERE m.ecole_id = ? AND m.statut = 'accepte' ORDER BY nom COLLATE NOCASE`).bind(ecole.id).all();
+    return json({
+      prixClasse: offres.ecole ? offres.ecole.prix_xof : null, prixEspace: offres.directeur ? offres.directeur.prix_xof : null,
+      minClasses: MIN_CLASSES_ECOLE, finAnnee: fin, espaceJusqua: ecole.espace_jusqua || null,
+      verifiee: (await etatVerification(env, ecole)).verifiee,
+      ouvert: cfg.pret && (cfg.mode === "live" || paiement.estAdmin(user)), modeTest: cfg.mode === "sandbox",
+      enseignants: results.map((r) => ({ id: r.id, nom: r.nom || "Enseignant", couvert: (r.abonne_jusqua || 0) >= fin })),
+      moi: { couvert: (user.abonne_jusqua || 0) >= fin },
+    });
+  }
+  if (path === "/api/ecole/formule" && method === "POST") {
+    if (!(await limite(env, "cmd:" + user.id, 10, 600_000))) return tropDeTentatives();
+    if (!user.whatsapp) return json({ error: "Terminez d'abord votre inscription." }, 400);
+    const b = await corps();
+    const offres = await offresEcole(env);
+    const offre = b.offre === "ecole" ? offres.ecole : b.offre === "directeur" ? offres.directeur : null;
+    if (!offre) return json({ error: "Cette formule n'existe pas." }, 400);
+    if (!(await etatVerification(env, ecole)).verifiee)
+      return json({ error: `Votre école doit d'abord être vérifiée : ${SEUIL_VERIFICATION} enseignants doivent l'avoir rejointe.` }, 403);
+    const cfg = await configPaiement(env);
+    if (!cfg.pret || (cfg.mode === "sandbox" && !paiement.estAdmin(user))) return json({ error: paiement.MSG_PAIEMENT_INDISPO, indisponible: true }, 503);
+    let extra = { ecoleId: ecole.id };
+    if (offre.type === "ecole") {
+      // Les enseignants couverts : seulement des membres acceptés de CETTE école (identifiants d'adhésion « mb_… »)
+      const brut = b.enseignants == null ? [] : b.enseignants;
+      if (!Array.isArray(brut) || brut.length > MAX_CLASSES_ECOLE || !brut.every((x) => typeof x === "string" && /^mb_[a-f0-9]{20}$/.test(x)))
+        return json({ error: "La liste des enseignants est invalide. Rechargez la page." }, 400);
+      const ids = [...new Set(brut)];
+      const membres = ids.length ? (await env.DB.prepare(`SELECT id, user_id FROM membres WHERE ecole_id = ? AND statut = 'accepte' AND id IN (${ids.map(() => "?").join(", ")})`)
+        .bind(ecole.id, ...ids).all()).results : [];
+      if (membres.length !== ids.length) return json({ error: "La liste des enseignants a changé. Rechargez la page." }, 409);
+      const beneficiaires = membres.map((m) => m.user_id).sort();
+      if (b.moi === true) beneficiaires.unshift(user.id);
+      const n = beneficiaires.length;
+      if (n < MIN_CLASSES_ECOLE) return json({ error: `La formule école commence à ${MIN_CLASSES_ECOLE} classes. Pour vous seul, choisissez l'espace directeur.` }, 400);
+      extra = { ...extra, montant: offre.prix_xof * n, classes: n, beneficiaires: JSON.stringify(beneficiaires), nom: `${offre.nom} (${n} classes)` };
+    }
+    try {
+      const c = await creerCommande(env, req, user, offre, extra);
+      return json({ commande: paiement.vueCommande(c), checkoutUrl: c.checkout_url });
+    } catch (e) {
+      console.error("paiement:creation", e.status || 0, e.code || "");
+      await paiement.noterErreur(env, "paiement:creation", `SasPay ${e.status || "réseau"} ${e.code || ""}`);
+      return json({ error: "Le paiement n'a pas pu démarrer. Réessayez dans un instant." }, 502);
+    }
+  }
+
   // Nouveau code (si l'ancien a circulé trop largement) : les membres restent, l'ancien code ne marche plus
   if (path === "/api/ecole/code" && method === "POST") {
     if (!(await limite(env, "ecole:" + user.id, 20, 600_000))) return tropDeTentatives();
@@ -229,3 +287,10 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
 
   return json({ error: "Introuvable." }, 404);
 }
+
+// Offres payées par le directeur (actives seulement)
+async function offresEcole(env) {
+  const { results } = await env.DB.prepare(`SELECT * FROM offres WHERE active = 1 AND type IN ('ecole', 'espace_directeur')`).all();
+  return { ecole: results.find((o) => o.type === "ecole") || null, directeur: results.find((o) => o.type === "espace_directeur") || null };
+}
+

@@ -148,6 +148,7 @@ function dessinerMonEcole(box, r) {
 function routeEcole(hash) {
   if (hash === "#/ecole") { renderEcole(); return true; }
   if (hash === "#/ecole/tableau") { renderTableau(); return true; }
+  if (hash === "#/ecole/formule") { renderFormule(); return true; }
   const m = hash.match(/^#\/ecole\/fiche\/([1-4]|bilan|fin)$/);
   if (m) { renderFicheEcole(m[1]); return true; }
   return false;
@@ -211,7 +212,9 @@ function dessinerEcole(r) {
       <p class="muted small">${esc([e.iepp && "IEPP " + e.iepp, e.drena && "DRENA " + e.drena, e.secteur && "Secteur " + e.secteur].filter(Boolean).join(" · "))}</p></div></div>
     ${v.verifiee ? `<div class="alert alert-success"><b>École vérifiée</b> ${v.parAdmin ? "Vérifiée par l’équipe Fichéo." : `${v.enseignants} enseignants l’ont rejointe.`}</div>
       <a class="card class-card espace" href="#/ecole/tableau" id="ouvrirTableau"><span class="badge mango">${ic("users")}</span><span class="grow"><h2>Tableau de bord</h2>
-        <span class="muted">Effectifs, moyennes, admis et ASER de vos classes</span></span>${ic("chev", "ic chev")}</a>`
+        <span class="muted">Effectifs, moyennes, admis et ASER de vos classes</span></span>${ic("chev", "ic chev")}</a>
+      <a class="card class-card espace" href="#/ecole/formule" id="ouvrirFormule"><span class="badge">${ic("print")}</span><span class="grow"><h2>Formule école</h2>
+        <span class="muted">${e.espaceJusqua && e.espaceJusqua > Date.now() ? `Espace directeur actif jusqu’au <b class="num">${jourFr(e.espaceJusqua - 1)}</b>` : "L’année de vos enseignants en un seul paiement, et l’impression des fiches de l’école"}</span></span>${ic("chev", "ic chev")}</a>`
       : `<div class="alert alert-info"><b>École en attente de vérification</b> Le tableau de bord de l’école s’ouvrira quand ${v.seuil} enseignants l’auront rejointe (<span class="num">${Math.min(v.enseignants, v.seuil)}</span> sur <span class="num">${v.seuil}</span>).${v.parAdmin === "non" ? " L’équipe Fichéo a suspendu la vérification : écrivez-nous sur WhatsApp." : ""}</div>`}
     <div class="card"><b class="card-t">Code de l’école</b>
       <p class="muted small" style="margin:6px 0 10px">Vos enseignants le tapent dans Mon compte, Mon école. Vous acceptez ensuite leur demande.</p>
@@ -226,7 +229,7 @@ function dessinerEcole(r) {
     <div class="card"><b class="card-t">Fermer l’école</b>
       <p class="muted small" style="margin:6px 0 10px">Tous les enseignants sont retirés et le code ne marche plus. Leurs classes ne sont pas touchées.</p>
       <button class="btn btn-text btn-sm danger" id="fermer" style="padding:0">Fermer l’école</button>
-      <div id="zoneFermer" hidden><label class="field" style="margin-top:10px"><span>Pour confirmer, tapez FERMER</span><input class="input" id="confFermer" autocomplete="off" autocapitalize="characters"></label>
+      <div id="zoneFermer" hidden>${e.espaceJusqua && e.espaceJusqua > Date.now() ? `<div class="alert alert-warning" style="margin-top:10px">Votre espace directeur (payé jusqu’au ${jourFr(e.espaceJusqua - 1)}) sera perdu. Les enseignants couverts gardent leur année.</div>` : ""}<label class="field" style="margin-top:10px"><span>Pour confirmer, tapez FERMER</span><input class="input" id="confFermer" autocomplete="off" autocapitalize="characters"></label>
         <button class="btn btn-danger btn-block" id="confirmerFermer" disabled>Fermer définitivement</button></div></div>`);
   brancherFormEcole(false);
   view.querySelectorAll("[data-act]").forEach((b) => b.onclick = async () => {
@@ -473,3 +476,61 @@ function dessinerFicheFin(t, retour) {
   const fit = () => { const w = $(".fiche-wrap"), fi = $("#fiche"); if (!w || !fi) return; const s = Math.min(1, w.clientWidth / fi.offsetWidth); fi.style.transform = `scale(${s})`; w.style.height = fi.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }
+
+// ---------- Version 3, étape 4 : formule école et espace directeur ----------
+// Le directeur choisit les enseignants couverts (et lui-même s'il a une classe). Le prix et les droits sont décidés par le serveur.
+const prixFr = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0F";
+async function renderFormule() {
+  const tete = `<a href="#/ecole" class="btn btn-text back">${ic("back")} Mon école</a>`;
+  if (!navigator.onLine) { setView(`${tete}<div class="page-head"><div><h1>Formule école</h1></div></div><div class="alert alert-info">Connectez-vous à internet pour payer.</div>`); return; }
+  setView(`${tete}<div class="spinner" aria-label="Chargement"></div>`);
+  let f;
+  try { f = await api("/api/ecole/formule"); }
+  catch (e) { if (location.hash === "#/ecole/formule") setView(`${tete}<div class="page-head"><div><h1>Formule école</h1></div></div><div class="alert alert-error">${esc(e.message || "Impossible d’afficher la formule. Réessayez.")}</div>`); return; }
+  if (location.hash !== "#/ecole/formule") return;
+  const actif = f.espaceJusqua && f.espaceJusqua > Date.now();
+  const choix = new Set(f.enseignants.filter((x) => !x.couvert).map((x) => x.id));
+  let moi = false;
+  const ligne = (x) => `<label class="check formule-ens"><input type="checkbox" data-ens="${esc(x.id)}" ${choix.has(x.id) ? "checked" : ""}>
+    <span class="grow"><b>${esc(x.nom)}</b>${x.couvert ? `<span class="muted small">déjà couvert jusqu’au ${jourFr(f.finAnnee - 1)}</span>` : ""}</span></label>`;
+  setView(`${tete}<div class="page-head"><div><h1>Formule école</h1><p class="muted">Un seul paiement pour l’année de vos enseignants. Votre espace directeur est inclus.</p></div></div>
+    ${f.modeTest && f.ouvert ? `<div class="alert alert-warning"><b>Mode test</b> Visible seulement par les administrateurs : aucun vrai argent n’est débité.</div>` : ""}
+    ${actif ? `<div class="alert alert-success"><b>Espace directeur actif</b> jusqu’au <span class="num">${jourFr(f.espaceJusqua - 1)}</span> : vous pouvez imprimer les fiches de l’école.</div>` : ""}
+    ${!f.verifiee ? `<div class="alert alert-info">Votre école doit d’abord être vérifiée : 2 enseignants doivent l’avoir rejointe.</div>` : ""}
+    ${f.prixClasse ? `<section class="card"><b class="card-t">Classes couvertes</b>
+      <p class="muted small" style="margin:4px 0 10px">Chaque enseignant coché reçoit l’année scolaire : impression et export illimités jusqu’au ${jourFr(f.finAnnee - 1)}. Un enseignant déjà abonné garde ses jours en plus.</p>
+      ${f.enseignants.map(ligne).join("") || `<p class="small">Aucun enseignant dans votre école pour l’instant.</p>`}
+      <label class="check formule-ens"><input type="checkbox" id="moi"><span class="grow"><b>Moi aussi</b><span class="muted small">${f.moi.couvert ? "vous êtes déjà couvert cette année" : "j’ai aussi une classe"}</span></span></label>
+      <div class="formule-total"><span id="nbClasses"></span><b class="num" id="montant"></b></div>
+      <p class="muted small" id="minimum"></p>
+      <button class="btn btn-accent btn-block" id="payerEcole" ${f.verifiee ? "" : "disabled"}></button></section>` : ""}
+    ${f.prixEspace ? `<section class="card"><b class="card-t">Espace directeur seul</b>
+      <p class="small" style="margin:6px 0 10px">Imprimer les fiches de l’école (résultats, bilan de fin d’année) jusqu’au ${jourFr(f.finAnnee - 1)}, sans payer pour les enseignants : <b>${prixFr(f.prixEspace)}</b>.</p>
+      <button class="btn btn-ghost btn-block" id="payerEspace" ${f.verifiee ? "" : "disabled"}>Payer l’espace directeur · ${prixFr(f.prixEspace)}</button></section>` : ""}
+    <p class="muted small" style="margin:0 4px 18px">Paiement par Wave, Orange Money, MTN MoMo, Moov Money ou carte, sur la page sécurisée de SasPay. Une question ? <a href="${waLien("Bonjour Fichéo, une question sur la formule école.")}" target="_blank" rel="noopener">WhatsApp</a></p>`);
+  const maj = () => {
+    if (!$("#payerEcole")) return;
+    const n = choix.size + (moi ? 1 : 0), ok = n >= f.minClasses;
+    $("#nbClasses").textContent = `${n} classe${n > 1 ? "s" : ""} × ${prixFr(f.prixClasse)}`;
+    $("#montant").textContent = prixFr(n * f.prixClasse);
+    $("#minimum").textContent = ok ? "" : `La formule école commence à ${f.minClasses} classes. Pour vous seul, choisissez l’espace directeur.`;
+    $("#payerEcole").disabled = !f.verifiee || !ok;
+    $("#payerEcole").textContent = `Payer ${prixFr(n * f.prixClasse)}`;
+  };
+  view.querySelectorAll("[data-ens]").forEach((c) => c.onchange = () => { c.checked ? choix.add(c.dataset.ens) : choix.delete(c.dataset.ens); maj(); });
+  const cm = $("#moi"); if (cm) cm.onchange = () => { moi = cm.checked; maj(); };
+  maj();
+  const payer = async (b, corps) => {
+    if (!f.ouvert) return toast("Le paiement en ligne arrive très bientôt. En attendant, écrivez-nous sur WhatsApp.");
+    if (!navigator.onLine) return toast("Connectez-vous à internet pour payer.");
+    const texte = b.textContent; b.disabled = true; b.textContent = "Ouverture du paiement…";
+    try {
+      const r = await api("/api/ecole/formule", { method: "POST", body: JSON.stringify(corps) });
+      localStorage.setItem("ficheo:commande", r.commande.id);
+      location.href = r.checkoutUrl;
+    } catch (e) { toast(e.message || "Le paiement n’a pas pu démarrer. Réessayez."); b.disabled = false; b.textContent = texte; maj(); }
+  };
+  const pe = $("#payerEcole"); if (pe) pe.onclick = () => payer(pe, { offre: "ecole", enseignants: [...choix], moi });
+  const ps = $("#payerEspace"); if (ps) ps.onclick = () => payer(ps, { offre: "directeur" });
+}
+

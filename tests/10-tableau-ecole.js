@@ -172,8 +172,8 @@ const memes = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const idEcole = (await appel(A, "/api/admin/ecoles")).j.ecoles[0].id;
     sql(`UPDATE users SET essai_fin = ${Date.now() - 60000}, abonne_jusqua = NULL, fiches_restantes = 2, fiches_jusqua = ${Date.now() + 100 * J} WHERE id = 'dev:3'`);
     r = await appel(D, "/api/fiches/debloquer", "POST", { type: "ecole", fiche: `${idEcole}:ecole:1` });
-    ok(r.s === 200 && r.j.resultat === "debloquee" && r.j.acces.fiches === 1, "carnet du directeur : la fiche de l'école se débloque (1 fiche)");
-    ok((await appel(D, "/api/impressions", "POST", { type: "ecole", pendant: "x", fiche: `${idEcole}:ecole:1` })).j.peutImprimer, "impression de la fiche débloquée enregistrée");
+    ok(r.s === 403 && r.j.resultat === "formule" && r.j.acces.fiches === 2, "carnet du directeur : il ne débloque pas les fiches de l'école (formule école), aucune fiche retirée");
+    ok(!(await appel(D, "/api/impressions", "POST", { type: "ecole", pendant: "x", fiche: `${idEcole}:ecole:1` })).j.peutImprimer, "impression de la fiche refusée par le serveur");
 
     section("Écrans du directeur (téléphone)");
     sql(`UPDATE users SET essai_fin = ${Date.now() + 10 * J} WHERE id = 'dev:3'`);

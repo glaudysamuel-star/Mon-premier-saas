@@ -61,7 +61,9 @@
   - [x] Étape 3 : bilan de fin d'année : décision par élève (admis, redouble, abandon, exclu), vue « Fin d'année » du tableau de bord, fiche sur le modèle de l'IEPP Divo 3 (15/12/2026)
   - [x] Côté propriétaire : photo du modèle « Bilan de fin d'année » (reçue le 15/12/2026)
   - [ ] Côté propriétaire : faire confirmer par un directeur les calculs du bilan de fin d'année (présents = effectif − abandons ; % admis, redoublants et exclus sur les présents ; un exclu compte dans les présents)
-  - [ ] Étape 4 : formule école (prix par classe à fixer, 5 000 F l'espace directeur seul)
+  - [x] Étape 4 : formule école (2 000 F par classe, au moins 3 classes, espace directeur inclus) et espace directeur seul (5 000 F), payés depuis Mon école ; tarifs, FAQ et CGV à jour (15/12/2026)
+  - [ ] Côté propriétaire : faire un vrai paiement de formule école (3 classes) et vérifier que chaque enseignant voit son année scolaire
+  - [ ] Côté propriétaire : faire relire par un juriste les nouveaux articles des CGV (formule école, espace directeur)
   - [ ] Étape 5 : espace conseiller pédagogique
   - [ ] Côté propriétaire : photos des fiches du conseiller (visite de classe, observation)
 

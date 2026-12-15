@@ -289,6 +289,19 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         db.prepare(`UPDATE droits SET fiches = 0, motif = ? WHERE id = ?`).bind(("Remboursé : " + motif).slice(0, 200), d.id),
       ]);
       fichesRetirees = Math.min(d.fiches, (avant && avant.fiches_restantes) || 0);
+    } else if ((c.type === "ecole" || c.type === "espace_directeur") && d) {
+      // Formule école / espace directeur : l'espace perd la durée achetée, chaque enseignant couvert aussi
+      const raison = ("Remboursé : " + motif).slice(0, 200);
+      const ops = [db.prepare(`UPDATE droits SET fin = debut, motif = ? WHERE id = ?`).bind(raison, d.id)];
+      if (d.fin > d.debut && c.ecole_id) ops.push(db.prepare(`UPDATE ecoles SET espace_jusqua = CASE WHEN espace_jusqua IS NULL THEN NULL ELSE espace_jusqua - ?1 END WHERE id = ?2`)
+        .bind(d.fin - d.debut, c.ecole_id));
+      const liees = (await db.prepare(`SELECT * FROM droits WHERE commande_liee = ? AND fin > debut`).bind(c.id).all()).results;
+      for (const l of liees) {
+        ops.push(db.prepare(`UPDATE users SET abonne_jusqua = CASE WHEN abonne_jusqua IS NULL THEN NULL ELSE abonne_jusqua - ?1 END WHERE id = ?2`).bind(l.fin - l.debut, l.user_id));
+        ops.push(db.prepare(`UPDATE droits SET fin = debut, motif = ? WHERE id = ?`).bind(raison, l.id));
+      }
+      await db.batch(ops);
+      fichesRetirees = null;
     } else if (d && d.fin > d.debut) {
       const duree = d.fin - d.debut;
       await db.prepare(`UPDATE droits SET fin = debut, motif = ? WHERE id = ?`).bind(("Remboursé : " + motif).slice(0, 200), d.id).run();
@@ -330,7 +343,9 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     if (v.active == null || v.mise_en_avant == null) erreurs.active = "Choix invalide.";
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     if (!v.active) {
-      const autres = await db.prepare(`SELECT COUNT(*) AS n FROM offres WHERE active = 1 AND id != ?`).bind(o.id).first();
+      // Il faut toujours au moins une offre pour les enseignants (les offres des directeurs peuvent toutes être coupées)
+      const autres = ["ecole", "espace_directeur"].includes(type) ? { n: 1 }
+        : await db.prepare(`SELECT COUNT(*) AS n FROM offres WHERE active = 1 AND id != ? AND type NOT IN ('ecole', 'espace_directeur')`).bind(o.id).first();
       if (!autres.n) return json({ error: "Gardez au moins une offre active.", erreurs: { active: "Au moins une offre doit rester active." } }, 400);
     }
     await db.prepare(`UPDATE offres SET nom = ?, prix_xof = ?, duree_jours = ?, fiches = ?, ordre = ?, active = ?, mise_en_avant = ? WHERE id = ?`)
@@ -456,5 +471,6 @@ async function vueEcoleAdmin(env, e) {
   ]);
   return { id: e.id, nom: e.nom, drena: e.drena, iepp: e.iepp, secteur: e.secteur, code: e.code, creeLe: e.cree_le,
     directeur: d ? { id: d.id, email: d.email, nom: d.nom, whatsapp: d.whatsapp } : null,
-    enseignants: n.enseignants || 0, demandes: n.demandes || 0, verification: await etatVerification(env, e), motif: e.verif_motif || null };
+    enseignants: n.enseignants || 0, demandes: n.demandes || 0, verification: await etatVerification(env, e), motif: e.verif_motif || null,
+    espaceJusqua: e.espace_jusqua || null };
 }

@@ -6,7 +6,12 @@ const JOUR = 86400_000;
 export const ESSAI_JOURS = 14; // essai gratuit (sans le bonus de parrainage)
 export const DUREE_FICHE = 7 * JOUR; // une fiche débloquée se réimprime gratuitement pendant 7 jours
 export const VALIDITE_CARNET = 365 * JOUR; // les fiches achetées sont valables 12 mois
-export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet"];
+export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet", "ecole", "espace_directeur"];
+// Offres proposées aux enseignants (page Abonnement) ; « ecole » et « espace_directeur » se paient depuis Mon école
+export const OFFRES_ENSEIGNANT = ["duree", "annee_scolaire", "carnet"];
+// Formule école : prix de l'offre « ecole » × nombre de classes, au moins 3 classes (sinon moins cher que l'espace directeur seul)
+export const MIN_CLASSES_ECOLE = 3;
+export const MAX_CLASSES_ECOLE = 60;
 // Fiches qui peuvent être débloquées (mêmes noms que les statistiques d'impression)
 export const TYPES_FICHE = ["aser", "plan", "reflexion", "notes-compo", "notes-bilan", "notes-export", "ecole"];
 // Identifiant d'une fiche : « classe:aser », « classe:plan:id », « classe:notes:2 », « classe:notes:bilan »…

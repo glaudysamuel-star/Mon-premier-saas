@@ -384,6 +384,7 @@ function porteImpression(type, ficheId) {
   const s = statutAcces(), btn = $("#print"), wrap = $(".fiche-wrap"), fiche = $("#fiche");
   $("#essai-page")?.remove(); document.body.classList.remove("print-locked");
   const imprimer = async (pendant) => { journalImpression(type, pendant, ficheId); await chargerPolicesFiche(); window.print(); };
+  if (type === "ecole") return porteEcole(s, btn, fiche, wrap, imprimer);
   if (s.peutImprimer) {
     // Pendant l'essai : petite mention en bas de chaque page imprimée (marge de la page, hors du tableau)
     if (s.statut === "essai") document.head.insertAdjacentHTML("beforeend",
@@ -428,6 +429,29 @@ function porteImpression(type, ficheId) {
     : `<a class="btn btn-ghost btn-block" href="${waLien()}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`;
   actions.insertAdjacentHTML("beforebegin", `<div class="alert alert-warning"><b>${titre}</b> ${texte}</div>`);
   actions.nextElementSibling?.remove(); // consignes d'impression, inutiles ici
+  return false;
+}
+// Fiches de l'école (directeur) : pendant l'essai, ou avec l'espace directeur (formule école ou espace seul).
+// Ni l'année scolaire ni le carnet d'un enseignant ne suffisent. Le serveur applique la même règle.
+function porteEcole(s, btn, fiche, wrap, imprimer) {
+  const a = state.acces || {}, h = heureFiable();
+  const espace = h.ok && a.statut !== "suspendu" && a.espaceJusqua && h.now < a.espaceJusqua;
+  const essai = h.ok && a.statut !== "suspendu" && a.essaiFin && h.now < a.essaiFin;
+  if (espace || essai) {
+    if (!espace) document.head.insertAdjacentHTML("beforeend",
+      `<style id="essai-page">@page { @bottom-center { content: "Imprimé avec Fichéo – essai gratuit"; font: 6pt "Fiche Sans", Arial, sans-serif; color: #555; } }</style>`);
+    chargerPolicesFiche();
+    btn.onclick = () => imprimer(espace ? "espace" : "essai");
+    return true;
+  }
+  document.body.classList.add("print-locked");
+  fiche.insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true">${"<span>APERÇU – FICHÉO</span>".repeat(60)}</div>`);
+  ["contextmenu", "dragstart", "selectstart", "copy"].forEach((ev) => wrap.addEventListener(ev, (e) => e.preventDefault()));
+  const actions = btn.closest(".row-actions");
+  actions.innerHTML = a.statut === "suspendu" || !h.ok
+    ? `<a class="btn btn-ghost btn-block" href="${waLien()}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`
+    : `<a class="btn btn-accent btn-block" href="#/ecole/formule">${ic("print")} Débloquer l’impression</a>`;
+  actions.insertAdjacentHTML("beforebegin", `<div class="alert alert-warning"><b>Fiches de l’école</b> Pour les imprimer : la formule école (vos enseignants couverts, espace directeur inclus) ou l’espace directeur seul.</div>`);
   return false;
 }
 // Statistique : est-ce que les maîtres impriment ? (sans bloquer l'impression si le réseau manque)
@@ -517,21 +541,23 @@ function renderPaiement(id) {
     essais++;
     try {
       const r = await api(`/api/paiement/commande/${encodeURIComponent(id)}`);
-      const c = r.commande;
+      const c = r.commande, formules = c.type === "ecole" || c.type === "espace_directeur" ? "#/ecole/formule" : "#/abonnement";
       if (r.acces) setAcces(r.acces);
       if (c.statut === "payee") {
         fini();
         afficher(`<span class="badge" style="margin:0 auto 12px;background:#E3F3EA;color:var(--color-success)">${ic("check")}</span>
-          <h1>Merci, c’est payé !</h1><p style="margin-top:8px">${c.type === "carnet"
+          <h1>Merci, c’est payé !</h1><p style="margin-top:8px">${c.type === "ecole" || c.type === "espace_directeur"
+            ? `Espace directeur actif jusqu’au <b class="num">${jourFr((r.acces.espaceJusqua || Date.now()) - 1)}</b> : vous pouvez imprimer les fiches de l’école.${c.type === "ecole" ? " Les enseignants choisis ont l’année scolaire : impression illimitée. Leur téléphone le saura à la prochaine connexion." : ""}`
+            : c.type === "carnet"
             ? `Votre carnet contient <b class="num">${r.acces.fiches}</b> fiche${r.acces.fiches > 1 ? "s" : ""}, valables jusqu’au <b class="num">${jourFr(r.acces.fichesJusqua)}</b>.`
             : `Impression illimitée jusqu’au <b class="num">${jourFr(r.acces.abonneJusqua - 1)}</b>.`}</p>
-          <a class="btn btn-accent btn-block" href="#/" style="margin-top:18px">Retour à mes classes</a>`);
+          <a class="btn btn-accent btn-block" href="${c.type === "ecole" || c.type === "espace_directeur" ? "#/ecole" : "#/"}" style="margin-top:18px">${c.type === "ecole" || c.type === "espace_directeur" ? "Retour à mon école" : "Retour à mes classes"}</a>`);
         fete(); return;
       }
       if (c.statut === "echouee" || c.statut === "erreur") {
         fini();
         afficher(`<h1>Paiement non abouti</h1><p class="muted" style="margin-top:8px">Aucun accès n’a été débloqué et rien ne vous a été facturé pour cette tentative.</p>
-          <a class="btn btn-accent btn-block" href="#/abonnement" style="margin-top:18px">Réessayer</a>
+          <a class="btn btn-accent btn-block" href="${formules}" style="margin-top:18px">Réessayer</a>
           <a class="btn btn-text btn-block" href="${waLien("Bonjour Fichéo, mon paiement n'a pas abouti (" + id + ").")}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`);
         return;
       }
@@ -539,7 +565,7 @@ function renderPaiement(id) {
       if (r.ancienne) {
         fini();
         afficher(`<h1>Paiement non terminé</h1><p class="muted" style="margin-top:8px">Ce paiement n’a pas été terminé. Si vous l’avez validé sur votre téléphone, votre accès sera activé automatiquement.</p>
-          <a class="btn btn-accent btn-block" href="#/abonnement" style="margin-top:18px">Payer à nouveau</a>
+          <a class="btn btn-accent btn-block" href="${formules}" style="margin-top:18px">Payer à nouveau</a>
           <a class="btn btn-text btn-block" href="${waLien("Bonjour Fichéo, une question sur mon paiement (" + id + ").")}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`);
         return;
       }
@@ -547,7 +573,7 @@ function renderPaiement(id) {
       afficher(`<div class="spinner" aria-hidden="true"></div><h1 style="margin-top:12px">Vérification du paiement…</h1>
         ${c.echecRecent ? `<div class="alert alert-error" style="margin-top:12px;text-align:left">Le dernier essai de paiement a échoué (solde insuffisant ou refus). Vous pouvez réessayer.</div>` : `<p class="muted" style="margin-top:8px">Si vous avez validé sur votre téléphone, cela prend parfois une minute.</p>`}
         ${r.checkoutUrl ? `<a class="btn btn-accent btn-block" href="${esc(r.checkoutUrl)}" style="margin-top:18px">Reprendre le paiement</a>` : ""}
-        <a class="btn btn-text btn-block" href="#/abonnement">Choisir une autre formule</a>`);
+        <a class="btn btn-text btn-block" href="${formules}">Choisir une autre formule</a>`);
     } catch (e) {
       if (e.status === 404) { fini(); afficher(`<h1>Paiement introuvable</h1><a class="btn btn-accent btn-block" href="#/abonnement" style="margin-top:18px">Voir les formules</a>`); return; }
       afficher(`<h1>Vérification impossible pour le moment</h1><p class="muted" style="margin-top:8px">Nous réessayons. Votre paiement, s’il a réussi, ne sera pas perdu.</p>`);

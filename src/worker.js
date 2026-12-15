@@ -6,7 +6,7 @@ import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } f
 import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
-import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
+import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { PROFILS, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
@@ -80,9 +80,11 @@ async function ensureSchema(db) {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'" },
-    commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER" },
+    commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
+      ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
-    droits: { fiches: "INTEGER" },
+    droits: { fiches: "INTEGER", commande_liee: "TEXT" },
+    ecoles: { espace_jusqua: "INTEGER" },
   };
   for (const [table, colonnes] of Object.entries(ajouts)) {
     const cols = new Set((await db.prepare(`PRAGMA table_info(${table})`).all()).results.map((c) => c.name));
@@ -93,6 +95,9 @@ async function ensureSchema(db) {
   // Offres de la version 2 : année scolaire (fin au 31 août) et carnet de 10 fiches
   await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
     ('annee', 'Année scolaire', 2500, 365, 1, 1, 1, 'annee_scolaire', 0), ('carnet10', 'Carnet de 10 fiches', 500, 365, 1, 0, 2, 'carnet', 10)`).run();
+  // Version 3, étape 4 : formule école (prix par classe) et espace directeur seul, payés par le directeur
+  await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
+    ('ecole', 'Formule école', 2000, 365, 1, 0, 5, 'ecole', 0), ('directeur', 'Espace directeur', 5000, 365, 1, 0, 6, 'espace_directeur', 0)`).run();
   await migrationV2(db);
   schemaReady = true;
 }
@@ -185,7 +190,20 @@ function vueAcces(u, now = Date.now()) {
 }
 // Avec la liste des fiches débloquées (réimpression sans connexion pendant 7 jours)
 async function accesComplet(env, u, now = Date.now()) {
-  return { ...vueAcces(u, now), debloquees: u.suspendu ? {} : await fichesDebloquees(env, u.id, now) };
+  const a = { ...vueAcces(u, now), debloquees: u.suspendu ? {} : await fichesDebloquees(env, u.id, now) };
+  // Directeur : fin de l'espace directeur (formule école ou espace seul), pour imprimer les fiches de l'école
+  if (u.profil === "directeur") a.espaceJusqua = u.suspendu ? null : await espaceJusqua(env, u.id);
+  return a;
+}
+async function espaceJusqua(env, userId) {
+  const e = await env.DB.prepare(`SELECT espace_jusqua FROM ecoles WHERE directeur_id = ?`).bind(userId).first();
+  return (e && e.espace_jusqua) || null;
+}
+// Fiches de l'école : pendant l'essai, ou avec l'espace directeur (pas avec l'année scolaire ni le carnet d'un enseignant)
+async function peutImprimerEcole(env, u, now = Date.now()) {
+  if (u.suspendu) return null;
+  if ((await espaceJusqua(env, u.id) || 0) > now) return "espace";
+  return u.essai_fin && now < u.essai_fin ? "essai" : null;
 }
 
 // Limitation des tentatives : au plus `max` appels par fenêtre de `fenetreMs` pour une clé
@@ -492,13 +510,14 @@ async function handleApi(req, env, ctx) {
   }
 
   // ---------- Écoles (version 3) ----------
-  const re = await routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives });
+  const re = await routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives,
+    paiement: { estAdmin, vueCommande, noterErreur, MSG_PAIEMENT_INDISPO } });
   if (re) return re;
 
   // ---------- Paiement ----------
   // Offres et disponibilité du paiement. En mode test, seuls les administrateurs peuvent payer (aucun enseignant ne paie « pour de faux »).
   if (path === "/api/paiement/offres" && method === "GET") {
-    const { results } = await env.DB.prepare(`SELECT id, nom, prix_xof, duree_jours, mise_en_avant, type, fiches FROM offres WHERE active = 1 ORDER BY ordre`).all();
+    const { results } = await env.DB.prepare(`SELECT id, nom, prix_xof, duree_jours, mise_en_avant, type, fiches FROM offres WHERE active = 1 AND type IN (${OFFRES_ENSEIGNANT.map(() => "?").join(", ")}) ORDER BY ordre`).bind(...OFFRES_ENSEIGNANT).all();
     const cfg = await configPaiement(env);
     const ouvert = cfg.pret && (cfg.mode === "live" || estAdmin(user));
     const now = Date.now();
@@ -514,7 +533,7 @@ async function handleApi(req, env, ctx) {
     const b = await req.json().catch(() => ({}));
     const offre = typeof b.offre === "string" && /^[a-z0-9_-]{1,30}$/.test(b.offre)
       ? await env.DB.prepare(`SELECT * FROM offres WHERE id = ? AND active = 1`).bind(b.offre).first() : null;
-    if (!offre) return json({ error: "Cette formule n'existe pas." }, 400);
+    if (!offre || !OFFRES_ENSEIGNANT.includes(offre.type || "duree")) return json({ error: "Cette formule n'existe pas." }, 400);
     const cfg = await configPaiement(env);
     if (!cfg.pret || (cfg.mode === "sandbox" && !estAdmin(user))) return json({ error: MSG_PAIEMENT_INDISPO, indisponible: true }, 503);
     try {
@@ -642,7 +661,8 @@ async function handleApi(req, env, ctx) {
     if (!type) return json({ error: "Type de fiche inconnu." }, 400);
     const a = vueAcces(user), now = Date.now();
     let pendant = a.peutImprimer ? a.statut : "refuse";
-    if (!a.peutImprimer && !user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
+    if (type === "ecole") pendant = (await peutImprimerEcole(env, user, now)) || "refuse";
+    else if (!a.peutImprimer && !user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
       const d = await env.DB.prepare(`SELECT 1 FROM fiches_debloquees WHERE user_id = ? AND fiche_id = ? AND jusqua > ?`).bind(user.id, b.fiche, now).first();
       if (d) pendant = "carnet";
     }
@@ -659,6 +679,11 @@ async function handleApi(req, env, ctx) {
     if (!type || !fiche) return json({ error: "Fiche inconnue." }, 400);
     if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
     const now = Date.now();
+    // Fiches de l'école : jamais avec le carnet, seulement l'essai ou l'espace directeur
+    if (type === "ecole") {
+      if (await peutImprimerEcole(env, user, now)) return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
+      return json({ error: "Pour imprimer les fiches de l'école : formule école ou espace directeur, dans Mon école.", resultat: "formule", acces: await accesComplet(env, user, now) }, 403);
+    }
     // Essai ou année scolaire : rien à retirer du carnet
     if (vueAcces(user, now).peutImprimer) return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
     const r = await debloquerFiche(env, user.id, fiche, type, now);

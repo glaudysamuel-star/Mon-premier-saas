@@ -390,7 +390,7 @@ async function vueEcoles(params) {
     <div class="defile"><table class="liste"><thead><tr><th>École</th><th>Directeur</th><th>Membres</th><th>Vérification</th><th></th></tr></thead><tbody>
     ${r.ecoles.length ? r.ecoles.map((e) => `<tr><td><b>${esc(e.nom)}</b><br><span class="muted small">${esc([e.iepp && "IEPP " + e.iepp, e.drena && "DRENA " + e.drena].filter(Boolean).join(" · "))}</span><br><span class="muted small">code ${esc(e.code)} · créée le ${jour(e.creeLe)}</span></td>
       <td>${e.directeur ? `<a href="#/utilisateurs/${encodeURIComponent(e.directeur.id)}">${esc(e.directeur.nom || "—")}</a><br><span class="muted small">${esc(e.directeur.whatsapp || "")}</span>` : "—"}</td>
-      <td>${e.enseignants} enseignant(s)${e.demandes ? `<br><span class="muted small">${e.demandes} demande(s)</span>` : ""}</td>
+      <td>${e.enseignants} enseignant(s)${e.demandes ? `<br><span class="muted small">${e.demandes} demande(s)</span>` : ""}${e.espaceJusqua && e.espaceJusqua > Date.now() ? `<br><span class="st payee">Espace directeur</span> <span class="muted small">jusqu'au ${jour(e.espaceJusqua - 1)}</span>` : ""}</td>
       <td>${etat(e.verification)}${e.motif ? `<br><span class="muted small">${esc(e.motif)}</span>` : ""}</td>
       <td><select class="input" data-ecole="${esc(e.id)}" aria-label="Changer la vérification"><option value="">Changer…</option>
         <option value="oui">Vérifier à la main</option><option value="non">Bloquer la vérification</option><option value="auto">Règle des 2 enseignants</option></select></td></tr>`).join("")
@@ -449,7 +449,9 @@ async function vueCommandes(params) {
 // ---------- Offres ----------
 const TYPES_OFFRE = { duree: "Accès illimité pendant un nombre de jours (ancienne formule).",
   annee_scolaire: "Accès illimité jusqu'au 31 août qui suit (achat du 1er juin au 31 août : 31 août de l'année suivante). Date calculée par le serveur.",
-  carnet: "Fiches à débloquer une par une, valables 12 mois. Une fiche débloquée se réimprime gratuitement pendant 7 jours." };
+  carnet: "Fiches à débloquer une par une, valables 12 mois. Une fiche débloquée se réimprime gratuitement pendant 7 jours.",
+  ecole: "Payée par le directeur, depuis Mon école : PRIX PAR CLASSE (au moins 3 classes). Chaque enseignant choisi reçoit l'année scolaire ; l'espace directeur est inclus.",
+  espace_directeur: "Payé par le directeur, depuis Mon école : impression des fiches de l'école jusqu'au 31 août qui suit, sans payer pour les enseignants." };
 async function vueOffres() {
   const { offres, superadmin } = await api("/api/admin/offres");
   const lecture = superadmin ? "" : "disabled";
@@ -462,10 +464,10 @@ async function vueOffres() {
         <label class="field" data-champ="nom"><span>Nom affiché</span><input class="input" name="nom" value="${esc(o.nom)}" maxlength="40" ${lecture}><small class="err" hidden></small></label>
         <label class="field" data-champ="prix_xof"><span>Prix (F CFA)</span><input class="input" name="prix_xof" type="number" inputmode="numeric" min="100" step="1" value="${o.prix_xof}" ${lecture}><small class="err" hidden></small></label>
         ${o.type === "carnet" ? `<label class="field" data-champ="fiches"><span>Nombre de fiches</span><input class="input" name="fiches" type="number" inputmode="numeric" min="1" max="100" value="${o.fiches}" ${lecture}><small class="err" hidden></small></label>`
-          : o.type === "annee_scolaire" ? "" : `<label class="field" data-champ="duree_jours"><span>Durée (jours)</span><input class="input" name="duree_jours" type="number" inputmode="numeric" min="1" value="${o.duree_jours}" ${lecture}><small class="err" hidden></small></label>`}
+          : ["annee_scolaire", "ecole", "espace_directeur"].includes(o.type) ? "" : `<label class="field" data-champ="duree_jours"><span>Durée (jours)</span><input class="input" name="duree_jours" type="number" inputmode="numeric" min="1" value="${o.duree_jours}" ${lecture}><small class="err" hidden></small></label>`}
         <label class="field" data-champ="ordre"><span>Ordre d'affichage</span><input class="input" name="ordre" type="number" inputmode="numeric" min="0" max="99" value="${o.ordre}" ${lecture}><small class="err" hidden></small></label>
       </div>
-      <label class="coche" data-champ="active"><input type="checkbox" name="active" ${o.active ? "checked" : ""} ${lecture}> Proposée aux enseignants<small class="err" hidden></small></label>
+      <label class="coche" data-champ="active"><input type="checkbox" name="active" ${o.active ? "checked" : ""} ${lecture}> ${["ecole", "espace_directeur"].includes(o.type) ? "Proposée aux directeurs" : "Proposée aux enseignants"}<small class="err" hidden></small></label>
       <label class="coche"><input type="checkbox" name="mise_en_avant" ${o.mise_en_avant ? "checked" : ""} ${lecture}> Mise en avant</label>
       ${superadmin ? `<button class="btn btn-accent btn-sm" style="margin-top:12px">Enregistrer</button>` : ""}</form>`).join("")}`;
   main.querySelectorAll(".offre-f").forEach((f) => (f.onsubmit = async (ev) => {

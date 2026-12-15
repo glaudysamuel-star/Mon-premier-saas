@@ -272,3 +272,23 @@ Les choix faits et pourquoi. Les plus récents en bas.
   - la fiche sur le modèle de l'IEPP (A4 paysage, type d'impression `ecole`, fiche `<école>:ecole:fin`).
   - « IEPP … » vient de l'IEPP de l'école. « Fait à … » reprend le nom de l'IEPP sans son numéro : « Divo 3 » donne « DIVO ». La date reste à écrire à la main, comme sur le modèle.
 
+## 15/12/2026 — Version 3, étape 4 : formule école et espace directeur
+- **Deux offres payées par le directeur**, réglables dans l'admin (onglet Offres) :
+  - `ecole`, la formule école : le prix est **par classe**, 2 000 F au départ ;
+  - `directeur`, l'espace directeur : 5 000 F.
+  - Elles ne s'affichent pas sur la page Abonnement des enseignants. La route des enseignants les refuse aussi. Elles se paient dans *Mon école → Formule école* (`GET` et `POST /api/ecole/formule`), seulement par le directeur d'une **école vérifiée**.
+- **Formule école** :
+  - le directeur coche des enseignants acceptés de son école (identifiants d'adhésion `mb_…`, contrôlés par le serveur), et lui-même s'il a une classe ;
+  - montant = prix par classe × nombre de classes, calculé par le serveur ;
+  - **au moins 3 classes** : à 1 ou 2 classes, la formule coûterait moins que l'espace directeur seul, qu'elle inclut (choix validé par le propriétaire le 15/12/2026) ;
+  - par défaut, l'écran ne coche pas les enseignants déjà couverts pour l'année. Le directeur voit seulement « déjà couvert jusqu'au 31 août », jamais la date d'abonnement d'un enseignant.
+- **Paiement** : le même checkout SasPay que les enseignants. La commande garde l'école (`ecole_id`), les comptes couverts (`beneficiaires`, en JSON) et le nombre de classes. Un double appui réutilise la commande en attente seulement si les enseignants choisis sont les mêmes.
+- **Droits, après `verify` SUCCESS et une seule fois** (contrainte `UNIQUE` sur `droits.commande_id`, ligne du directeur) :
+  - l'espace directeur (`ecoles.espace_jusqua`) va jusqu'au 31 août qui suit, compté à partir de sa fin actuelle ;
+  - chaque compte couvert reçoit l'année scolaire, **comme s'il l'avait achetée** : un enseignant déjà abonné garde ses jours, et l'année s'ajoute à sa date de fin ;
+  - une ligne `droits` est écrite par compte couvert (origine `ecole`, `commande_liee` = la commande).
+- **Remboursement (admin)** : l'espace directeur perd la durée achetée, et chaque compte couvert perd l'année reçue.
+- **Impression des fiches de l'école** (résultats, bilan de fin d'année) : pendant l'essai, ou avec l'espace directeur. Plus avec le carnet ni avec l'année scolaire d'un enseignant (choix validé le 15/12/2026). Le serveur applique la règle (`/api/fiches/debloquer`, `/api/impressions`, statistique `espace`). Le téléphone l'applique aussi hors connexion, grâce à `acces.espaceJusqua`.
+- **Fermer l'école ou changer de profil** supprime l'école, et donc l'espace directeur restant : l'écran de fermeture prévient le directeur si son espace est encore actif. Les enseignants couverts gardent leur année.
+- **Pages publiques** : Tarifs (bloc « Pour les écoles »), FAQ et CGV (offres, durée) mentionnent les deux offres. Les visuels marketing ne poussent pas de prix.
+

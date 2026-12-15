@@ -34,16 +34,19 @@ export const DUREE_SESSION = 60 * 60_000;
 export const urlApp = (env, req) => (env.APP_URL || new URL(req.url).origin).replace(/\/+$/, "");
 
 // ---- Création d'une commande et de sa session de paiement ----
-export async function creerCommande(env, req, user, offre) {
+// extra (formule école et espace directeur) : { ecoleId, montant, classes, beneficiaires (JSON des comptes couverts), nom }
+export async function creerCommande(env, req, user, offre, extra = {}) {
   const cfg = await configPaiement(env);
   if (!cfg.pret) throw new ErreurSasPay("Paiement non configuré", 0, "non_configure");
   const now = Date.now();
 
   // SasPay ne gère pas Idempotency-Key sur /checkout-sessions/ : un double appui réutilise la commande en attente
+  const montant = extra.montant || offre.prix_xof, nom = extra.nom || offre.nom;
+  // (pour la formule école : seulement si ce sont les mêmes enseignants, donc le même prix)
   const recente = await env.DB.prepare(
     `SELECT * FROM commandes WHERE user_id = ? AND offre_id = ? AND mode = ? AND statut = 'en_attente'
-       AND checkout_url IS NOT NULL AND cree_le > ? ORDER BY cree_le DESC LIMIT 1`
-  ).bind(user.id, offre.id, cfg.mode, now - 30 * 60_000).first();
+       AND checkout_url IS NOT NULL AND cree_le > ? AND montant_xof = ? AND COALESCE(beneficiaires, '') = ? ORDER BY cree_le DESC LIMIT 1`
+  ).bind(user.id, offre.id, cfg.mode, now - 30 * 60_000, montant, extra.beneficiaires || "").first();
   if (recente) {
     try {
       const s = await appel(cfg.base, cfg.cle, "GET", `/checkout-sessions/${encodeURIComponent(recente.saspay_session_id)}/status/`);
@@ -53,16 +56,17 @@ export async function creerCommande(env, req, user, offre) {
 
   const id = "cmd_" + [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, "0")).join("");
   await env.DB.prepare(
-    `INSERT INTO commandes (id, user_id, offre_id, offre_nom, montant_xof, duree_jours, type, fiches, statut, mode, cree_le)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'creation', ?, ?)`
-  ).bind(id, user.id, offre.id, offre.nom, offre.prix_xof, offre.duree_jours, offre.type || "duree", offre.fiches || 0, cfg.mode, now).run();
+    `INSERT INTO commandes (id, user_id, offre_id, offre_nom, montant_xof, duree_jours, type, fiches, statut, mode, cree_le, ecole_id, beneficiaires, classes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'creation', ?, ?, ?, ?, ?)`
+  ).bind(id, user.id, offre.id, nom, montant, offre.duree_jours, offre.type || "duree", offre.fiches || 0, cfg.mode, now,
+    extra.ecoleId || null, extra.beneficiaires || null, extra.classes || null).run();
 
   let session;
   try {
     const corps = {
-      amount: montantDecimal(offre.prix_xof),
+      amount: montantDecimal(montant),
       currency: cfg.devise,
-      description: `Fichéo — ${offre.nom} (commande ${id})`,
+      description: `Fichéo — ${nom} (commande ${id})`,
       country: cfg.pays,
       customer_email: user.email || "",
       customer_name: (user.nom || user.name || "Enseignant").slice(0, 100),
@@ -141,15 +145,18 @@ async function accorderAcces(env, cmd, cfg, txId) {
     fiches = cmd.fiches || 0;
     await ajouterFiches(env, cmd.user_id, fiches, now);
   } else if (cmd.type === "annee_scolaire") {
-    // Année scolaire : fin au 31 août qui suit, calculée à partir de la fin actuelle si l'enseignant est déjà abonné.
-    // Mise à jour conditionnelle (si la date a changé entre-temps, par exemple un parrainage, on recalcule).
-    for (let i = 0; i < 5; i++) {
-      const u = await env.DB.prepare(`SELECT abonne_jusqua FROM users WHERE id = ?`).bind(cmd.user_id).first();
-      if (!u) break;
-      debut = Math.max(now, u.abonne_jusqua || 0); fin = finAnneeScolaire(debut);
-      const r = await env.DB.prepare(`UPDATE users SET abonne_jusqua = ?1 WHERE id = ?2 AND COALESCE(abonne_jusqua, 0) = ?3`)
-        .bind(fin, cmd.user_id, u.abonne_jusqua || 0).run();
-      if (r.meta && r.meta.changes === 1) break;
+    ({ debut, fin } = await prolongerAnnee(env, "users", "abonne_jusqua", cmd.user_id, now));
+  } else if (cmd.type === "ecole" || cmd.type === "espace_directeur") {
+    // Espace directeur (inclus dans la formule école) : jusqu'au 31 août, à partir de sa fin actuelle
+    if (cmd.ecole_id) ({ debut, fin } = await prolongerAnnee(env, "ecoles", "espace_jusqua", cmd.ecole_id, now));
+    if (cmd.type === "ecole") {
+      // Chaque enseignant couvert reçoit l'année scolaire, comme s'il l'avait achetée (un abonné garde ses jours)
+      let liste = []; try { liste = JSON.parse(cmd.beneficiaires || "[]"); } catch {}
+      for (const uid of liste.filter((x) => typeof x === "string").slice(0, 200)) {
+        const p = await prolongerAnnee(env, "users", "abonne_jusqua", uid, now);
+        if (p.fin > p.debut) await env.DB.prepare(`INSERT INTO droits (user_id, commande_id, debut, fin, origine, motif, cree_le, commande_liee) VALUES (?, NULL, ?, ?, 'ecole', ?, ?, ?)`)
+          .bind(uid, p.debut, p.fin, "Formule école payée par le directeur", now, cmd.id).run();
+      }
     }
   } else {
     // Ancienne formule en jours : un nouvel achat s'ajoute à la fin de l'abonnement en cours
@@ -168,6 +175,19 @@ async function accorderAcces(env, cmd, cfg, txId) {
   // Parrainage : premier paiement d'un collègue invité → jours offerts au parrain (une seule fois)
   try { await recompenserParrain(env, cmd); } catch (e) { console.error("parrainage:recompense", e && e.message); }
   return true;
+}
+
+// Année scolaire sur une ligne (users.abonne_jusqua ou ecoles.espace_jusqua) : fin au 31 août qui suit, à partir de la fin
+// actuelle si elle est encore à venir. Mise à jour conditionnelle : si la date a changé entre-temps (parrainage…), on recalcule.
+async function prolongerAnnee(env, table, colonne, id, now) {
+  for (let i = 0; i < 5; i++) {
+    const u = await env.DB.prepare(`SELECT ${colonne} AS j FROM ${table} WHERE id = ?`).bind(id).first();
+    if (!u) break;
+    const debut = Math.max(now, u.j || 0), fin = finAnneeScolaire(debut);
+    const r = await env.DB.prepare(`UPDATE ${table} SET ${colonne} = ?1 WHERE id = ?2 AND COALESCE(${colonne}, 0) = ?3`).bind(fin, id, u.j || 0).run();
+    if (r.meta && r.meta.changes === 1) return { debut, fin };
+  }
+  return { debut: now, fin: now };
 }
 
 // ---- Webhook : retrouve la commande, puis la vérifie (le webhook seul n'accorde jamais l'accès) ----

@@ -58,6 +58,7 @@ Version 3 du 15/12/2026, écrite à partir des choix du propriétaire du 15/12/2
 - Prix par classe réglé dans l'admin (2 000 F au départ) ; le directeur choisit les enseignants couverts.
 - Un seul paiement SasPay ; chaque enseignant couvert reçoit l'année scolaire (jusqu'au 31 août). Les enseignants déjà abonnés gardent leurs jours.
 - Espace directeur seul : 5 000 F l'année (impression des fiches du directeur). Sans formule : il voit son tableau de bord mais n'imprime pas les fiches de l'école.
+- Choix du 15/12/2026 : au moins 3 classes ; l'espace directeur est inclus dans la formule école ; les fiches de l'école s'impriment pendant l'essai ou avec l'espace directeur, plus avec le carnet ni l'année scolaire d'un enseignant. **Fait le 15/12/2026.**
 
 ### Étape 5 — Conseiller pédagogique
 - Son secteur et son code ; les écoles le rejoignent ; tableau de bord par école (mêmes chiffres que le directeur, jamais de noms d'élèves).
