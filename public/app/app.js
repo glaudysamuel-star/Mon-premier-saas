@@ -763,7 +763,8 @@ async function carteParrainage(defiler) {
   const recompense = p.joursMois === p.joursAn ? `<b>${dureeTexte(p.joursMois)} gratuit${p.joursMois > 1 ? "s" : ""}</b>`
     : `<b>${dureeTexte(p.joursMois)} gratuit</b> (${dureeTexte(p.joursAn)} s’il choisit l’année scolaire)`;
   box.innerHTML = `<b class="card-t">Inviter des collègues</b>
-    <p class="small" style="margin:6px 0 10px">Partagez Fichéo avec vos collègues : avec votre lien, ils ont <b>${p.essaiTotal} jours d’essai</b> au lieu de ${p.essaiJours || 14}.${p.joursMois > 0 ? ` Pour chaque collègue qui achète une formule, vous recevez ${recompense}.` : ""}</p>
+    <p class="small" style="margin:6px 0 10px">Partagez Fichéo avec vos collègues : avec votre lien, ils ont <b>${p.essaiTotal} jours d’essai</b> au lieu de ${p.essaiJours || 14}.${p.joursMois > 0 ? ` Pour chaque collègue qui achète une formule, vous recevez ${recompense}, si vous avez vous-même payé une formule.` : ""}</p>
+    ${p.joursAttente > 0 ? `<div class="alert alert-info" id="parrainAttente" style="margin-bottom:10px"><b>${p.joursAttente} jour${p.joursAttente > 1 ? "s" : ""} vous attend${p.joursAttente > 1 ? "ent" : ""}.</b> Ils s’ajouteront à votre accès dès votre premier paiement.</div>` : ""}
     <div class="lien-parrain"><span class="num" id="lienParrain">${esc(p.lien)}</span></div>
     <a class="btn btn-block wa" id="partagerParrain" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener" style="margin-top:10px">${ic("wa")} Partager sur WhatsApp</a>
     <button class="btn btn-ghost btn-sm" id="copierParrain" style="margin-top:8px">Copier le lien</button>
@@ -772,7 +773,7 @@ async function carteParrainage(defiler) {
       <div><b class="num">${p.abonnes}</b><span>abonné${p.abonnes > 1 ? "s" : ""}</span></div>
       <div><b class="num">${p.joursGagnes}</b><span>jour${p.joursGagnes > 1 ? "s" : ""} gagné${p.joursGagnes > 1 ? "s" : ""}</span></div>
     </div>
-    <p class="muted small" style="margin-top:8px">Les jours gagnés s’ajoutent tout seuls à votre accès, dès que le paiement du collègue est confirmé.</p>`;
+    <p class="muted small" style="margin-top:8px">Les jours gagnés s’ajoutent tout seuls à votre accès, dès que le paiement du collègue est confirmé${p.aPaye ? "" : " et que vous avez payé une formule"}.</p>`;
   box.hidden = false;
   $("#copierParrain").onclick = async () => {
     try { await navigator.clipboard.writeText(p.lien); toast("Lien copié. Collez-le dans un message."); }

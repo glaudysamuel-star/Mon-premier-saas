@@ -3,7 +3,7 @@
 
 import { BASES, appel, montantDecimal, moyenDepuisReseau, ErreurSasPay } from "./saspay.js";
 import { lireReglages, lireSecret } from "./secrets.js";
-import { recompenserParrain } from "./parrainage.js";
+import { recompenserParrain, libererRecompenses } from "./parrainage.js";
 import { finAnneeScolaire, ajouterFiches } from "./carnet.js";
 
 export const MODES = ["sandbox", "live"];
@@ -174,6 +174,13 @@ async function accorderAcces(env, cmd, cfg, txId) {
   ]);
   // Parrainage : premier paiement d'un collègue invité → jours offerts au parrain (une seule fois)
   try { await recompenserParrain(env, cmd); } catch (e) { console.error("parrainage:recompense", e && e.message); }
+  // Récompenses en attente : réservées aux parrains qui ont payé, elles sont données à ce premier paiement
+  // (à l'acheteur, et aux enseignants couverts par la formule école)
+  try {
+    let comptes = [cmd.user_id];
+    if (cmd.type === "ecole") { try { comptes = comptes.concat(JSON.parse(cmd.beneficiaires || "[]").filter((x) => typeof x === "string").slice(0, 200)); } catch {} }
+    for (const id of comptes) await libererRecompenses(env, id);
+  } catch (e) { console.error("parrainage:liberer", e && e.message); }
   return true;
 }
 

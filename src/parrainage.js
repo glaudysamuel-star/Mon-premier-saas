@@ -3,7 +3,8 @@
 // plus long ; quand il paie pour la première fois (paiement vérifié SUCCESS chez SasPay), le parrain reçoit des
 // jours d'abonnement gratuits. Tout est décidé ici, côté serveur ; le navigateur ne fait que transmettre le code.
 // Règles : pas de récompense à l'inscription seule, une seule récompense par filleul, plafond annuel par parrain,
-// récompense retirée si le paiement du filleul est remboursé.
+// récompense retirée si le paiement du filleul est remboursé. La récompense est réservée aux parrains qui ont déjà payé
+// (une formule à eux, ou la formule école de leur directeur) : sinon elle est mise « en attente » et donnée à leur premier paiement.
 
 import { ESSAI_JOURS } from "./carnet.js";
 
@@ -76,6 +77,30 @@ export async function enregistrerFilleul(env, filleul, whatsapp, code, now = Dat
   return ins.meta && ins.meta.changes === 1 ? cfg.bonusEssai : 0;
 }
 
+// Le parrain a-t-il payé ? Une commande à lui confirmée, ou l'année reçue par la formule école payée par son directeur.
+export async function aPaye(env, userId) {
+  const r = await env.DB.prepare(`SELECT 1 AS ok FROM commandes WHERE user_id = ?1 AND statut = 'payee'
+    UNION ALL SELECT 1 FROM droits d JOIN commandes c ON c.id = d.commande_liee WHERE d.user_id = ?1 AND d.origine = 'ecole' AND c.statut = 'payee' LIMIT 1`)
+    .bind(userId).first();
+  return !!r;
+}
+
+// Jours déjà offerts à ce parrain sur les 12 derniers mois (pour le plafond)
+async function joursSur12Mois(env, parrainId, now) {
+  const r = await env.DB.prepare(`SELECT COALESCE(SUM(jours), 0) AS n FROM parrainages WHERE parrain_id = ? AND statut = 'recompense' AND recompense_le > ?`)
+    .bind(parrainId, now - 365 * JOUR).first();
+  return r.n;
+}
+
+// Ajoute les jours à l'accès du parrain et garde la trace (droit « parrainage », relié à la ligne de parrainage)
+async function donnerJours(env, parrainId, filleulId, jours, now) {
+  const u = await env.DB.prepare(`UPDATE users SET abonne_jusqua = MAX(COALESCE(abonne_jusqua, 0), ?1) + ?2 WHERE id = ?3 RETURNING abonne_jusqua`)
+    .bind(now, jours * JOUR, parrainId).first();
+  const d = await env.DB.prepare(`INSERT INTO droits (user_id, commande_id, debut, fin, origine, motif, cree_le) VALUES (?, NULL, ?, ?, 'parrainage', ?, ?) RETURNING id`)
+    .bind(parrainId, u.abonne_jusqua - jours * JOUR, u.abonne_jusqua, "Collègue abonné grâce à votre lien", now).first();
+  await env.DB.prepare(`UPDATE parrainages SET droit_id = ? WHERE filleul_id = ?`).bind(d.id, filleulId).run();
+}
+
 // Appelée une fois l'accès du filleul accordé (paiement vérifié SUCCESS). Une seule récompense par filleul.
 export async function recompenserParrain(env, cmd) {
   const lien = await env.DB.prepare(`SELECT * FROM parrainages WHERE filleul_id = ? AND statut = 'inscrit'`).bind(cmd.user_id).first();
@@ -88,31 +113,45 @@ export async function recompenserParrain(env, cmd) {
   let jours = annee ? cfg.joursAn : cfg.joursMois, statut = "recompense", motif = null;
   if (!parrain || parrain.suspendu) { statut = "annule"; jours = 0; motif = "Parrain absent ou suspendu"; }
   else if (filleul && parrain.whatsapp && filleul.whatsapp === parrain.whatsapp) { statut = "annule"; jours = 0; motif = "Même numéro WhatsApp"; }
-  else {
-    const deja = await env.DB.prepare(`SELECT COALESCE(SUM(jours), 0) AS n FROM parrainages WHERE parrain_id = ? AND statut = 'recompense' AND recompense_le > ?`)
-      .bind(parrain.id, now - 365 * JOUR).first();
-    if (deja.n + jours > cfg.plafond) { statut = "plafond"; jours = 0; motif = `Plafond de ${cfg.plafond} jours par an atteint`; }
-  }
-  if (jours <= 0 && statut === "recompense") { statut = "plafond"; motif = "Récompense réglée à 0 jour"; }
+  else if (jours <= 0) { statut = "plafond"; jours = 0; motif = "Récompense réglée à 0 jour"; }
+  else if (!(await aPaye(env, parrain.id))) { statut = "attente"; motif = "En attente du premier paiement du parrain"; }
+  else if ((await joursSur12Mois(env, parrain.id, now)) + jours > cfg.plafond) { statut = "plafond"; jours = 0; motif = `Plafond de ${cfg.plafond} jours par an atteint`; }
   // Une seule fois : la ligne ne change que si elle est encore « inscrit »
   const maj = await env.DB.prepare(`UPDATE parrainages SET statut = ?, commande_id = ?, jours = ?, recompense_le = ?, motif = ? WHERE filleul_id = ? AND statut = 'inscrit'`)
     .bind(statut, cmd.id, jours, now, motif, cmd.user_id).run();
   if (!maj.meta || maj.meta.changes !== 1 || statut !== "recompense") return null;
-  const u = await env.DB.prepare(`UPDATE users SET abonne_jusqua = MAX(COALESCE(abonne_jusqua, 0), ?1) + ?2 WHERE id = ?3 RETURNING abonne_jusqua`)
-    .bind(now, jours * JOUR, parrain.id).first();
-  const d = await env.DB.prepare(`INSERT INTO droits (user_id, commande_id, debut, fin, origine, motif, cree_le) VALUES (?, NULL, ?, ?, 'parrainage', ?, ?) RETURNING id`)
-    .bind(parrain.id, u.abonne_jusqua - jours * JOUR, u.abonne_jusqua, "Collègue abonné grâce à votre lien", now).first();
-  await env.DB.prepare(`UPDATE parrainages SET droit_id = ? WHERE filleul_id = ?`).bind(d.id, cmd.user_id).run();
+  await donnerJours(env, parrain.id, cmd.user_id, jours, now);
   return { parrain: parrain.id, jours };
 }
 
-// Paiement du filleul remboursé : les jours offerts au parrain sont retirés
+// Appelée après chaque paiement confirmé : si ce compte avait des récompenses en attente, elles lui sont données
+// maintenant (dans la limite du plafond annuel). Une seule fois par ligne : elle ne change que si elle est encore « attente ».
+export async function libererRecompenses(env, parrainId) {
+  const parrain = await env.DB.prepare(`SELECT id, suspendu FROM users WHERE id = ?`).bind(parrainId).first();
+  if (!parrain || parrain.suspendu || !(await aPaye(env, parrainId))) return 0;
+  const { results } = await env.DB.prepare(`SELECT * FROM parrainages WHERE parrain_id = ? AND statut = 'attente' ORDER BY recompense_le`).bind(parrainId).all();
+  if (!results.length) return 0;
+  const cfg = await lireConfig(env);
+  let donnes = 0;
+  for (const l of results) {
+    const now = Date.now(), jours = l.jours || 0;
+    const plein = jours <= 0 || (await joursSur12Mois(env, parrainId, now)) + jours > cfg.plafond;
+    const maj = await env.DB.prepare(`UPDATE parrainages SET statut = ?, jours = ?, recompense_le = ?, motif = ? WHERE filleul_id = ? AND statut = 'attente'`)
+      .bind(plein ? "plafond" : "recompense", plein ? 0 : jours, now, plein ? `Plafond de ${cfg.plafond} jours par an atteint` : null, l.filleul_id).run();
+    if (!maj.meta || maj.meta.changes !== 1 || plein) continue;
+    await donnerJours(env, parrainId, l.filleul_id, jours, now);
+    donnes += jours;
+  }
+  return donnes;
+}
+
 export async function annulerRecompense(env, commandeId, motif) {
-  const lien = await env.DB.prepare(`SELECT * FROM parrainages WHERE commande_id = ? AND statut = 'recompense'`).bind(commandeId).first();
+  const lien = await env.DB.prepare(`SELECT * FROM parrainages WHERE commande_id = ? AND statut IN ('recompense', 'attente')`).bind(commandeId).first();
   if (!lien) return null;
-  const maj = await env.DB.prepare(`UPDATE parrainages SET statut = 'annule', motif = ? WHERE filleul_id = ? AND statut = 'recompense'`)
-    .bind(("Remboursé : " + motif).slice(0, 200), lien.filleul_id).run();
+  const maj = await env.DB.prepare(`UPDATE parrainages SET statut = 'annule', motif = ? WHERE filleul_id = ? AND statut = ?`)
+    .bind(("Remboursé : " + motif).slice(0, 200), lien.filleul_id, lien.statut).run();
   if (!maj.meta || maj.meta.changes !== 1) return null;
+  if (lien.statut === "attente") return { parrain: lien.parrain_id, jours: 0 };
   const d = lien.droit_id ? await env.DB.prepare(`SELECT * FROM droits WHERE id = ?`).bind(lien.droit_id).first() : null;
   if (d && d.fin > d.debut) {
     await env.DB.batch([
@@ -128,9 +167,11 @@ export async function vueParrainage(env, user, origine) {
   const cfg = await lireConfig(env);
   if (!cfg.actif) return { actif: false };
   const code = await codeDe(env, user);
-  const s = await env.DB.prepare(`SELECT COUNT(*) AS inscrits, SUM(CASE WHEN statut = 'recompense' THEN 1 ELSE 0 END) AS abonnes,
-      COALESCE(SUM(CASE WHEN statut = 'recompense' THEN jours ELSE 0 END), 0) AS jours FROM parrainages WHERE parrain_id = ?`).bind(user.id).first();
+  const s = await env.DB.prepare(`SELECT COUNT(*) AS inscrits, SUM(CASE WHEN statut IN ('recompense', 'attente') THEN 1 ELSE 0 END) AS abonnes,
+      COALESCE(SUM(CASE WHEN statut = 'recompense' THEN jours ELSE 0 END), 0) AS jours,
+      COALESCE(SUM(CASE WHEN statut = 'attente' THEN jours ELSE 0 END), 0) AS attente FROM parrainages WHERE parrain_id = ?`).bind(user.id).first();
   return { actif: true, code, lien: `${origine}/?p=${code}`, inscrits: s.inscrits || 0, abonnes: s.abonnes || 0, joursGagnes: s.jours || 0,
+    joursAttente: s.attente || 0, aPaye: await aPaye(env, user.id),
     joursMois: cfg.joursMois, joursAn: cfg.joursAn, bonusEssai: cfg.bonusEssai, essaiJours: ESSAI_JOURS, essaiTotal: ESSAI_JOURS + cfg.bonusEssai };
 }
 

@@ -62,7 +62,7 @@ async function ensureSchema(db) {
     // Erreurs du serveur (message court, jamais de secret ; purgées après 90 jours)
     db.prepare(`CREATE TABLE IF NOT EXISTS erreurs (id INTEGER PRIMARY KEY AUTOINCREMENT, lieu TEXT, message TEXT, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS users_cree ON users(created_at)`),
-    // Parrainage : un filleul n'a qu'un parrain ; statut inscrit → recompense | plafond | annule
+    // Parrainage : un filleul n'a qu'un parrain ; statut inscrit → recompense | attente (parrain qui n'a pas encore payé) | plafond | annule
     db.prepare(`CREATE TABLE IF NOT EXISTS parrainages (filleul_id TEXT PRIMARY KEY, parrain_id TEXT NOT NULL, inscrit_le INTEGER NOT NULL,
       statut TEXT NOT NULL, commande_id TEXT, jours INTEGER, droit_id INTEGER, recompense_le INTEGER, motif TEXT)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS parrainages_parrain ON parrainages(parrain_id, statut)`),

@@ -71,8 +71,9 @@ Fiche de l'utilisateur → **Ajouter des fiches** → nombre de fiches (1 à 100
 
 ### Le parrainage
 Chaque enseignant inscrit trouve son lien dans **Mon compte → Inviter des collègues** (ou dans le menu de son avatar). Il le partage sur WhatsApp en un toucher.
-- Le collègue qui s'inscrit avec ce lien a **7 jours d'essai** au lieu de 3.
+- Le collègue qui s'inscrit avec ce lien a **18 jours d'essai** au lieu de 14 (réglages de départ).
 - Quand ce collègue **paie pour la première fois** et que SasPay confirme le paiement, le parrain reçoit **1 mois gratuit** (2 mois si le collègue prend l'année). C'est automatique, rien à faire de votre côté. Une simple inscription ne rapporte rien.
+- **Seulement si le parrain a lui-même payé** (une formule, ou la formule école de son directeur). Sinon les jours sont « en attente » (statut orange dans l'onglet Parrainage) et s'ajoutent tout seuls à son accès dès son premier paiement.
 - Une seule récompense par collègue, **plafond de 365 jours par parrain sur 12 mois**. Même numéro WhatsApp que le parrain : refusé.
 - Si vous marquez le paiement du collègue **remboursé**, les jours offerts au parrain sont retirés automatiquement.
 - Tout se règle dans l'onglet **Parrainage** (super-admin) : activer ou arrêter, nombre de jours offerts, jours d'essai en plus, plafond. Les jours déjà gagnés restent acquis.

@@ -32,7 +32,7 @@ Fichéo s'installe sans Play Store ni App Store, depuis le navigateur (applicati
 - Icônes PNG (Android 192/512, « maskable », iPhone 180) : refaites depuis le logo avec `node charte/icones/fabriquer-icones.js`.
 
 ## Parrainage
-Chaque enseignant a un lien personnel (`…/?p=CODE`) dans *Mon compte → Inviter des collègues*. Le collègue invité a un essai plus long ; à son premier paiement confirmé par SasPay, le parrain reçoit des jours gratuits, automatiquement. Code serveur : `src/parrainage.js` (table `parrainages`) ; règles réglables dans l'admin, onglet **Parrainage** ; mode d'emploi dans `GUIDE_ADMIN.md`.
+Chaque enseignant a un lien personnel (`…/?p=CODE`) dans *Mon compte → Inviter des collègues*. Le collègue invité a un essai plus long ; à son premier paiement confirmé par SasPay, le parrain reçoit des jours gratuits, automatiquement, s'il a lui-même déjà payé (une formule, ou la formule école de son directeur). Sinon la récompense est « en attente » et s'ajoute à son accès dès son premier paiement. Code serveur : `src/parrainage.js` (table `parrainages`) ; règles réglables dans l'admin, onglet **Parrainage** ; mode d'emploi dans `GUIDE_ADMIN.md`.
 
 ## Avis des utilisateurs
 Après sa première impression réussie, l'utilisateur est invité à noter Fichéo (1 à 5 étoiles) et à écrire un avis ; « Plus tard » le repropose 7 jours après, « Ne plus me demander » jamais. Il peut aussi le faire dans *Mon compte → Mon avis sur Fichéo*. Les avis sont relus dans l'admin (onglet **Avis**) ; la section « Ils utilisent Fichéo » de la page d'accueil n'affiche que les avis publiés **dont l'auteur a accepté la publication**, et reste cachée s'il n'y en a aucun. Code serveur : `src/avis.js` (table `avis`) ; application : `public/app/avis.js`.

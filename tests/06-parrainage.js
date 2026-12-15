@@ -1,5 +1,6 @@
 // Parrainage : lien personnel, essai plus long pour le collègue invité, jours offerts au parrain
 // seulement après un paiement confirmé, une seule fois, retirés si le paiement est remboursé, plafond, réglages admin.
+// Réservé aux parrains qui ont payé : sinon les jours sont « en attente » et donnés au premier paiement du parrain.
 // Parrain = dev:2 (enseignant), filleul = dev:1 (admin : seul compte qui peut payer en mode test).
 const { chromium } = require("playwright");
 const { B, M, SECRET, J, sleep, sql, suite, session, appel, remiseAZero, page } = require("./outils");
@@ -70,10 +71,24 @@ const { ok, section, fin } = suite("06-parrainage");
     const echec = sql(`SELECT saspay_session_id s FROM commandes WHERE id = '${c1}'`)[0].s;
     await fetch(`${M}/__payer?s=${echec}&phone=0700000001&webhook=${SECRET}`); await sleep(1200);
     ok(jusqua("dev:2") === null && lien().statut === "inscrit", "paiement refusé : rien pour le parrain");
-    const avant = Date.now();
     await payer(c1);
-    ok(Math.abs(jusqua("dev:2") - avant - 30 * J) < 60000, "carnet acheté par le collègue : 30 jours offerts au parrain, tout seuls");
+    ok(jusqua("dev:2") === null && lien().statut === "attente" && lien().jours === 30 && lien().commande_id === c1,
+      "parrain qui n'a jamais payé : les 30 jours sont mis en attente, rien n'est ajouté à son accès");
+    ok(sql("SELECT COUNT(*) n FROM droits WHERE user_id = 'dev:2' AND origine = 'parrainage'")[0].n === 0, "aucune période « Parrainage » tant qu'il n'a pas payé");
+    const ma = (await appel(E, "/api/me/parrainage")).j;
+    ok(ma.joursAttente === 30 && ma.joursGagnes === 0 && ma.abonnes === 1 && ma.aPaye === false, "Mon compte : 1 abonné, 30 jours en attente, 0 jour gagné");
+    await q.goto(B + "/app/#/compte"); await q.goto(B + "/app/#/parrainage"); await q.reload(); await q.waitForSelector("#parrainAttente");
+    ok(/30 jours vous attendent/.test(await q.textContent("#parrainAttente")) && /si vous avez vous-même payé une formule/.test(await q.textContent("#parrainage")),
+      "carte « Inviter des collègues » : « 30 jours vous attendent », dès votre premier paiement");
+    // Le parrain paie à son tour (compte de test autorisé à payer en mode test le temps de ce paiement) : les jours lui sont donnés
+    sql("UPDATE users SET role = 'admin' WHERE id = 'dev:2'");
+    const cp = (await appel(E, "/api/paiement/commande", "POST", { offre: "carnet10" })).j.commande.id;
+    const avant = Date.now();
+    await payer(cp);
+    sql("UPDATE users SET role = 'user' WHERE id = 'dev:2'");
+    ok(Math.abs(jusqua("dev:2") - avant - 30 * J) < 60000, "premier paiement du parrain : les 30 jours en attente s'ajoutent à son accès, tout seuls");
     ok(lien().statut === "recompense" && lien().jours === 30 && lien().commande_id === c1, "parrainage marqué récompensé");
+    ok((await appel(E, "/api/me/parrainage")).j.joursAttente === 0, "plus rien en attente");
     ok(sql("SELECT COUNT(*) n FROM droits WHERE user_id = 'dev:2' AND origine = 'parrainage'")[0].n === 1, "période d'accès « Parrainage » visible dans l'admin");
     const fin1 = jusqua("dev:2");
     await payer(await commande("annee"));

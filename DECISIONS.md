@@ -391,3 +391,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## Admin : profil affiché pour chaque utilisateur (15/12/2026)
 - La liste des utilisateurs montrait une étiquette seulement pour « Directeur » et « Conseiller », sous une colonne titrée « Enseignant » : le propriétaire ne savait pas qui était enseignant. La colonne s'appelle maintenant « Utilisateur » et chaque compte porte son étiquette (Enseignant, Directeur ou Conseiller, une couleur par profil).
 - L'export CSV écrit le profil en clair (« Enseignant » et non « enseignant ») pour préparer des messages adaptés à chaque profil.
+
+## Parrainage réservé aux parrains qui ont payé (15/12/2026)
+- Crainte du propriétaire : des enseignants qui partagent leur lien pour cumuler des mois gratuits sans jamais payer eux-mêmes.
+- Règle : la récompense (jours offerts) n'est donnée qu'à un parrain qui a déjà payé : une commande à lui confirmée, ou l'année reçue par la formule école payée par son directeur (`aPaye` dans `src/parrainage.js`).
+- Sinon, elle n'est pas perdue : statut `attente`, avec ses jours. À chaque paiement confirmé, `libererRecompenses` donne les jours en attente à l'acheteur (et aux enseignants couverts par une formule école), dans la limite du plafond annuel. Cela pousse aussi le parrain à payer.
+- Le collègue invité garde son essai plus long, que le parrain ait payé ou non. Un remboursement du collègue annule aussi une récompense en attente.
+- « Mon compte » affiche « N jours vous attendent » ; l'admin, le statut « abonné, jours en attente ». CGU mises à jour (article 4).

@@ -172,8 +172,8 @@ async function vuePaiement() {
 const STATUTS = { payee: "Payée", en_attente: "En attente", creation: "Création", echouee: "Échouée", erreur: "Erreur", remboursee: "Remboursée" };
 const STATUTS_USER = { essai: "Essai", abonne: "Abonné", expire: "Expiré", nouveau: "Nouveau", suspendu: "Suspendu" };
 const CLASSE_USER = { essai: "en_attente", abonne: "payee", expire: "creation", nouveau: "creation", suspendu: "echouee" };
-const STATUTS_PARRAINAGE = { inscrit: "inscrit, pas encore abonné", recompense: "abonné, jours offerts", plafond: "abonné, plafond atteint", annule: "annulé" };
-const CLASSE_PARRAINAGE = { inscrit: "en_attente", recompense: "payee", plafond: "creation", annule: "echouee" };
+const STATUTS_PARRAINAGE = { inscrit: "inscrit, pas encore abonné", recompense: "abonné, jours offerts", attente: "abonné, jours en attente (le parrain n’a pas encore payé)", plafond: "abonné, plafond atteint", annule: "annulé" };
+const CLASSE_PARRAINAGE = { inscrit: "en_attente", recompense: "payee", attente: "creation", plafond: "creation", annule: "echouee" };
 const jour = (t) => (t ? new Date(t).toLocaleDateString("fr-FR") : "—");
 const nombre = (n) => String(n ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 + " %" : "—");
@@ -581,7 +581,7 @@ async function vueParrainage() {
       ${r.derniers.length ? r.derniers.map((d) => `<tr><td>${dateHeure(d.inscrit_le)}</td>
         <td>${d.filleul ? `<a href="#/utilisateurs/${encodeURIComponent(d.filleul_id)}">${esc(d.filleul)}</a>` : '<span class="muted">compte supprimé</span>'}</td>
         <td>${d.parrain ? `<a href="#/utilisateurs/${encodeURIComponent(d.parrain_id)}">${esc(d.parrain)}</a>` : "—"}</td>
-        <td><span class="st ${CLASSE_PARRAINAGE[d.statut] || ""}">${esc(STATUTS_PARRAINAGE[d.statut] || d.statut)}</span>${d.statut === "recompense" ? ` <span class="small">+${d.jours} j</span>` : ""}${d.motif ? `<br><span class="muted small">${esc(d.motif)}</span>` : ""}</td></tr>`).join("")
+        <td><span class="st ${CLASSE_PARRAINAGE[d.statut] || ""}">${esc(STATUTS_PARRAINAGE[d.statut] || d.statut)}</span>${d.statut === "recompense" || d.statut === "attente" ? ` <span class="small">+${d.jours} j</span>` : ""}${d.motif ? `<br><span class="muted small">${esc(d.motif)}</span>` : ""}</td></tr>`).join("")
         : `<tr><td colspan="4" class="muted">Rien pour l'instant.</td></tr>`}</tbody></table></div>`;
   $("#fParrainage").onsubmit = async (ev) => {
     ev.preventDefault(); const f = ev.target;
