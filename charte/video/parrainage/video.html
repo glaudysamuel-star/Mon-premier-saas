@@ -2,7 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <!-- Vidéo « motion » pour les enseignants : le parrainage (« Inviter des collègues »). Rendu : node rendu.js (voir LISEZMOI.md).
      Règles montrées = réglages actuels du parrainage (admin, onglet Parrainage) : essai 18 jours au lieu de 14 pour le collègue,
-     1 mois gratuit par collègue qui achète une formule, 2 mois pour l'année scolaire, plafond 365 jours par an.
+     1 mois gratuit par collègue qui achète une formule, 2 mois pour l'année scolaire, plafond 365 jours par an,
+     réservé aux parrains qui ont déjà payé (sinon jours en attente jusqu'à leur premier paiement).
      Chaque scène a son début --t et sa fin --f (secondes) ; ses éléments apparaissent à --t + --d.
      Seules des fonctions qui existent dans Fichéo sont montrées ; chiffres et noms fictifs ; aucun prix. -->
 <style>
@@ -318,6 +319,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
     <div class="rc pop" style="--d:1.2s"><b>1 <small>mois</small></b><span>gratuit</span><p>pour chaque collègue qui achète une formule</p></div>
     <div class="rc fort pop" style="--d:3.4s"><b>2 <small>mois</small></b><span>gratuits</span><p>s’il choisit l’année scolaire</p></div>
   </div>
+  <div class="abs grand in" style="top:845px;font-family:SS3;font-weight:600;font-size:34px;color:var(--muted);--d:4.6s">Réservé aux enseignants qui ont déjà payé une formule</div>
   <div class="abs gains" style="top:930px">
     <div class="gain glisse" style="--d:6.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Ajoutés tout seuls à votre accès</div>
     <div class="gain glisse" style="--d:8.0s"><span class="ok"><svg><use href="#coche"/></svg></span>Dès que son paiement est confirmé</div>

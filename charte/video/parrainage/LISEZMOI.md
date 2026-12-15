@@ -2,7 +2,7 @@
 
 - `ficheo-parrainage.mp4` : 1080 × 1920 (vertical, pour WhatsApp et Facebook), 74 s, voix off (`voix-off.mp3`, reçue le 15/12/2026), musique et effets.
 - `VOIX.md` : le texte de la voix off, scène par scène, avec les repères de temps.
-- Les règles montrées sont les réglages actuels du parrainage (admin, onglet **Parrainage**) : essai de 18 jours au lieu de 14 pour le collègue invité, 1 mois gratuit pour chaque collègue qui achète une formule, 2 mois s'il choisit l'année scolaire, au plus 365 jours gagnés par an. **Si ces réglages changent, la vidéo devient fausse** : changer les chiffres dans `video.html` et `VOIX.md`, puis refaire la vidéo.
+- Les règles montrées sont les réglages actuels du parrainage (admin, onglet **Parrainage**) : essai de 18 jours au lieu de 14 pour le collègue invité, 1 mois gratuit pour chaque collègue qui achète une formule, 2 mois s'il choisit l'année scolaire, au plus 365 jours gagnés par an, et seulement pour un parrain qui a déjà payé une formule (sinon les jours attendent son premier paiement). **Si ces réglages changent, la vidéo devient fausse** : changer les chiffres dans `video.html` et `VOIX.md`, puis refaire la vidéo.
 - Captures (`cap-*.png`, tirées de `charte/captures/parrainage/`) : données fictives (KOUADIO Marie, YAO Koffi) ; l'adresse du site est remplacée par « Votre lien Fichéo ». Pas de prix.
 
 ## Refaire la vidéo
