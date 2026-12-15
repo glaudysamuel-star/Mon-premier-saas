@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **15/12/2026**. Résultat : **726 vérifications réussies, 0 échec** (version 3, étape 5 : conseiller pédagogique, 57 vérifications dans `13-conseiller.js` ; lien d'invitation WhatsApp, 27 dans `14-invitation.js` ; avant : 641 à l'étape 4).
+Dernier passage complet : **15/12/2026**. Résultat : **735 vérifications réussies, 0 échec** (polices de la marque hébergées par Fichéo, 9 vérifications dans `15-polices.js` ; version 3, étape 5 : conseiller pédagogique, 57 vérifications dans `13-conseiller.js` ; lien d'invitation WhatsApp, 27 dans `14-invitation.js` ; avant : 641 à l'étape 4).
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
@@ -29,6 +29,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 | `tests/12-formule-ecole.js` | Formule école et espace directeur (mode test, imitation de SasPay) : offres absentes de la page des enseignants, école vérifiée obligatoire, mode test réservé aux administrateurs, au moins 3 classes, enseignants d'une autre école ou identifiants invalides refusés, montant « 6000.00 », double appui, droits après verify SUCCESS une seule fois (enseignant déjà abonné qui garde ses jours, directeur avec une classe, espace directeur), fiches de l'école sans toucher au carnet, espace seul, prix modifié dans l'admin, remboursement, écrans (cases cochées, minimum, page de paiement, retour vers Mon école, fiche verrouillée) | ✅ 46 / 46 |
 | `tests/13-conseiller.js` | Conseiller pédagogique : secteur et code, champs invalides, aperçu du code (rien d'interne), rattachement par le directeur, accord et refus du conseiller, secteur reconnu à 2 écoles vérifiées (école non vérifiée qui ne compte pas), tableau d'une école identique à celui du directeur, aucune donnée d'élève, école non vérifiée ou hors secteur fermée, synthèse du secteur, impression gratuite, départ d'une école, nouveau code, école retirée ou fermée, changement de profil refusé, export, admin, écrans téléphone (conseiller et directeur), suppression du compte | ✅ 57 / 57 |
 | `tests/14-invitation.js` | Lien d'invitation WhatsApp : lien avec le code dans le message, directeur qui touche son propre lien, enseignant inscrit (demande en un appui, pas de doublon), nouvel enseignant (connexion puis inscription, page « Rejoindre » ouverte toute seule), lien de parrainage gardé, code invalide, mauvais profil, « Fermer cette invitation », code changé, lien du conseiller pour les directeurs | ✅ 27 / 27 |
+| `tests/15-polices.js` | Polices de la marque servies par Fichéo : chargées sur l'accueil, les tarifs, l'application et l'admin même quand Google Fonts est bloqué, et toujours là hors connexion une fois l'application mise en cache | ✅ 9 / 9 |
 
 ## Ce qui passe
 

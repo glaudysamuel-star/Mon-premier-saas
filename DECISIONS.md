@@ -318,3 +318,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - La page de connexion et l'inscription annoncent l'invitation ; l'inscription coche le bon profil (enseignant ou directeur).
 - Rien ne change côté serveur : la demande passe par les mêmes routes (`/api/ecole/rejoindre`, `/api/ecole/secteur`), avec les mêmes contrôles et limites de tentatives. Le code reste aussi à taper à la main (Mon compte, Mon école).
 - Les liens déjà envoyés avant ce changement ouvrent seulement l'accueil : il faut renvoyer le lien depuis Mon école.
+
+## 15/12/2026 — Polices de la marque hébergées par Fichéo
+
+- Constat : sur le téléphone d'un utilisateur, l'application s'affichait avec la police manuscrite du thème du téléphone. Les polices venaient de Google Fonts ; quand elles ne se chargeaient pas (réseau lent, blocage), le téléphone prenait sa propre police.
+- Décision : Plus Jakarta Sans, Source Sans 3 et DM Mono sont servies par Fichéo (`public/polices/`, fichiers woff2 d'origine, licence OFL dans `LICENCE.txt`, déclarées dans `marque.css`). Les deux polices principales sont préchargées, et l'application les garde hors connexion (cache `ficheo-app-v38`).
+- Conséquences : plus aucun appel à Google Fonts (CSP `font-src 'self'`), moins d'appels réseau tiers, même apparence sur tous les téléphones. Vérifié par `tests/15-polices.js`.
