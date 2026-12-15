@@ -487,11 +487,15 @@ async function handleApi(req, env, ctx) {
     return json(await vueParrainage(env, user, urlApp(env, req)));
   }
 
-  // Communauté WhatsApp des abonnés : le lien n'est donné qu'à ceux qui ont payé (décidé ici, jamais par le navigateur)
+  // Communauté WhatsApp : la chaîne (ouverte à tous les inscrits) et le groupe des abonnés.
+  // Le lien du groupe n'est donné qu'à ceux qui ont payé (décidé ici, jamais par le navigateur) ;
+  // les autres savent seulement qu'il existe, pour voir le bouton « Réservé aux abonnés ».
   if (path === "/api/me/communaute" && method === "GET") {
-    if (!user.cgu_at || !(await aPaye(env, user.id))) return json({ lien: null });
-    const r = await env.DB.prepare(`SELECT valeur FROM reglages WHERE cle = 'general.communaute'`).first();
-    return json({ lien: r ? r.valeur : null });
+    if (!user.cgu_at) return json({ chaine: null, groupe: null, groupeExiste: false, abonne: false });
+    const { results } = await env.DB.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.chaine', 'general.communaute')`).all();
+    const r = Object.fromEntries(results.map((x) => [x.cle, x.valeur]));
+    const abonne = await aPaye(env, user.id);
+    return json({ chaine: r["general.chaine"] || null, groupe: abonne ? r["general.communaute"] || null : null, groupeExiste: !!r["general.communaute"], abonne });
   }
 
   // Mon compte : modifier son nom et son numéro WhatsApp

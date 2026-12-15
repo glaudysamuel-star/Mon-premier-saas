@@ -95,12 +95,16 @@ Fiche de l'utilisateur → **Suspendre le compte** → motif obligatoire. La per
 **Offres** (super-admin) → modifier le prix → **Enregistrer**. Le nouveau prix vaut tout de suite pour les nouveaux paiements ; les abonnements déjà payés ne changent pas.
 **Prévenez aussi le développeur** : les pages publiques (accueil, tarifs) affichent le prix écrit dans le site. Pensez enfin aux CGV.
 
-### La communauté WhatsApp des abonnés
-1. Dans WhatsApp, créez le groupe (ou la communauté, ou la chaîne), puis copiez son lien d'invitation (il commence par `https://chat.whatsapp.com/` ou `https://whatsapp.com/channel/`).
-2. Dans l'admin : **Réglages** → « Lien de la communauté WhatsApp des abonnés » → collez le lien → **Enregistrer**.
-3. Le bouton « Rejoindre la communauté » apparaît sur l'accueil des enseignants **qui ont payé** (une formule, ou la formule école de leur directeur). Les enseignants en essai ne le voient pas.
+### La communauté WhatsApp (chaîne et groupe des abonnés)
+Tous les inscrits voient sur leur accueil une carte « La communauté Fichéo sur WhatsApp » avec deux boutons :
+- **Suivre la chaîne Fichéo** : ouvert à tous (annonces, promotions, conseils ; vous seul y écrivez).
+- **Groupe des abonnés** (mis en avant) : il ouvre le groupe pour ceux qui ont payé (une formule, ou la formule école de leur directeur). Pour les autres, il est marqué « Réservé aux abonnés » avec un cadenas et mène à la page des formules : le lien du groupe ne leur est jamais envoyé.
 
-Pour retirer le bouton, videz le champ et enregistrez. Si le lien a été partagé hors du groupe des abonnés, réinitialisez-le dans WhatsApp puis collez le nouveau lien ici : l'ancien ne marche plus.
+Pour les régler :
+1. Dans WhatsApp, créez la chaîne et le groupe, puis copiez leurs liens (`https://whatsapp.com/channel/…` pour la chaîne, `https://chat.whatsapp.com/…` pour le groupe).
+2. Dans l'admin : **Réglages** → collez les deux liens → **Enregistrer**.
+
+Un champ vide = pas de bouton. Si le lien du groupe a circulé hors des abonnés, réinitialisez-le dans WhatsApp et collez le nouveau ici : l'ancien ne marche plus.
 
 ### Changer le numéro WhatsApp du support
 **Réglages** → numéro → **Enregistrer**. Tous les boutons « WhatsApp » de l'application changent aussitôt. Les pages publiques gardent l'ancien numéro jusqu'à leur mise à jour : prévenez le développeur.

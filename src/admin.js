@@ -423,9 +423,9 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
 
   // ---------- Réglages généraux (non secrets) ----------
   if (path === "/api/admin/reglages" && method === "GET") {
-    const { results } = await db.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.whatsapp', 'general.email', 'general.communaute')`).all();
+    const { results } = await db.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.whatsapp', 'general.email', 'general.communaute', 'general.chaine')`).all();
     const r = Object.fromEntries(results.map((x) => [x.cle, x.valeur]));
-    return json({ whatsapp: r["general.whatsapp"] || null, communaute: r["general.communaute"] || null, email: r["general.email"] || env.CONTACT_EMAIL || null,
+    return json({ whatsapp: r["general.whatsapp"] || null, communaute: r["general.communaute"] || null, chaine: r["general.chaine"] || null, email: r["general.email"] || env.CONTACT_EMAIL || null,
       emailDepuisCloudflare: !r["general.email"] && !!env.CONTACT_EMAIL, superadmin: estSuperAdmin(user) });
   }
   if (path === "/api/admin/reglages" && method === "POST") {
@@ -440,20 +440,22 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       const e = String(b.email).trim().toLowerCase();
       if (e.length > 120 || !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(e)) erreurs.email = "Adresse email invalide."; else ecrits.push(["general.email", e]);
     }
-    // Lien de la communauté WhatsApp des abonnés (groupe ou chaîne) ; vide = plus de bouton
-    let effacerCommunaute = false;
-    if (b.communaute === "") effacerCommunaute = true;
-    else if (b.communaute != null) {
-      const c = String(b.communaute).trim();
-      if (c.length > 200 || !/^https:\/\/(chat\.whatsapp\.com\/[A-Za-z0-9]+|(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9]+)\/?$/.test(c))
-        erreurs.communaute = "Lien WhatsApp invalide (il commence par https://chat.whatsapp.com/ ou https://whatsapp.com/channel/).";
-      else ecrits.push(["general.communaute", c]);
+    // Liens WhatsApp : chaîne ouverte à tous (general.chaine) et groupe des abonnés (general.communaute) ; vide = pas de lien
+    const LIEN_WA = /^https:\/\/(chat\.whatsapp\.com\/[A-Za-z0-9]+|(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9]+)\/?$/;
+    const effaces = [];
+    for (const [champ, cle] of [["communaute", "general.communaute"], ["chaine", "general.chaine"]]) {
+      if (b[champ] === "") effaces.push(cle);
+      else if (b[champ] != null) {
+        const c = String(b[champ]).trim();
+        if (c.length > 200 || !LIEN_WA.test(c)) erreurs[champ] = "Lien WhatsApp invalide (il commence par https://chat.whatsapp.com/ ou https://whatsapp.com/channel/).";
+        else ecrits.push([cle, c]);
+      }
     }
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
-    if (effacerCommunaute) await db.prepare(`DELETE FROM reglages WHERE cle = 'general.communaute'`).run();
+    for (const cle of effaces) await db.prepare(`DELETE FROM reglages WHERE cle = ?`).bind(cle).run();
     for (const [cle, valeur] of ecrits) await db.prepare(`INSERT INTO reglages (cle, valeur, maj_le, maj_par) VALUES (?, ?, ?, ?)
       ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur, maj_le = excluded.maj_le, maj_par = excluded.maj_par`).bind(cle, valeur, now, user.id).run();
-    await journal(env, user, "reglages:general", { ...Object.fromEntries(ecrits.map(([k, v]) => [k, v])), ...(effacerCommunaute ? { "general.communaute": "(retiré)" } : {}) });
+    await journal(env, user, "reglages:general", { ...Object.fromEntries(ecrits.map(([k, v]) => [k, v])), ...Object.fromEntries(effaces.map((k) => [k, "(retiré)"])) });
     return json({ ok: true });
   }
 

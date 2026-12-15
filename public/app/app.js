@@ -46,6 +46,7 @@ const IC = {
   dots: '<path d="M12 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm0 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm0 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/>',
   plussq: '<path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm6 4a1 1 0 0 0-1 1v3H8a1 1 0 1 0 0 2h3v3a1 1 0 1 0 2 0v-3h3a1 1 0 1 0 0-2h-3V8a1 1 0 0 0-1-1Z"/>',
   etoile: '<path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9L12 2.8Z"/>',
+  lock: '<path d="M12 2a5 5 0 0 1 5 5v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3Zm0 9a1.5 1.5 0 0 0-1 2.6V18a1 1 0 1 0 2 0v-2.4A1.5 1.5 0 0 0 12 13Z"/>',
   chev: '<path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"/>',
 };
 const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
@@ -298,27 +299,32 @@ function renderHome() {
   majCarteEcole();
 }
 
-// Communauté WhatsApp des abonnés : le serveur ne donne le lien qu'à ceux qui ont payé.
-// Gardé sur le téléphone pour l'afficher aussi sans réseau.
+// Communauté WhatsApp : chaîne ouverte à tous + groupe des abonnés (mis en avant).
+// Le serveur ne donne le lien du groupe qu'à ceux qui ont payé ; les autres voient le bouton « Réservé aux abonnés »,
+// qui les mène aux formules. Gardé sur le téléphone pour s'afficher aussi sans réseau.
 const COMMUNAUTE = "ficheo:communaute";
-function carteCommunaute(lien) {
-  return `<div class="card communaute" id="carteCommunaute"><span class="badge wa-badge">${ic("wa")}</span><div class="grow">
-    <b class="card-t">La communauté des abonnés Fichéo</b>
-    <p class="muted small" style="margin:4px 0 10px">Recevez en premier les nouveautés, les conseils et les nouvelles fiches.</p>
-    <a class="btn btn-sm wa" href="${esc(lien)}" target="_blank" rel="noopener">${ic("wa")} Rejoindre la communauté</a></div></div>`;
+function carteCommunaute(c) {
+  const groupe = c.groupeExiste ? (c.groupe
+    ? `<a class="btn btn-block wa groupe-abonnes" href="${esc(c.groupe)}" target="_blank" rel="noopener">${ic("wa")}<span><b>Groupe des abonnés</b><small>Les nouveautés en premier</small></span></a>`
+    : `<a class="btn btn-block btn-accent groupe-abonnes verrou" href="#/abonnement">${ic("lock")}<span><b>Groupe des abonnés</b><small>Réservé aux abonnés : abonnez-vous pour le rejoindre</small></span></a>`) : "";
+  const chaine = c.chaine ? `<a class="btn btn-block btn-ghost chaine-ficheo" href="${esc(c.chaine)}" target="_blank" rel="noopener">${ic("wa")} Suivre la chaîne Fichéo</a>` : "";
+  if (!groupe && !chaine) return "";
+  return `<div class="card communaute" id="carteCommunaute"><b class="card-t">La communauté Fichéo sur WhatsApp</b>
+    <p class="muted small" style="margin:4px 0 12px">${c.groupe ? "Vous êtes abonné : rejoignez le groupe pour recevoir en premier les nouveautés, les conseils et les nouvelles fiches." : "Suivez les nouvelles de Fichéo. Les abonnés reçoivent tout en premier dans leur groupe."}</p>
+    ${groupe}${chaine}</div>`;
 }
 async function majCommunaute() {
-  const placer = (lien) => {
+  const placer = (c) => {
     $("#carteCommunaute")?.remove();
     const avant = $("#newClass");
-    if (lien && avant) avant.insertAdjacentHTML("afterend", carteCommunaute(lien));
+    if (c && avant) avant.insertAdjacentHTML("afterend", carteCommunaute(c));
   };
-  placer(localStorage.getItem(COMMUNAUTE));
+  try { placer(JSON.parse(localStorage.getItem(COMMUNAUTE))); } catch {}
   if (!navigator.onLine) return;
   try {
     const r = await api("/api/me/communaute");
-    if (r.lien) localStorage.setItem(COMMUNAUTE, r.lien); else localStorage.removeItem(COMMUNAUTE);
-    placer(r.lien);
+    localStorage.setItem(COMMUNAUTE, JSON.stringify(r));
+    placer(r);
   } catch {}
 }
 

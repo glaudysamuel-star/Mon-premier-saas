@@ -778,6 +778,11 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .offre .prix s { font-size: .8em; font-weight: 400; margin-right: 2px; }
 .promo-offre { display: block; color: #B45309; margin-bottom: 2px; }
 
-/* Communauté WhatsApp des abonnés (accueil) */
-.communaute { display: flex; gap: 14px; align-items: flex-start; margin-top: 20px; border: 2px solid #1F9D55; }
-.badge.wa-badge { background: #1F9D55; color: #fff; }
+/* Communauté WhatsApp (accueil) : groupe des abonnés mis en avant, chaîne ouverte à tous */
+.communaute { margin-top: 20px; border: 2px solid var(--color-secondary); }
+.groupe-abonnes { display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 12px 16px; min-height: 60px; margin-bottom: 10px; }
+.groupe-abonnes .ic { width: 26px; height: 26px; flex: none; }
+.groupe-abonnes span { display: flex; flex-direction: column; line-height: 1.25; }
+.groupe-abonnes b { font-size: 17px; }
+.groupe-abonnes small { font-size: 13px; font-weight: 500; opacity: .9; }
+.groupe-abonnes.wa { box-shadow: 0 0 0 3px rgba(31, 157, 85, .2); }
