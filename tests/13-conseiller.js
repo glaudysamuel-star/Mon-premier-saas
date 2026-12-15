@@ -150,7 +150,8 @@ function classe(niveau, nom) {
     await p.waitForSelector(".tb-tuiles");
     ok(/Écoles\s*2/.test(await p.textContent("#sectTuiles")) && /2 classes · 12 élèves/.test(await p.textContent(`[data-chiffres="${rsA2}"]`)), "tuiles du secteur et chiffres de chaque école");
     ok(await largeur(p) <= 360, "Mon secteur sans débordement");
-    await p.click(`a[href="#/secteur/ecole/${rsA2}/tableau"]`); await p.waitForSelector(".tb-tuiles");
+    await p.click(`a[href="#/secteur/ecole/${rsA2}/tableau"]`); // les tuiles du secteur sont déjà là : on attend le titre du tableau
+    await p.waitForFunction(() => /Tableau de bord/.test(document.querySelector(".page-head h1")?.textContent || "") && document.querySelector(".tb-tuiles"));
     ok(/EPP Les Flamboyants/.test(await p.textContent(".page-head")) && /Mon secteur/.test(await p.textContent(".back")), "tableau de l'école, retour vers Mon secteur");
     ok(await largeur(p) <= 360, "tableau sans débordement");
     await p.click(`a[href="#/secteur/ecole/${rsA2}/fiche/1"]`); await p.waitForSelector("#fiche");

@@ -303,3 +303,18 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Impression** : un conseiller reconnu imprime gratuitement les fiches « Résultats de l'école » et « Bilan de fin d'année » des écoles de son secteur (profil gratuit). Le serveur le décide (`peutImprimerEcole` → « conseiller »).
 - **Comptes de test** : la connexion de test (`/api/auth/dev`, seulement avec `DEV_LOGIN=1`) passe de 5 à 8 comptes pour avoir un conseiller et trois écoles.
 - **Partie 2 (fiches de visite de classe et d'observation)** : pas commencée. Il faut les modèles officiels (photos), comme pour les fiches PNAPAS : rien n'est inventé.
+
+## 15/12/2026 — Lien d'invitation (école et secteur)
+
+- **Problème vu sur le téléphone du propriétaire** : le message WhatsApp du directeur contenait seulement l'adresse de l'application. Le lien ouvrait l'accueil, sans page pour valider le code. Le directeur qui touchait son propre lien retombait sur sa propre école.
+- **Solution** : le lien porte le code, `…/app/?ecole=EC-XXXXXX` (pour les enseignants) ou `…/app/?secteur=SC-XXXXXX` (pour les directeurs, envoyé par le conseiller). Le téléphone garde le code 30 jours (`ficheo:invitation`) : il survit à la connexion Google et à l'inscription. Le code est retiré de l'adresse ; un lien de parrainage `?p=` dans la même adresse est gardé.
+- La page **« Rejoindre une école »** (ou « Rejoindre un secteur ») s'ouvre seule une fois connecté et inscrit. Elle montre l'école et le directeur (ou le secteur et le conseiller), ce qu'ils verront, et le bouton « Demander à rejoindre ». Les cas particuliers ont chacun un message :
+  - c'est le lien de mon école ou de mon secteur ;
+  - mauvais profil ;
+  - directeur sans école ;
+  - déjà membre ou demande déjà envoyée ;
+  - code changé ;
+  - « Ce n'est pas mon école ».
+- La page de connexion et l'inscription annoncent l'invitation ; l'inscription coche le bon profil (enseignant ou directeur).
+- Rien ne change côté serveur : la demande passe par les mêmes routes (`/api/ecole/rejoindre`, `/api/ecole/secteur`), avec les mêmes contrôles et limites de tentatives. Le code reste aussi à taper à la main (Mon compte, Mon école).
+- Les liens déjà envoyés avant ce changement ouvrent seulement l'accueil : il faut renvoyer le lien depuis Mon école.

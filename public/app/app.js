@@ -197,6 +197,7 @@ function renderLogin() {
     <img class="logo-big" src="/logo/ficheo-icone-app.svg" alt="">
     <h1>Bienvenue sur Fichéo</h1>
     <p class="lead">Moins de paperasse, plus de temps pour vos élèves.</p>
+    ${lireInvitation() ? `<div class="alert alert-info" id="invitationLogin">${lireInvitation().type === "ecole" ? "<b>Invitation de votre école</b> Connectez-vous avec votre compte Google : ensuite, vous pourrez demander à rejoindre l’école." : "<b>Invitation d’un conseiller pédagogique</b> Connectez-vous avec votre compte de directeur : ensuite, vous pourrez rattacher votre école au secteur."}</div>` : ""}
     ${cfg.googleClientId ? '<div id="gbtn" class="gbtn"></div>' : ""}
     ${cfg.devLogin ? '<button id="devLogin" class="btn btn-ghost">Connexion de test (local)</button>' : ""}
     ${!cfg.googleClientId && !cfg.devLogin ? '<div class="alert alert-warning">La connexion n’est pas encore activée sur ce site. Revenez très bientôt.</div>' : ""}
@@ -772,6 +773,12 @@ function renderBienvenue() {
     $("#sousTitre").textContent = `Encore une étape, et votre essai gratuit de ${total} jours commence.`;
   }).catch(() => {});
   brancherChoixProfil(f);
+  // Arrivé par le lien d'une école (ou d'un secteur) : on le dit, et on propose le bon profil
+  const inv = texteInvitationInscription();
+  if (inv) {
+    $("#invitation").innerHTML = inv.html; $("#invitation").hidden = false;
+    if (!state.user.profil || state.user.profil === "enseignant") f.querySelector(`[data-profil="${inv.profil}"]`)?.click();
+  }
   const montrer = (erreurs = {}) => ["profil", "nom", "whatsapp", "drena", "iepp", "secteur", "cgu"].forEach((k) => {
     const box = $("#f-" + k), e = $(".err", box);
     box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
@@ -993,6 +1000,7 @@ function render() {
   if (!state.user) return renderLogin();
   if (!state.user.onboarded) return renderBienvenue();
   document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove(); document.getElementById("page-paysage")?.remove();
+  if (ouvrirInvitationSiBesoin()) return; // le changement d'adresse relance render() sur « Rejoindre »
   if (location.hash === "#/abonnement") return renderAbonnement();
   if (location.hash === "#/compte") return renderCompte();
   if (location.hash === "#/parrainage") return renderCompte(true);

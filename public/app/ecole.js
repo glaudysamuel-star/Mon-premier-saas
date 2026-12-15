@@ -154,6 +154,7 @@ function routeEcole(hash) {
   if (m) { choisirCtx(CTX_DIRECTEUR); renderFicheEcole(m[1]); return true; }
   // Étape 5 : le conseiller pédagogique
   if (hash === "#/secteur") { renderSecteur(); return true; }
+  if (hash === "#/rejoindre") { renderRejoindre(); return true; }
   const s = hash.match(/^#\/secteur\/ecole\/(rs_[a-f0-9]{20})\/(tableau|fiche\/([1-4]|bilan|fin))$/);
   if (s) {
     choisirCtx({ base: `#/secteur/ecole/${s[1]}`, api: `/api/secteur/ecoles/${s[1]}/tableau`, retour: "Mon secteur", retourHref: "#/secteur", cle: ":" + s[1] });
@@ -212,7 +213,7 @@ function dessinerEcole(r) {
     return;
   }
   const v = e.verification;
-  const message = `Bonjour, notre école ${e.nom} utilise Fichéo pour les notes, les moyennes et les fiches PNAPAS. Pour rejoindre l'école : ouvrez Fichéo, Mon compte, Mon école, et tapez le code ${e.code}. ${location.origin}/app/`;
+  const message = `Bonjour, notre école ${e.nom} utilise Fichéo pour les notes, les moyennes et les fiches PNAPAS. Pour rejoindre l'école : touchez ce lien, connectez-vous avec votre compte Google, puis touchez « Demander à rejoindre cette école ». ${lienInvitation("ecole", e.code)} (code de l'école : ${e.code})`;
   const ligne = (m, actions) => `<div class="lst membre"><div class="grow"><b>${esc(m.nom)}</b><div class="muted small num">${actions === "demande" ? "Demande du " + jourFr(m.demandeLe) : "Membre depuis le " + jourFr(m.accepteLe || m.demandeLe)}</div></div>
     ${actions === "demande"
       ? `<button class="btn btn-primary btn-sm" data-act="accepter" data-id="${esc(m.id)}">Accepter</button><button class="btn btn-ghost btn-sm" data-act="refuser" data-id="${esc(m.id)}" data-nom="${esc(m.nom)}">Refuser</button>`
@@ -226,9 +227,9 @@ function dessinerEcole(r) {
         <span class="muted">${e.espaceJusqua && e.espaceJusqua > Date.now() ? `Espace directeur actif jusqu’au <b class="num">${jourFr(e.espaceJusqua - 1)}</b>` : "L’année de vos enseignants en un seul paiement, et l’impression des fiches de l’école"}</span></span>${ic("chev", "ic chev")}</a>`
       : `<div class="alert alert-info"><b>École en attente de vérification</b> Le tableau de bord de l’école s’ouvrira quand ${v.seuil} enseignants l’auront rejointe (<span class="num">${Math.min(v.enseignants, v.seuil)}</span> sur <span class="num">${v.seuil}</span>).${v.parAdmin === "non" ? " L’équipe Fichéo a suspendu la vérification : écrivez-nous sur WhatsApp." : ""}</div>`}
     <div class="card"><b class="card-t">Code de l’école</b>
-      <p class="muted small" style="margin:6px 0 10px">Vos enseignants le tapent dans Mon compte, Mon école. Vous acceptez ensuite leur demande.</p>
+      <p class="muted small" style="margin:6px 0 10px">Envoyez le lien sur WhatsApp : chaque enseignant l’ouvre sur son propre téléphone, avec son propre compte, et demande à rejoindre l’école. Il peut aussi taper le code dans Mon compte, Mon école. Vous acceptez ensuite sa demande ici.</p>
       <div class="code-ecole num" id="codeEcole">${esc(e.code)}</div>
-      <a class="btn btn-block wa" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener" style="margin-top:10px">${ic("wa")} Envoyer le code sur WhatsApp</a>
+      <a class="btn btn-block wa" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener" style="margin-top:10px">${ic("wa")} Envoyer le lien sur WhatsApp</a>
       <button class="btn btn-text btn-sm" id="nouveauCode" style="padding:0;margin-top:10px">Changer le code</button></div>
     ${e.demandes.length ? `<div class="card"><b class="card-t">Demandes en attente (<span class="num">${e.demandes.length}</span>)</b>
       <p class="muted small" style="margin:6px 0 6px">N’acceptez que les enseignants de votre école.</p>${e.demandes.map((m) => ligne(m, "demande")).join("")}</div>` : ""}
@@ -568,7 +569,7 @@ function carteSecteurDirecteur(e) {
   return `<div class="card" id="carteSecteur"><b class="card-t">Secteur pédagogique</b>
     <p class="muted small" style="margin:6px 0 10px">Votre conseiller pédagogique utilise Fichéo ? Demandez-lui le code de son secteur et tapez-le ici.</p>
     <form id="formSecteur" novalidate style="display:flex;gap:8px;align-items:flex-start">
-      <label class="field" style="flex:1;margin:0"><span class="sr">Code du secteur</span><input class="input num" name="code" placeholder="SC-XXXXXX" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <label class="field" style="flex:1;margin:0"><span class="sr">Code du secteur</span><input class="input num" name="code" placeholder="SC-XXXXXX" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${lireInvitation()?.type === "secteur" ? esc(lireInvitation().code) : ""}"></label>
       <button class="btn btn-primary btn-sm" type="submit" style="margin-top:4px">Voir</button></form>
     <small class="err" id="secteurErr" hidden></small><div id="apercuSecteur"></div></div>`;
 }
@@ -665,7 +666,7 @@ function dessinerSecteur(r) {
     return;
   }
   const et = s.etat;
-  const message = `Bonjour, je suis votre conseiller pédagogique (secteur ${s.nom}). Je suis les écoles du secteur avec Fichéo. Pour rattacher votre école : ouvrez Fichéo, Mon école, Secteur pédagogique, et tapez le code ${s.code}. ${location.origin}/app/`;
+  const message = `Bonjour, je suis votre conseiller pédagogique (secteur ${s.nom}). Je suis les écoles du secteur avec Fichéo. Pour rattacher votre école : touchez ce lien, connectez-vous avec votre compte de directeur, puis touchez « Demander à rejoindre ce secteur ». ${lienInvitation("secteur", s.code)} (code du secteur : ${s.code})`;
   const ligne = (x, demande) => `<div class="lst membre" data-rs="${esc(x.id)}"><div class="grow"><b>${esc(x.nom)}</b>
       <div class="muted small">${esc([x.directeur && "Directeur : " + x.directeur, x.iepp && "IEPP " + x.iepp].filter(Boolean).join(" · "))}</div>
       <div class="muted small">${x.verifiee ? `<span class="txt-ok">École vérifiée</span>` : "École pas encore vérifiée"}${demande ? ` · demande du <span class="num">${jourFr(x.demandeLe)}</span>` : ""}</div>
@@ -677,9 +678,9 @@ function dessinerSecteur(r) {
     ${et.reconnu ? `<div class="alert alert-success"><b>Secteur reconnu</b> ${et.ecoles} écoles vérifiées l’ont rejoint. Touchez « Tableau » pour voir les chiffres d’une école.</div><div id="sectTuiles"></div>`
       : `<div class="alert alert-info"><b>Secteur en attente</b> Les chiffres des écoles s’ouvriront quand ${et.seuil} écoles vérifiées auront rejoint votre secteur (<span class="num">${Math.min(et.ecoles, et.seuil)}</span> sur <span class="num">${et.seuil}</span>). Une école est vérifiée quand 2 enseignants l’ont rejointe.</div>`}
     <div class="card"><b class="card-t">Code du secteur</b>
-      <p class="muted small" style="margin:6px 0 10px">Les directeurs le tapent dans Mon école, Secteur pédagogique. Vous acceptez ensuite leur demande.</p>
+      <p class="muted small" style="margin:6px 0 10px">Envoyez le lien sur WhatsApp : chaque directeur l’ouvre sur son téléphone, avec son compte, et demande à rattacher son école. Il peut aussi taper le code dans Mon école, Secteur pédagogique. Vous acceptez ensuite sa demande ici.</p>
       <div class="code-ecole num" id="codeSecteur">${esc(s.code)}</div>
-      <a class="btn btn-block wa" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener" style="margin-top:10px">${ic("wa")} Envoyer le code sur WhatsApp</a>
+      <a class="btn btn-block wa" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener" style="margin-top:10px">${ic("wa")} Envoyer le lien sur WhatsApp</a>
       <button class="btn btn-text btn-sm" id="nouveauCodeSect" style="padding:0;margin-top:10px">Changer le code</button></div>
     ${s.demandes.length ? `<div class="card"><b class="card-t">Demandes en attente (<span class="num">${s.demandes.length}</span>)</b>
       <p class="muted small" style="margin:6px 0 6px">N’acceptez que les écoles de votre secteur.</p>${s.demandes.map((x) => ligne(x, true)).join("")}</div>` : ""}
@@ -732,4 +733,125 @@ async function chargerSyntheseSecteur() {
     if (!c || !e.verifiee) continue;
     c.innerHTML = `${pluriel(e.classes, "classe")} · ${pluriel(e.effectif.T, "élève")}${e.derniere ? ` · Éval. ${e.derniere.k} : <b>${tauxFr(e.derniere.admis, e.derniere.presents)}</b> d’admis` : ""}`;
   }
+}
+
+// ---------- Lien d'invitation : …/app/?ecole=EC-XXXXXX (enseignants) ou …/app/?secteur=SC-XXXXXX (directeurs) ----------
+// Le code est gardé sur le téléphone (30 jours) pour survivre à la connexion Google et à l'inscription,
+// puis la page « Rejoindre » s'ouvre avec le bouton de demande. C'est toujours le serveur qui décide.
+const CLE_INVITATION = "ficheo:invitation", DUREE_INVITATION = 30 * 86400_000;
+function lireInvitation() {
+  try { const i = JSON.parse(localStorage.getItem(CLE_INVITATION) || "null"); return i && Date.now() - i.le < DUREE_INVITATION && /^(ecole|secteur)$/.test(i.type) ? i : null; } catch { return null; }
+}
+const oublierInvitation = () => { try { localStorage.removeItem(CLE_INVITATION); } catch {} };
+let invitationMontree = false; // une seule ouverture automatique par visite
+try {
+  const q = new URLSearchParams(location.search);
+  const brut = q.get("ecole") || q.get("secteur");
+  const type = q.get("ecole") ? "ecole" : "secteur";
+  const code = brut && String(brut).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(EC|SC)/, "");
+  if (code && /^[A-Z0-9]{6}$/.test(code)) {
+    localStorage.setItem(CLE_INVITATION, JSON.stringify({ type, code: (type === "ecole" ? "EC-" : "SC-") + code, le: Date.now() }));
+    q.delete("ecole"); q.delete("secteur"); // les autres paramètres (lien de parrainage ?p=…) restent pour app.js
+    history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+  }
+} catch { /* stockage indisponible : l'enseignant tapera le code à la main */ }
+const lienInvitation = (type, code) => `${location.origin}/app/?${type}=${encodeURIComponent(code)}`;
+
+// Appelé par render() : ouvre la page « Rejoindre » une fois, si une invitation attend
+function ouvrirInvitationSiBesoin() {
+  if (invitationMontree || !lireInvitation()) return false;
+  if (location.hash && location.hash !== "#/" && location.hash !== "#") return false;
+  invitationMontree = true;
+  location.hash = "#/rejoindre";
+  return true;
+}
+// Texte d'accueil sur l'écran d'inscription
+function texteInvitationInscription() {
+  const i = lireInvitation();
+  if (!i) return null;
+  return i.type === "ecole"
+    ? { profil: "enseignant", html: `<b>Vous êtes invité à rejoindre une école</b> (code <span class="num">${esc(i.code)}</span>). Terminez votre inscription, puis demandez à la rejoindre.` }
+    : { profil: "directeur", html: `<b>Un conseiller pédagogique vous invite dans son secteur</b> (code <span class="num">${esc(i.code)}</span>). Terminez votre inscription comme directeur, créez votre école, puis rattachez-la au secteur.` };
+}
+
+async function renderRejoindre() {
+  const tete = `<a href="#/" class="btn btn-text back">${ic("back")} Accueil</a>`;
+  const i = lireInvitation();
+  const page = (titre, corps) => setView(`${tete}<div class="page-head"><div><h1>${titre}</h1></div></div>${corps}`);
+  if (!i) { page("Rejoindre une école", `<div class="card"><p class="small">Aucune invitation en attente. Demandez le lien ou le code à votre directeur, puis tapez le code dans <a href="#/compte">Mon compte</a>, Mon école.</p></div>`); return; }
+  const ecole = i.type === "ecole";
+  const titre = ecole ? "Rejoindre une école" : "Rejoindre un secteur";
+  if (!navigator.onLine) { page(titre, `<div class="alert alert-info">Connectez-vous à internet pour rejoindre ${ecole ? "l’école" : "le secteur"}.</div>`); return; }
+  setView(`${tete}<div class="spinner" aria-label="Chargement"></div>`);
+  const profil = profilDe(state.user);
+  const fin = (msg) => `<div class="row-actions" style="margin-top:12px"><button class="btn btn-ghost btn-block" id="oublierInv">${msg || "Fermer cette invitation"}</button></div>`;
+  const brancherOublier = () => { const b = $("#oublierInv"); if (b) b.onclick = () => { oublierInvitation(); location.hash = "#/"; }; };
+  let r;
+  try { r = await api(ecole ? "/api/ecole" : (profil === "conseiller" ? "/api/secteur" : "/api/ecole")); }
+  catch (e) { if (location.hash === "#/rejoindre") page(titre, `<div class="alert alert-error">${esc(e.message || "Vérifiez votre connexion puis réessayez.")}</div>`); return; }
+  if (location.hash !== "#/rejoindre") return;
+  const propre = ecole ? r.ecole && r.ecole.code === i.code : r.secteur && r.secteur.code === i.code;
+  if (propre) {
+    page(titre, `<div class="alert alert-info"><b>C’est le lien de ${ecole ? "votre école" : "votre secteur"}</b> Il est fait pour ${ecole ? "vos enseignants" : "les directeurs"} : chacun l’ouvre sur son propre téléphone et se connecte avec son propre compte Google. Ensuite, vous acceptez leur demande dans ${ecole ? "Mon école" : "Mon secteur"}.</div>
+      <a class="btn btn-accent btn-block" href="${ecole ? "#/ecole" : "#/secteur"}">${ecole ? "Ouvrir Mon école" : "Ouvrir Mon secteur"}</a>`);
+    oublierInvitation();
+    return;
+  }
+  const attendu = ecole ? "enseignant" : "directeur";
+  if (profil !== attendu) {
+    page(titre, `<div class="card"><p class="small">${ecole
+      ? "Ce lien sert aux enseignants à rejoindre leur école. Votre profil est « " + esc(nomProfil(profil)) + " » : pour rejoindre une école comme enseignant, changez votre profil dans <a href=\"#/compte\">Mon compte</a>."
+      : "Ce lien sert aux directeurs à rattacher leur école au secteur d’un conseiller pédagogique. Votre profil est « " + esc(nomProfil(profil)) + " » : si vous êtes directeur, changez votre profil dans <a href=\"#/compte\">Mon compte</a>."}</p></div>${fin()}`);
+    brancherOublier();
+    return;
+  }
+  if (!ecole && !r.ecole) {
+    page(titre, `<div class="card"><p class="small">Créez d’abord votre école. Ensuite, revenez ici pour la rattacher au secteur (code <b class="num">${esc(i.code)}</b>).</p>
+      <a class="btn btn-accent btn-block" href="#/ecole" style="margin-top:10px">Créer mon école</a></div>`);
+    return;
+  }
+  // Déjà membre ou demande déjà envoyée
+  const deja = ecole ? r.adhesion : r.ecole.rattachement;
+  if (deja) {
+    const nom = ecole ? deja.ecole.nom : "Secteur " + deja.secteur.nom;
+    page(titre, `<div class="alert ${deja.statut === "accepte" ? "alert-success" : "alert-info"}"><b>${deja.statut === "accepte" ? (ecole ? "Vous êtes membre de " : "Votre école est dans le ") + esc(nom) : "Demande envoyée à " + esc(nom)}</b>
+      ${deja.statut === "accepte" ? "" : ecole ? "En attente de l’accord du directeur." : "En attente de l’accord du conseiller."}</div>
+      <p class="muted small" style="margin:0 4px 12px">${ecole ? "Pour changer d’école, quittez d’abord la vôtre dans Mon compte, Mon école." : "Pour changer de secteur, quittez d’abord le vôtre dans Mon école."}</p>
+      <a class="btn btn-primary btn-block" href="${ecole ? "#/" : "#/ecole"}">${ecole ? "Mes classes" : "Mon école"}</a>`);
+    oublierInvitation();
+    return;
+  }
+  let a;
+  try { a = await api(ecole ? `/api/ecole/apercu/${encodeURIComponent(i.code)}` : `/api/ecole/secteur/apercu/${encodeURIComponent(i.code)}`); }
+  catch (e) {
+    if (location.hash !== "#/rejoindre") return;
+    page(titre, `<div class="alert alert-error">${esc(e.message || "Vérifiez votre connexion puis réessayez.")}</div>
+      <p class="muted small" style="margin:0 4px">${e.status === 404 ? (ecole ? "Le code a peut-être été changé. Demandez le nouveau lien à votre directeur." : "Le code a peut-être été changé. Demandez le nouveau lien à votre conseiller.") : ""}</p>${e.status === 404 ? fin() : ""}`);
+    brancherOublier();
+    return;
+  }
+  if (location.hash !== "#/rejoindre") return;
+  const x = ecole ? a.ecole : a.secteur;
+  page(titre, `<div class="apercu-ecole card"><b>${ecole ? esc(x.nom) : "Secteur " + esc(x.nom)}</b><span class="muted small">${esc([x.iepp && "IEPP " + x.iepp, x.drena && "DRENA " + x.drena].filter(Boolean).join(" · "))}</span>
+      ${ecole ? (x.directeur ? `<span class="small">Directeur : ${esc(x.directeur)}</span>` : "") : (x.conseiller ? `<span class="small">Conseiller : ${esc(x.conseiller)}</span>` : "")}
+      <p class="muted small" style="margin:8px 0">${ecole ? CE_QUE_VOIT_LE_DIRECTEUR : CE_QUE_VOIT_LE_CONSEILLER}</p>
+      <button class="btn btn-accent btn-block" id="demanderInv">${ecole ? "Demander à rejoindre cette école" : "Demander à rejoindre ce secteur"}</button></div>
+    ${fin(ecole ? "Ce n’est pas mon école" : "Ce n’est pas mon secteur")}`);
+  brancherOublier();
+  $("#demanderInv").onclick = async () => {
+    const b = $("#demanderInv"); b.disabled = true;
+    try {
+      await api(ecole ? "/api/ecole/rejoindre" : "/api/ecole/secteur", { method: "POST", body: JSON.stringify({ code: i.code }) });
+      oublierInvitation();
+      toast(ecole ? "Demande envoyée au directeur." : "Demande envoyée au conseiller.");
+      renderRejoindreEnvoye(ecole, x);
+    } catch (e) { toast(e.message || "Vérifiez votre connexion puis réessayez."); b.disabled = false; }
+  };
+}
+function renderRejoindreEnvoye(ecole, x) {
+  setView(`<a href="#/" class="btn btn-text back">${ic("back")} Accueil</a><div class="page-head"><div><h1>Demande envoyée</h1></div></div>
+    <div class="alert alert-success" id="demandeEnvoyee"><b>${ecole ? esc(x.nom) : "Secteur " + esc(x.nom)}</b> ${ecole
+      ? `Le directeur${x.directeur ? ` (${esc(x.directeur)})` : ""} doit maintenant accepter votre demande dans Mon école. Vous verrez l’état de la demande dans Mon compte, Mon école.`
+      : `Le conseiller${x.conseiller ? ` (${esc(x.conseiller)})` : ""} doit maintenant accepter la demande dans Mon secteur.`}</div>
+    <a class="btn btn-primary btn-block" href="${ecole ? "#/" : "#/ecole"}">${ecole ? "Mes classes" : "Mon école"}</a>`);
 }

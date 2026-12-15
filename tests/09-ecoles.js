@@ -192,7 +192,7 @@ const { ok, section, fin } = suite("09-ecoles");
     await p.fill("[name=whatsapp]", "0703030303");
     await p.check("[name=cgu]");
     await p.click("#bienvenue button[type=submit]");
-    await p.waitForSelector("text=Espace conseiller pédagogique");
+    await p.waitForSelector("#carteSecteurAccueil");
     ok(sql("SELECT profil FROM users WHERE id = 'dev:5'")[0].profil === "conseiller" && sql("SELECT COUNT(*) n FROM ecoles WHERE directeur_id = 'dev:5'")[0].n === 0,
       "inscrit comme conseiller : profil enregistré, son ancienne école vide fermée");
     ok(p.erreurs.length === 0, "aucune erreur JavaScript (inscription)" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
