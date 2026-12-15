@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **15/12/2026**. Résultat : **782 vérifications réussies, 0 échec** (avis des utilisateurs, 47 vérifications dans `16-avis.js` ; polices de la marque hébergées par Fichéo, 9 vérifications dans `15-polices.js` ; version 3, étape 5 : conseiller pédagogique, 57 vérifications dans `13-conseiller.js` ; lien d'invitation WhatsApp, 27 dans `14-invitation.js` ; avant : 641 à l'étape 4).
+Dernier passage complet : **15/12/2026**. Résultat : **813 vérifications réussies, 0 échec** (un compte par enseignant : 2 classes par année scolaire et nom fixé sur les fiches, 31 vérifications dans `17-classes.js` ; avis des utilisateurs, 47 dans `16-avis.js` ; polices de la marque, 9 dans `15-polices.js` ; conseiller pédagogique, 57 dans `13-conseiller.js` ; lien d’invitation WhatsApp, 27 dans `14-invitation.js`).
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
