@@ -111,6 +111,8 @@ const finAnnee = (t) => { const d = new Date(t); return Date.UTC(d.getUTCMonth()
 
     section("Écrans du directeur (téléphone)");
     let p = await page(nav, "telephone", D);
+    await p.goto(B + `/app/#/paiement/${cmd2}`); await p.waitForSelector("text=Merci, c’est payé !");
+    ok(await p.getAttribute("#retourPaiement", "href") === "#/ecole" && /Mon école/.test(await p.textContent("#retourPaiement")), "après le paiement : le lien du haut ramène à Mon école");
     await p.goto(B + "/app/#/ecole"); await p.waitForSelector("#ouvrirFormule");
     ok(/Espace directeur actif/.test(await p.textContent("#ouvrirFormule")), "Mon école : carte « Formule école », espace actif");
     await p.click("#ouvrirFormule"); await p.waitForSelector("#payerEcole");

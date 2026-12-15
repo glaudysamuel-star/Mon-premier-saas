@@ -531,7 +531,10 @@ function renderAbonnement() {
 // ---------- Écran : vérification d'un paiement (retour de SasPay, ou paiement resté en cours) ----------
 function renderPaiement(id) {
   let essais = 0, timer = null;
-  setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a><div id="etatPaiement" class="card" style="text-align:center;padding:28px 20px"></div>`);
+  // Lien de retour : Mon école pour un directeur (formule école, espace directeur), sinon Mes classes
+  const retour = (ecole) => (ecole ? `<a href="#/ecole" class="btn btn-text back" id="retourPaiement">${ic("back")} Mon école</a>`
+    : `<a href="#/" class="btn btn-text back" id="retourPaiement">${ic("back")} Mes classes</a>`);
+  setView(`${retour(typeof profilDe === "function" && profilDe(state.user) === "directeur")}<div id="etatPaiement" class="card" style="text-align:center;padding:28px 20px"></div>`);
   const box = $("#etatPaiement");
   const afficher = (html) => { if (box.isConnected) box.innerHTML = html; };
   const fini = () => localStorage.removeItem("ficheo:commande");
@@ -542,6 +545,7 @@ function renderPaiement(id) {
     try {
       const r = await api(`/api/paiement/commande/${encodeURIComponent(id)}`);
       const c = r.commande, formules = c.type === "ecole" || c.type === "espace_directeur" ? "#/ecole/formule" : "#/abonnement";
+      if (formules === "#/ecole/formule" && $("#retourPaiement")) $("#retourPaiement").outerHTML = retour(true);
       if (r.acces) setAcces(r.acces);
       if (c.statut === "payee") {
         fini();
