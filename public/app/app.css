@@ -610,4 +610,4 @@ table.tb.tb-fin td, table.tb.tb-fin th { padding-right: 2px; }
 .formule-ens { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border); margin: 0; }
 .formule-ens .grow { display: flex; flex-direction: column; min-width: 0; }
 .formule-total { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 4px; }
-.formule-total b { font: 500 24px var(--font-accent); color: var(--color-primary); }
+.formule-total b { font: 700 24px var(--font-title); color: var(--color-primary); white-space: nowrap; }

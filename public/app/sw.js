@@ -1,5 +1,5 @@
 // Fichéo — service worker : l'application s'ouvre même sans connexion.
-const CACHE = "ficheo-app-v33";
+const CACHE = "ficheo-app-v34";
 const SHELL = ["/app/", "/app/app.css", "/app/polices/polices.css", "/app/polices/arimo-droit-vf-latin.woff2", "/app/polices/arimo-italique-400-latin.woff2", "/app/polices/tinos-droit-400-latin.woff2", "/app/polices/tinos-droit-700-latin.woff2", "/app/polices/tinos-italique-400-latin.woff2", "/app/polices/carlito-400-latin.woff2", "/app/polices/carlito-700-latin.woff2", "/app/polices/saira-etroite-600-latin.woff2", "/app/app.js", "/app/aser.js", "/app/plans.js", "/app/reflexion.js", "/app/notes.js", "/app/ecole.js", "/app/manifest.webmanifest", "/logo/ficheo-favicon.svg", "/logo/ficheo-icone-app.svg", "/logo/ficheo-icone-192.png", "/logo/ficheo-apple-touch-180.png"];
 
 self.addEventListener("install", (e) => {

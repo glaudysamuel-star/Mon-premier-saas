@@ -512,7 +512,7 @@ async function renderFormule() {
     if (!$("#payerEcole")) return;
     const n = choix.size + (moi ? 1 : 0), ok = n >= f.minClasses;
     $("#nbClasses").textContent = `${n} classe${n > 1 ? "s" : ""} × ${prixFr(f.prixClasse)}`;
-    $("#montant").textContent = prixFr(n * f.prixClasse);
+    $("#montant").textContent = prixFr(n * f.prixClasse).split(" ").join(" "); // espaces simples : la police des chiffres élargit les insécables
     $("#minimum").textContent = ok ? "" : `La formule école commence à ${f.minClasses} classes. Pour vous seul, choisissez l’espace directeur.`;
     $("#payerEcole").disabled = !f.verifiee || !ok;
     $("#payerEcole").textContent = `Payer ${prixFr(n * f.prixClasse)}`;
