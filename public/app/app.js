@@ -437,6 +437,8 @@ function porteEcole(s, btn, fiche, wrap, imprimer) {
   const a = state.acces || {}, h = heureFiable();
   const espace = h.ok && a.statut !== "suspendu" && a.espaceJusqua && h.now < a.espaceJusqua;
   const essai = h.ok && a.statut !== "suspendu" && a.essaiFin && h.now < a.essaiFin;
+  // Conseiller pédagogique reconnu : fiches des écoles de son secteur, gratuites
+  if (a.statut !== "suspendu" && a.conseillerReconnu) { chargerPolicesFiche(); btn.onclick = () => imprimer("conseiller"); return true; }
   if (espace || essai) {
     if (!espace) document.head.insertAdjacentHTML("beforeend",
       `<style id="essai-page">@page { @bottom-center { content: "Imprimé avec Fichéo – essai gratuit"; font: 6pt "Fiche Sans", Arial, sans-serif; color: #555; } }</style>`);
@@ -450,8 +452,11 @@ function porteEcole(s, btn, fiche, wrap, imprimer) {
   const actions = btn.closest(".row-actions");
   actions.innerHTML = a.statut === "suspendu" || !h.ok
     ? `<a class="btn btn-ghost btn-block" href="${waLien()}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`
+    : profilDe(state.user) === "conseiller" ? `<a class="btn btn-ghost btn-block" href="#/secteur">Mon secteur</a>`
     : `<a class="btn btn-accent btn-block" href="#/ecole/formule">${ic("print")} Débloquer l’impression</a>`;
-  actions.insertAdjacentHTML("beforebegin", `<div class="alert alert-warning"><b>Fiches de l’école</b> Pour les imprimer : la formule école (vos enseignants couverts, espace directeur inclus) ou l’espace directeur seul.</div>`);
+  actions.insertAdjacentHTML("beforebegin", profilDe(state.user) === "conseiller"
+    ? `<div class="alert alert-warning"><b>Fiches de l’école</b> Elles s’impriment gratuitement quand votre secteur est reconnu (2 écoles vérifiées). Connectez-vous à internet pour mettre à jour.</div>`
+    : `<div class="alert alert-warning"><b>Fiches de l’école</b> Pour les imprimer : la formule école (vos enseignants couverts, espace directeur inclus) ou l’espace directeur seul.</div>`);
   return false;
 }
 // Statistique : est-ce que les maîtres impriment ? (sans bloquer l'impression si le réseau manque)

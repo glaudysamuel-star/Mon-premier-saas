@@ -5,6 +5,7 @@
 
 import { ajouterFiches } from "./carnet.js";
 import { PROFILS, etatVerification, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
+import { secteurDuConseiller, etatSecteur, rattachementDe } from "./secteurs.js";
 import { lireConfig as configParrainage, ecrireConfig as ecrireParrainage, annulerRecompense, BORNES as BORNES_PARRAINAGE } from "./parrainage.js";
 
 const JOUR = 86400_000;
@@ -161,9 +162,13 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       // École : celle qu'il dirige, ou celle qu'il a rejointe (ou demandée)
       const dirigee = await ecoleDuDirecteur(env, cible.id), adh = dirigee ? null : await adhesionDe(env, cible.id);
       const ecole = dirigee ? await vueEcoleAdmin(env, dirigee) : null;
+      // Conseiller : son secteur (nom, code, écoles, reconnu ou non)
+      const sec = cible.profil === "conseiller" ? await secteurDuConseiller(env, cible.id) : null;
+      const secteur = sec ? { nom: sec.nom, code: sec.code, iepp: sec.iepp, drena: sec.drena, ...(await etatSecteur(env, sec)),
+        rattachees: (await db.prepare(`SELECT COUNT(*) AS n FROM rattachements WHERE secteur_id = ? AND statut = 'accepte'`).bind(sec.id).first()).n } : null;
       return json({
         utilisateur: { id: cible.id, email: cible.email, nom: cible.nom || cible.name, nomGoogle: cible.name, whatsapp: cible.whatsapp,
-          profil: PROFILS.includes(cible.profil) ? cible.profil : "enseignant", ecole,
+          profil: PROFILS.includes(cible.profil) ? cible.profil : "enseignant", ecole, secteur,
           adhesion: adh ? { ecoleId: adh.ecole_id, ecole: adh.ecole_nom, directeur: adh.directeur_nom, statut: adh.statut, demandeLe: adh.demande_le, accepteLe: adh.accepte_le } : null,
           role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
         acces: vueAcces(cible, now), commandes: commandes.results, droits: droits.results,
@@ -465,12 +470,14 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
 
 // Une école vue par l'admin : directeur, code, membres, vérification
 async function vueEcoleAdmin(env, e) {
-  const [d, n] = await Promise.all([
+  const [rs, d, n] = await Promise.all([
+    rattachementDe(env, e.id),
     env.DB.prepare(`SELECT id, email, COALESCE(nom, name) AS nom, whatsapp FROM users WHERE id = ?`).bind(e.directeur_id).first(),
     env.DB.prepare(`SELECT SUM(statut = 'accepte') AS enseignants, SUM(statut = 'en_attente') AS demandes FROM membres WHERE ecole_id = ?`).bind(e.id).first(),
   ]);
   return { id: e.id, nom: e.nom, drena: e.drena, iepp: e.iepp, secteur: e.secteur, code: e.code, creeLe: e.cree_le,
     directeur: d ? { id: d.id, email: d.email, nom: d.nom, whatsapp: d.whatsapp } : null,
     enseignants: n.enseignants || 0, demandes: n.demandes || 0, verification: await etatVerification(env, e), motif: e.verif_motif || null,
-    espaceJusqua: e.espace_jusqua || null };
+    espaceJusqua: e.espace_jusqua || null,
+    secteurConseiller: rs ? { nom: rs.secteur_nom, conseiller: rs.conseiller_nom || "", statut: rs.statut } : null };
 }

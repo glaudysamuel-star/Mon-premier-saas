@@ -533,6 +533,9 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
 .apercu-ecole b { font: 700 17px var(--font-title); color: var(--color-primary); }
 .lst.membre { flex-wrap: wrap; gap: 8px; }
 .lst.membre .grow { min-width: 150px; }
+.txt-ok { color: var(--color-success, #1F7A4D); font-weight: 600; }
+.sect-actions { display: flex; gap: 6px; align-items: center; }
+.sect-chiffres { margin-top: 4px; }
 
 /* Version 3, étape 2 : tableau de bord du directeur */
 .page-head .tb-annee { width: auto; min-width: 120px; }

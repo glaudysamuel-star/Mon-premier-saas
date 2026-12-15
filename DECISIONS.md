@@ -292,3 +292,14 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Fermer l'école ou changer de profil** supprime l'école, et donc l'espace directeur restant : l'écran de fermeture prévient le directeur si son espace est encore actif. Les enseignants couverts gardent leur année.
 - **Pages publiques** : Tarifs (bloc « Pour les écoles »), FAQ et CGV (offres, durée) mentionnent les deux offres. Les visuels marketing ne poussent pas de prix.
 
+
+## 15/12/2026 — Version 3, étape 5 (partie 1) : le conseiller pédagogique
+
+- **Secteur** : le conseiller crée son secteur (nom, IEPP, DRENA) dans *Mon secteur* et reçoit un code `SC-XXXXXX` (même alphabet que les codes d'école, sans 0/O ni 1/I/L). Un secteur par conseiller, un secteur par école.
+- **Rattachement** : le directeur tape le code dans *Mon école → Secteur pédagogique*, voit le nom du secteur et du conseiller, puis envoie la demande ; le conseiller accepte ou refuse. Le directeur peut quitter le secteur, le conseiller peut retirer une école ; dans les deux cas l'accès aux chiffres est coupé tout de suite. Fermer l'école, changer de profil ou supprimer un compte supprime aussi le rattachement.
+- **Secteur reconnu** quand 2 écoles **vérifiées** l'ont rejoint (même principe que l'école vérifiée par 2 enseignants). Avant, le conseiller ne voit aucun chiffre. Après, il voit seulement les écoles vérifiées. Pas encore de reconnaissance à la main dans l'admin (noté dans TODO).
+- **Ce que voit le conseiller** : pour chaque école vérifiée, exactement le tableau de bord du directeur (effectifs, moyennes de classe, admis, ASER, fin d'année, nom du maître de chaque classe), et une synthèse du secteur (écoles, classes, élèves, taux d'admis de la dernière évaluation). Jamais de nom ni de note d'élève, jamais l'identifiant interne d'une école ou d'un compte (un identifiant de rattachement `rs_…`, qui change si l'école quitte puis revient). Le texte montré aux enseignants qui rejoignent une école le dit : « Si l'école rejoint le secteur d'un conseiller pédagogique, il verra les mêmes chiffres. »
+- **Choix fait sans vous demander** : le conseiller voit aussi le nom du maître de chaque classe, comme le directeur (le cahier des charges dit « mêmes chiffres que le directeur »). C'est utile pour préparer les visites de classe. À retirer facilement si vous préférez.
+- **Impression** : un conseiller reconnu imprime gratuitement les fiches « Résultats de l'école » et « Bilan de fin d'année » des écoles de son secteur (profil gratuit). Le serveur le décide (`peutImprimerEcole` → « conseiller »).
+- **Comptes de test** : la connexion de test (`/api/auth/dev`, seulement avec `DEV_LOGIN=1`) passe de 5 à 8 comptes pour avoir un conseiller et trois écoles.
+- **Partie 2 (fiches de visite de classe et d'observation)** : pas commencée. Il faut les modèles officiels (photos), comme pour les fiches PNAPAS : rien n'est inventé.

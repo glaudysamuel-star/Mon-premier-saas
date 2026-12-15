@@ -7,6 +7,7 @@
 import { tableauEcole, anneeEnCours, MOTIF_ANNEE } from "./synthese.js";
 import { finAnneeScolaire, MIN_CLASSES_ECOLE, MAX_CLASSES_ECOLE } from "./carnet.js";
 import { configPaiement, creerCommande } from "./paiement.js";
+import { rattachementDe, vueRattachement, routesSecteurDirecteur, changementProfilConseiller, opsSuppressionSecteur, opRetirerEcoleDuSecteur } from "./secteurs.js";
 
 export const PROFILS = ["enseignant", "directeur", "conseiller"];
 export const SEUIL_VERIFICATION = 2;
@@ -67,6 +68,7 @@ async function vueEcoleDirecteur(env, ecole) {
   return {
     id: ecole.id, nom: ecole.nom, drena: ecole.drena, iepp: ecole.iepp, secteur: ecole.secteur, code: ecole.code, creeLe: ecole.cree_le,
     espaceJusqua: ecole.espace_jusqua || null,
+    rattachement: vueRattachement(await rattachementDe(env, ecole.id)) || null,
     verification: await etatVerification(env, ecole),
     enseignants: results.filter((r) => r.statut === "accepte").map(m),
     demandes: results.filter((r) => r.statut === "en_attente").map(m),
@@ -94,9 +96,11 @@ export async function changementProfil(env, user, profil, ops) {
     if (e) {
       const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM membres WHERE ecole_id = ?`).bind(e.id).first();
       if (n.n > 0) return "Votre école a encore des enseignants ou des demandes. Retirez-les ou fermez l'école avant de changer de profil.";
-      ops.push(env.DB.prepare(`DELETE FROM ecoles WHERE id = ?`).bind(e.id));
+      ops.push(opRetirerEcoleDuSecteur(env, e.id), env.DB.prepare(`DELETE FROM ecoles WHERE id = ?`).bind(e.id));
     }
   }
+  const c = await changementProfilConseiller(env, user, profil, ops);
+  if (c) return c;
   if (profil === "directeur" || profil === "conseiller") {
     const a = await adhesionDe(env, user.id);
     if (a) return `Vous êtes membre de l'école « ${a.ecole_nom} ». Quittez d'abord cette école (Mon compte, Mon école).`;
@@ -107,6 +111,7 @@ export async function changementProfil(env, user, profil, ops) {
 // Suppression du compte : son école (s'il est directeur, avec toutes les adhésions) et ses adhésions
 export function opsSuppressionEcole(env, userId) {
   return [
+    ...opsSuppressionSecteur(env, userId),
     env.DB.prepare(`DELETE FROM membres WHERE ecole_id IN (SELECT id FROM ecoles WHERE directeur_id = ?)`).bind(userId),
     env.DB.prepare(`DELETE FROM ecoles WHERE directeur_id = ?`).bind(userId),
     env.DB.prepare(`DELETE FROM membres WHERE user_id = ?`).bind(userId),
@@ -182,6 +187,11 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
   }
 
   if (!ecole) return json({ error: "Créez d'abord votre école." }, 404);
+
+  // Version 3, étape 5 : rattacher l'école au secteur d'un conseiller pédagogique
+  const rs = await routesSecteurDirecteur({ env, user, ecole, path, method, json, limite, tropDeTentatives, corps });
+  if (rs === "vue") return json(await vueMonEcole(env, user));
+  if (rs) return rs;
 
   // Tableau de bord : chiffres des classes partagées, seulement pour une école vérifiée
   if (path === "/api/ecole/tableau" && method === "GET") {
@@ -263,6 +273,7 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
     const b = await corps();
     if (String(b.confirmation || "").trim().toUpperCase() !== "FERMER") return json({ error: "Tapez FERMER pour confirmer." }, 400);
     await env.DB.batch([
+      opRetirerEcoleDuSecteur(env, ecole.id),
       env.DB.prepare(`DELETE FROM membres WHERE ecole_id = ?`).bind(ecole.id),
       env.DB.prepare(`DELETE FROM ecoles WHERE id = ?`).bind(ecole.id),
     ]);

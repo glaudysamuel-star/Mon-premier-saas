@@ -7,6 +7,7 @@ import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
+import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
 import { PROFILS, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
@@ -74,6 +75,12 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS membres (id TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, ecole_id TEXT NOT NULL,
       statut TEXT NOT NULL, demande_le INTEGER NOT NULL, accepte_le INTEGER)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS membres_ecole ON membres(ecole_id, statut)`),
+    // Étape 5 : secteur du conseiller pédagogique (un par conseiller) et rattachement des écoles (un secteur par école)
+    db.prepare(`CREATE TABLE IF NOT EXISTS secteurs (id TEXT PRIMARY KEY, conseiller_id TEXT NOT NULL UNIQUE, nom TEXT NOT NULL, drena TEXT, iepp TEXT,
+      code TEXT NOT NULL UNIQUE, cree_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS rattachements (id TEXT PRIMARY KEY, ecole_id TEXT NOT NULL UNIQUE, secteur_id TEXT NOT NULL,
+      statut TEXT NOT NULL, demande_le INTEGER NOT NULL, accepte_le INTEGER)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS rattachements_secteur ON rattachements(secteur_id, statut)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
@@ -193,6 +200,8 @@ async function accesComplet(env, u, now = Date.now()) {
   const a = { ...vueAcces(u, now), debloquees: u.suspendu ? {} : await fichesDebloquees(env, u.id, now) };
   // Directeur : fin de l'espace directeur (formule école ou espace seul), pour imprimer les fiches de l'école
   if (u.profil === "directeur") a.espaceJusqua = u.suspendu ? null : await espaceJusqua(env, u.id);
+  // Conseiller reconnu : imprime gratuitement les fiches des écoles de son secteur
+  if (u.profil === "conseiller") a.conseillerReconnu = await conseillerReconnu(env, u);
   return a;
 }
 async function espaceJusqua(env, userId) {
@@ -202,6 +211,7 @@ async function espaceJusqua(env, userId) {
 // Fiches de l'école : pendant l'essai, ou avec l'espace directeur (pas avec l'année scolaire ni le carnet d'un enseignant)
 async function peutImprimerEcole(env, u, now = Date.now()) {
   if (u.suspendu) return null;
+  if (u.profil === "conseiller") return (await conseillerReconnu(env, u)) ? "conseiller" : null;
   if ((await espaceJusqua(env, u.id) || 0) > now) return "espace";
   return u.essai_fin && now < u.essai_fin ? "essai" : null;
 }
@@ -362,7 +372,7 @@ async function handleApi(req, env, ctx) {
 
   // Connexion de test, uniquement en local (variable DEV_LOGIN=1 dans .dev.vars)
   if (path === "/api/auth/dev" && method === "POST" && env.DEV_LOGIN === "1") {
-    const n = Math.min(5, Math.max(1, parseInt(url.searchParams.get("n"), 10) || 1)); // 5 comptes de test (directeur, enseignants…)
+    const n = Math.min(8, Math.max(1, parseInt(url.searchParams.get("n"), 10) || 1)); // 8 comptes de test (directeurs, enseignants, conseiller…)
     return openSession(env, { id: `dev:${n}`, email: n === 1 ? "test@exemple.ci" : `test${n}@exemple.ci`, emailVerifie: true,
       name: n === 1 ? "Enseignant Test" : n === 2 ? "Second Enseignant" : `Compte de test ${n}`, picture: "" }, secure);
   }
@@ -467,6 +477,7 @@ async function handleApi(req, env, ctx) {
     ]);
     const iso = (t) => (t ? new Date(t).toISOString() : null);
     const monEcole = await vueMonEcole(env, user);
+    const monSecteur = user.profil === "conseiller" ? (await vueMonSecteur(env, user)).secteur : null;
     const donnees = {
       service: "Fichéo", exporte_le: new Date().toISOString(),
       compte: { email: user.email, nom: user.nom || user.name, nom_google: user.name, whatsapp: user.whatsapp, drena: user.drena, iepp: user.iepp, secteur: user.secteur, cree_le: iso(user.created_at),
@@ -474,6 +485,10 @@ async function handleApi(req, env, ctx) {
       profil: monEcole.profil,
       ecole_dirigee: monEcole.ecole ? { nom: monEcole.ecole.nom, drena: monEcole.ecole.drena, iepp: monEcole.ecole.iepp, secteur: monEcole.ecole.secteur, code: monEcole.ecole.code, creee_le: iso(monEcole.ecole.creeLe),
         enseignants: monEcole.ecole.enseignants.map((m) => ({ nom: m.nom, accepte_le: iso(m.accepteLe) })), demandes: monEcole.ecole.demandes.map((m) => ({ nom: m.nom, demande_le: iso(m.demandeLe) })) } : null,
+      secteur_de_l_ecole: monEcole.ecole && monEcole.ecole.rattachement ? { secteur: monEcole.ecole.rattachement.secteur.nom, conseiller: monEcole.ecole.rattachement.secteur.conseiller,
+        statut: monEcole.ecole.rattachement.statut, demande_le: iso(monEcole.ecole.rattachement.demandeLe), accepte_le: iso(monEcole.ecole.rattachement.accepteLe) } : null,
+      secteur_conseiller: monSecteur ? { nom: monSecteur.nom, drena: monSecteur.drena, iepp: monSecteur.iepp, code: monSecteur.code, cree_le: iso(monSecteur.creeLe),
+        ecoles: monSecteur.ecoles.map((e) => ({ nom: e.nom, accepte_le: iso(e.accepteLe) })), demandes: monSecteur.demandes.map((e) => ({ nom: e.nom, demande_le: iso(e.demandeLe) })) } : null,
       adhesion_ecole: monEcole.adhesion ? { ecole: monEcole.adhesion.ecole.nom, directeur: monEcole.adhesion.ecole.directeur, statut: monEcole.adhesion.statut, demande_le: iso(monEcole.adhesion.demandeLe), acceptee_le: iso(monEcole.adhesion.accepteLe) } : null,
       classes: classes.results.map((c) => ({ ...JSON.parse(c.data), modifiee_le: iso(c.updated_at) })),
       paiements: commandes.results.map((c) => ({ ...c, cree_le: iso(c.cree_le), payee_le: iso(c.payee_le) })),
@@ -513,6 +528,8 @@ async function handleApi(req, env, ctx) {
   const re = await routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives,
     paiement: { estAdmin, vueCommande, noterErreur, MSG_PAIEMENT_INDISPO } });
   if (re) return re;
+  const rsec = await routesSecteur({ req, env, user, path, method, json, limite, tropDeTentatives });
+  if (rsec) return rsec;
 
   // ---------- Paiement ----------
   // Offres et disponibilité du paiement. En mode test, seuls les administrateurs peuvent payer (aucun enseignant ne paie « pour de faux »).

@@ -64,8 +64,11 @@
   - [x] Étape 4 : formule école (2 000 F par classe, au moins 3 classes, espace directeur inclus) et espace directeur seul (5 000 F), payés depuis Mon école ; tarifs, FAQ et CGV à jour (15/12/2026)
   - [ ] Côté propriétaire : faire un vrai paiement de formule école (3 classes) et vérifier que chaque enseignant voit son année scolaire
   - [ ] Côté propriétaire : faire relire par un juriste les nouveaux articles des CGV (formule école, espace directeur)
-  - [ ] Étape 5 : espace conseiller pédagogique
+  - [x] Étape 5, partie 1 : secteur du conseiller (code SC-XXXXXX), rattachement des écoles par leur directeur, secteur reconnu à 2 écoles vérifiées, tableau de bord de chaque école vérifiée, fiches de l'école imprimables gratuitement (15/12/2026)
+  - [ ] Étape 5, partie 2 : fiches de visite de classe et d'observation (en attente des modèles officiels)
   - [ ] Côté propriétaire : photos des fiches du conseiller (visite de classe, observation)
+  - [ ] Côté propriétaire : essayer avec un vrai conseiller et 2 écoles (code du secteur envoyé sur WhatsApp aux directeurs)
+  - [ ] Plus tard, si besoin : reconnaître un secteur à la main depuis l'admin (comme pour les écoles)
 
 ## Bloqué / à faire de votre côté
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).

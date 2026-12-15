@@ -6,12 +6,12 @@
 const PROFILS = [
   { k: "enseignant", nom: "Enseignant tenant de classe", aide: "Votre classe, les notes et moyennes, vos fiches PNAPAS." },
   { k: "directeur", nom: "Directeur d’école", aide: "Votre école et ses enseignants. Vous gardez aussi « Mes classes » si vous tenez une classe." },
-  { k: "conseiller", nom: "Conseiller pédagogique", aide: "Les écoles de votre secteur (espace en préparation)." },
+  { k: "conseiller", nom: "Conseiller pédagogique", aide: "Les écoles de votre secteur et leurs chiffres. Gratuit." },
 ];
 const nomProfil = (k) => (PROFILS.find((p) => p.k === k) || PROFILS[0]).nom;
 const profilDe = (u) => (PROFILS.some((p) => p.k === u?.profil) ? u.profil : "enseignant");
 // Ce que le directeur voit d'un enseignant qui rejoint l'école (rappelé à chaque étape)
-const CE_QUE_VOIT_LE_DIRECTEUR = "Le directeur verra seulement des chiffres de vos classes (effectifs, moyennes de classe, nombre d’admis, résultats ASER). Jamais les noms ni les notes de vos élèves, ni vos fiches.";
+const CE_QUE_VOIT_LE_DIRECTEUR = "Le directeur verra seulement des chiffres de vos classes (effectifs, moyennes de classe, nombre d’admis, résultats ASER). Jamais les noms ni les notes de vos élèves, ni vos fiches. Si l’école rejoint le secteur d’un conseiller pédagogique, il verra les mêmes chiffres.";
 const MSG_HORS_LIGNE_ECOLE = "Connectez-vous à internet pour voir votre école.";
 
 // Choix du profil (inscription et Mon compte) : grandes cartes à toucher, une seule choisie
@@ -33,12 +33,13 @@ function carteEspaceProfil() {
   const p = profilDe(state.user);
   if (p === "directeur") return `<a class="card class-card espace" href="#/ecole" id="carteEcole"><span class="badge mango">${ic("school")}</span>
     <span class="grow"><h2>Mon école</h2><span class="muted" id="carteEcoleTxt">Vos enseignants, le code de l’école</span></span>${ic("chev", "ic chev")}</a>`;
-  if (p === "conseiller") return `<div class="card espace"><b class="card-t">Espace conseiller pédagogique</b>
-    <p class="muted small" style="margin-top:6px">Votre espace (écoles de votre secteur, synthèses, fiches de visite) est en préparation. En attendant, vous pouvez utiliser toutes les fonctions de l’enseignant ci-dessous.</p></div>`;
+  if (p === "conseiller") return `<a class="card class-card espace" href="#/secteur" id="carteSecteurAccueil"><span class="badge mango">${ic("school")}</span>
+    <span class="grow"><h2>Mon secteur</h2><span class="muted" id="carteSecteurTxt">Les écoles de votre secteur et leurs chiffres</span></span>${ic("chev", "ic chev")}</a>`;
   return "";
 }
 // Petit résumé de la carte « Mon école » (demandes en attente), si internet
 async function majCarteEcole() {
+  if ($("#carteSecteurTxt")) return majCarteSecteur();
   const t = $("#carteEcoleTxt");
   if (!t || !navigator.onLine) return;
   try {
@@ -94,7 +95,7 @@ function dessinerMonEcole(box, r) {
     return;
   }
   if (r.profil === "conseiller") {
-    box.innerHTML = `<p class="muted small" style="margin-top:6px">Les écoles de votre secteur pourront bientôt vous rejoindre avec votre code de conseiller.</p>`;
+    box.innerHTML = `<p class="small" style="margin:6px 0 10px">Les directeurs rattachent leur école à votre secteur avec votre code de conseiller.</p><a class="btn btn-ghost btn-sm" href="#/secteur">Ouvrir Mon secteur</a>`;
     return;
   }
   const a = r.adhesion;
@@ -147,10 +148,18 @@ function dessinerMonEcole(box, r) {
 // ---------- Écran du directeur : Mon école ----------
 function routeEcole(hash) {
   if (hash === "#/ecole") { renderEcole(); return true; }
-  if (hash === "#/ecole/tableau") { renderTableau(); return true; }
+  if (hash === "#/ecole/tableau") { choisirCtx(CTX_DIRECTEUR); renderTableau(); return true; }
   if (hash === "#/ecole/formule") { renderFormule(); return true; }
   const m = hash.match(/^#\/ecole\/fiche\/([1-4]|bilan|fin)$/);
-  if (m) { renderFicheEcole(m[1]); return true; }
+  if (m) { choisirCtx(CTX_DIRECTEUR); renderFicheEcole(m[1]); return true; }
+  // Étape 5 : le conseiller pédagogique
+  if (hash === "#/secteur") { renderSecteur(); return true; }
+  const s = hash.match(/^#\/secteur\/ecole\/(rs_[a-f0-9]{20})\/(tableau|fiche\/([1-4]|bilan|fin))$/);
+  if (s) {
+    choisirCtx({ base: `#/secteur/ecole/${s[1]}`, api: `/api/secteur/ecoles/${s[1]}/tableau`, retour: "Mon secteur", retourHref: "#/secteur", cle: ":" + s[1] });
+    if (s[2] === "tableau") renderTableau(); else renderFicheEcole(s[3]);
+    return true;
+  }
   return false;
 }
 async function renderEcole() {
@@ -225,6 +234,7 @@ function dessinerEcole(r) {
       <p class="muted small" style="margin:6px 0 6px">N’acceptez que les enseignants de votre école.</p>${e.demandes.map((m) => ligne(m, "demande")).join("")}</div>` : ""}
     <div class="card"><b class="card-t">Enseignants (<span class="num">${e.enseignants.length}</span>)</b>
       ${e.enseignants.length ? e.enseignants.map((m) => ligne(m, "membre")).join("") : `<p class="muted small" style="margin-top:6px">Aucun enseignant pour l’instant. Envoyez-leur le code de l’école.</p>`}</div>
+    ${carteSecteurDirecteur(e)}
     ${formEcole(e, false)}
     <div class="card"><b class="card-t">Fermer l’école</b>
       <p class="muted small" style="margin:6px 0 10px">Tous les enseignants sont retirés et le code ne marche plus. Leurs classes ne sont pas touchées.</p>
@@ -232,6 +242,7 @@ function dessinerEcole(r) {
       <div id="zoneFermer" hidden>${e.espaceJusqua && e.espaceJusqua > Date.now() ? `<div class="alert alert-warning" style="margin-top:10px">Votre espace directeur (payé jusqu’au ${jourFr(e.espaceJusqua - 1)}) sera perdu. Les enseignants couverts gardent leur année.</div>` : ""}<label class="field" style="margin-top:10px"><span>Pour confirmer, tapez FERMER</span><input class="input" id="confFermer" autocomplete="off" autocapitalize="characters"></label>
         <button class="btn btn-danger btn-block" id="confirmerFermer" disabled>Fermer définitivement</button></div></div>`);
   brancherFormEcole(false);
+  brancherSecteurDirecteur(e);
   view.querySelectorAll("[data-act]").forEach((b) => b.onclick = async () => {
     const act = b.dataset.act;
     if (act === "refuser" && !confirm(`Refuser la demande de ${b.dataset.nom} ?`)) return;
@@ -259,7 +270,11 @@ function dessinerEcole(r) {
 // ---------- Version 3, étape 2 : tableau de bord du directeur ----------
 // Les chiffres viennent du serveur (classes partagées par les enseignants de l'école) ; le dernier tableau reçu
 // est gardé sur le téléphone pour être relu (et imprimé) sans connexion.
-const cleTableau = () => `ficheo:tableau:${state.user?.id}`;
+// Contexte : le tableau du directeur (#/ecole), ou celui d'une école du secteur pour le conseiller (#/secteur/ecole/rs_…)
+const CTX_DIRECTEUR = { base: "#/ecole", api: "/api/ecole/tableau", retour: "Mon école", retourHref: "#/ecole", cle: "" };
+let ctxT = CTX_DIRECTEUR;
+function choisirCtx(c) { if (c.base !== ctxT.base) choixTableau = { annee: null, vue: null, periode: null }; ctxT = c; }
+const cleTableau = () => `ficheo:tableau:${state.user?.id}${ctxT.cle}`;
 let choixTableau = { annee: null, vue: null, periode: null };
 const tauxFr = (a, b) => (b ? String(Math.round((a / b) * 1000) / 10).replace(".", ",") + "\u00a0%" : "—");
 const moyFr = (x, sur) => (x == null ? "—" : `${nombreFr(x)}<span class="muted small">/${sur}</span>`);
@@ -271,7 +286,7 @@ async function chargerTableau(annee) {
     if (cache && (!annee || cache.t.annee === annee)) return { ...cache.t, horsLigne: cache.le };
     throw Object.assign(new Error("Connectez-vous à internet pour voir le tableau de bord de l’école."), { status: 0 });
   }
-  const t = await api("/api/ecole/tableau" + (annee ? "?annee=" + encodeURIComponent(annee) : ""));
+  const t = await api(ctxT.api + (annee ? "?annee=" + encodeURIComponent(annee) : ""));
   try { localStorage.setItem(cleTableau(), JSON.stringify({ le: Date.now(), t })); } catch {}
   return t;
 }
@@ -285,17 +300,17 @@ function vuesTableau(t) {
   return v;
 }
 async function renderTableau() {
-  const tete = `<a href="#/ecole" class="btn btn-text back">${ic("back")} Mon école</a>`;
+  const tete = `<a href="${ctxT.retourHref}" class="btn btn-text back">${ic("back")} ${ctxT.retour}</a>`;
   setView(`${tete}<div class="spinner" aria-label="Chargement"></div>`);
   let t;
   try { t = await chargerTableau(choixTableau.annee); }
   catch (e) {
-    if (location.hash !== "#/ecole/tableau") return;
+    if (location.hash !== `${ctxT.base}/tableau`) return;
     setView(`${tete}<div class="page-head"><div><h1>Tableau de bord</h1></div></div>
       <div class="alert ${e.status === 403 ? "alert-info" : "alert-error"}">${esc(e.message || "Impossible d’afficher le tableau de bord. Réessayez.")}</div>`);
     return;
   }
-  if (location.hash !== "#/ecole/tableau") return;
+  if (location.hash !== `${ctxT.base}/tableau`) return;
   dessinerTableau(t);
 }
 function dessinerTableau(t) {
@@ -304,12 +319,12 @@ function dessinerTableau(t) {
   const vue = choixTableau.vue, e = t.ecole, sansClasse = t.enseignants.filter((x) => !x.classes);
   const tuile = (titre, valeur, sous) => `<div class="tb-tuile"><span class="muted small">${titre}</span><b class="num">${valeur}</b>${sous ? `<span class="muted small">${sous}</span>` : ""}</div>`;
   const chips = vues.map((v) => `<button type="button" class="tb-chip ${v.k === vue ? "on" : ""}" data-vue="${v.k}" aria-pressed="${v.k === vue}">${v.nom}</button>`).join("");
-  setView(`<a href="#/ecole" class="btn btn-text back">${ic("back")} Mon école</a>
+  setView(`<a href="${ctxT.retourHref}" class="btn btn-text back">${ic("back")} ${ctxT.retour}</a>
     <div class="page-head"><div><p class="muted">${esc(t.etablissement.nom || "")}</p><h1>Tableau de bord</h1></div>
       ${t.annees.length > 1 ? `<select class="input tb-annee" id="tbAnnee" aria-label="Année scolaire">${t.annees.map((a) => `<option ${a === t.annee ? "selected" : ""}>${a}</option>`).join("")}</select>` : ""}</div>
     ${t.horsLigne ? `<div class="alert alert-info">Hors connexion : chiffres du ${jourFr(t.horsLigne)}.</div>` : ""}
-    <p class="muted small" style="margin:-6px 4px 14px">Année ${esc(t.annee)}. Chiffres des classes partagées par vos enseignants (et des vôtres). Aucun nom d’élève.</p>
-    ${!t.classes.length ? `<div class="card empty"><h2>Aucune classe pour ${esc(t.annee)}</h2><p style="margin-top:6px">Les chiffres apparaissent quand vos enseignants ont créé leur classe dans Fichéo (avec l’année scolaire ${esc(t.annee)}) et l’ont partagée avec l’école.</p></div>` : `
+    <p class="muted small" style="margin:-6px 4px 14px">Année ${esc(t.annee)}. ${ctxT.cle ? "Chiffres des classes partagées par les enseignants de l’école." : "Chiffres des classes partagées par vos enseignants (et des vôtres)."} Aucun nom d’élève.</p>
+    ${!t.classes.length ? `<div class="card empty"><h2>Aucune classe pour ${esc(t.annee)}</h2><p style="margin-top:6px">Les chiffres apparaissent quand ${ctxT.cle ? "les" : "vos"} enseignants ont créé leur classe dans Fichéo (avec l’année scolaire ${esc(t.annee)}) et l’ont partagée avec l’école.</p></div>` : `
     <div class="tb-tuiles">${tuile("Classes", t.classes.length)}${tuile("Élèves", e.effectif.T, `${e.effectif.G} garçons · ${e.effectif.F} filles`)}
       ${tuile("Enseignants", t.enseignants.length, sansClasse.length ? `${sansClasse.length} sans classe partagée` : "toutes classes partagées")}</div>
     ${vues.length ? `<div class="tb-chips" role="group" aria-label="Résultats à afficher">${chips}</div><div id="tbVue"></div>`
@@ -354,7 +369,7 @@ function vueResultats(t, k) {
           ${x ? `<div class="small">Moy. ${moyFr(x.T.moyenne, x.sur)} · admis ${x.T.admis}/${x.T.presents}${x.T.classes < x.T.presents ? ` <span class="txt-accent small">· notes incomplètes</span>` : ""}</div>` : `<div class="muted small">${bilan ? "Pas encore de bilan" : "Pas encore saisie"}</div>`}</div>
           ${x ? `<div class="tb-taux"><b class="num">${tauxFr(x.T.admis, x.T.presents)}</b>${barre(x.T.admis, x.T.presents)}</div>` : ""}</div>`; }).join("")}</div>`;
   }
-  return html + `<a class="btn btn-accent btn-block" href="#/ecole/fiche/${k}">${ic("print")} Fiche « Résultats de l’école »</a>
+  return html + `<a class="btn btn-accent btn-block" href="${ctxT.base}/fiche/${k}">${ic("print")} Fiche « Résultats de l’école »</a>
     <p class="muted small" style="margin:8px 4px 18px">Taux = admis ÷ élèves composés. Une moyenne n’est calculée que pour les élèves qui ont toutes leurs notes.</p>`;
 }
 // ASER : par niveau et par période, nombre d'élèves à chaque niveau de lecture et de calcul
@@ -385,7 +400,7 @@ function vueFin(t) {
       ${t.niveaux.filter((n) => n.fin).map((n) => t.classes.filter((c) => (c.niveau || "Autre") === n.niveau && c.fin).map((c) => ligne(esc(c.classe), c.fin)).join("")
         + (n.fin.classes > 1 ? ligne(`Total ${esc(n.niveau)}`, n.fin, "st") : "")).join("")}
       ${ligne("École", f, "tot")}</tbody></table></div></div>
-    <a class="btn btn-accent btn-block" href="#/ecole/fiche/fin">${ic("print")} Fiche « Bilan de fin d’année »</a>
+    <a class="btn btn-accent btn-block" href="${ctxT.base}/fiche/fin">${ic("print")} Fiche « Bilan de fin d’année »</a>
     <p class="muted small" style="margin:8px 4px 18px">Eff. effectif · Ab. abandons · Red. redoublants · Ex. exclus · % d’admis. Présents = effectif − abandons. % admis = admis ÷ présents. Du CP1 au CM1, sans choix de l’enseignant, la moyenne annuelle décide (admis ou redouble).</p>`;
 }
 
@@ -414,12 +429,12 @@ function ficheFinAnnee(t) {
 // ---------- Fiche « Résultats de l'école » (A4 vertical, sur le canevas des fiches de notes) ----------
 async function renderFicheEcole(k) {
   const bilan = k === "bilan";
-  const retour = `<a href="#/ecole/tableau" class="btn btn-text back">${ic("back")} Tableau de bord</a>`;
+  const retour = `<a href="${ctxT.base}/tableau" class="btn btn-text back">${ic("back")} Tableau de bord</a>`;
   setView(`${retour}<div class="spinner" aria-label="Chargement"></div>`);
   let t;
   try { t = await chargerTableau(choixTableau.annee); }
   catch (e) { setView(`${retour}<div class="alert alert-error">${esc(e.message || "Impossible d’afficher la fiche. Réessayez.")}</div>`); return; }
-  if (location.hash !== `#/ecole/fiche/${k}`) return;
+  if (location.hash !== `${ctxT.base}/fiche/${k}`) return;
   if (k === "fin") return dessinerFicheFin(t, retour);
   const num = bilan ? null : Number(k);
   const deClasse = (c) => (bilan ? c.bilan : c.evaluations.find((e) => e.k === num));
@@ -534,3 +549,187 @@ async function renderFormule() {
   const ps = $("#payerEspace"); if (ps) ps.onclick = () => payer(ps, { offre: "directeur" });
 }
 
+
+// ---------- Version 3, étape 5 : le conseiller pédagogique ----------
+// Le conseiller crée son secteur et partage son code ; les directeurs le tapent dans « Mon école » ; le conseiller accepte.
+// Il voit les chiffres des écoles vérifiées de son secteur quand 2 écoles vérifiées l'ont rejoint. Gratuit.
+const CE_QUE_VOIT_LE_CONSEILLER = "Le conseiller verra les mêmes chiffres que vous dans le tableau de bord (effectifs, moyennes de classe, admis, ASER, fin d’année). Jamais les noms ni les notes des élèves.";
+const lieuFr = (x) => esc([x.iepp && "IEPP " + x.iepp, x.drena && "DRENA " + x.drena].filter(Boolean).join(" · "));
+
+// Carte « Secteur pédagogique » dans Mon école (directeur)
+function carteSecteurDirecteur(e) {
+  const r = e.rattachement;
+  if (r) return `<div class="card" id="carteSecteur"><b class="card-t">Secteur pédagogique</b>
+    ${r.statut === "accepte"
+      ? `<p class="small" style="margin:6px 0 4px">Votre école est dans le secteur <b>${esc(r.secteur.nom)}</b>${r.secteur.conseiller ? `, conseiller : ${esc(r.secteur.conseiller)}` : ""}.</p>`
+      : `<div class="alert alert-info" style="margin:8px 0"><b>Demande envoyée au secteur ${esc(r.secteur.nom)}</b> En attente de l’accord du conseiller${r.secteur.conseiller ? ` (${esc(r.secteur.conseiller)})` : ""}.</div>`}
+    <p class="muted small" style="margin-bottom:10px">${CE_QUE_VOIT_LE_CONSEILLER}</p>
+    <button class="btn btn-text btn-sm danger" id="quitterSecteur" style="padding:0">${r.statut === "accepte" ? "Quitter le secteur" : "Annuler la demande"}</button></div>`;
+  return `<div class="card" id="carteSecteur"><b class="card-t">Secteur pédagogique</b>
+    <p class="muted small" style="margin:6px 0 10px">Votre conseiller pédagogique utilise Fichéo ? Demandez-lui le code de son secteur et tapez-le ici.</p>
+    <form id="formSecteur" novalidate style="display:flex;gap:8px;align-items:flex-start">
+      <label class="field" style="flex:1;margin:0"><span class="sr">Code du secteur</span><input class="input num" name="code" placeholder="SC-XXXXXX" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <button class="btn btn-primary btn-sm" type="submit" style="margin-top:4px">Voir</button></form>
+    <small class="err" id="secteurErr" hidden></small><div id="apercuSecteur"></div></div>`;
+}
+function brancherSecteurDirecteur(e) {
+  const q = $("#quitterSecteur");
+  if (q) q.onclick = async () => {
+    const acc = e.rattachement.statut === "accepte";
+    if (!confirm(acc ? `Quitter le secteur ${e.rattachement.secteur.nom} ? Le conseiller ne verra plus les chiffres de l’école.` : "Annuler la demande ?")) return;
+    q.disabled = true;
+    try { dessinerEcole(await api("/api/ecole/secteur/quitter", { method: "POST" })); toast(acc ? "L’école a quitté le secteur." : "Demande annulée."); }
+    catch (err) { toast(err.message || "Vérifiez votre connexion puis réessayez."); q.disabled = false; }
+  };
+  const f = $("#formSecteur");
+  if (!f) return;
+  const err = $("#secteurErr");
+  f.onsubmit = async (ev) => {
+    ev.preventDefault(); err.hidden = true; $("#apercuSecteur").innerHTML = "";
+    const code = f.code.value.trim();
+    if (!code) { err.textContent = "Tapez le code donné par votre conseiller pédagogique."; err.hidden = false; return; }
+    try {
+      const { secteur: s } = await api(`/api/ecole/secteur/apercu/${encodeURIComponent(code.replace(/\s+/g, ""))}`);
+      $("#apercuSecteur").innerHTML = `<div class="apercu-ecole"><b>Secteur ${esc(s.nom)}</b><span class="muted small">${lieuFr(s)}</span>
+        ${s.conseiller ? `<span class="small">Conseiller : ${esc(s.conseiller)}</span>` : ""}
+        <p class="muted small" style="margin:8px 0">${CE_QUE_VOIT_LE_CONSEILLER}</p>
+        <button class="btn btn-accent btn-block" id="rejoindreSecteur">Demander à rejoindre ce secteur</button></div>`;
+      $("#rejoindreSecteur").onclick = async () => {
+        $("#rejoindreSecteur").disabled = true;
+        try { dessinerEcole(await api("/api/ecole/secteur", { method: "POST", body: JSON.stringify({ code }) })); toast("Demande envoyée au conseiller."); }
+        catch (e2) { toast(e2.message || "Vérifiez votre connexion puis réessayez."); $("#rejoindreSecteur").disabled = false; }
+      };
+    } catch (e1) { err.textContent = e1.message || "Vérifiez votre connexion puis réessayez."; err.hidden = false; }
+  };
+}
+
+// Petit résumé de la carte « Mon secteur » sur l'accueil
+async function majCarteSecteur() {
+  const t = $("#carteSecteurTxt");
+  if (!t || !navigator.onLine) return;
+  try {
+    const r = await api("/api/secteur");
+    if (!t.isConnected) return;
+    if (!r.secteur) { t.textContent = "Créez votre secteur et invitez les directeurs"; return; }
+    const n = r.secteur.demandes.length, e = r.secteur.ecoles.length;
+    t.innerHTML = `Secteur ${esc(r.secteur.nom)} · <span class="num">${e}</span> école${e > 1 ? "s" : ""}${n ? ` · <b class="txt-accent">${n} demande${n > 1 ? "s" : ""} en attente</b>` : ""}`;
+  } catch {}
+}
+
+async function renderSecteur() {
+  const tete = `<a href="#/" class="btn btn-text back">${ic("back")} Accueil</a>`;
+  const titre = (h) => `${tete}<div class="page-head"><div><h1>${h}</h1></div></div>`;
+  if (profilDe(state.user) !== "conseiller") {
+    setView(`${titre("Mon secteur")}<div class="card"><p class="small">Cette page est réservée aux conseillers pédagogiques. Si vous êtes conseiller, changez votre profil dans <a href="#/compte">Mon compte</a>.</p></div>`);
+    return;
+  }
+  if (!navigator.onLine) { setView(`${titre("Mon secteur")}<div class="alert alert-info">Connectez-vous à internet pour voir votre secteur.</div>`); return; }
+  setView(`${tete}<div class="spinner" aria-label="Chargement"></div>`);
+  let r;
+  try { r = await api("/api/secteur"); }
+  catch (e) { if (location.hash === "#/secteur") setView(`${titre("Mon secteur")}<div class="alert alert-error">${esc(e.message || "Impossible d’afficher votre secteur. Réessayez.")}</div>`); return; }
+  if (location.hash !== "#/secteur") return;
+  dessinerSecteur(r);
+}
+function formSecteur(s, creer) {
+  const u = state.user;
+  const v = (k) => esc(s ? s[k] : (k === "nom" ? u.secteur : u[k]) || "");
+  return `<form class="card" id="formSect" novalidate><b class="card-t">${creer ? "Votre secteur" : "Modifier le secteur"}</b>
+    <label class="field" id="s-nom" style="margin-top:10px"><span>Secteur pédagogique</span><input class="input" name="nom" maxlength="60" placeholder="Ex. Boudoukou" value="${v("nom")}"><small class="err" hidden></small></label>
+    <label class="field" id="s-iepp"><span>Inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${v("iepp")}"><small class="err" hidden></small></label>
+    <label class="field" id="s-drena"><span>DRENA</span><input class="input" name="drena" maxlength="60" placeholder="Ex. Divo" value="${v("drena")}"><small class="err" hidden></small></label>
+    <button class="btn ${creer ? "btn-accent btn-block" : "btn-primary btn-sm"}" type="submit">${creer ? "Créer mon secteur" : "Enregistrer"}</button></form>`;
+}
+function brancherFormSecteur(creer) {
+  const f = $("#formSect");
+  const montrer = (erreurs = {}) => ["nom", "iepp", "drena"].forEach((k) => {
+    const box = $("#s-" + k), e = $(".err", box);
+    box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
+  });
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const b = $("button[type=submit]", f); b.disabled = true;
+    try {
+      const r = await api("/api/secteur", { method: creer ? "POST" : "PUT", body: JSON.stringify({ nom: f.nom.value, iepp: f.iepp.value, drena: f.drena.value }) });
+      toast(creer ? "Votre secteur est créé. Partagez son code avec les directeurs." : "Secteur enregistré.");
+      dessinerSecteur(r);
+    } catch (e) { montrer(e.erreurs || {}); toast(e.message || "Vérifiez votre connexion puis réessayez."); b.disabled = false; }
+  };
+}
+function dessinerSecteur(r) {
+  const tete = `<a href="#/" class="btn btn-text back">${ic("back")} Accueil</a>`;
+  const s = r.secteur;
+  if (!s) {
+    setView(`${tete}<div class="page-head"><div><h1>Créer mon secteur</h1><p class="muted">Les directeurs rattacheront leur école avec un code. Vous verrez les chiffres des écoles, jamais les noms ni les notes des élèves.</p></div></div>${formSecteur(null, true)}`);
+    brancherFormSecteur(true);
+    return;
+  }
+  const et = s.etat;
+  const message = `Bonjour, je suis votre conseiller pédagogique (secteur ${s.nom}). Je suis les écoles du secteur avec Fichéo. Pour rattacher votre école : ouvrez Fichéo, Mon école, Secteur pédagogique, et tapez le code ${s.code}. ${location.origin}/app/`;
+  const ligne = (x, demande) => `<div class="lst membre" data-rs="${esc(x.id)}"><div class="grow"><b>${esc(x.nom)}</b>
+      <div class="muted small">${esc([x.directeur && "Directeur : " + x.directeur, x.iepp && "IEPP " + x.iepp].filter(Boolean).join(" · "))}</div>
+      <div class="muted small">${x.verifiee ? `<span class="txt-ok">École vérifiée</span>` : "École pas encore vérifiée"}${demande ? ` · demande du <span class="num">${jourFr(x.demandeLe)}</span>` : ""}</div>
+      ${demande ? "" : `<div class="small sect-chiffres" data-chiffres="${esc(x.id)}"></div>`}</div>
+    ${demande
+      ? `<button class="btn btn-primary btn-sm" data-act="accepter" data-id="${esc(x.id)}">Accepter</button><button class="btn btn-ghost btn-sm" data-act="refuser" data-id="${esc(x.id)}" data-nom="${esc(x.nom)}">Refuser</button>`
+      : `<div class="sect-actions">${et.reconnu && x.verifiee ? `<a class="btn btn-primary btn-sm" href="#/secteur/ecole/${esc(x.id)}/tableau">Tableau</a>` : ""}<button class="btn btn-text btn-sm danger" data-act="retirer" data-id="${esc(x.id)}" data-nom="${esc(x.nom)}">Retirer</button></div>`}</div>`;
+  setView(`${tete}<div class="page-head"><div><p class="muted">Mon secteur</p><h1>Secteur ${esc(s.nom)}</h1><p class="muted small">${lieuFr(s)}</p></div></div>
+    ${et.reconnu ? `<div class="alert alert-success"><b>Secteur reconnu</b> ${et.ecoles} écoles vérifiées l’ont rejoint. Touchez « Tableau » pour voir les chiffres d’une école.</div><div id="sectTuiles"></div>`
+      : `<div class="alert alert-info"><b>Secteur en attente</b> Les chiffres des écoles s’ouvriront quand ${et.seuil} écoles vérifiées auront rejoint votre secteur (<span class="num">${Math.min(et.ecoles, et.seuil)}</span> sur <span class="num">${et.seuil}</span>). Une école est vérifiée quand 2 enseignants l’ont rejointe.</div>`}
+    <div class="card"><b class="card-t">Code du secteur</b>
+      <p class="muted small" style="margin:6px 0 10px">Les directeurs le tapent dans Mon école, Secteur pédagogique. Vous acceptez ensuite leur demande.</p>
+      <div class="code-ecole num" id="codeSecteur">${esc(s.code)}</div>
+      <a class="btn btn-block wa" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener" style="margin-top:10px">${ic("wa")} Envoyer le code sur WhatsApp</a>
+      <button class="btn btn-text btn-sm" id="nouveauCodeSect" style="padding:0;margin-top:10px">Changer le code</button></div>
+    ${s.demandes.length ? `<div class="card"><b class="card-t">Demandes en attente (<span class="num">${s.demandes.length}</span>)</b>
+      <p class="muted small" style="margin:6px 0 6px">N’acceptez que les écoles de votre secteur.</p>${s.demandes.map((x) => ligne(x, true)).join("")}</div>` : ""}
+    <div class="card"><b class="card-t">Écoles (<span class="num">${s.ecoles.length}</span>)</b>
+      ${s.ecoles.length ? s.ecoles.map((x) => ligne(x, false)).join("") : `<p class="muted small" style="margin-top:6px">Aucune école pour l’instant. Envoyez le code du secteur aux directeurs.</p>`}</div>
+    ${formSecteur(s, false)}
+    <div class="card"><b class="card-t">Fermer le secteur</b>
+      <p class="muted small" style="margin:6px 0 10px">Toutes les écoles sont retirées et le code ne marche plus. Les écoles et leurs classes ne sont pas touchées.</p>
+      <button class="btn btn-text btn-sm danger" id="fermerSect" style="padding:0">Fermer le secteur</button>
+      <div id="zoneFermerSect" hidden><label class="field" style="margin-top:10px"><span>Pour confirmer, tapez FERMER</span><input class="input" id="confFermerSect" autocomplete="off" autocapitalize="characters"></label>
+        <button class="btn btn-danger btn-block" id="confirmerFermerSect" disabled>Fermer définitivement</button></div></div>`);
+  brancherFormSecteur(false);
+  view.querySelectorAll("[data-act]").forEach((b) => b.onclick = async () => {
+    const act = b.dataset.act;
+    if (act === "refuser" && !confirm(`Refuser la demande de ${b.dataset.nom} ?`)) return;
+    if (act === "retirer" && !confirm(`Retirer ${b.dataset.nom} du secteur ? Vous ne verrez plus ses chiffres.`)) return;
+    b.disabled = true;
+    try {
+      dessinerSecteur(await api(`/api/secteur/ecoles/${encodeURIComponent(b.dataset.id)}/${act}`, { method: "POST" }));
+      toast(act === "accepter" ? "École acceptée." : act === "refuser" ? "Demande refusée." : "École retirée.");
+    } catch (err) { toast(err.message || "Vérifiez votre connexion puis réessayez."); b.disabled = false; }
+  });
+  $("#nouveauCodeSect").onclick = async () => {
+    if (!confirm("Changer le code ? L’ancien code ne marchera plus. Les écoles déjà rattachées restent dans le secteur.")) return;
+    try { dessinerSecteur(await api("/api/secteur/code", { method: "POST" })); toast("Nouveau code créé."); }
+    catch (err) { toast(err.message || "Vérifiez votre connexion puis réessayez."); }
+  };
+  $("#fermerSect").onclick = () => { $("#zoneFermerSect").hidden = false; $("#confFermerSect").focus(); };
+  $("#confFermerSect").oninput = (ev) => { $("#confirmerFermerSect").disabled = ev.target.value.trim().toUpperCase() !== "FERMER"; };
+  $("#confirmerFermerSect").onclick = async () => {
+    $("#confirmerFermerSect").disabled = true;
+    try { dessinerSecteur(await api("/api/secteur", { method: "DELETE", body: JSON.stringify({ confirmation: $("#confFermerSect").value }) })); toast("Le secteur est fermé."); }
+    catch (err) { toast(err.message || "Vérifiez votre connexion puis réessayez."); $("#confirmerFermerSect").disabled = false; }
+  };
+  if (et.reconnu) chargerSyntheseSecteur();
+}
+// Chiffres du secteur : tuiles (écoles, classes, élèves) et une ligne par école
+async function chargerSyntheseSecteur() {
+  let y;
+  try { y = await api("/api/secteur/synthese"); } catch { return; }
+  const box = $("#sectTuiles");
+  if (!box || location.hash !== "#/secteur") return;
+  const ok = y.ecoles.filter((e) => e.verifiee);
+  const som = (k) => ok.reduce((a, e) => a + (k === "classes" ? e.classes : e.effectif[k]), 0);
+  const tuile = (titre, valeur, sous) => `<div class="tb-tuile"><span class="muted small">${titre}</span><b class="num">${valeur}</b>${sous ? `<span class="muted small">${sous}</span>` : ""}</div>`;
+  box.innerHTML = `<p class="muted small" style="margin:0 4px 8px">Année ${esc(y.annee)}, écoles vérifiées seulement.</p>
+    <div class="tb-tuiles">${tuile("Écoles", ok.length)}${tuile("Classes", som("classes"))}${tuile("Élèves", som("T"), `${som("G")} garçons · ${som("F")} filles`)}</div>`;
+  for (const e of y.ecoles) {
+    const c = view.querySelector(`[data-chiffres="${e.id}"]`);
+    if (!c || !e.verifiee) continue;
+    c.innerHTML = `${pluriel(e.classes, "classe")} · ${pluriel(e.effectif.T, "élève")}${e.derniere ? ` · Éval. ${e.derniere.k} : <b>${tauxFr(e.derniere.admis, e.derniere.presents)}</b> d’admis` : ""}`;
+  }
+}

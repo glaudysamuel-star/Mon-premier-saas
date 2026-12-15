@@ -36,7 +36,7 @@ function suite(nom) {
   return { ok, section, fin };
 }
 
-// Session de test : n=1 → test@exemple.ci (super-admin si SUPERADMIN_EMAIL=test@exemple.ci), n=2 à 5 → test2@exemple.ci… test5@exemple.ci
+// Session de test : n=1 → test@exemple.ci (super-admin si SUPERADMIN_EMAIL=test@exemple.ci), n=2 à 8 → test2@exemple.ci… test8@exemple.ci
 async function session(n = 1) {
   const r = await fetch(B + "/api/auth/dev" + (n > 1 ? "?n=" + n : ""), { method: "POST", headers: { origin: B } });
   if (r.status !== 200) throw new Error("Connexion de test impossible (DEV_LOGIN=1 dans .dev.vars ?) : " + r.status);

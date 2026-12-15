@@ -64,6 +64,7 @@ Version 3 du 15/12/2026, écrite à partir des choix du propriétaire du 15/12/2
 - Son secteur et son code ; les écoles le rejoignent ; tableau de bord par école (mêmes chiffres que le directeur, jamais de noms d'élèves).
 - Fiches de visite de classe et d'observation : **modèles officiels à fournir** (photos), comme pour les fiches PNAPAS.
 - Gratuit.
+- Partie 1 (secteur, code, rattachement, tableau de bord par école, synthèse du secteur) : **faite le 15/12/2026**. Partie 2 (fiches de visite) : en attente des modèles.
 
 ## 5. Règles métier
 - Les droits (profil, école, vérification, ce qu'on voit) sont décidés par le serveur.
