@@ -1,0 +1,66 @@
+// Fichéo — formules de la version 2 : année scolaire et carnet de fiches.
+// Tout est décidé ici, côté serveur : la date de fin de l'année scolaire, le nombre de fiches restantes,
+// et le retrait d'une fiche du carnet (une seule opération, jamais deux fois, jamais sans fiche restante).
+
+const JOUR = 86400_000;
+export const ESSAI_JOURS = 14; // essai gratuit (sans le bonus de parrainage)
+export const DUREE_FICHE = 7 * JOUR; // une fiche débloquée se réimprime gratuitement pendant 7 jours
+export const VALIDITE_CARNET = 365 * JOUR; // les fiches achetées sont valables 12 mois
+export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet"];
+// Fiches qui peuvent être débloquées (mêmes noms que les statistiques d'impression)
+export const TYPES_FICHE = ["aser", "plan", "reflexion", "notes-compo", "notes-bilan", "notes-export"];
+// Identifiant d'une fiche : « classe:aser », « classe:plan:id », « classe:notes:2 », « classe:notes:bilan »…
+export const MOTIF_FICHE = /^[A-Za-z0-9_-]{1,64}:[a-z]{2,12}(:[A-Za-z0-9_-]{1,64})?$/;
+
+// Fin de l'année scolaire : le 31 août qui suit (à minuit, heure d'Abidjan = UTC).
+// Achat (ou fin actuelle) entre le 1er juin et le 31 août : 31 août de l'année suivante.
+export function finAnneeScolaire(depart) {
+  const d = new Date(depart);
+  const annee = d.getUTCMonth() >= 5 ? d.getUTCFullYear() + 1 : d.getUTCFullYear(); // mois 5 = juin
+  return Date.UTC(annee, 8, 1); // 1er septembre à 0 h = fin du 31 août
+}
+
+// Fiches encore utilisables (0 si le carnet a expiré)
+export const fichesValables = (u, now = Date.now()) => (u.fiches_jusqua && now < u.fiches_jusqua ? u.fiches_restantes || 0 : 0);
+
+// Ajoute des fiches au carnet (achat, geste de l'admin). Les fiches restantes repartent pour 12 mois.
+export async function ajouterFiches(env, userId, n, now = Date.now()) {
+  return env.DB.prepare(
+    `UPDATE users SET fiches_restantes = (CASE WHEN COALESCE(fiches_jusqua, 0) > ?1 THEN COALESCE(fiches_restantes, 0) ELSE 0 END) + ?2,
+       fiches_jusqua = MAX(COALESCE(fiches_jusqua, 0), ?1 + ?3) WHERE id = ?4 RETURNING fiches_restantes, fiches_jusqua`
+  ).bind(now, n, VALIDITE_CARNET, userId).first();
+}
+
+// Fiches débloquées encore valables : { idFiche: jusqu'à }
+export async function fichesDebloquees(env, userId, now = Date.now()) {
+  const { results } = await env.DB.prepare(
+    `SELECT fiche_id, jusqua FROM fiches_debloquees WHERE user_id = ? AND jusqua > ? ORDER BY jusqua DESC LIMIT 300`
+  ).bind(userId, now).all();
+  return Object.fromEntries(results.map((r) => [r.fiche_id, r.jusqua]));
+}
+
+// Débloque une fiche en retirant 1 fiche du carnet. Les deux écritures sont faites ensemble (transaction D1) :
+// 1) la fiche est enregistrée seulement si le carnet n'est pas vide et qu'elle n'est pas déjà débloquée ;
+// 2) le carnet perd une fiche seulement si l'étape 1 a bien eu lieu pour CETTE demande (jeton unique).
+// Deux appuis rapides ne retirent donc qu'une fiche.
+// Renvoie { resultat: "debloquee" | "deja" | "vide", jusqua }
+export async function debloquerFiche(env, userId, ficheId, type, now = Date.now()) {
+  const jeton = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const jusqua = now + DUREE_FICHE;
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO fiches_debloquees (user_id, fiche_id, type, debut, jusqua, origine, jeton)
+         SELECT id, ?2, ?3, ?4, ?5, 'carnet', ?6 FROM users WHERE id = ?1 AND fiches_restantes > 0 AND COALESCE(fiches_jusqua, 0) > ?4
+       ON CONFLICT(user_id, fiche_id) DO UPDATE SET type = excluded.type, debut = excluded.debut, jusqua = excluded.jusqua,
+         origine = excluded.origine, jeton = excluded.jeton WHERE fiches_debloquees.jusqua <= ?4`
+    ).bind(userId, ficheId, type, now, jusqua, jeton),
+    env.DB.prepare(
+      `UPDATE users SET fiches_restantes = fiches_restantes - 1 WHERE id = ?1 AND fiches_restantes > 0
+         AND EXISTS (SELECT 1 FROM fiches_debloquees WHERE user_id = ?1 AND fiche_id = ?2 AND jeton = ?3)`
+    ).bind(userId, ficheId, jeton),
+  ]);
+  const ligne = await env.DB.prepare(`SELECT jusqua, jeton FROM fiches_debloquees WHERE user_id = ? AND fiche_id = ?`).bind(userId, ficheId).first();
+  if (ligne && ligne.jeton === jeton) return { resultat: "debloquee", jusqua: ligne.jusqua };
+  if (ligne && ligne.jusqua > now) return { resultat: "deja", jusqua: ligne.jusqua };
+  return { resultat: "vide" };
+}

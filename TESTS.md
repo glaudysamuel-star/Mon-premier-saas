@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **14/12/2026**. Résultat : **393 vérifications réussies, 0 échec** (version 2, étape 2 : 93 pour le parcours, avec DRENA, inspection et secteur à l'inscription, plus 60 pour Notes et moyennes, fiches sur les modèles des IEPP comprises) (245 en phase 6, plus 7 pour la sauvegarde ajoutée en phase 7, plus 12 pour l'installation sur l'écran d'accueil, plus 4 pour « Contacter » dans l'admin, plus 6 pour la police des fiches imprimées : polices Arimo et Tinos dans le PDF, fiche ASER sur une seule feuille, plus 37 pour le parrainage).
+Dernier passage complet : **15/12/2026**. Résultat : **445 vérifications réussies, 0 échec** (version 2, étape 3 : formules année scolaire et carnet de fiches, essai de 14 jours ; 39 nouvelles vérifications pour le carnet dans `08-carnet.js`). Avant : 393 à l'étape 2.
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
@@ -16,12 +16,13 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 | Fichier | Ce qu'il teste | Résultat |
 |---|---|---|
 | `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 93 / 93 |
-| `tests/02-paiement.js` | Tous les scénarios de paiement en mode test | ✅ 41 / 41 |
+| `tests/02-paiement.js` | Tous les scénarios de paiement en mode test, avec l'année scolaire (fin au 31 août, rachat) et le carnet | ✅ 52 / 52 |
 | `tests/03-protection.js` | Pas de fiche imprimable sans droit, un paiement = un seul droit | ✅ 34 / 34 |
 | `tests/04-securite.js` | Admin sans droits, données des autres, entrées invalides, attaques courantes | ✅ 45 / 45 |
-| `tests/05-admin.js` | Toutes les fonctions de l'admin, écrans téléphone et ordinateur | ✅ 83 / 83 |
-| `tests/06-parrainage.js` | Parrainage : lien, essai de 7 jours, récompense après paiement confirmé (une seule fois), remboursement, plafond, admin, désactivation, export | ✅ 37 / 37 |
+| `tests/05-admin.js` | Toutes les fonctions de l'admin, écrans téléphone et ordinateur | ✅ 84 / 84 |
+| `tests/06-parrainage.js` | Parrainage : lien, essai de 18 jours, 30 jours au parrain pour un carnet et 60 pour l'année scolaire, récompense après paiement confirmé (une seule fois), remboursement, plafond, admin, désactivation, export | ✅ 38 / 38 |
 | `tests/07-notes.js` | Notes et moyennes : barèmes CP1 à CM2, moyennes, rangs ex aequo, appréciations, absents, bilan annuel (2 formules), saisie au téléphone, synchronisation, fiche sur le modèle « DRENA / IEPP / EPP » (ordre alphabétique, statistiques, polices), modèle officiel CM2 en paysage, export Excel, accès expiré | ✅ 60 / 60 |
+| `tests/08-carnet.js` | Carnet de fiches : carnet vide refusé, retrait d'une fiche, réimpression gratuite 7 jours (aussi sans réseau), deux appuis rapides = une seule fiche, carnet expiré, essai et suspension, bouton « Imprimer (1 fiche de votre carnet…) », ajout par l'admin, remboursement ; passage à la version 2 | ✅ 39 / 39 |
 
 ## Ce qui passe
 

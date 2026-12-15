@@ -5,11 +5,14 @@
 // Règles : pas de récompense à l'inscription seule, une seule récompense par filleul, plafond annuel par parrain,
 // récompense retirée si le paiement du filleul est remboursé.
 
+import { ESSAI_JOURS } from "./carnet.js";
+
 const JOUR = 86400_000;
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans 0/O, 1/I/L : facile à lire et à dicter
 export const MOTIF_CODE = /^[A-HJKMNP-Z2-9]{6}$/;
 
 // Réglages (onglet Parrainage de l'admin). Valeurs de départ si rien n'est enregistré.
+// joursAn : récompense quand le collègue prend l'année scolaire ; joursMois : quand il achète un carnet (ou une ancienne formule courte).
 export const DEFAUTS = { actif: true, joursMois: 30, joursAn: 60, bonusEssai: 4, plafond: 365 };
 export const BORNES = { joursMois: [0, 365], joursAn: [0, 730], bonusEssai: [0, 30], plafond: [0, 3650] };
 const CLES = { actif: "parrainage.actif", joursMois: "parrainage.jours_mois", joursAn: "parrainage.jours_an", bonusEssai: "parrainage.bonus_essai", plafond: "parrainage.plafond" };
@@ -81,7 +84,8 @@ export async function recompenserParrain(env, cmd) {
   const cfg = await lireConfig(env);
   const parrain = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(lien.parrain_id).first();
   const filleul = await env.DB.prepare(`SELECT whatsapp FROM users WHERE id = ?`).bind(cmd.user_id).first();
-  let jours = cmd.duree_jours >= 365 ? cfg.joursAn : cfg.joursMois, statut = "recompense", motif = null;
+  const annee = cmd.type === "annee_scolaire" || (cmd.type !== "carnet" && cmd.duree_jours >= 365);
+  let jours = annee ? cfg.joursAn : cfg.joursMois, statut = "recompense", motif = null;
   if (!parrain || parrain.suspendu) { statut = "annule"; jours = 0; motif = "Parrain absent ou suspendu"; }
   else if (filleul && parrain.whatsapp && filleul.whatsapp === parrain.whatsapp) { statut = "annule"; jours = 0; motif = "Même numéro WhatsApp"; }
   else {
@@ -127,7 +131,7 @@ export async function vueParrainage(env, user, origine) {
   const s = await env.DB.prepare(`SELECT COUNT(*) AS inscrits, SUM(CASE WHEN statut = 'recompense' THEN 1 ELSE 0 END) AS abonnes,
       COALESCE(SUM(CASE WHEN statut = 'recompense' THEN jours ELSE 0 END), 0) AS jours FROM parrainages WHERE parrain_id = ?`).bind(user.id).first();
   return { actif: true, code, lien: `${origine}/?p=${code}`, inscrits: s.inscrits || 0, abonnes: s.abonnes || 0, joursGagnes: s.jours || 0,
-    joursMois: cfg.joursMois, joursAn: cfg.joursAn, bonusEssai: cfg.bonusEssai, essaiTotal: 3 + cfg.bonusEssai };
+    joursMois: cfg.joursMois, joursAn: cfg.joursAn, bonusEssai: cfg.bonusEssai, essaiJours: ESSAI_JOURS, essaiTotal: ESSAI_JOURS + cfg.bonusEssai };
 }
 
 // Suppression d'un compte : ses liens de parrainage disparaissent ; les récompenses déjà données restent comptées, sans identité

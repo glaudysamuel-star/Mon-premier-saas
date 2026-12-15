@@ -4,6 +4,7 @@
 import { BASES, appel, montantDecimal, moyenDepuisReseau, ErreurSasPay } from "./saspay.js";
 import { lireReglages, lireSecret } from "./secrets.js";
 import { recompenserParrain } from "./parrainage.js";
+import { finAnneeScolaire, ajouterFiches } from "./carnet.js";
 
 export const MODES = ["sandbox", "live"];
 const PAYS_DEFAUT = "CI";
@@ -52,16 +53,16 @@ export async function creerCommande(env, req, user, offre) {
 
   const id = "cmd_" + [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, "0")).join("");
   await env.DB.prepare(
-    `INSERT INTO commandes (id, user_id, offre_id, offre_nom, montant_xof, duree_jours, statut, mode, cree_le)
-     VALUES (?, ?, ?, ?, ?, ?, 'creation', ?, ?)`
-  ).bind(id, user.id, offre.id, offre.nom, offre.prix_xof, offre.duree_jours, cfg.mode, now).run();
+    `INSERT INTO commandes (id, user_id, offre_id, offre_nom, montant_xof, duree_jours, type, fiches, statut, mode, cree_le)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'creation', ?, ?)`
+  ).bind(id, user.id, offre.id, offre.nom, offre.prix_xof, offre.duree_jours, offre.type || "duree", offre.fiches || 0, cfg.mode, now).run();
 
   let session;
   try {
     const corps = {
       amount: montantDecimal(offre.prix_xof),
       currency: cfg.devise,
-      description: `Fichéo — abonnement ${offre.nom} (commande ${id})`,
+      description: `Fichéo — ${offre.nom} (commande ${id})`,
       country: cfg.pays,
       customer_email: user.email || "",
       customer_name: (user.nom || user.name || "Enseignant").slice(0, 100),
@@ -134,16 +135,34 @@ async function accorderAcces(env, cmd, cfg, txId) {
     `INSERT OR IGNORE INTO droits (user_id, commande_id, debut, fin, origine, cree_le) VALUES (?, ?, 0, 0, 'paiement', ?)`
   ).bind(cmd.user_id, cmd.id, now).run();
   if (!ins.meta || ins.meta.changes !== 1) return false; // déjà accordé (webhook reçu deux fois, etc.)
-  const duree = cmd.duree_jours * 86400_000;
-  // Un nouvel achat s'ajoute à la fin de l'abonnement en cours
-  const u = await env.DB.prepare(
-    `UPDATE users SET abonne_jusqua = MAX(COALESCE(abonne_jusqua, 0), ?1) + ?2 WHERE id = ?3 RETURNING abonne_jusqua`
-  ).bind(now, duree, cmd.user_id).first();
-  const fin = u ? u.abonne_jusqua : now + duree;
+  let debut = now, fin = now, fiches = null;
+  if (cmd.type === "carnet") {
+    // Carnet : les fiches s'ajoutent aux fiches restantes (valables 12 mois) ; aucun jour d'accès
+    fiches = cmd.fiches || 0;
+    await ajouterFiches(env, cmd.user_id, fiches, now);
+  } else if (cmd.type === "annee_scolaire") {
+    // Année scolaire : fin au 31 août qui suit, calculée à partir de la fin actuelle si l'enseignant est déjà abonné.
+    // Mise à jour conditionnelle (si la date a changé entre-temps, par exemple un parrainage, on recalcule).
+    for (let i = 0; i < 5; i++) {
+      const u = await env.DB.prepare(`SELECT abonne_jusqua FROM users WHERE id = ?`).bind(cmd.user_id).first();
+      if (!u) break;
+      debut = Math.max(now, u.abonne_jusqua || 0); fin = finAnneeScolaire(debut);
+      const r = await env.DB.prepare(`UPDATE users SET abonne_jusqua = ?1 WHERE id = ?2 AND COALESCE(abonne_jusqua, 0) = ?3`)
+        .bind(fin, cmd.user_id, u.abonne_jusqua || 0).run();
+      if (r.meta && r.meta.changes === 1) break;
+    }
+  } else {
+    // Ancienne formule en jours : un nouvel achat s'ajoute à la fin de l'abonnement en cours
+    const duree = cmd.duree_jours * 86400_000;
+    const u = await env.DB.prepare(
+      `UPDATE users SET abonne_jusqua = MAX(COALESCE(abonne_jusqua, 0), ?1) + ?2 WHERE id = ?3 RETURNING abonne_jusqua`
+    ).bind(now, duree, cmd.user_id).first();
+    fin = u ? u.abonne_jusqua : now + duree; debut = fin - duree;
+  }
   let moyen = null;
   try { moyen = moyenDepuisReseau((await appel(cfg.base, cfg.cle, "GET", `/transactions/${encodeURIComponent(txId)}/`)).network_code); } catch {}
   await env.DB.batch([
-    env.DB.prepare(`UPDATE droits SET debut = ?, fin = ? WHERE commande_id = ?`).bind(fin - duree, fin, cmd.id),
+    env.DB.prepare(`UPDATE droits SET debut = ?, fin = ?, fiches = ? WHERE commande_id = ?`).bind(debut, fin, fiches, cmd.id),
     env.DB.prepare(`UPDATE commandes SET statut = 'payee', payee_le = ?, moyen = COALESCE(?, moyen) WHERE id = ?`).bind(now, moyen, cmd.id),
   ]);
   // Parrainage : premier paiement d'un collègue invité → jours offerts au parrain (une seule fois)

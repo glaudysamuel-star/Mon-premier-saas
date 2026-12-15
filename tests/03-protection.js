@@ -30,8 +30,8 @@ const { ok, section, fin } = suite("03-protection");
       ok(await p.$("#print") === null, `${quoi} : bouton Imprimer absent`);
       ok(await p.$("#fiche .filigrane") !== null, `${quoi} : filigrane « APERÇU – FICHÉO » sur l'aperçu`);
       const t = await texteImprime(p);
-      ok(/Abonnez-vous pour imprimer/.test(t) && !/KONAN|Identifier le son|bien participé/.test(t),
-        `${quoi} : impression forcée (menu du navigateur) → seulement « Abonnez-vous pour imprimer », aucune donnée de la fiche`);
+      ok(/Débloquez l’impression de cette fiche/.test(t) && !/KONAN|Identifier le son|bien participé/.test(t),
+        `${quoi} : impression forcée (menu du navigateur) → seulement « Débloquez l’impression de cette fiche », aucune donnée de la fiche`);
     }
 
     section("Essai en cours");
@@ -50,7 +50,7 @@ const { ok, section, fin } = suite("03-protection");
       const p = await ouvrir(f, "ordinateur");
       await p.click("#print"); await sleep(200);
       const t = await texteImprime(p);
-      ok((await p.evaluate(() => window.__imprime)) === 1 && !/essai gratuit/i.test(t) && !/Abonnez-vous/.test(t), `fiche ${f} : imprimable, sans mention`);
+      ok((await p.evaluate(() => window.__imprime)) === 1 && !/essai gratuit/i.test(t) && !/Débloquez l’impression/.test(t), `fiche ${f} : imprimable, sans mention`);
       await p.context().close();
     }
 

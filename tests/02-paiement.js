@@ -1,6 +1,7 @@
 // Paiement SasPay en mode test, contre l'imitation locale (tests/mock-saspay.js, formes de l'OpenAPI officielle).
 // Scénarios : réglages chiffrés, succès, échec, attente, abandon (session expirée, 72 h), retour sans paiement,
 // double notification, webhook seul, tâche planifiée, signature, ancienne page, refus de expires_at, facture.
+// Formules de la version 2 : année scolaire (fin au 31 août) et carnet de 10 fiches.
 const { chromium } = require("playwright");
 const crypto = require("crypto");
 const { B, M, SECRET, J, sleep, sql, suite, session, appel, remiseAZero, page } = require("./outils");
@@ -18,6 +19,10 @@ const { ok, section, fin } = suite("02-paiement");
     const nouvelleCommande = async (offre) => (await appel(A, "/api/paiement/commande", "POST", { offre })).j.commande.id;
     const sessionDe = (id) => sql(`SELECT saspay_session_id s FROM commandes WHERE id = '${id}'`)[0].s;
     const statutDe = (id) => sql(`SELECT statut FROM commandes WHERE id = '${id}'`)[0].statut;
+    const fichesDe = (id) => sql(`SELECT fiches_restantes f FROM users WHERE id = '${id}'`)[0].f;
+    // Fin de l'année scolaire attendue (règle du cahier des charges, écrite ici indépendamment du serveur)
+    const finAnnee = (t) => { const d = new Date(t); return Date.UTC(d.getUTCMonth() >= 5 ? d.getUTCFullYear() + 1 : d.getUTCFullYear(), 8, 1); };
+    sql("UPDATE users SET fiches_restantes = 0, fiches_jusqua = NULL"); sql("DELETE FROM fiches_debloquees");
 
     section("Réglages SasPay (admin)");
     await admin.goto(B + "/admin/#/paiement"); await admin.waitForSelector("#fPaiement");
@@ -37,19 +42,29 @@ const { ok, section, fin } = suite("02-paiement");
 
     section("Mode test : réservé aux administrateurs");
     ok((await appel(E, "/api/paiement/offres")).j.ouvert === false, "un enseignant ne voit pas de bouton Payer en mode test");
-    ok((await appel(E, "/api/paiement/commande", "POST", { offre: "an" })).s === 503, "… et ne peut pas créer de commande");
+    ok((await appel(E, "/api/paiement/commande", "POST", { offre: "annee" })).s === 503, "… et ne peut pas créer de commande");
+    const lesOffres = (await appel(A, "/api/paiement/offres")).j;
+    ok(lesOffres.offres.map((o) => `${o.id}:${o.type}:${o.prix_xof}:${o.fiches}`).join(",") === "annee:annee_scolaire:2500:0,carnet10:carnet:500:10",
+      "offres proposées : année scolaire 2 500 F et carnet de 10 fiches 500 F (plus de formule au mois ni à l'an)");
+    ok(lesOffres.finAnnee === finAnnee(Date.now()), "date de fin de l'année scolaire annoncée par le serveur");
+    ok((await appel(A, "/api/paiement/commande", "POST", { offre: "mois" })).s === 400 && (await appel(A, "/api/paiement/commande", "POST", { offre: "an" })).s === 400,
+      "anciennes formules (1 mois, 1 an) : plus possibles à acheter");
     ok((await appel(A, "/api/paiement/commande", "POST", { offre: "inexistante" })).s === 400, "formule inconnue refusée");
-    ok((await appel(A, "/api/paiement/commande", "POST", { offre: "an", montant: 1 })).s === 200 &&
-      (await (await fetch(M + "/__journal")).json()).filter((x) => x.p === "/api/v1/checkout-sessions/").pop().body.amount === "10000.00",
+    ok((await appel(A, "/api/paiement/commande", "POST", { offre: "annee", montant: 1 })).s === 200 &&
+      (await (await fetch(M + "/__journal")).json()).filter((x) => x.p === "/api/v1/checkout-sessions/").pop().body.amount === "2500.00",
       "le montant vient du serveur, jamais du navigateur (montant envoyé ignoré)");
     sql("UPDATE commandes SET statut = 'echouee'");
 
     section("Échec puis succès (page de paiement)");
     await admin.goto(B + "/app/#/abonnement"); await admin.waitForSelector("#modeTest .alert");
     await admin.waitForFunction(() => /Payer/.test(document.querySelector("#payer").textContent));
+    const ecran = await admin.textContent("#offres");
+    ok(/Année scolaire/.test(ecran) && /2\s500\sF/.test(ecran) && /Carnet de 10 fiches/.test(ecran) && /500\sF/.test(ecran) && /31 août 2027/.test(ecran) && !/1\s000/.test(ecran),
+      "écran des formules : année scolaire (jusqu'au 31 août 2027) et carnet, plus aucun ancien prix");
+    ok(/2\s500/.test(await admin.textContent("#payer")), "l'année scolaire est choisie d'avance");
     await Promise.all([admin.waitForURL(/8790\/checkout/), admin.click("#payer")]);
     const cree = (await (await fetch(M + "/__journal")).json()).filter((x) => x.p === "/api/v1/checkout-sessions/" && x.m === "POST").pop().body;
-    ok(cree.amount === "10000.00" && cree.currency === "XOF" && cree.country === "CI" && cree.fee_charge_mode === "DEDUCTED" && cree.expires_at,
+    ok(cree.amount === "2500.00" && cree.currency === "XOF" && cree.country === "CI" && cree.fee_charge_mode === "DEDUCTED" && cree.expires_at,
       "session créée : montant en texte décimal, XOF, CI, frais déduits, validité limitée");
     const urlPaiement = admin.url();
     const cmd = sql("SELECT id FROM commandes WHERE statut = 'en_attente' ORDER BY cree_le DESC LIMIT 1")[0].id;
@@ -62,7 +77,8 @@ const { ok, section, fin } = suite("02-paiement");
     await admin.goto(urlPaiement + "?phone=0700000000&network=wave_ci"); await admin.waitForURL(/8787\/app\/#\/paiement\//);
     await admin.waitForSelector("text=Merci, c’est payé", { timeout: 15000 });
     const u1 = abonneJusqua("dev:1");
-    ok(Math.abs(u1 - avant - 365 * J) < 60000, "succès : 365 jours d'accès accordés");
+    ok(u1 === finAnnee(avant) && u1 === Date.UTC(2027, 8, 1), "succès : accès jusqu'au 31 août qui suit (année scolaire)");
+    ok((await admin.textContent("#etatPaiement")).includes("31/08/2027"), "l'enseignant voit « jusqu'au 31/08/2027 »");
     const c1 = sql(`SELECT statut, moyen, saspay_transaction_id tx FROM commandes WHERE id = '${cmd}'`)[0];
     ok(c1.statut === "payee" && c1.moyen === "WAVE", "commande payée, moyen Wave enregistré");
 
@@ -81,27 +97,37 @@ const { ok, section, fin } = suite("02-paiement");
     ok((await fetch(B + "/api/saspay/webhook/live", { method: "POST", body: "{}" })).status === 503, "webhook réel non configuré : refusé");
 
     section("Webhook seul, double appui, tâche planifiée");
-    const c2 = await nouvelleCommande("mois"), c2b = await nouvelleCommande("mois");
+    const c2 = await nouvelleCommande("carnet10"), c2b = await nouvelleCommande("carnet10");
     ok(c2 === c2b, "double appui sur « Payer » : une seule commande");
     const tx2 = await (await fetch(`${M}/__payer?s=${sessionDe(c2)}&phone=0500000000&network=orange_ci&webhook=${SECRET}`)).json(); await sleep(1500);
     ok(tx2.webhook === 200 && statutDe(c2) === "payee", "enseignant pas revenu : la notification suffit à retrouver et vérifier la commande");
-    const u2 = abonneJusqua("dev:1");
-    ok(Math.abs(u2 - u1 - 30 * J) < 1000, "1 mois ajouté à la fin de l'abonnement en cours");
+    ok(fichesDe("dev:1") === 10 && abonneJusqua("dev:1") === u1, "carnet payé : 10 fiches dans le carnet, la date de l'année scolaire ne bouge pas");
+    const cj = sql("SELECT fiches_jusqua j FROM users WHERE id = 'dev:1'")[0].j;
+    ok(Math.abs(cj - Date.now() - 365 * J) < 60000, "les fiches sont valables 12 mois");
     sql("DELETE FROM rate");
-    const c3 = await nouvelleCommande("mois");
+    // Rachat de l'année scolaire par un abonné : la fin part de la date de fin actuelle (31 août 2027 → 31 août 2028)
+    const cy = await nouvelleCommande("annee");
+    await fetch(`${M}/__payer?s=${sessionDe(cy)}&phone=0500000000&network=orange_ci&webhook=${SECRET}`); await sleep(1500);
+    const u2 = abonneJusqua("dev:1");
+    ok(statutDe(cy) === "payee" && u2 === Date.UTC(2028, 8, 1), "abonné qui rachète l'année scolaire : accès jusqu'au 31 août 2028");
+    const dy = sql(`SELECT debut, fin FROM droits WHERE commande_id = '${cy}'`)[0];
+    ok(dy.debut === u1 && dy.fin === u2, "la période ajoutée est enregistrée (du 31 août 2027 au 31 août 2028)");
+    sql("DELETE FROM rate");
+    const c3 = await nouvelleCommande("carnet10");
     await fetch(`${M}/__payer?s=${sessionDe(c3)}&phone=0100000000&network=mtn_ci`);
     await fetch(B + "/cdn-cgi/handler/scheduled?cron=*/10+*+*+*+*"); await sleep(2000);
     ok(statutDe(c3) === "payee", "ni retour ni notification : la tâche des 10 minutes valide le paiement");
+    ok(fichesDe("dev:1") === 20, "deuxième carnet : les fiches s'ajoutent (20)");
 
     section("Attente, abandon, retour sans paiement");
-    const c4 = await nouvelleCommande("an");
+    const c4 = await nouvelleCommande("annee");
     await fetch(`${M}/__payer?s=${sessionDe(c4)}&phone=0700000009`);
     ok((await appel(A, "/api/paiement/commande/" + c4)).j.commande.statut === "en_attente", "paiement en attente (numéro finissant par 9) : aucun accès");
     await fetch(`${M}/__expirer?s=${sessionDe(c4)}`);
     ok((await appel(A, "/api/paiement/commande/" + c4)).j.commande.statut === "echouee", "page de paiement expirée : commande close");
     const u3 = abonneJusqua("dev:1");
-    ok(u3 === u2 + 30 * J, "les droits ne bougent pas pour un paiement non abouti");
-    const c5 = await nouvelleCommande("an");
+    ok(u3 === u2 && fichesDe("dev:1") === 20, "les droits ne bougent pas pour un paiement non abouti");
+    const c5 = await nouvelleCommande("annee");
     await admin.goto(`${B}/app/?paiement=${c5}`); await admin.waitForSelector("#etatPaiement h1"); await sleep(1200);
     ok(/Vérification du paiement/.test(await admin.textContent("#etatPaiement")) && abonneJusqua("dev:1") === u3,
       "retour dans Fichéo sans avoir payé : « vérification », aucun accès");
@@ -115,14 +141,14 @@ const { ok, section, fin } = suite("02-paiement");
 
     section("Cas particuliers SasPay");
     sql("UPDATE commandes SET statut = 'echouee' WHERE statut = 'en_attente'");
-    const c6 = await nouvelleCommande("mois");
+    const c6 = await nouvelleCommande("carnet10");
     await fetch(`${M}/__payer?s=${sessionDe(c6)}&phone=0565107151&webhook=${SECRET}&sanslien=1`); await sleep(1500);
     ok(sql("SELECT resultat FROM webhooks_recus ORDER BY id DESC LIMIT 1")[0].resultat === "commande:en_attente",
       "échec non relié à la page de paiement : commande retrouvée par sa description");
     await fetch(`${M}/__payer?s=${sessionDe(c6)}&phone=0565107150&webhook=${SECRET}`); await sleep(1500);
     ok(statutDe(c6) === "payee", "… puis le paiement réussi suivant est bien validé");
     await fetch(M + "/__option?refuse_exp=1");
-    const r7 = await appel(A, "/api/paiement/commande", "POST", { offre: "an" });
+    const r7 = await appel(A, "/api/paiement/commande", "POST", { offre: "annee" });
     await fetch(M + "/__option?refuse_exp=0");
     ok(r7.s === 200 && r7.j.checkoutUrl, "si SasPay refusait la durée de validité : le paiement démarre quand même");
 
@@ -133,6 +159,12 @@ const { ok, section, fin } = suite("02-paiement");
     ok((await appel(E, `/api/paiement/commande/${cmd}`)).s === 404, "ni cette commande");
     ok(!JSON.stringify(await (await fetch(M + "/__journal")).json()).includes("ABCD1234"), "la clé complète n'apparaît dans aucun journal");
     ok(sql("SELECT COUNT(*) n FROM journal_admin WHERE detail LIKE '%ABCD1234%' OR detail LIKE '%whsec%'")[0].n === 0, "journal admin sans aucun secret");
+    section("Date de fin de l'année scolaire (règle du serveur)");
+    const { finAnneeScolaire } = await import("../src/carnet.js");
+    const cas = [["2026-12-15", "2027-09-01"], ["2027-01-10", "2027-09-01"], ["2027-05-31T23:00:00Z", "2027-09-01"], ["2027-06-01", "2028-09-01"],
+      ["2027-08-31T12:00:00Z", "2028-09-01"], ["2027-09-01", "2028-09-01"], ["2027-10-05", "2028-09-01"]];
+    ok(cas.every(([d, f]) => finAnneeScolaire(Date.parse(d)) === Date.parse(f + "T00:00:00Z")),
+      "achat en décembre, janvier ou mai : 31 août qui suit ; du 1er juin au 31 août : 31 août de l'année suivante ; septembre et après : 31 août suivant");
     ok(admin.erreurs.length === 0, "aucune erreur JavaScript " + admin.erreurs.join(" | "));
   } catch (e) {
     ok(false, "le test s'est arrêté : " + e.message.split("\n")[0]);

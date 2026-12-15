@@ -176,7 +176,7 @@ function modelesContact(u, statut, appUrl, support) {
   const aide = `Une difficulté ? Écrivez-nous sur WhatsApp au ${support}.`;
   const m = [];
   if (statut === "nouveau") m.push({ id: "relance", titre: "Terminer l'inscription", objet: "Votre espace Fichéo vous attend",
-    texte: `${bonjour}\n\nVous vous êtes connecté(e) à Fichéo, mais votre inscription n'est pas tout à fait terminée.\n\nIl ne reste qu'une étape, moins d'une minute :\n1. Ouvrez Fichéo : ${appUrl}\n2. Connectez-vous avec le même compte Google.\n3. Indiquez votre nom (celui qui sera écrit sur vos fiches) et votre numéro WhatsApp, puis cochez les conditions d'utilisation.\n\nVotre essai gratuit de 3 jours commence alors. Vous pourrez préparer et imprimer vos fiches PNAPAS : test ASER, plan de session et fiche de réflexion.\n\nVotre numéro WhatsApp sert uniquement à vous aider en cas de besoin. Jamais de publicité.\n\n${aide}\n\nL'équipe Fichéo` });
+    texte: `${bonjour}\n\nVous vous êtes connecté(e) à Fichéo, mais votre inscription n'est pas tout à fait terminée.\n\nIl ne reste qu'une étape, moins d'une minute :\n1. Ouvrez Fichéo : ${appUrl}\n2. Connectez-vous avec le même compte Google.\n3. Indiquez votre nom (celui qui sera écrit sur vos fiches) et votre numéro WhatsApp, puis cochez les conditions d'utilisation.\n\nVotre essai gratuit de 14 jours commence alors. Vous pourrez saisir les notes de vos élèves, calculer les moyennes et imprimer vos fiches : résultats des évaluations, test ASER, plan de session et fiche de réflexion.\n\nVotre numéro WhatsApp sert uniquement à vous aider en cas de besoin. Jamais de publicité.\n\n${aide}\n\nL'équipe Fichéo` });
   if (statut === "essai") {
     m.push({ id: "demarrer", titre: "Aide au démarrage", objet: "Bien démarrer avec Fichéo",
       texte: `${bonjour.replace(/,$/, "")} 👋\nIci l'équipe Fichéo. Merci de vous être inscrit(e) !\n\nPour bien démarrer votre essai :\n1️⃣ Créez votre classe et ajoutez vos élèves (vous pouvez coller ou dicter la liste).\n2️⃣ Choisissez une fiche : test ASER, plan de session ou fiche de réflexion.\n3️⃣ Remplissez les cases, puis touchez « Imprimer ».\n\nAvez-vous réussi à préparer votre première fiche ? Si quelque chose bloque, répondez simplement à ce message, nous vous aidons pas à pas. 🙂` });
@@ -274,6 +274,8 @@ async function vueUtilisateurs(params) {
     if (f.q.value.trim()) n.set("q", f.q.value.trim()); if (f.statut.value) n.set("statut", f.statut.value); location.hash = "#/utilisateurs?" + n; };
 }
 
+const TYPES_FICHE = { aser: "Fiche ASER", plan: "Plan de session", reflexion: "Fiche de réflexion", "notes-compo": "Résultats d'une évaluation",
+  "notes-bilan": "Bilan annuel", "notes-export": "Export Excel" };
 async function vueUtilisateur(id) {
   const r = await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}`);
   const u = r.utilisateur, a = r.acces;
@@ -287,7 +289,10 @@ async function vueUtilisateur(id) {
         <div class="kv"><span class="muted">Statut</span><span class="st ${CLASSE_USER[a.statut]}">${STATUTS_USER[a.statut] || esc(a.statut)}</span></div>
         <div class="kv"><span class="muted">Fin de l'essai</span><b>${dateHeure(a.essaiFin)}</b></div>
         <div class="kv"><span class="muted">Accès jusqu'au</span><b>${dateHeure(a.abonneJusqua)}</b></div>
+        <div class="kv"><span class="muted">Fiches dans le carnet</span><b>${a.fiches || 0}${a.fiches ? ` <span class="muted small">jusqu'au ${jour(a.fichesJusqua)}</span>` : ""}</b></div>
+        <div class="kv"><span class="muted">Fiches débloquées</span><b>${r.fichesDebloquees.length}</b></div>
         <div class="actions"><button class="btn btn-accent btn-sm" id="ajJours">Ajouter des jours</button>
+          <button class="btn btn-ghost btn-sm" id="ajFiches">Ajouter des fiches</button>
           ${u.role === "superadmin" ? "" : `<button class="btn ${u.suspendu ? "btn-primary" : "btn-danger"} btn-sm" id="suspendre">${u.suspendu ? "Réactiver le compte" : "Suspendre le compte"}</button>`}</div>
         <p class="small muted" style="margin-top:8px">Un compte suspendu peut se connecter et exporter ses données, mais ne peut plus imprimer ni payer.</p></div>
       <div class="card"><h2>Compte</h2>
@@ -295,7 +300,7 @@ async function vueUtilisateur(id) {
         <div class="kv"><span class="muted">Inscrit le</span><b>${dateHeure(u.inscritLe || u.creeLe)}</b></div>
         <div class="kv"><span class="muted">Dernière connexion</span><b>${dateHeure(u.vuLe)}</b></div>
         <div class="kv"><span class="muted">Classes</span><b>${r.classes}</b></div>
-        <div class="kv"><span class="muted">Fiches imprimées</span><b>ASER ${impr("aser")} · Plans ${impr("plan")} · Réflexions ${impr("reflexion")}</b></div>
+        <div class="kv"><span class="muted">Fiches imprimées</span><b>Notes ${impr("notes-compo") + impr("notes-bilan")} · Exports ${impr("notes-export")} · ASER ${impr("aser")} · Plans ${impr("plan")} · Réflexions ${impr("reflexion")}</b></div>
         <div class="kv"><span class="muted">Venu par</span><b>${u.source ? esc(u.source.utm_source || u.source.referrer || "lien direct") : "—"}</b></div>
         <div class="kv"><span class="muted">Invité par</span><b>${r.parrainage.parrain ? `<a href="#/utilisateurs/${encodeURIComponent(r.parrainage.parrain.id)}">${esc(r.parrainage.parrain.nom || "—")}</a> <span class="muted small">(${esc(STATUTS_PARRAINAGE[r.parrainage.parrain.statut] || r.parrainage.parrain.statut)})</span>` : "—"}</b></div>
         <div class="kv"><span class="muted">Collègues invités</span><b>${r.parrainage.filleuls.length ? `${r.parrainage.filleuls.length} · ${r.parrainage.filleuls.filter((f) => f.statut === "recompense").length} abonné(s)` : "0"}${r.parrainage.code ? ` <span class="muted small">code ${esc(r.parrainage.code)}</span>` : ""}</b></div></div>
@@ -314,11 +319,14 @@ async function vueUtilisateur(id) {
       ${r.commandes.length ? r.commandes.map((c) => `<tr><td>${dateHeure(c.cree_le)}</td><td>${esc(c.offre_nom)}${c.mode === "sandbox" ? ' <span class="st creation">test</span>' : ""}</td><td>${prix(c.montant_xof)}</td>
         <td><span class="st ${esc(c.statut)}">${STATUTS[c.statut] || esc(c.statut)}</span>${c.moyen ? ` <span class="muted small">${esc(c.moyen)}</span>` : ""}</td></tr>`).join("")
         : `<tr><td colspan="4" class="muted">Aucun paiement.</td></tr>`}</tbody></table></div>
-    <h2 style="margin:20px 0 10px">Périodes d'accès accordées</h2>
-    <div class="defile"><table class="liste"><thead><tr><th>Accordé le</th><th>Origine</th><th>Période</th><th>Motif</th></tr></thead><tbody>
+    <h2 style="margin:20px 0 10px">Accès et fiches accordés</h2>
+    <div class="defile"><table class="liste"><thead><tr><th>Accordé le</th><th>Origine</th><th>Période ou fiches</th><th>Motif</th></tr></thead><tbody>
       ${r.droits.length ? r.droits.map((d) => `<tr><td>${dateHeure(d.cree_le)}${d.admin_email ? `<br><span class="muted small">par ${esc(d.admin_email)}</span>` : ""}</td><td>${ORIGINES[d.origine] || esc(d.origine)}</td>
-        <td>${d.fin > d.debut ? `${jour(d.debut)} → ${jour(d.fin)}` : "retiré"}</td><td>${esc(d.motif || "")}</td></tr>`).join("")
-        : `<tr><td colspan="4" class="muted">Aucune période (essai gratuit seulement).</td></tr>`}</tbody></table></div>`;
+        <td>${d.fiches != null ? (d.fiches > 0 ? `${d.fiches} fiche(s)` : "retiré") : d.fin > d.debut ? `${jour(d.debut)} → ${jour(d.fin)}` : "retiré"}</td><td>${esc(d.motif || "")}</td></tr>`).join("")
+        : `<tr><td colspan="4" class="muted">Rien d'accordé (essai gratuit seulement).</td></tr>`}</tbody></table></div>
+    ${r.fichesDebloquees.length ? `<h2 style="margin:20px 0 10px">Fiches débloquées avec le carnet</h2>
+    <div class="defile"><table class="liste"><thead><tr><th>Débloquée le</th><th>Fiche</th><th>Réimpression gratuite jusqu'au</th></tr></thead><tbody>
+      ${r.fichesDebloquees.map((f) => `<tr><td>${dateHeure(f.debut)}</td><td>${esc(TYPES_FICHE[f.type] || f.type)}</td><td>${dateHeure(f.jusqua)}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
 
   // Contacter : liens WhatsApp et email préremplis avec le message affiché (rien n'est envoyé sans l'admin)
   const cfg = await api("/api/config").catch(() => ({}));
@@ -343,6 +351,15 @@ async function vueUtilisateur(id) {
     if (!v) return;
     try { const res = await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/jours`, { method: "POST", body: JSON.stringify({ jours: parseInt(v.jours, 10), motif: v.motif }) });
       toast(`Accès prolongé jusqu'au ${jour(res.abonneJusqua)}.`); await vueUtilisateur(id); }
+    catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
+  };
+  $("#ajFiches").onclick = async () => {
+    const v = await demander({ titre: "Ajouter des fiches", texte: `Les fiches s'ajoutent au carnet et restent valables 12 mois.`,
+      champs: [{ nom: "fiches", label: "Nombre de fiches", type: "number", inputmode: "numeric", min: 1, max: 100, valeur: 10 },
+        { nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Carnet payé par Wave sur WhatsApp le 14/12" }], bouton: "Ajouter" });
+    if (!v) return;
+    try { const res = await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/fiches`, { method: "POST", body: JSON.stringify({ fiches: parseInt(v.fiches, 10), motif: v.motif }) });
+      toast(`${res.fiches} fiche(s) dans le carnet.`); await vueUtilisateur(id); }
     catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
   };
   const bs = $("#suspendre");
@@ -386,27 +403,32 @@ async function vueCommandes(params) {
   }));
   main.querySelectorAll("[data-rembourser]").forEach((b) => (b.onclick = async () => {
     const v = await demander({ titre: "Marquer ce paiement remboursé",
-      texte: `À faire seulement APRÈS avoir remboursé ${prix(b.dataset.montant)} depuis SasPay. L'accès acheté avec ce paiement sera retiré à l'enseignant.`,
+      texte: `À faire seulement APRÈS avoir remboursé ${prix(b.dataset.montant)} depuis SasPay. L'accès acheté avec ce paiement sera retiré à l'enseignant (pour un carnet : les fiches qu'il n'a pas encore utilisées).`,
       champs: [{ nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Double paiement" }], bouton: "Marquer remboursé", danger: true });
     if (!v) return;
-    try { await api(`/api/admin/commandes/${b.dataset.rembourser}/rembourser`, { method: "POST", body: JSON.stringify({ motif: v.motif }) });
-      toast("Paiement marqué remboursé, accès retiré."); await vueCommandes(params); }
+    try { const res = await api(`/api/admin/commandes/${b.dataset.rembourser}/rembourser`, { method: "POST", body: JSON.stringify({ motif: v.motif }) });
+      toast(res.fichesRetirees != null ? `Paiement marqué remboursé, ${res.fichesRetirees} fiche(s) retirée(s) du carnet.` : "Paiement marqué remboursé, accès retiré."); await vueCommandes(params); }
     catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
   }));
 }
 
 // ---------- Offres ----------
+const TYPES_OFFRE = { duree: "Accès illimité pendant un nombre de jours (ancienne formule).",
+  annee_scolaire: "Accès illimité jusqu'au 31 août qui suit (achat du 1er juin au 31 août : 31 août de l'année suivante). Date calculée par le serveur.",
+  carnet: "Fiches à débloquer une par une, valables 12 mois. Une fiche débloquée se réimprime gratuitement pendant 7 jours." };
 async function vueOffres() {
   const { offres, superadmin } = await api("/api/admin/offres");
   const lecture = superadmin ? "" : "disabled";
   main.innerHTML = `<h1>Offres et prix</h1>
     <p class="muted" style="margin-bottom:6px">Un nouveau prix s'applique aux prochains achats ; les paiements passés gardent leur montant.</p>
-    <p class="small muted" style="margin-bottom:16px">Les pages publiques (accueil, Tarifs) affichent encore 1 000 F et 10 000 F écrits en dur : prévenez-moi si vous changez un prix pour que je les mette à jour.</p>
-    ${offres.map((o) => `<form class="card offre-f" data-id="${esc(o.id)}" novalidate><h2>${esc(o.nom)} <span class="muted small">(${o.ventes} vente(s) réelle(s))</span></h2>
+    <p class="small muted" style="margin-bottom:16px">Les pages publiques (accueil, Tarifs, FAQ, CGV) écrivent les prix en dur (2 500 F et 500 F) : prévenez-moi si vous changez un prix pour que je les mette à jour.</p>
+    ${offres.map((o) => `<form class="card offre-f" data-id="${esc(o.id)}" data-type="${esc(o.type || "duree")}" novalidate><h2>${esc(o.nom)} <span class="muted small">(${o.ventes} vente(s) réelle(s))</span></h2>
+      <p class="small muted" style="margin:-4px 0 10px">${TYPES_OFFRE[o.type] || TYPES_OFFRE.duree}</p>
       <div class="grille" style="gap:12px">
         <label class="field" data-champ="nom"><span>Nom affiché</span><input class="input" name="nom" value="${esc(o.nom)}" maxlength="40" ${lecture}><small class="err" hidden></small></label>
         <label class="field" data-champ="prix_xof"><span>Prix (F CFA)</span><input class="input" name="prix_xof" type="number" inputmode="numeric" min="100" step="1" value="${o.prix_xof}" ${lecture}><small class="err" hidden></small></label>
-        <label class="field" data-champ="duree_jours"><span>Durée (jours)</span><input class="input" name="duree_jours" type="number" inputmode="numeric" min="1" value="${o.duree_jours}" ${lecture}><small class="err" hidden></small></label>
+        ${o.type === "carnet" ? `<label class="field" data-champ="fiches"><span>Nombre de fiches</span><input class="input" name="fiches" type="number" inputmode="numeric" min="1" max="100" value="${o.fiches}" ${lecture}><small class="err" hidden></small></label>`
+          : o.type === "annee_scolaire" ? "" : `<label class="field" data-champ="duree_jours"><span>Durée (jours)</span><input class="input" name="duree_jours" type="number" inputmode="numeric" min="1" value="${o.duree_jours}" ${lecture}><small class="err" hidden></small></label>`}
         <label class="field" data-champ="ordre"><span>Ordre d'affichage</span><input class="input" name="ordre" type="number" inputmode="numeric" min="0" max="99" value="${o.ordre}" ${lecture}><small class="err" hidden></small></label>
       </div>
       <label class="coche" data-champ="active"><input type="checkbox" name="active" ${o.active ? "checked" : ""} ${lecture}> Proposée aux enseignants<small class="err" hidden></small></label>
@@ -415,8 +437,9 @@ async function vueOffres() {
   main.querySelectorAll(".offre-f").forEach((f) => (f.onsubmit = async (ev) => {
     ev.preventDefault();
     f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
-    const corps = { nom: f.nom.value.trim(), prix_xof: Number(f.prix_xof.value), duree_jours: Number(f.duree_jours.value), ordre: Number(f.ordre.value),
-      active: f.active.checked, mise_en_avant: f.mise_en_avant.checked };
+    const corps = { nom: f.nom.value.trim(), prix_xof: Number(f.prix_xof.value), ordre: Number(f.ordre.value), active: f.active.checked, mise_en_avant: f.mise_en_avant.checked };
+    if (f.duree_jours) corps.duree_jours = Number(f.duree_jours.value);
+    if (f.fiches) corps.fiches = Number(f.fiches.value);
     try { await api(`/api/admin/offres/${f.dataset.id}`, { method: "POST", body: JSON.stringify(corps) }); toast("Offre enregistrée."); await vueOffres(); }
     catch (e) { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); }
   }));
@@ -436,9 +459,9 @@ async function vueParrainage() {
     <form class="card" id="fParrainage" novalidate style="margin-top:16px"><h2>Règles</h2>
       <label class="coche" data-champ="actif"><input type="checkbox" name="actif" ${c.actif ? "checked" : ""} ${lecture}> Parrainage activé (lien visible dans l'application, nouveaux filleuls acceptés)<small class="err" hidden></small></label>
       <div class="grille" style="gap:12px;margin-top:10px">
-        ${champ("joursMois", "Jours offerts au parrain : collègue abonné au mois", "30 = 1 mois. 0 = pas de récompense.", 365)}
-        ${champ("joursAn", "Jours offerts au parrain : collègue abonné à l'année", "60 = 2 mois. Pour une offre de 365 jours ou plus.", 730)}
-        ${champ("bonusEssai", "Jours d'essai en plus pour le collègue invité", "4 = 7 jours d'essai au lieu de 3.", 30)}
+        ${champ("joursMois", "Jours offerts au parrain : collègue qui achète un carnet", "30 = 1 mois. 0 = pas de récompense.", 365)}
+        ${champ("joursAn", "Jours offerts au parrain : collègue qui prend l'année scolaire", "60 = 2 mois.", 730)}
+        ${champ("bonusEssai", "Jours d'essai en plus pour le collègue invité", "4 = 18 jours d'essai au lieu de 14.", 30)}
         ${champ("plafond", "Plafond par parrain sur 12 mois (jours)", "Au-delà, plus de jours offerts (contre les abus).", 3650)}
       </div>
       <p class="small muted" style="margin-top:8px">Les changements valent pour les prochains paiements. Si un paiement est marqué remboursé, les jours offerts au parrain sont retirés.</p>
@@ -493,7 +516,7 @@ async function vueReglages() {
 
 // ---------- Journaux ----------
 const ACTIONS = { "paiement:reglages": "Réglages de paiement", "paiement:test_connexion": "Test de connexion SasPay", "commande:verifier": "Vérification d'un paiement",
-  "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
+  "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:fiches": "Fiches ajoutées", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
   "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée", "parrainage:reglages": "Règles du parrainage" };
 async function vueJournaux(params) {
   const onglet = params.get("voir") || "actions";

@@ -432,15 +432,16 @@ function renderNotesFiche(id, quoi) {
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
     </div>
     <div class="fiche-wrap"><div class="fiche nf-fiche${paysage ? " nf-paysage" : ""}" id="fiche">${compo ? ficheCompo(d, k) : ficheBilan(d, quoi === "admis")}</div></div>`);
-  porteImpression(compo ? "notes-compo" : "notes-bilan");
+  porteImpression(compo ? "notes-compo" : "notes-bilan", `${id}:notes:${compo ? k : "bilan"}`);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }
 
 // Export Excel (CSV lisible par Excel en français : « ; », BOM). Payant comme l'impression.
-function exporterNotes(id, quoi) {
-  const s = statutAcces();
-  if (!s.peutImprimer) { toast("L’export est réservé à l’essai et aux abonnés."); location.hash = "#/abonnement"; return; }
+// Avec le carnet, l'export compte comme la fiche correspondante (déjà débloquée = export gratuit pendant 7 jours).
+async function exporterNotes(id, quoi) {
+  const pendant = await autoriserFiche(quoi === "bilan" ? "notes-bilan" : "notes-compo", `${id}:notes:${quoi === "bilan" ? "bilan" : quoi}`);
+  if (!pendant) return;
   const d = state.store.classes[id].data, niv = niveauClasse(d);
   const cell = (v) => { let t = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   let lignes, nom;
@@ -462,7 +463,7 @@ function exporterNotes(id, quoi) {
   a.download = `ficheo-${(d.classe || niv).replace(/[^\wÀ-ÿ-]+/g, "-")}-${nom}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  journalImpression("notes-export", s.statut);
+  journalImpression("notes-export", pendant, `${id}:notes:${quoi === "bilan" ? "bilan" : quoi}`);
   toast("Fichier enregistré : ouvrez-le avec Excel ou Google Sheets.");
 }
 

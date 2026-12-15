@@ -88,7 +88,9 @@ function compo(N, d, c, notes) {
     sql("DELETE FROM impressions");
     const E = await session(2);
     const id = "notesTest" + Date.now().toString(36);
-    for (const c of (await appel(E, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(E, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
+    // Classes de test précédentes effacées, sauf la classe complète de 01-parcours (utilisée par 08-carnet)
+    for (const c of (await appel(E, "/api/classes")).j.classes.filter((c) => !c.deleted && !(c.data.plans?.length && c.data.reflexions?.length)))
+      await appel(E, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
     const classe = { classe: "CE2 A", niveau: "CE2", ecole: "EPP Les Flamboyants", iepp: "Cocody 1", drena: "Abidjan 1", enseignant: "KOUADIO Marie", annee: "2026-2027",
       eleves: [["KONAN Ange", "G"], ["KOUADIO Marie", "F"], ["TRAORÉ Awa", "F"], ["YAO Paul", "G"]].map(([nom, sexe], i) => ({ id: "el" + i, nom, sexe, ajouteLe: Date.now() })) };
     await appel(E, `/api/classes/${id}`, "PUT", { data: classe, updatedAt: Date.now() });

@@ -39,7 +39,12 @@ Module de l'application : `public/app/notes.js` (écrans, barèmes, calculs, fic
 - **Les barèmes** sont tous dans `BAREMES` en haut de `notes.js` (repris du concurrent, à faire vérifier par un enseignant avant l'annonce publique). Du CE1 au CM2, l'enseignant peut régler les maximums ; le diviseur suit.
 - Les notes sont dans le document de la classe (`data.notes`), donc enregistrées hors connexion et synchronisées comme le reste.
 - **Fiches imprimées** sur les modèles papier fournis par des enseignants (IEPP Divo 3) : CP1 à CM1 en A4 vertical (« DRENA / IEPP / EPP », « Évaluation N° … du … », Rang en 1re colonne, élèves par ordre alphabétique, tableau STATISTIQUES, signatures) ; CM2 en A4 paysage sur le modèle officiel de la cellule des évaluations, avec ses couleurs (matricule, sexe M/F, noms des filles en gras, décision, rang, tableau inscrits / composés / admis / absents). La DRENA, l'inspection et le secteur pédagogique viennent de l'inscription ; le matricule ne se saisit qu'au CM2.
-- Imprimer et exporter suivent les mêmes droits que les autres fiches (essai ou abonnement) ; la saisie et les résultats à l'écran sont libres.
+- Imprimer et exporter suivent les mêmes droits que les autres fiches (essai, année scolaire ou fiche débloquée avec le carnet) ; la saisie et les résultats à l'écran sont libres.
+
+## Formules : année scolaire et carnet de fiches
+- **Essai** de 14 jours après l'inscription (18 pour un collègue invité). Saisir, calculer et voir les aperçus restent toujours gratuits.
+- **Année scolaire** (2 500 F) : impression et export illimités jusqu'au 31 août qui suit (achat du 1er juin au 31 août : 31 août de l'année suivante). **Carnet de 10 fiches** (500 F) : chaque fiche se débloque au moment d'imprimer (« Imprimer (1 fiche de votre carnet, il en reste N) »), puis se réimprime gratuitement pendant 7 jours, même sans connexion.
+- Tout est décidé par le serveur : `src/carnet.js` (date de fin, fiches restantes, retrait d'une fiche en une seule transaction), `src/paiement.js` (droits accordés après `verify` SUCCESS), route `POST /api/fiches/debloquer`. L'admin peut ajouter des fiches (motif obligatoire) ; un carnet remboursé perd ses fiches non utilisées.
 
 ## Police des fiches imprimées
 Les fiches (ASER, plan de session, réflexion) utilisent des polices fournies par Fichéo, dans `public/app/polices/` : « Fiche Sans » (Arimo, mêmes dimensions qu'Arial) et « Fiche Serif » (Tinos, mêmes dimensions que Times New Roman), licence Apache 2.0. Ainsi le PDF garde l'aspect des fiches officielles, même sur un téléphone réglé avec une police fantaisie. Le bouton Imprimer attend leur chargement ; elles restent disponibles hors connexion.

@@ -34,9 +34,9 @@ L'administration se trouve à l'adresse **https://ficheo.glaudysamuel.workers.de
 |---|---|
 | **Vue d'ensemble** | Ventes (aujourd'hui, 7 jours, 30 jours, depuis le début), inscrits, abonnés actifs, conversion, ventes des 30 derniers jours, revenus par formule, derniers paiements. **Seulement les paiements réels**, les tests ne comptent pas. « Brut » = ce que l'enseignant a payé ; « reçu » = ce qui arrive chez vous après les frais SasPay. |
 | **Utilisateurs** | Chercher par nom, email ou numéro WhatsApp, filtrer par statut (essai, abonné, expiré, nouveau, suspendu), exporter. Touchez une personne pour voir sa fiche. |
-| **Fiche d'un utilisateur** | Statut, dates, paiements, périodes d'accès, nombre de classes et de fiches imprimées. Boutons **Ajouter des jours** et **Suspendre le compte**. Encadré **Contacter** : choisir un modèle de message selon le statut (« Terminer l'inscription » pour un Nouveau, « Aide au démarrage » ou « Fin de l'essai » pour un Essai, « Message libre » pour tous), le relire ou le modifier, puis **Ouvrir WhatsApp** ou **Ouvrir l'email** : le message est déjà écrit, il ne reste qu'à envoyer. |
+| **Fiche d'un utilisateur** | Statut, dates, paiements, périodes d'accès, nombre de classes et de fiches imprimées. Fiches restantes dans son carnet et fiches débloquées. Boutons **Ajouter des jours**, **Ajouter des fiches** et **Suspendre le compte**. Encadré **Contacter** : choisir un modèle de message selon le statut (« Terminer l'inscription » pour un Nouveau, « Aide au démarrage » ou « Fin de l'essai » pour un Essai, « Message libre » pour tous), le relire ou le modifier, puis **Ouvrir WhatsApp** ou **Ouvrir l'email** : le message est déjà écrit, il ne reste qu'à envoyer. |
 | **Paiements** | Toutes les commandes, filtrables (payée, en attente, échouée, remboursée ; réel ou test). Boutons **Vérifier** et **Marquer remboursé**. |
-| **Offres** | Noms, prix, durées, offre mise en avant, offre active ou non (super-admin). |
+| **Offres** | Noms, prix, nombre de fiches du carnet, offre mise en avant, offre active ou non (super-admin). L'année scolaire finit toujours le 31 août : pas de durée à régler. |
 | **Parrainage** | Chiffres (collègues invités, devenus abonnés, jours offerts), règles (super-admin), meilleurs parrains, derniers collègues invités. La fiche d'un utilisateur montre aussi « Invité par » et « Collègues invités ». |
 | **SasPay** | Clés, secrets des webhooks, mode test ou réel, « Tester la connexion » (super-admin). |
 | **Réglages** | Numéro WhatsApp du support, email de contact, sauvegarde (super-admin). |
@@ -56,12 +56,15 @@ L'administration se trouve à l'adresse **https://ficheo.glaudysamuel.workers.de
 1. **Utilisateurs** : cherchez son numéro WhatsApp et ouvrez sa fiche. Regardez ses paiements.
 2. Si la commande est « **en attente** » : allez dans **Paiements** et touchez **Vérifier** sur cette ligne. Fichéo redemande à SasPay. Si SasPay répond « réussi », l'accès est donné tout de suite. Fichéo le fait aussi tout seul toutes les 10 minutes, pendant 72 heures.
 3. Si la commande reste « en attente » ou passe en « échouée » : demandez à l'enseignant la capture de son reçu Mobile Money, puis cherchez la transaction dans votre tableau de bord SasPay.
-   - Si SasPay montre bien l'argent reçu : utilisez **Ajouter des jours** (30 pour un mois, 365 pour un an), avec un motif comme « Paiement Wave du 20/12 vérifié dans SasPay », puis prévenez le développeur.
+   - Si SasPay montre bien l'argent reçu : pour un carnet, utilisez **Ajouter des fiches** (10) ; pour l'année scolaire, **Ajouter des jours** (le nombre de jours jusqu'au 31 août), avec un motif comme « Paiement Wave du 20/12 vérifié dans SasPay », puis prévenez le développeur.
    - Si SasPay ne montre rien : le paiement n'a pas eu lieu. Proposez-lui de réessayer depuis l'application.
 4. Rappel : Fichéo ne donne jamais l'accès sans la confirmation « réussi » de SasPay. C'est voulu.
 
 ### Offrir des jours (geste commercial, paiement hors application, erreur)
 Fiche de l'utilisateur → **Ajouter des jours** → nombre de jours et motif (obligatoire). Les jours s'ajoutent à la fin de son accès en cours, ou à partir d'aujourd'hui s'il n'en a plus.
+
+### Offrir des fiches (carnet)
+Fiche de l'utilisateur → **Ajouter des fiches** → nombre de fiches (1 à 100) et motif (obligatoire). Elles s'ajoutent à son carnet, et toutes ses fiches restantes sont valables 12 mois. Si vous marquez remboursé le paiement d'un carnet, les fiches qu'il n'a pas encore utilisées sont retirées.
 
 ### Le parrainage
 Chaque enseignant inscrit trouve son lien dans **Mon compte → Inviter des collègues** (ou dans le menu de son avatar). Il le partage sur WhatsApp en un toucher.

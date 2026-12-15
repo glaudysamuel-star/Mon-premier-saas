@@ -99,8 +99,19 @@ function statutAcces() {
   if (a.statut === "suspendu") return { statut: "suspendu", peutImprimer: false };
   if (!h.ok) return { statut: "horloge", peutImprimer: false };
   const abonne = a.abonneJusqua && now < a.abonneJusqua, essai = !abonne && a.essaiFin && now < a.essaiFin;
-  return { statut: abonne ? "abonne" : essai ? "essai" : a.essaiFin ? "expire" : "nouveau", peutImprimer: !!(abonne || essai), fin: abonne ? a.abonneJusqua : a.essaiFin };
+  // Carnet : fiches restantes (si le carnet n'a pas expiré). Le serveur fait foi au moment du déblocage.
+  const fiches = a.fichesJusqua && now < a.fichesJusqua ? a.fiches || 0 : 0;
+  return { statut: abonne ? "abonne" : essai ? "essai" : a.essaiFin ? "expire" : "nouveau", peutImprimer: !!(abonne || essai), fin: abonne ? a.abonneJusqua : a.essaiFin,
+    fiches, fichesJusqua: a.fichesJusqua };
 }
+// Fiche débloquée avec le carnet et encore réimprimable (fonctionne sans connexion)
+function ficheDebloquee(ficheId) {
+  const a = state.acces, h = heureFiable();
+  if (!a || !h.ok || a.statut === "suspendu" || !a.debloquees) return 0;
+  const j = a.debloquees[ficheId];
+  return j && h.now < j ? j : 0;
+}
+const ESSAI_JOURS = 14;
 function resteTexte(ms) {
   const h = Math.ceil(ms / 3600_000);
   if (h <= 24) return { n: h, u: h > 1 ? "heures" : "heure" };
@@ -111,7 +122,7 @@ function resteTexte(ms) {
 async function api(path, opts = {}) {
   const res = await fetch(path, { credentials: "same-origin", headers: { "content-type": "application/json" }, ...opts });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(body.error || "Erreur"); e.status = res.status; e.erreurs = body.erreurs; throw e; }
+  if (!res.ok) { const e = new Error(body.error || "Erreur"); e.status = res.status; e.erreurs = body.erreurs; e.acces = body.acces; throw e; }
   return body;
 }
 
@@ -247,14 +258,15 @@ function renderHome() {
 function banniereAcces() {
   const s = statutAcces(), now = heureFiable().now;
   if (s.statut === "essai") {
-    const r = resteTexte(s.fin - now), part = Math.max(4, Math.min(100, ((s.fin - now) / (72 * 3600_000)) * 100));
-    return `<div class="trial" role="status"><div class="trial-n num">${r.n}</div><div class="grow"><b>${r.u} d’essai gratuit</b><span>Imprimez toutes vos fiches, sans limite.</span><div class="trial-bar"><i style="width:${part}%"></i></div><a class="trial-lien" href="#/abonnement">S’abonner dès maintenant · dès 1&nbsp;000&nbsp;F</a></div></div>`;
+    const r = resteTexte(s.fin - now), part = Math.max(4, Math.min(100, ((s.fin - now) / (ESSAI_JOURS * 86400_000)) * 100));
+    return `<div class="trial" role="status"><div class="trial-n num">${r.n}</div><div class="grow"><b>${r.u} d’essai gratuit</b><span>Imprimez toutes vos fiches, sans limite.</span><div class="trial-bar"><i style="width:${part}%"></i></div><a class="trial-lien" href="#/abonnement">Voir les formules</a></div></div>`;
   }
   if (s.statut === "abonne" && s.fin - now < 3 * 86400_000) {
     return `<div class="alert alert-warning"><b>Votre accès se termine le ${new Date(s.fin).toLocaleDateString("fr-FR")}</b> Renouvelez pour continuer à imprimer. Les jours restants ne sont pas perdus.<a class="btn btn-accent btn-sm" href="#/abonnement" style="margin-top:10px">Renouveler</a></div>`;
   }
   if (s.statut === "expire") {
-    return `<div class="alert alert-warning"><b>Votre essai gratuit est terminé</b> Vos fiches sont toujours là : vous pouvez les remplir et voir leur aperçu. Abonnez-vous pour les imprimer, dès 1 000 F.<a class="btn btn-accent btn-sm" href="#/abonnement" style="margin-top:10px">S’abonner</a></div>`;
+    if (s.fiches > 0) return `<div class="alert alert-info"><b>${s.fiches} fiche${s.fiches > 1 ? "s" : ""} dans votre carnet</b> Chaque fiche débloquée se réimprime gratuitement pendant 7 jours.<a class="btn btn-ghost btn-sm" href="#/abonnement" style="margin-top:10px">Voir les formules</a></div>`;
+    return `<div class="alert alert-warning"><b>Votre essai gratuit est terminé</b> Vos fiches et vos notes sont toujours là : vous pouvez les remplir et voir leur aperçu. Pour les imprimer : toute l’année scolaire pour 2 500 F, ou 10 fiches pour 500 F.<a class="btn btn-accent btn-sm" href="#/abonnement" style="margin-top:10px">Choisir une formule</a></div>`;
   }
   if (s.statut === "suspendu") return `<div class="alert alert-error"><b>Compte suspendu</b> Écrivez-nous sur WhatsApp pour en savoir plus.</div>`;
   if (s.statut === "horloge") return `<div class="alert alert-warning"><b>L’heure de votre téléphone semble incorrecte</b> Corrigez la date et l’heure, puis connectez-vous à internet pour vérifier votre accès.</div>`;
@@ -324,8 +336,8 @@ function guideInstaller() {
 // ---------- Impression : autorisée, avec mention d'essai, ou verrouillée ----------
 // Appelée par chaque écran « Fiche à imprimer » (ASER, plan de session, réflexion), après l'affichage.
 const RAISONS = {
-  expire: ["Votre essai gratuit est terminé", "Votre fiche est prête et enregistrée. Abonnez-vous pour l’imprimer, dès 1 000 F."],
-  nouveau: ["Terminez votre inscription", "Votre essai gratuit de 3 jours commence à la fin de l’inscription."],
+  expire: ["Votre essai gratuit est terminé", "Votre fiche est prête et enregistrée. Pour l’imprimer : toute l’année scolaire pour 2 500 F, ou 10 fiches pour 500 F."],
+  nouveau: ["Terminez votre inscription", "Votre essai gratuit de 14 jours commence à la fin de l’inscription."],
   suspendu: ["Compte suspendu", "Écrivez-nous sur WhatsApp pour en savoir plus."],
   horloge: ["L’heure de votre téléphone semble incorrecte", "Corrigez la date et l’heure, puis connectez-vous à internet."],
   inconnu: ["Connexion nécessaire", "Connectez-vous à internet une fois pour vérifier votre accès."],
@@ -340,57 +352,116 @@ function chargerPolicesFiche() {
   const toutes = Promise.all(POLICES_FICHE.map((f) => document.fonts.load(f, "Éé"))).catch(() => {});
   return Promise.race([toutes, new Promise((r) => setTimeout(r, 4000))]); // jamais bloqué plus de 4 s
 }
-function porteImpression(type) {
+// Carnet : débloque une fiche auprès du serveur (retire 1 fiche du carnet), après confirmation de l'enseignant.
+// Renvoie true si la fiche peut être imprimée.
+async function debloquerAvecCarnet(type, ficheId) {
+  const s = statutAcces();
+  if (!navigator.onLine) { toast("Connectez-vous à internet pour débloquer cette fiche. Ensuite, la réimpression marche sans réseau."); return false; }
+  if (!confirm(`Utiliser 1 fiche de votre carnet pour celle-ci ? Il vous en restera ${s.fiches - 1}. Vous pourrez la réimprimer gratuitement pendant 7 jours, même après des corrections.`)) return false;
+  try {
+    const r = await api("/api/fiches/debloquer", { method: "POST", body: JSON.stringify({ type, fiche: ficheId }) });
+    setAcces(r.acces);
+    if (r.resultat === "debloquee") toast(`Fiche débloquée jusqu’au ${jourFr(r.jusqua)}.`);
+    return true;
+  } catch (e) {
+    if (e.status === 409) { if (e.acces) setAcces(e.acces); toast("Votre carnet est vide. Choisissez une formule pour imprimer."); location.hash = "#/abonnement"; return false; }
+    toast(e.message || "Connexion trop lente. Réessayez dans un instant.");
+    return false;
+  }
+}
+// Pour l'export Excel (même règle que l'impression) : essai, année scolaire, ou fiche débloquée avec le carnet
+async function autoriserFiche(type, ficheId) {
+  const s = statutAcces();
+  if (s.peutImprimer) return s.statut;
+  if (ficheDebloquee(ficheId)) return "carnet";
+  if (s.fiches > 0 && !["suspendu", "horloge", "inconnu"].includes(s.statut) && (await debloquerAvecCarnet(type, ficheId))) return "carnet";
+  if (!(s.fiches > 0)) { toast("Pour exporter : toute l’année scolaire pour 2 500 F, ou 10 fiches pour 500 F."); location.hash = "#/abonnement"; }
+  return null;
+}
+// ficheId : identifiant de la fiche (« classe:aser », « classe:plan:id », « classe:notes:2 »…), pour le carnet
+function porteImpression(type, ficheId) {
   const s = statutAcces(), btn = $("#print"), wrap = $(".fiche-wrap"), fiche = $("#fiche");
   $("#essai-page")?.remove(); document.body.classList.remove("print-locked");
+  const imprimer = async (pendant) => { journalImpression(type, pendant, ficheId); await chargerPolicesFiche(); window.print(); };
   if (s.peutImprimer) {
     // Pendant l'essai : petite mention en bas de chaque page imprimée (marge de la page, hors du tableau)
     if (s.statut === "essai") document.head.insertAdjacentHTML("beforeend",
       `<style id="essai-page">@page { @bottom-center { content: "Imprimé avec Fichéo – essai gratuit"; font: 6pt "Fiche Sans", Arial, sans-serif; color: #555; } }</style>`);
     chargerPolicesFiche();
-    btn.onclick = async () => { journalImpression(type, s.statut); await chargerPolicesFiche(); window.print(); };
+    btn.onclick = () => imprimer(s.statut);
+    return true;
+  }
+  const libre = ["suspendu", "horloge", "inconnu"].includes(s.statut) ? 0 : ficheDebloquee(ficheId);
+  if (libre) {
+    // Fiche déjà débloquée avec le carnet : réimpression gratuite, même sans connexion
+    chargerPolicesFiche();
+    btn.closest(".row-actions").insertAdjacentHTML("afterend", `<p class="small carnet-info" style="margin:-8px 0 16px">${ic("check")} Fiche débloquée : réimpression gratuite jusqu’au <b class="num">${jourFr(libre)}</b>.</p>`);
+    btn.onclick = () => imprimer("carnet");
     return true;
   }
   // Verrouillé : aperçu avec filigrane, impression remplacée par un message
-  const [titre, texte] = RAISONS[s.statut] || RAISONS.inconnu;
   document.body.classList.add("print-locked");
   fiche.insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true">${"<span>APERÇU – FICHÉO</span>".repeat(60)}</div>`);
+  view.insertAdjacentHTML("beforeend", `<div class="print-locked-msg"><h1>Débloquez l’impression de cette fiche</h1><p>Votre fiche est enregistrée dans Fichéo. Pour l’imprimer, choisissez une formule dans l’application.</p></div>`);
+  // Le filigrane reste la vraie protection ; on évite aussi la copie trop facile de l'aperçu
+  ["contextmenu", "dragstart", "selectstart", "copy"].forEach((ev) => wrap.addEventListener(ev, (e) => e.preventDefault()));
+  if (s.fiches > 0 && !["suspendu", "horloge", "inconnu"].includes(s.statut)) {
+    // Carnet : le bouton annonce le coût ; la fiche n'est retirée qu'après confirmation et accord du serveur
+    btn.innerHTML = `${ic("print")} Imprimer (1 fiche de votre carnet, il en reste ${s.fiches})`;
+    btn.onclick = async () => {
+      btn.disabled = true;
+      const ok = await debloquerAvecCarnet(type, ficheId);
+      btn.disabled = false;
+      if (!ok) return;
+      document.body.classList.remove("print-locked"); $(".filigrane", fiche)?.remove(); $(".print-locked-msg")?.remove();
+      btn.innerHTML = `${ic("print")} Imprimer ou enregistrer en PDF`;
+      btn.onclick = () => imprimer("carnet");
+      imprimer("carnet");
+    };
+    return false;
+  }
+  const [titre, texte] = RAISONS[s.statut] || RAISONS.inconnu;
   const actions = btn.closest(".row-actions");
   actions.innerHTML = s.statut === "expire"
-    ? `<a class="btn btn-accent btn-block" href="#/abonnement">${ic("print")} Débloquer l’impression</a><p class="muted small" style="text-align:center;margin-top:6px;width:100%">Dès 1 000 F par mois</p>`
+    ? `<a class="btn btn-accent btn-block" href="#/abonnement">${ic("print")} Débloquer l’impression</a><p class="muted small" style="text-align:center;margin-top:6px;width:100%">Année scolaire : 2 500 F · 10 fiches : 500 F</p>`
     : `<a class="btn btn-ghost btn-block" href="${waLien()}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`;
   actions.insertAdjacentHTML("beforebegin", `<div class="alert alert-warning"><b>${titre}</b> ${texte}</div>`);
   actions.nextElementSibling?.remove(); // consignes d'impression, inutiles ici
-  view.insertAdjacentHTML("beforeend", `<div class="print-locked-msg"><h1>Abonnez-vous pour imprimer cette fiche</h1><p>Votre fiche est enregistrée dans Fichéo. Pour l’imprimer, choisissez une formule dans l’application, dès 1 000 F.</p></div>`);
-  // Le filigrane reste la vraie protection ; on évite aussi la copie trop facile de l'aperçu
-  ["contextmenu", "dragstart", "selectstart", "copy"].forEach((ev) => wrap.addEventListener(ev, (e) => e.preventDefault()));
   return false;
 }
 // Statistique : est-ce que les maîtres impriment ? (sans bloquer l'impression si le réseau manque)
-function journalImpression(type, pendant) {
+function journalImpression(type, pendant, fiche) {
   if (!navigator.onLine) return;
-  fetch("/api/impressions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ type, pendant }), keepalive: true }).catch(() => {});
+  fetch("/api/impressions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ type, pendant, fiche }), keepalive: true }).catch(() => {});
 }
 
-// ---------- Écran : abonnement (le paiement arrive à l'étape 5.6) ----------
+// ---------- Écran : formules (année scolaire ou carnet de fiches) ----------
+// Valeurs de départ, remplacées par celles du serveur (qui fait foi) dès qu'elles arrivent
 const OFFRES = [
-  { code: "mois", nom: "1 mois", jours: 30, prix: 1000 },
-  { code: "an", nom: "1 an", jours: 365, prix: 10000, tag: "2 mois offerts" },
+  { code: "annee", nom: "Année scolaire", type: "annee_scolaire", prix: 2500, tag: "Le plus choisi" },
+  { code: "carnet10", nom: "Carnet de 10 fiches", type: "carnet", fiches: 10, prix: 500 },
 ];
+const moisFr = (t) => new Date(t - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const detailOffre = (o, finAnnee) => o.type === "carnet"
+  ? `${o.fiches} fiches à imprimer quand vous voulez, valables 12 mois. Chaque fiche se réimprime gratuitement pendant 7 jours.`
+  : o.type === "annee_scolaire" ? `Impression illimitée de toutes vos fiches jusqu’au ${finAnnee ? moisFr(finAnnee) : "31 août"}, aussi sans connexion.`
+  : `${o.jours} jours d’impression illimitée`;
 const prixTexte = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0F"; // 10 000 F, espaces insécables
 function renderAbonnement() {
   const s = statutAcces();
-  let choix = "an", offres = OFFRES, ouvert = false;
+  let choix = "annee", offres = OFFRES, ouvert = false;
+  const carteOffre = (o, finAnnee) => `<button type="button" class="offre ${o.code === choix ? "on" : ""}" data-o="${esc(o.code)}" aria-pressed="${o.code === choix}">
+      ${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ""}<span class="radio" aria-hidden="true"></span>
+      <span class="grow"><b>${esc(o.nom)}</b><span class="muted small">${detailOffre(o, finAnnee)}</span></span><span class="prix num">${prixTexte(o.prix)}</span></button>`;
   setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a>
-    <div class="page-head"><div><h1>Imprimez sans limite</h1><p class="muted">Toutes vos fiches ASER, plans de session et fiches de réflexion, pour toutes vos classes.</p></div></div>
-    ${s.statut === "abonne" ? `<div class="alert alert-success"><b>Vous êtes abonné jusqu’au ${new Date(s.fin).toLocaleDateString("fr-FR")}</b> Un nouvel achat s’ajoute à cette date.</div>` : ""}
+    <div class="page-head"><div><h1>Imprimez vos fiches</h1><p class="muted">Fiches de résultats, bilans, export Excel, fiches ASER, plans de session et fiches de réflexion, pour toutes vos classes.</p></div></div>
+    ${s.statut === "abonne" ? `<div class="alert alert-success"><b>Impression illimitée jusqu’au ${jourFr(s.fin)}</b> Un nouvel achat de l’année scolaire part de cette date.</div>` : ""}
+    ${s.fiches > 0 ? `<div class="alert alert-info"><b>${s.fiches} fiche${s.fiches > 1 ? "s" : ""} dans votre carnet</b> Valables jusqu’au ${jourFr(s.fichesJusqua)}. Un nouveau carnet s’ajoute à ces fiches.</div>` : ""}
     <div id="modeTest"></div>
-    <div id="offres">${OFFRES.map((o) => `<button type="button" class="offre ${o.code === choix ? "on" : ""}" data-o="${o.code}" aria-pressed="${o.code === choix}">
-      ${o.tag ? `<span class="tag">${o.tag}</span>` : ""}<span class="radio" aria-hidden="true"></span>
-      <span class="grow"><b>${o.nom}</b><span class="muted small">${o.jours} jours d’impression illimitée</span></span><span class="prix num">${prixTexte(o.prix)}</span></button>`).join("")}</div>
+    <div id="offres">${OFFRES.map((o) => carteOffre(o)).join("")}</div>
     <p class="muted small" style="margin:4px 0 6px">Payez avec :</p>
     <div class="moyens"><span>Wave</span><span>Orange Money</span><span>MTN MoMo</span><span>Moov Money</span><span>Carte bancaire</span></div>
-    <p class="muted small" style="margin-bottom:16px">Pas de prélèvement automatique. Nous vous prévenons 3 jours avant la fin.</p>
+    <p class="muted small" style="margin-bottom:16px">Pas d’abonnement automatique : vous payez une fois, rien n’est prélevé ensuite. Saisir les notes, calculer les moyennes et voir les aperçus reste gratuit.</p>
     <button class="btn btn-accent btn-block" id="payer"></button>
     <p class="muted small" style="text-align:center;margin-top:16px"><a href="${waLien("Bonjour Fichéo, j'ai une question sur l'abonnement.")}" target="_blank" rel="noopener">Une question ? Écrivez-nous sur WhatsApp</a></p>`);
   // etat : "charge" (on attend le serveur), "ouvert", "ferme" (paiement pas encore ouvert), "erreur" (pas de réponse)
@@ -406,8 +477,13 @@ function renderAbonnement() {
     etat = "charge"; maj();
     api("/api/paiement/offres", { signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }).then((r) => {
       if (!$("#payer")) return;
-      offres = OFFRES.map((o) => { const x = r.offres.find((y) => y.id === o.code); return x ? { ...o, prix: x.prix_xof, jours: x.duree_jours, nom: x.nom } : o; });
-      view.querySelectorAll(".offre").forEach((b) => { const o = offres.find((x) => x.code === b.dataset.o); if (o) $(".prix", b).textContent = prixTexte(o.prix); });
+      // Les offres actives du serveur, dans son ordre (l'année scolaire, mise en avant, est choisie d'avance)
+      offres = r.offres.map((x) => ({ ...(OFFRES.find((o) => o.code === x.id) || {}), code: x.id, nom: x.nom, prix: x.prix_xof, jours: x.duree_jours,
+        type: x.type, fiches: x.fiches, tag: x.mise_en_avant ? "Le plus choisi" : undefined }));
+      if (!offres.length) offres = OFFRES;
+      if (!offres.some((o) => o.code === choix)) choix = (offres.find((o) => o.tag) || offres[0]).code;
+      $("#offres").innerHTML = offres.map((o) => carteOffre(o, r.finAnnee)).join("");
+      view.querySelectorAll(".offre").forEach((b) => b.onclick = () => { choix = b.dataset.o; maj(); });
       etat = r.ouvert ? "ouvert" : "ferme";
       if (r.ouvert && r.modeTest) $("#modeTest").innerHTML = `<div class="alert alert-warning"><b>Mode test</b> Visible seulement par les administrateurs : aucun vrai argent n’est débité.</div>`;
       maj();
@@ -445,7 +521,9 @@ function renderPaiement(id) {
       if (c.statut === "payee") {
         fini();
         afficher(`<span class="badge" style="margin:0 auto 12px;background:#E3F3EA;color:var(--color-success)">${ic("check")}</span>
-          <h1>Merci, c’est payé !</h1><p style="margin-top:8px">Impression illimitée jusqu’au <b class="num">${jourFr(r.acces.abonneJusqua)}</b>.</p>
+          <h1>Merci, c’est payé !</h1><p style="margin-top:8px">${c.type === "carnet"
+            ? `Votre carnet contient <b class="num">${r.acces.fiches}</b> fiche${r.acces.fiches > 1 ? "s" : ""}, valables jusqu’au <b class="num">${jourFr(r.acces.fichesJusqua)}</b>.`
+            : `Impression illimitée jusqu’au <b class="num">${jourFr(r.acces.abonneJusqua - 1)}</b>.`}</p>
           <a class="btn btn-accent btn-block" href="#/" style="margin-top:18px">Retour à mes classes</a>`);
         fete(); return;
       }
@@ -491,15 +569,16 @@ const jourFr = (t) => new Date(t).toLocaleDateString("fr-FR");
 const telAffiche = (w) => (w || "").replace(/^\+225/, "").replace(/(\d{2})(?=\d)/g, "$1 ");
 function renderCompte(versParrainage = false) {
   const u = state.user, s = statutAcces();
-  const PILL = { abonne: ["abonne", "Abonné"], essai: ["essai", "Essai gratuit"], expire: ["expire", "Expiré"], suspendu: ["expire", "Suspendu"], horloge: ["attente", "À vérifier"], nouveau: ["attente", "Nouveau"], inconnu: ["attente", "—"] }[s.statut];
-  const ligneFin = s.statut === "abonne" ? `<div class="kv"><span class="muted">Impression jusqu’au</span><b class="num">${jourFr(s.fin)}</b></div>`
+  const PILL = { abonne: ["abonne", "Année scolaire"], essai: ["essai", "Essai gratuit"], expire: ["expire", "Expiré"], suspendu: ["expire", "Suspendu"], horloge: ["attente", "À vérifier"], nouveau: ["attente", "Nouveau"], inconnu: ["attente", "—"] }[s.statut];
+  const ligneFin = (s.statut === "abonne" ? `<div class="kv"><span class="muted">Impression illimitée jusqu’au</span><b class="num">${jourFr(s.fin - 1)}</b></div>`
     : s.statut === "essai" ? `<div class="kv"><span class="muted">Fin de l’essai</span><b class="num">${jourFr(s.fin)}</b></div>`
-    : s.statut === "expire" ? `<div class="kv"><span class="muted">Impression bloquée depuis le</span><b class="num">${jourFr(s.fin)}</b></div>` : "";
+    : s.statut === "expire" && !s.fiches ? `<div class="kv"><span class="muted">Impression bloquée depuis le</span><b class="num">${jourFr(s.fin)}</b></div>` : "")
+    + (s.fiches > 0 ? `<div class="kv"><span class="muted">Fiches dans le carnet</span><b class="num">${s.fiches} <span class="muted small">jusqu’au ${jourFr(s.fichesJusqua)}</span></b></div>` : "");
   setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a>
     <div class="page-head"><div><h1>Mon compte</h1></div></div>
-    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:4px"><b class="card-t">Abonnement</b><span class="pill etat ${PILL[0]}">${PILL[1]}</span></div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:4px"><b class="card-t">Ma formule</b><span class="pill etat ${s.statut === "expire" && s.fiches > 0 ? "abonne" : PILL[0]}">${s.statut === "expire" && s.fiches > 0 ? "Carnet" : PILL[1]}</span></div>
       ${ligneFin}
-      ${s.statut === "suspendu" ? "" : `<a class="btn ${s.statut === "abonne" ? "btn-ghost" : "btn-accent"} btn-sm" href="#/abonnement" style="margin-top:10px">${s.statut === "abonne" ? "Prolonger" : "S’abonner"}</a>`}</div>
+      ${s.statut === "suspendu" ? "" : `<a class="btn ${s.statut === "abonne" ? "btn-ghost" : "btn-accent"} btn-sm" href="#/abonnement" style="margin-top:10px">${s.statut === "abonne" ? "Prolonger" : "Voir les formules"}</a>`}</div>
     <div class="card" id="parrainage" hidden></div>
     <div class="card"><b class="card-t">Mes paiements</b><div id="paiements"><p class="muted small" style="margin-top:8px">Chargement…</p></div></div>
     <form class="card" id="profil" novalidate><b class="card-t">Mes coordonnées</b>
@@ -518,7 +597,7 @@ function renderCompte(versParrainage = false) {
       <hr class="sep">
       <button class="btn btn-text btn-sm danger" id="supprimer" style="padding:0">Supprimer mon compte</button>
       <div id="zoneSuppr" hidden>
-        <div class="alert alert-error" style="margin-top:10px"><b>Action définitive.</b> Vos classes, élèves et fiches seront effacés de nos serveurs et de ce téléphone.${s.statut === "abonne" ? " Votre abonnement en cours sera perdu, sans remboursement." : ""} Les reçus de paiement sont gardés sans votre nom (obligation comptable).</div>
+        <div class="alert alert-error" style="margin-top:10px"><b>Action définitive.</b> Vos classes, élèves et fiches seront effacés de nos serveurs et de ce téléphone.${s.statut === "abonne" ? " Votre accès en cours et les fiches de votre carnet seront perdus, sans remboursement." : ""} Les reçus de paiement sont gardés sans votre nom (obligation comptable).</div>
         <label class="field"><span>Pour confirmer, tapez SUPPRIMER</span><input class="input" id="confSuppr" autocomplete="off" autocapitalize="characters"></label>
         <button class="btn btn-danger btn-block" id="confirmerSuppr" disabled>Supprimer définitivement</button>
       </div></div>`);
@@ -600,11 +679,11 @@ async function carteParrainage(defiler) {
   if (!box || !navigator.onLine) return;
   let p; try { p = await api("/api/me/parrainage"); } catch { return; }
   if (!p.actif || !box.isConnected) return;
-  const message = `Bonjour, je prépare mes fiches ASER, mes plans de session et mes fiches de réflexion avec Fichéo, directement sur le téléphone. Ça fait gagner beaucoup de temps. Avec ce lien, tu peux l'essayer gratuitement pendant ${p.essaiTotal} jours : ${p.lien}`;
+  const message = `Bonjour, je calcule les moyennes de mes élèves et je prépare mes fiches de résultats et mes fiches PNAPAS avec Fichéo, directement sur le téléphone. Ça fait gagner beaucoup de temps. Avec ce lien, tu peux l'essayer gratuitement pendant ${p.essaiTotal} jours : ${p.lien}`;
   const recompense = p.joursMois === p.joursAn ? `<b>${dureeTexte(p.joursMois)} gratuit${p.joursMois > 1 ? "s" : ""}</b>`
-    : `<b>${dureeTexte(p.joursMois)} gratuit</b> (${dureeTexte(p.joursAn)} s’il choisit l’année)`;
+    : `<b>${dureeTexte(p.joursMois)} gratuit</b> (${dureeTexte(p.joursAn)} s’il choisit l’année scolaire)`;
   box.innerHTML = `<b class="card-t">Inviter des collègues</b>
-    <p class="small" style="margin:6px 0 10px">Partagez Fichéo avec vos collègues : avec votre lien, ils ont <b>${p.essaiTotal} jours d’essai</b> au lieu de 3.${p.joursMois > 0 ? ` Pour chaque collègue qui s’abonne, vous recevez ${recompense}.` : ""}</p>
+    <p class="small" style="margin:6px 0 10px">Partagez Fichéo avec vos collègues : avec votre lien, ils ont <b>${p.essaiTotal} jours d’essai</b> au lieu de ${p.essaiJours || 14}.${p.joursMois > 0 ? ` Pour chaque collègue qui achète une formule, vous recevez ${recompense}.` : ""}</p>
     <div class="lien-parrain"><span class="num" id="lienParrain">${esc(p.lien)}</span></div>
     <a class="btn btn-block wa" id="partagerParrain" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener" style="margin-top:10px">${ic("wa")} Partager sur WhatsApp</a>
     <button class="btn btn-ghost btn-sm" id="copierParrain" style="margin-top:8px">Copier le lien</button>
@@ -630,7 +709,7 @@ function renderBienvenue() {
       <div class="alert alert-info">Connectez-vous à internet pour terminer votre inscription. Ensuite, Fichéo fonctionnera aussi sans réseau.</div></section>`);
     return;
   }
-  setView(`<div class="page-head"><div><h1>Bienvenue${prenom ? ", " + esc(prenom) : ""} !</h1><p class="muted" id="sousTitre">Encore une étape, et votre essai gratuit de 3 jours commence.</p></div></div>
+  setView(`<div class="page-head"><div><h1>Bienvenue${prenom ? ", " + esc(prenom) : ""} !</h1><p class="muted" id="sousTitre">Encore une étape, et votre essai gratuit de 14 jours commence.</p></div></div>
     <div class="alert alert-info" id="invitation" hidden></div>
     <form class="card" id="bienvenue" novalidate>
       <label class="field" id="f-nom"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}" required><small class="err" hidden></small></label>
@@ -648,8 +727,8 @@ function renderBienvenue() {
   const parrain = lireParrain();
   if (parrain) api(`/api/parrainage/code/${encodeURIComponent(parrain)}`).then((r) => {
     if (!r.valide || !r.bonusJours || !$("#invitation")) return;
-    const total = 3 + r.bonusJours;
-    $("#invitation").innerHTML = `<b>Un collègue vous a invité.</b> Votre essai gratuit dure ${total} jours au lieu de 3.`;
+    const base = r.essaiJours || ESSAI_JOURS, total = base + r.bonusJours;
+    $("#invitation").innerHTML = `<b>Un collègue vous a invité.</b> Votre essai gratuit dure ${total} jours au lieu de ${base}.`;
     $("#invitation").hidden = false;
     $("#sousTitre").textContent = `Encore une étape, et votre essai gratuit de ${total} jours commence.`;
   }).catch(() => {});

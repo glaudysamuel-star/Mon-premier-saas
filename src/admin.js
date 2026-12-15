@@ -3,6 +3,7 @@
 // Règles : tout est validé ici ; les écritures sensibles (offres, réglages) sont réservées au super-admin ;
 // chaque action est inscrite dans journal_admin, sans aucun secret ni donnée inutile.
 
+import { ajouterFiches } from "./carnet.js";
 import { lireConfig as configParrainage, ecrireConfig as ecrireParrainage, annulerRecompense, BORNES as BORNES_PARRAINAGE } from "./parrainage.js";
 
 const JOUR = 86400_000;
@@ -130,7 +131,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     return json({ utilisateurs: lignes, suite: results.length > limite, page });
   }
 
-  const mu = path.match(/^\/api\/admin\/utilisateurs\/([A-Za-z0-9:%_.-]{3,160})(?:\/(jours|suspension))?$/);
+  const mu = path.match(/^\/api\/admin\/utilisateurs\/([A-Za-z0-9:%_.-]{3,160})(?:\/(jours|fiches|suspension))?$/);
   if (mu) {
     // L'identifiant arrive encodé dans l'adresse (« : » devient %3A)
     let idCible; try { idCible = decodeURIComponent(mu[1]); } catch { idCible = ""; }
@@ -139,9 +140,9 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     if (!cible) return json({ error: "Utilisateur introuvable." }, 404);
 
     if (!mu[2] && method === "GET") {
-      const [commandes, droits, impressions, classes, journalCible, parrain, filleuls] = await Promise.all([
-        db.prepare(`SELECT id, offre_nom, montant_xof, statut, mode, moyen, cree_le, payee_le FROM commandes WHERE user_id = ? ORDER BY cree_le DESC LIMIT 50`).bind(cible.id).all(),
-        db.prepare(`SELECT d.debut, d.fin, d.origine, d.motif, d.commande_id, d.cree_le, a.email AS admin_email FROM droits d
+      const [commandes, droits, impressions, classes, journalCible, parrain, filleuls, debloquees] = await Promise.all([
+        db.prepare(`SELECT id, offre_nom, montant_xof, type, fiches, statut, mode, moyen, cree_le, payee_le FROM commandes WHERE user_id = ? ORDER BY cree_le DESC LIMIT 50`).bind(cible.id).all(),
+        db.prepare(`SELECT d.debut, d.fin, d.fiches, d.origine, d.motif, d.commande_id, d.cree_le, a.email AS admin_email FROM droits d
           LEFT JOIN users a ON a.id = d.admin_id WHERE d.user_id = ? ORDER BY d.cree_le DESC LIMIT 50`).bind(cible.id).all(),
         db.prepare(`SELECT type, pendant, COUNT(*) AS n FROM impressions WHERE user_id = ? GROUP BY type, pendant`).bind(cible.id).all(),
         db.prepare(`SELECT COUNT(*) AS n FROM classes WHERE user_id = ? AND deleted = 0`).bind(cible.id).first(),
@@ -151,6 +152,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           WHERE p.filleul_id = ?`).bind(cible.id).first(),
         db.prepare(`SELECT p.filleul_id AS id, COALESCE(u.nom, u.name) AS nom, p.statut, p.jours, p.inscrit_le, p.motif FROM parrainages p
           LEFT JOIN users u ON u.id = p.filleul_id WHERE p.parrain_id = ? ORDER BY p.inscrit_le DESC LIMIT 50`).bind(cible.id).all(),
+        db.prepare(`SELECT fiche_id, type, debut, jusqua FROM fiches_debloquees WHERE user_id = ? ORDER BY debut DESC LIMIT 50`).bind(cible.id).all(),
       ]);
       let source = null; try { source = cible.source ? JSON.parse(cible.source) : null; } catch {}
       return json({
@@ -158,7 +160,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
         acces: vueAcces(cible, now), commandes: commandes.results, droits: droits.results,
         impressions: impressions.results, classes: classes.n, journal: journalCible.results,
-        parrainage: { code: cible.code_parrain || null, parrain, filleuls: filleuls.results },
+        parrainage: { code: cible.code_parrain || null, parrain, filleuls: filleuls.results }, fichesDebloquees: debloquees.results,
       });
     }
 
@@ -176,6 +178,21 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         .bind(cible.id, u.abonne_jusqua - jours * JOUR, u.abonne_jusqua, motif, user.id, now).run();
       await journal(env, user, "utilisateur:jours", { user: cible.id, email: cible.email, jours, motif, jusqua: iso(u.abonne_jusqua) });
       return json({ ok: true, abonneJusqua: u.abonne_jusqua });
+    }
+
+    // Ajouter des fiches au carnet (paiement reçu autrement, geste commercial, correction) : motif obligatoire
+    if (mu[2] === "fiches" && method === "POST") {
+      const b = await lireCorps();
+      const fiches = entier(b.fiches, 1, 100), motif = texteCourt(b.motif, 3, 200);
+      const erreurs = {};
+      if (!fiches) erreurs.fiches = "Entre 1 et 100 fiches.";
+      if (!motif) erreurs.motif = "Indiquez un motif (3 à 200 caractères).";
+      if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+      const u = await ajouterFiches(env, cible.id, fiches, now);
+      await db.prepare(`INSERT INTO droits (user_id, commande_id, debut, fin, fiches, origine, motif, admin_id, cree_le) VALUES (?, NULL, ?, ?, ?, 'manuel', ?, ?, ?)`)
+        .bind(cible.id, now, now, fiches, motif, user.id, now).run();
+      await journal(env, user, "utilisateur:fiches", { user: cible.id, email: cible.email, fiches, motif, restantes: u.fiches_restantes, jusqua: iso(u.fiches_jusqua) });
+      return json({ ok: true, fiches: u.fiches_restantes, fichesJusqua: u.fiches_jusqua });
     }
 
     // Suspendre ou réactiver : le compte suspendu se connecte et exporte ses données, mais n'imprime plus et ne paie plus
@@ -232,8 +249,16 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     if (!maj.meta || maj.meta.changes !== 1) return json({ error: "Commande déjà traitée." }, 409);
     // L'accès lié à ce paiement est retiré : la durée achetée est ôtée de la date de fin
     const d = await db.prepare(`SELECT * FROM droits WHERE commande_id = ?`).bind(c.id).first();
-    let jusqua = null;
-    if (d && d.fin > d.debut) {
+    let jusqua = null, fichesRetirees = null;
+    if (c.type === "carnet" && d && d.fiches > 0) {
+      // Carnet : on retire les fiches achetées encore dans le carnet (celles déjà utilisées ne peuvent pas être reprises)
+      const avant = await db.prepare(`SELECT fiches_restantes FROM users WHERE id = ?`).bind(c.user_id).first();
+      await db.batch([
+        db.prepare(`UPDATE users SET fiches_restantes = MAX(0, COALESCE(fiches_restantes, 0) - ?1) WHERE id = ?2`).bind(d.fiches, c.user_id),
+        db.prepare(`UPDATE droits SET fiches = 0, motif = ? WHERE id = ?`).bind(("Remboursé : " + motif).slice(0, 200), d.id),
+      ]);
+      fichesRetirees = Math.min(d.fiches, (avant && avant.fiches_restantes) || 0);
+    } else if (d && d.fin > d.debut) {
       const duree = d.fin - d.debut;
       await db.prepare(`UPDATE droits SET fin = debut, motif = ? WHERE id = ?`).bind(("Remboursé : " + motif).slice(0, 200), d.id).run();
       const u = await db.prepare(`UPDATE users SET abonne_jusqua = CASE WHEN abonne_jusqua IS NULL THEN NULL ELSE abonne_jusqua - ?1 END
@@ -243,8 +268,9 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     // Si ce paiement avait valu des jours gratuits à un parrain, ils lui sont retirés
     const annule = await annulerRecompense(env, c.id, motif);
     await journal(env, user, "commande:rembourser", { id: c.id, user: c.user_id, montant: c.montant_xof, motif, jusqua: iso(jusqua),
+      ...(fichesRetirees != null ? { fiches_retirees: fichesRetirees } : {}),
       ...(annule ? { parrainage_annule: annule.parrain, jours_retires: annule.jours } : {}) });
-    return json({ ok: true, abonneJusqua: jusqua });
+    return json({ ok: true, abonneJusqua: jusqua, fichesRetirees });
   }
 
   // ---------- Offres et prix ----------
@@ -259,12 +285,16 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     const o = await db.prepare(`SELECT * FROM offres WHERE id = ?`).bind(mo[1]).first();
     if (!o) return json({ error: "Offre introuvable." }, 404);
     const b = await lireCorps();
-    const v = { nom: texteCourt(b.nom, 2, 40), prix_xof: entier(b.prix_xof, 100, 1_000_000), duree_jours: entier(b.duree_jours, 1, 3650),
+    // Le type d'une offre ne change pas : la durée ne compte que pour « duree », le nombre de fiches que pour « carnet »
+    const type = o.type || "duree";
+    const v = { nom: texteCourt(b.nom, 2, 40), prix_xof: entier(b.prix_xof, 100, 1_000_000),
+      duree_jours: type === "duree" ? entier(b.duree_jours, 1, 3650) : o.duree_jours, fiches: type === "carnet" ? entier(b.fiches, 1, 100) : o.fiches || 0,
       ordre: entier(b.ordre, 0, 99), active: typeof b.active === "boolean" ? b.active : null, mise_en_avant: typeof b.mise_en_avant === "boolean" ? b.mise_en_avant : null };
     const erreurs = {};
     if (!v.nom) erreurs.nom = "Nom de 2 à 40 caractères.";
     if (v.prix_xof == null) erreurs.prix_xof = "Prix entier entre 100 et 1 000 000 F.";
     if (v.duree_jours == null) erreurs.duree_jours = "Durée entre 1 et 3650 jours.";
+    if (v.fiches == null) erreurs.fiches = "Entre 1 et 100 fiches.";
     if (v.ordre == null) erreurs.ordre = "Ordre entre 0 et 99.";
     if (v.active == null || v.mise_en_avant == null) erreurs.active = "Choix invalide.";
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
@@ -272,10 +302,10 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       const autres = await db.prepare(`SELECT COUNT(*) AS n FROM offres WHERE active = 1 AND id != ?`).bind(o.id).first();
       if (!autres.n) return json({ error: "Gardez au moins une offre active.", erreurs: { active: "Au moins une offre doit rester active." } }, 400);
     }
-    await db.prepare(`UPDATE offres SET nom = ?, prix_xof = ?, duree_jours = ?, ordre = ?, active = ?, mise_en_avant = ? WHERE id = ?`)
-      .bind(v.nom, v.prix_xof, v.duree_jours, v.ordre, v.active ? 1 : 0, v.mise_en_avant ? 1 : 0, o.id).run();
+    await db.prepare(`UPDATE offres SET nom = ?, prix_xof = ?, duree_jours = ?, fiches = ?, ordre = ?, active = ?, mise_en_avant = ? WHERE id = ?`)
+      .bind(v.nom, v.prix_xof, v.duree_jours, v.fiches, v.ordre, v.active ? 1 : 0, v.mise_en_avant ? 1 : 0, o.id).run();
     const avant = {}, apres = {};
-    for (const k of ["nom", "prix_xof", "duree_jours", "ordre", "active", "mise_en_avant"]) {
+    for (const k of ["nom", "prix_xof", "duree_jours", "fiches", "ordre", "active", "mise_en_avant"]) {
       const a = typeof v[k] === "boolean" ? (o[k] ? true : false) : o[k];
       if (a !== v[k]) { avant[k] = a; apres[k] = v[k]; }
     }

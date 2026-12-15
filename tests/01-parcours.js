@@ -54,8 +54,8 @@ const { ok, section, fin } = suite("01-parcours");
       await p.fill("[name=whatsapp]", "07 12 34 56 78");
       await p.click("#bienvenue button[type=submit]");
       await p.waitForSelector(".trial");
-      ok((await p.textContent(".trial")).includes("essai gratuit"), "inscription réussie : 3 jours d'essai affichés");
-      ok(await p.isVisible(".trial-lien"), "lien « S'abonner » visible dès l'essai");
+      ok((await p.textContent(".trial")).includes("essai gratuit") && (await p.textContent(".trial-n")).trim() === "14", "inscription réussie : 14 jours d'essai affichés");
+      ok(await p.isVisible(".trial-lien"), "lien « Voir les formules » visible dès l'essai");
       ok(JSON.stringify(sql("SELECT drena, iepp, secteur FROM users WHERE id = 'dev:2'")[0]) === JSON.stringify({ drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou" }), "DRENA, inspection et secteur enregistrés avec le compte");
 
       // Classe et élèves

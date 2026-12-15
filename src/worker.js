@@ -6,10 +6,11 @@ import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } f
 import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
+import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
-const ESSAI_MS = 72 * 3600_000; // essai gratuit : 3 jours à partir de la fin de l'inscription
+const ESSAI_MS = ESSAI_JOURS * 86400_000; // essai gratuit : 14 jours à partir de la fin de l'inscription
 const COOKIE = "ficheo_session";
 let schemaReady = false;
 
@@ -31,8 +32,9 @@ async function ensureSchema(db) {
     // Paiement (utilisé à partir de l'étape 5.6) — montants en francs CFA entiers, jamais de nombres à virgule
     db.prepare(`CREATE TABLE IF NOT EXISTS offres (id TEXT PRIMARY KEY, nom TEXT NOT NULL, prix_xof INTEGER NOT NULL,
       duree_jours INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1, mise_en_avant INTEGER NOT NULL DEFAULT 0, ordre INTEGER NOT NULL DEFAULT 0)`),
-    db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, mise_en_avant, ordre) VALUES
-      ('mois', '1 mois', 1000, 30, 0, 1), ('an', '1 an', 10000, 365, 1, 2)`),
+    // Anciennes offres (version 1) : gardées désactivées, car l'historique des paiements en dépend
+    db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre) VALUES
+      ('mois', '1 mois', 1000, 30, 0, 0, 8), ('an', '1 an', 10000, 365, 0, 0, 9)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS commandes (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, offre_id TEXT NOT NULL,
       offre_nom TEXT NOT NULL, montant_xof INTEGER NOT NULL, duree_jours INTEGER NOT NULL, statut TEXT NOT NULL, mode TEXT NOT NULL,
       saspay_session_id TEXT, saspay_transaction_id TEXT, moyen TEXT, cree_le INTEGER NOT NULL, payee_le INTEGER,
@@ -60,12 +62,20 @@ async function ensureSchema(db) {
       statut TEXT NOT NULL, commande_id TEXT, jours INTEGER, droit_id INTEGER, recompense_le INTEGER, motif TEXT)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS parrainages_parrain ON parrainages(parrain_id, statut)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS parrainages_commande ON parrainages(commande_id)`),
+    // Carnet : fiches débloquées (réimpression gratuite jusqu'à « jusqua »). Une ligne par fiche et par utilisateur.
+    db.prepare(`CREATE TABLE IF NOT EXISTS fiches_debloquees (user_id TEXT NOT NULL, fiche_id TEXT NOT NULL, type TEXT NOT NULL,
+      debut INTEGER NOT NULL, jusqua INTEGER NOT NULL, origine TEXT NOT NULL, jeton TEXT, PRIMARY KEY (user_id, fiche_id))`),
+    // Changements de données faits une seule fois (passage à la version 2, etc.)
+    db.prepare(`CREATE TABLE IF NOT EXISTS migrations (nom TEXT PRIMARY KEY, faite_le INTEGER NOT NULL)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
-      essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT" },
-    commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT" },
+      essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
+      fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER" },
+    commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER" },
+    offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
+    droits: { fiches: "INTEGER" },
   };
   for (const [table, colonnes] of Object.entries(ajouts)) {
     const cols = new Set((await db.prepare(`PRAGMA table_info(${table})`).all()).results.map((c) => c.name));
@@ -73,7 +83,24 @@ async function ensureSchema(db) {
     if (manquants.length) await db.batch(manquants.map(([c, t]) => db.prepare(`ALTER TABLE ${table} ADD COLUMN ${c} ${t}`)));
   }
   await db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS users_code_parrain ON users(code_parrain)`).run();
+  // Offres de la version 2 : année scolaire (fin au 31 août) et carnet de 10 fiches
+  await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
+    ('annee', 'Année scolaire', 2500, 365, 1, 1, 1, 'annee_scolaire', 0), ('carnet10', 'Carnet de 10 fiches', 500, 365, 1, 0, 2, 'carnet', 10)`).run();
+  await migrationV2(db);
   schemaReady = true;
+}
+
+// Passage à la version 2 (une seule fois) : les anciennes offres ne sont plus proposées, et les inscrits non abonnés
+// reçoivent un nouvel essai de 14 jours à partir de ce jour. Les abonnés gardent tous leurs jours.
+async function migrationV2(db) {
+  const now = Date.now();
+  const r = await db.prepare(`INSERT OR IGNORE INTO migrations (nom, faite_le) VALUES ('v2-offres-essai', ?)`).bind(now).run();
+  if (!r.meta || r.meta.changes !== 1) return;
+  await db.batch([
+    db.prepare(`UPDATE offres SET active = 0, mise_en_avant = 0 WHERE id IN ('mois', 'an')`),
+    db.prepare(`UPDATE users SET essai_fin = MAX(COALESCE(essai_fin, 0), ?1) WHERE cgu_at IS NOT NULL AND essai_fin IS NOT NULL
+      AND (abonne_jusqua IS NULL OR abonne_jusqua < ?2)`).bind(now + ESSAI_MS, now),
+  ]);
 }
 
 const json = (data, status = 200, headers = {}) =>
@@ -145,7 +172,12 @@ function vueAcces(u, now = Date.now()) {
   const essaiFin = u.essai_fin || null, abonneJusqua = u.abonne_jusqua || null, suspendu = !!u.suspendu;
   const abonne = !!abonneJusqua && now < abonneJusqua, essai = !abonne && !!essaiFin && now < essaiFin;
   const statut = suspendu ? "suspendu" : abonne ? "abonne" : essai ? "essai" : essaiFin ? "expire" : "nouveau";
-  return { statut, essaiFin, abonneJusqua, peutImprimer: !suspendu && (abonne || essai), maintenant: now };
+  return { statut, essaiFin, abonneJusqua, peutImprimer: !suspendu && (abonne || essai), maintenant: now,
+    fiches: suspendu ? 0 : fichesValables(u, now), fichesJusqua: u.fiches_jusqua || null };
+}
+// Avec la liste des fiches débloquées (réimpression sans connexion pendant 7 jours)
+async function accesComplet(env, u, now = Date.now()) {
+  return { ...vueAcces(u, now), debloquees: u.suspendu ? {} : await fichesDebloquees(env, u.id, now) };
 }
 
 // Limitation des tentatives : au plus `max` appels par fenêtre de `fenetreMs` pour une clé
@@ -211,7 +243,7 @@ async function openSession(env, user, secure) {
   ]);
   const cookie = `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure ? "; Secure" : ""}`;
   const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
-  return json({ user: vueUser(u), acces: vueAcces(u) }, 200, { "set-cookie": cookie });
+  return json({ user: vueUser(u), acces: await accesComplet(env, u) }, 200, { "set-cookie": cookie });
 }
 
 // --- Routes ---
@@ -252,7 +284,7 @@ async function recevoirWebhook(req, env, ctx, mode) {
 }
 
 // Ce que l'enseignant voit d'une commande
-const vueCommande = (c) => ({ id: c.id, offre: c.offre_nom, montant: c.montant_xof, statut: c.statut, mode: c.mode,
+const vueCommande = (c) => ({ id: c.id, offre: c.offre_nom, montant: c.montant_xof, type: c.type || "duree", fiches: c.fiches || 0, statut: c.statut, mode: c.mode,
   moyen: c.moyen, creeLe: c.cree_le, payeeLe: c.payee_le,
   echecRecent: /FAILED/.test(c.dernier_etat || "") && c.statut === "en_attente" });
 
@@ -315,7 +347,7 @@ async function handleApi(req, env, ctx) {
   const user = await currentUser(req, env);
   if (!user) return json({ error: "Non connecté." }, 401);
 
-  if (path === "/api/me" && method === "GET") return json({ user: vueUser(user), acces: vueAcces(user) });
+  if (path === "/api/me" && method === "GET") return json({ user: vueUser(user), acces: await accesComplet(env, user) });
 
   // Fin de l'inscription : nom, WhatsApp, acceptation des CGU. Démarre l'essai gratuit (une seule fois).
   if (path === "/api/me/inscription" && method === "POST") {
@@ -334,7 +366,7 @@ async function handleApi(req, env, ctx) {
          essai_fin = COALESCE(essai_fin, ?4), source = COALESCE(source, ?5), drena = ?7, iepp = ?8, secteur = ?9 WHERE id = ?6`
     ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS + bonus * 86400_000, nettoyerSource(b.source), user.id, drena, iepp, secteur).run();
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
-    return json({ user: vueUser(u), acces: vueAcces(u, now) });
+    return json({ user: vueUser(u), acces: await accesComplet(env, u, now) });
   }
 
   if (path === "/api/classes" && method === "GET") {
@@ -342,7 +374,7 @@ async function handleApi(req, env, ctx) {
       `SELECT id, data, updated_at, deleted FROM classes WHERE user_id = ?`
     ).bind(user.id).all();
     return json({
-      acces: vueAcces(user), // les droits voyagent avec chaque synchronisation
+      acces: await accesComplet(env, user), // les droits voyagent avec chaque synchronisation
       classes: results.map((r) => ({ id: r.id, updatedAt: r.updated_at, deleted: !!r.deleted, data: r.deleted ? null : JSON.parse(r.data) })),
     });
   }
@@ -354,7 +386,7 @@ async function handleApi(req, env, ctx) {
     const cfg = await configParrainage(env);
     const code = pc[1].toUpperCase();
     const p = cfg.actif && MOTIF_CODE.test(code) ? await parrainDuCode(env, code) : null;
-    return json({ valide: !!p && p.id !== user.id, bonusJours: cfg.bonusEssai });
+    return json({ valide: !!p && p.id !== user.id, bonusJours: cfg.bonusEssai, essaiJours: ESSAI_JOURS });
   }
 
   // Mon compte : mon lien de parrainage et ce qu'il m'a rapporté
@@ -375,13 +407,13 @@ async function handleApi(req, env, ctx) {
     await env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp), secteur = COALESCE(?, secteur) WHERE id = ?`)
       .bind(nom, whatsapp, garde("drena", drena), garde("iepp", iepp), garde("secteur", secteur), user.id).run();
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
-    return json({ user: vueUser(u), acces: vueAcces(u) });
+    return json({ user: vueUser(u), acces: await accesComplet(env, u) });
   }
 
   // Mes paiements (reçus à l'étape 5.6)
   if (path === "/api/me/paiements" && method === "GET") {
     const { results } = await env.DB.prepare(
-      `SELECT id, offre_nom, montant_xof, duree_jours, statut, moyen, cree_le, payee_le FROM commandes
+      `SELECT id, offre_nom, montant_xof, duree_jours, type, fiches, statut, moyen, cree_le, payee_le FROM commandes
        WHERE user_id = ? AND (statut IN ('payee', 'remboursee') OR (statut = 'en_attente' AND cree_le > ?)) ORDER BY cree_le DESC LIMIT 100`
     ).bind(user.id, Date.now() - 86400_000).all();
     return json({ paiements: results });
@@ -390,20 +422,22 @@ async function handleApi(req, env, ctx) {
   // Export de mes données (droit d'accès et de portabilité)
   if (path === "/api/me/export" && method === "GET") {
     if (!(await limite(env, "export:" + user.id, 10, 3600_000))) return tropDeTentatives();
-    const [classes, commandes, impressions, filleuls] = await Promise.all([
+    const [classes, commandes, impressions, filleuls, fiches] = await Promise.all([
       env.DB.prepare(`SELECT id, data, updated_at FROM classes WHERE user_id = ? AND deleted = 0`).bind(user.id).all(),
       env.DB.prepare(`SELECT id, offre_nom, montant_xof, duree_jours, statut, moyen, cree_le, payee_le FROM commandes WHERE user_id = ?`).bind(user.id).all(),
       env.DB.prepare(`SELECT type, pendant, cree_le FROM impressions WHERE user_id = ?`).bind(user.id).all(),
       env.DB.prepare(`SELECT inscrit_le, statut, jours, recompense_le FROM parrainages WHERE parrain_id = ?`).bind(user.id).all(),
+      env.DB.prepare(`SELECT fiche_id, type, debut, jusqua FROM fiches_debloquees WHERE user_id = ?`).bind(user.id).all(),
     ]);
     const iso = (t) => (t ? new Date(t).toISOString() : null);
     const donnees = {
       service: "Fichéo", exporte_le: new Date().toISOString(),
       compte: { email: user.email, nom: user.nom || user.name, nom_google: user.name, whatsapp: user.whatsapp, drena: user.drena, iepp: user.iepp, secteur: user.secteur, cree_le: iso(user.created_at),
-        cgu_acceptees_le: iso(user.cgu_at), essai_fin: iso(user.essai_fin), acces_jusqua: iso(user.abonne_jusqua), source: user.source ? JSON.parse(user.source) : null },
+        cgu_acceptees_le: iso(user.cgu_at), essai_fin: iso(user.essai_fin), acces_jusqua: iso(user.abonne_jusqua), fiches_restantes: fichesValables(user), fiches_valables_jusqua: iso(user.fiches_jusqua), source: user.source ? JSON.parse(user.source) : null },
       classes: classes.results.map((c) => ({ ...JSON.parse(c.data), modifiee_le: iso(c.updated_at) })),
       paiements: commandes.results.map((c) => ({ ...c, cree_le: iso(c.cree_le), payee_le: iso(c.payee_le) })),
       impressions: impressions.results.map((i) => ({ ...i, cree_le: iso(i.cree_le) })),
+      fiches_debloquees: fiches.results.map((f) => ({ fiche: f.fiche_id, type: f.type, debloquee_le: iso(f.debut), jusqua: iso(f.jusqua) })),
       parrainage: { code: user.code_parrain || null,
         collegues_invites: filleuls.results.map((f) => ({ inscrit_le: iso(f.inscrit_le), statut: f.statut, jours_offerts: f.jours || 0, le: iso(f.recompense_le) })) },
     };
@@ -420,6 +454,7 @@ async function handleApi(req, env, ctx) {
     const ops = [
       env.DB.prepare(`DELETE FROM classes WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM impressions WHERE user_id = ?`).bind(user.id),
+      env.DB.prepare(`DELETE FROM fiches_debloquees WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM droits WHERE user_id = ?`).bind(user.id),
       ...suppressionParrainage(env, user.id, anonyme),
       env.DB.prepare(`UPDATE commandes SET user_id = ? WHERE user_id = ?`).bind(anonyme, user.id),
@@ -435,10 +470,13 @@ async function handleApi(req, env, ctx) {
   // ---------- Paiement ----------
   // Offres et disponibilité du paiement. En mode test, seuls les administrateurs peuvent payer (aucun enseignant ne paie « pour de faux »).
   if (path === "/api/paiement/offres" && method === "GET") {
-    const { results } = await env.DB.prepare(`SELECT id, nom, prix_xof, duree_jours, mise_en_avant FROM offres WHERE active = 1 ORDER BY ordre`).all();
+    const { results } = await env.DB.prepare(`SELECT id, nom, prix_xof, duree_jours, mise_en_avant, type, fiches FROM offres WHERE active = 1 ORDER BY ordre`).all();
     const cfg = await configPaiement(env);
     const ouvert = cfg.pret && (cfg.mode === "live" || estAdmin(user));
-    return json({ offres: results, ouvert, modeTest: cfg.mode === "sandbox" });
+    const now = Date.now();
+    // Date de fin si l'enseignant achète l'année scolaire maintenant (à partir de sa fin actuelle s'il est abonné)
+    const finAnnee = finAnneeScolaire(Math.max(now, user.abonne_jusqua || 0));
+    return json({ offres: results, ouvert, modeTest: cfg.mode === "sandbox", finAnnee });
   }
 
   if (path === "/api/paiement/commande" && method === "POST") {
@@ -472,7 +510,7 @@ async function handleApi(req, env, ctx) {
     const cfgActif = await configPaiement(env);
     const reprenable = c.statut === "en_attente" && c.mode === cfgActif.mode && c.cree_le > Date.now() - DUREE_SESSION;
     return json({ commande: vueCommande(c), checkoutUrl: reprenable ? c.checkout_url : null,
-      ancienne: c.statut === "en_attente" && !reprenable, acces: vueAcces(u) });
+      ancienne: c.statut === "en_attente" && !reprenable, acces: await accesComplet(env, u) });
   }
 
   // Facture SasPay (PDF) d'un paiement réussi : récupérée par le serveur, la clé ne quitte jamais le serveur
@@ -572,12 +610,34 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/impressions" && method === "POST") {
     if (!(await limite(env, "impr:" + user.id, 200, 3600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const type = ["aser", "plan", "reflexion", "notes-compo", "notes-bilan", "notes-export"].includes(b.type) ? b.type : null;
+    const type = TYPES_FICHE.includes(b.type) ? b.type : null;
     if (!type) return json({ error: "Type de fiche inconnu." }, 400);
-    const a = vueAcces(user);
-    await env.DB.prepare(`INSERT INTO impressions (user_id, type, pendant, cree_le) VALUES (?, ?, ?, ?)`)
-      .bind(user.id, type, a.peutImprimer ? a.statut : "refuse", Date.now()).run();
-    return json({ ok: true, peutImprimer: a.peutImprimer });
+    const a = vueAcces(user), now = Date.now();
+    let pendant = a.peutImprimer ? a.statut : "refuse";
+    if (!a.peutImprimer && !user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
+      const d = await env.DB.prepare(`SELECT 1 FROM fiches_debloquees WHERE user_id = ? AND fiche_id = ? AND jusqua > ?`).bind(user.id, b.fiche, now).first();
+      if (d) pendant = "carnet";
+    }
+    await env.DB.prepare(`INSERT INTO impressions (user_id, type, pendant, cree_le) VALUES (?, ?, ?, ?)`).bind(user.id, type, pendant, now).run();
+    return json({ ok: true, peutImprimer: pendant !== "refuse" });
+  }
+
+  // Carnet : débloquer une fiche (retire 1 fiche du carnet ; réimpression gratuite pendant 7 jours)
+  if (path === "/api/fiches/debloquer" && method === "POST") {
+    if (!(await limite(env, "fiche:" + user.id, 40, 600_000))) return tropDeTentatives();
+    const b = await req.json().catch(() => ({}));
+    const type = TYPES_FICHE.includes(b.type) ? b.type : null;
+    const fiche = typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche) ? b.fiche : null;
+    if (!type || !fiche) return json({ error: "Fiche inconnue." }, 400);
+    if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
+    const now = Date.now();
+    // Essai ou année scolaire : rien à retirer du carnet
+    if (vueAcces(user, now).peutImprimer) return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
+    const r = await debloquerFiche(env, user.id, fiche, type, now);
+    const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
+    const acces = await accesComplet(env, u, now);
+    if (r.resultat === "vide") return json({ error: "Votre carnet est vide. Choisissez une formule pour imprimer.", resultat: "vide", acces }, 409);
+    return json({ resultat: r.resultat, jusqua: r.jusqua, acces });
   }
 
   const m = path.match(/^\/api\/classes\/([A-Za-z0-9_-]{8,64})$/);

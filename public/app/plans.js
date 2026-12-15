@@ -167,7 +167,7 @@ function renderPlanFiche(id, pid) {
         ${lignes}
       </table>
     </div></div>`);
-  porteImpression("plan");
+  porteImpression("plan", `${id}:plan:${pid}`);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }
