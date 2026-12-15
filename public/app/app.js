@@ -309,7 +309,7 @@ function banniereAcces() {
   }
   if (s.statut === "expire") {
     if (s.fiches > 0) return `<div class="alert alert-info"><b>${s.fiches} fiche${s.fiches > 1 ? "s" : ""} dans votre carnet</b> Chaque fiche débloquée se réimprime gratuitement pendant 7 jours.<a class="btn btn-ghost btn-sm" href="#/abonnement" style="margin-top:10px">Voir les formules</a></div>`;
-    return `<div class="alert alert-warning"><b>Votre essai gratuit est terminé</b> Vos fiches et vos notes sont toujours là : vous pouvez les remplir et voir leur aperçu. Pour les imprimer : toute l’année scolaire pour 2 500 F, ou 10 fiches pour 500 F.<a class="btn btn-accent btn-sm" href="#/abonnement" style="margin-top:10px">Choisir une formule</a></div>`;
+    return `<div class="alert alert-warning"><b>Votre essai gratuit est terminé</b> Vos fiches et vos notes sont toujours là : vous pouvez les remplir et voir leur aperçu. Pour les imprimer : toute l’année scolaire pour ${prixAnnee()}, ou 10 fiches pour 500 F.<a class="btn btn-accent btn-sm" href="#/abonnement" style="margin-top:10px">Choisir une formule</a></div>`;
   }
   if (s.statut === "suspendu") return `<div class="alert alert-error"><b>Compte suspendu</b> Écrivez-nous sur WhatsApp pour en savoir plus.</div>`;
   if (s.statut === "horloge") return `<div class="alert alert-warning"><b>L’heure de votre téléphone semble incorrecte</b> Corrigez la date et l’heure, puis connectez-vous à internet pour vérifier votre accès.</div>`;
@@ -376,10 +376,14 @@ function guideInstaller() {
   bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
 }
 
+// Prix de l'année scolaire affiché dans les messages : celui de la promotion en cours si le serveur en annonce une
+const prixAnnee = () => (state.config && state.config.promo ? `${prixTexte(state.config.promo.prix)} au lieu de ${prixTexte(state.config.promo.prixNormal)} jusqu’au ${state.config.promo.finTexte}` : "2 500 F");
+const prixAnneeCourt = () => (state.config && state.config.promo ? prixTexte(state.config.promo.prix) : "2 500 F");
+
 // ---------- Impression : autorisée, avec mention d'essai, ou verrouillée ----------
 // Appelée par chaque écran « Fiche à imprimer » (ASER, plan de session, réflexion), après l'affichage.
 const RAISONS = {
-  expire: ["Votre essai gratuit est terminé", "Votre fiche est prête et enregistrée. Pour l’imprimer : toute l’année scolaire pour 2 500 F, ou 10 fiches pour 500 F."],
+  get expire() { return ["Votre essai gratuit est terminé", `Votre fiche est prête et enregistrée. Pour l’imprimer : toute l’année scolaire pour ${prixAnnee()}, ou 10 fiches pour 500 F.`]; },
   nouveau: ["Terminez votre inscription", "Votre essai gratuit de 14 jours commence à la fin de l’inscription."],
   suspendu: ["Compte suspendu", "Écrivez-nous sur WhatsApp pour en savoir plus."],
   horloge: ["L’heure de votre téléphone semble incorrecte", "Corrigez la date et l’heure, puis connectez-vous à internet."],
@@ -418,7 +422,7 @@ async function autoriserFiche(type, ficheId) {
   if (s.peutImprimer) return s.statut;
   if (ficheDebloquee(ficheId)) return "carnet";
   if (s.fiches > 0 && !["suspendu", "horloge", "inconnu"].includes(s.statut) && (await debloquerAvecCarnet(type, ficheId))) return "carnet";
-  if (!(s.fiches > 0)) { toast("Pour exporter : toute l’année scolaire pour 2 500 F, ou 10 fiches pour 500 F."); location.hash = "#/abonnement"; }
+  if (!(s.fiches > 0)) { toast(`Pour exporter : toute l’année scolaire pour ${prixAnnee()}, ou 10 fiches pour 500 F.`); location.hash = "#/abonnement"; }
   return null;
 }
 // ficheId : identifiant de la fiche (« classe:aser », « classe:plan:id », « classe:notes:2 »…), pour le carnet
@@ -467,7 +471,7 @@ function porteImpression(type, ficheId) {
   const [titre, texte] = RAISONS[s.statut] || RAISONS.inconnu;
   const actions = btn.closest(".row-actions");
   actions.innerHTML = s.statut === "expire"
-    ? `<a class="btn btn-accent btn-block" href="#/abonnement">${ic("print")} Débloquer l’impression</a><p class="muted small" style="text-align:center;margin-top:6px;width:100%">Année scolaire : 2 500 F · 10 fiches : 500 F</p>`
+    ? `<a class="btn btn-accent btn-block" href="#/abonnement">${ic("print")} Débloquer l’impression</a><p class="muted small" style="text-align:center;margin-top:6px;width:100%">Année scolaire : ${prixAnneeCourt()} · 10 fiches : 500 F</p>`
     : `<a class="btn btn-ghost btn-block" href="${waLien()}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`;
   actions.insertAdjacentHTML("beforebegin", `<div class="alert alert-warning"><b>${titre}</b> ${texte}</div>`);
   actions.nextElementSibling?.remove(); // consignes d'impression, inutiles ici
@@ -517,7 +521,7 @@ const OFFRES = [
 const moisFr = (t) => new Date(t - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const detailOffre = (o, finAnnee) => o.type === "carnet"
   ? `${o.fiches} fiches à imprimer quand vous voulez, valables 12 mois. Chaque fiche se réimprime gratuitement pendant 7 jours.`
-  : o.type === "annee_scolaire" ? `Impression illimitée de toutes vos fiches jusqu’au ${finAnnee ? moisFr(finAnnee) : "31 août"}, aussi sans connexion.`
+  : o.type === "annee_scolaire" ? `${o.promo ? `<b class="promo-offre">${esc(o.promo.libelle)} : prix réduit jusqu’au ${esc(o.promo.finTexte)}.</b> ` : ""}Impression illimitée de toutes vos fiches jusqu’au ${finAnnee ? moisFr(finAnnee) : "31 août"}, aussi sans connexion.`
   : `${o.jours} jours d’impression illimitée`;
 const prixTexte = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0F"; // 10 000 F, espaces insécables
 function renderAbonnement() {
@@ -525,7 +529,7 @@ function renderAbonnement() {
   let choix = "annee", offres = OFFRES, ouvert = false;
   const carteOffre = (o, finAnnee) => `<button type="button" class="offre ${o.code === choix ? "on" : ""}" data-o="${esc(o.code)}" aria-pressed="${o.code === choix}">
       ${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ""}<span class="radio" aria-hidden="true"></span>
-      <span class="grow"><b>${esc(o.nom)}</b><span class="muted small">${detailOffre(o, finAnnee)}</span></span><span class="prix num">${prixTexte(o.prix)}</span></button>`;
+      <span class="grow"><b>${esc(o.nom)}</b><span class="muted small">${detailOffre(o, finAnnee)}</span></span><span class="prix num">${o.prixNormal ? `<s class="muted">${prixTexte(o.prixNormal)}</s> ` : ""}${prixTexte(o.prix)}</span></button>`;
   setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a>
     <div class="page-head"><div><h1>Imprimez vos fiches</h1><p class="muted">Fiches de résultats, bilans, export Excel, fiches ASER, plans de session et fiches de réflexion, pour toutes vos classes.</p></div></div>
     ${s.statut === "abonne" ? `<div class="alert alert-success"><b>Impression illimitée jusqu’au ${jourFr(s.fin)}</b> Un nouvel achat de l’année scolaire part de cette date.</div>` : ""}
@@ -551,7 +555,7 @@ function renderAbonnement() {
     api("/api/paiement/offres", { signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }).then((r) => {
       if (!$("#payer")) return;
       // Les offres actives du serveur, dans son ordre (l'année scolaire, mise en avant, est choisie d'avance)
-      offres = r.offres.map((x) => ({ ...(OFFRES.find((o) => o.code === x.id) || {}), code: x.id, nom: x.nom, prix: x.prix_xof, jours: x.duree_jours,
+      offres = r.offres.map((x) => ({ ...(OFFRES.find((o) => o.code === x.id) || {}), code: x.id, nom: x.nom, prix: x.prix_xof, prixNormal: x.prix_normal || null, promo: x.promo || null, jours: x.duree_jours,
         type: x.type, fiches: x.fiches, tag: x.mise_en_avant ? "Recommandé" : undefined }));
       if (!offres.length) offres = OFFRES;
       if (!offres.some((o) => o.code === choix)) choix = (offres.find((o) => o.tag) || offres[0]).code;

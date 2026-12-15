@@ -1,7 +1,7 @@
 # Promotion de Noël : l'année scolaire à prix réduit (jusqu'au 6 janvier)
 
 Choix proposé : **l'année scolaire à 2 000 F au lieu de 2 500 F**, jusqu'au 6 janvier inclus. Le prix n'est pas sur l'image, seulement dans le texte.
-**Avant de publier**, il faut que le prix soit vraiment de 2 000 F au moment du paiement (voir LISEZMOI.md).
+Le prix de 2 000 F est appliqué automatiquement au paiement jusqu'au 6 janvier inclus.
 
 ## Texte de publication (Facebook, WhatsApp)
 

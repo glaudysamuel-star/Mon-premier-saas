@@ -43,15 +43,17 @@ const { ok, section, fin } = suite("02-paiement");
     section("Mode test : réservé aux administrateurs");
     ok((await appel(E, "/api/paiement/offres")).j.ouvert === false, "un enseignant ne voit pas de bouton Payer en mode test");
     ok((await appel(E, "/api/paiement/commande", "POST", { offre: "annee" })).s === 503, "… et ne peut pas créer de commande");
+    // Prix de l'année : 2 500 F, ou celui de la promotion en cours (src/promo.js, annoncée par /api/config)
+    const promo = (await appel(A, "/api/config")).j.promo, PA = promo ? promo.prix : 2500, PAre = new RegExp(String(PA).replace(/(\d)(\d{3})$/, "$1\\s$2"));
     const lesOffres = (await appel(A, "/api/paiement/offres")).j;
-    ok(lesOffres.offres.map((o) => `${o.id}:${o.type}:${o.prix_xof}:${o.fiches}`).join(",") === "annee:annee_scolaire:2500:0,carnet10:carnet:500:10",
+    ok(lesOffres.offres.map((o) => `${o.id}:${o.type}:${o.prix_xof}:${o.fiches}`).join(",") === `annee:annee_scolaire:${PA}:0,carnet10:carnet:500:10`,
       "offres proposées : année scolaire 2 500 F et carnet de 10 fiches 500 F (plus de formule au mois ni à l'an)");
     ok(lesOffres.finAnnee === finAnnee(Date.now()), "date de fin de l'année scolaire annoncée par le serveur");
     ok((await appel(A, "/api/paiement/commande", "POST", { offre: "mois" })).s === 400 && (await appel(A, "/api/paiement/commande", "POST", { offre: "an" })).s === 400,
       "anciennes formules (1 mois, 1 an) : plus possibles à acheter");
     ok((await appel(A, "/api/paiement/commande", "POST", { offre: "inexistante" })).s === 400, "formule inconnue refusée");
     ok((await appel(A, "/api/paiement/commande", "POST", { offre: "annee", montant: 1 })).s === 200 &&
-      (await (await fetch(M + "/__journal")).json()).filter((x) => x.p === "/api/v1/checkout-sessions/").pop().body.amount === "2500.00",
+      (await (await fetch(M + "/__journal")).json()).filter((x) => x.p === "/api/v1/checkout-sessions/").pop().body.amount === `${PA}.00`,
       "le montant vient du serveur, jamais du navigateur (montant envoyé ignoré)");
     sql("UPDATE commandes SET statut = 'echouee'");
 
@@ -59,12 +61,12 @@ const { ok, section, fin } = suite("02-paiement");
     await admin.goto(B + "/app/#/abonnement"); await admin.waitForSelector("#modeTest .alert");
     await admin.waitForFunction(() => /Payer/.test(document.querySelector("#payer").textContent));
     const ecran = await admin.textContent("#offres");
-    ok(/Année scolaire/.test(ecran) && /2\s500\sF/.test(ecran) && /Carnet de 10 fiches/.test(ecran) && /500\sF/.test(ecran) && /31 août 2027/.test(ecran) && !/1\s000/.test(ecran),
+    ok(/Année scolaire/.test(ecran) && PAre.test(ecran) && (!promo || /2\s500/.test(ecran)) && /Carnet de 10 fiches/.test(ecran) && /500\sF/.test(ecran) && /31 août 2027/.test(ecran) && !/1\s000/.test(ecran),
       "écran des formules : année scolaire (jusqu'au 31 août 2027) et carnet, plus aucun ancien prix");
-    ok(/2\s500/.test(await admin.textContent("#payer")), "l'année scolaire est choisie d'avance");
+    ok(PAre.test(await admin.textContent("#payer")), "l'année scolaire est choisie d'avance");
     await Promise.all([admin.waitForURL(/8790\/checkout/), admin.click("#payer")]);
     const cree = (await (await fetch(M + "/__journal")).json()).filter((x) => x.p === "/api/v1/checkout-sessions/" && x.m === "POST").pop().body;
-    ok(cree.amount === "2500.00" && cree.currency === "XOF" && cree.country === "CI" && cree.fee_charge_mode === "DEDUCTED" && cree.expires_at,
+    ok(cree.amount === `${PA}.00` && cree.currency === "XOF" && cree.country === "CI" && cree.fee_charge_mode === "DEDUCTED" && cree.expires_at,
       "session créée : montant en texte décimal, XOF, CI, frais déduits, validité limitée");
     const urlPaiement = admin.url();
     const cmd = sql("SELECT id FROM commandes WHERE statut = 'en_attente' ORDER BY cree_le DESC LIMIT 1")[0].id;

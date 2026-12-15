@@ -110,3 +110,6 @@ Une tâche planifiée (toutes les 10 minutes, dans `wrangler.jsonc`) vérifie le
 
 ## Habillage de Noël
 Du 15 décembre au 6 janvier, le site et l'application portent un bonnet de Noël sur le logo (et, sur le site, une guirlande et un bandeau « Joyeuses fêtes »). Tout est automatique, selon la date ; code dans `public/site.js`, `public/app/app.js` (classe `noel`) et les feuilles de style. Aperçu à tout moment : ajouter `?noel=1` à l'adresse.
+
+## Promotion de Noël
+Du 15 décembre 2026 au 6 janvier 2027 inclus, l'année scolaire coûte 2 000 F au lieu de 2 500 F. C'est le serveur qui décide du prix payé (`src/promo.js`, utilisé par `src/paiement.js`) ; `/api/config` et `/api/paiement/offres` annoncent la promotion, le site (accueil, tarifs, FAQ, bandeau de Noël) et l'application affichent le prix barré. Le 7 janvier à 0 h (heure d'Abidjan), le prix de l'admin (onglet Offres) revient tout seul. Pour une prochaine promotion, changer `PROMO` dans `src/promo.js`.

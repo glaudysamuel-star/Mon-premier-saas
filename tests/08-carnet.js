@@ -110,7 +110,7 @@ const { ok, section, fin } = suite("08-carnet");
     const q = await page(nav, "telephone", E);
     await q.goto(B + "/app/"); await q.waitForSelector(".class-card");
     await q.goto(`${B}/app/#/classe/${id}/aser-fiche`); await q.waitForSelector("#fiche"); await sleep(400);
-    ok(await q.$("#print") === null && (await q.textContent("#view")).includes("Année scolaire : 2 500 F · 10 fiches : 500 F"),
+    ok(await q.$("#print") === null && /Année scolaire : (2 500 F|2\s000\sF) · 10 fiches : 500 F/.test(await q.textContent("#view")),
       "carnet vide après l'essai : « Débloquer l'impression », avec les deux formules");
     await q.context().close();
 

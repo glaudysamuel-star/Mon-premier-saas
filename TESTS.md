@@ -37,6 +37,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 | `tests/20-scolarite.js` | Scolarité des élèves : calcul (CP1 → 1, CP2 → 2, reprise → RED, Sco-Clas 2 et Sco-Total 3, 2e reprise → 3 et 4, CM2 → 6, Sco-Total trop petit corrigé), détails de l'élève au téléphone (NON RED par défaut, RED, explication, 360 px), « RED » et total des redoublants dans la liste, enregistrement sur le serveur, retour à NON RED | ✅ 9 / 9 |
 | `tests/21-recap.js` | Tableau récapitulatif : colonnes CP / CE / CM, âge au jour de l'inscription (ou de l'ajout), « 13+ », totaux par colonne (âges, scolarité en classe et totale, RED), élèves sans sexe / sans date / trop jeunes signalés, téléphone (carte, date d'inscription et matricule dans les détails, chants et récitations enregistrés, 360 px), fiche A4 sur 2 pages (en-tête, garçons, filles, alphabétique, âges, effectifs, signatures), 70 élèves sur 2 pages, impression comptée, accès expiré | ✅ 23 / 23 |
 | `tests/22-noel.js` | Habillage de Noël : bonnet sur le logo, guirlande et bandeau du site, bonnet dans l'application ; rien hors période | ✅ 10 / 10 |
+| `tests/23-promo.js` | Promotion de Noël : 2 000 F jusqu'au 6 janvier (règle, retour au prix normal le 7), prix payé et demandé à SasPay, offres, site et application (prix barré, bandeau) | ✅ 14 / 14 |
 
 ## Ce qui passe
 

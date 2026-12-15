@@ -774,3 +774,6 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .noel .login::before { content: ""; position: absolute; top: 2px; left: calc(50% - 74px); width: 70px; height: 57px; background: url(/img/bonnet-noel.svg) no-repeat center/contain; transform: rotate(-16deg); pointer-events: none; z-index: 1; }
 .noel .brand { position: relative; }
 .noel .brand::before { content: ""; position: absolute; left: -9px; top: -12px; width: 30px; height: 25px; background: url(/img/bonnet-noel.svg) no-repeat center/contain; transform: rotate(-16deg); pointer-events: none; }
+/* Promotion (prix barré et mention sur la carte de l'offre) */
+.offre .prix s { font-size: .8em; font-weight: 400; margin-right: 2px; }
+.promo-offre { display: block; color: #B45309; margin-bottom: 2px; }

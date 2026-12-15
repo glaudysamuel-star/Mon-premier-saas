@@ -5,6 +5,7 @@ import { BASES, appel, montantDecimal, moyenDepuisReseau, ErreurSasPay } from ".
 import { lireReglages, lireSecret } from "./secrets.js";
 import { recompenserParrain, libererRecompenses } from "./parrainage.js";
 import { finAnneeScolaire, ajouterFiches } from "./carnet.js";
+import { prixEffectif } from "./promo.js";
 
 export const MODES = ["sandbox", "live"];
 const PAYS_DEFAUT = "CI";
@@ -41,7 +42,8 @@ export async function creerCommande(env, req, user, offre, extra = {}) {
   const now = Date.now();
 
   // SasPay ne gère pas Idempotency-Key sur /checkout-sessions/ : un double appui réutilise la commande en attente
-  const montant = extra.montant || offre.prix_xof, nom = extra.nom || offre.nom;
+  // Prix : celui de l'offre, ou celui de la promotion en cours (src/promo.js)
+  const montant = extra.montant || prixEffectif(offre, now).prix, nom = extra.nom || offre.nom;
   // (pour la formule école : seulement si ce sont les mêmes enseignants, donc le même prix)
   const recente = await env.DB.prepare(
     `SELECT * FROM commandes WHERE user_id = ? AND offre_id = ? AND mode = ? AND statut = 'en_attente'

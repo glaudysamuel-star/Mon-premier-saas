@@ -403,3 +403,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Du 15 décembre au 6 janvier, selon la date du téléphone : bonnet de Noël sur le logo (site, connexion, inscription, barre du haut de l'application), guirlande lumineuse sous l'en-tête du site et bandeau « Joyeuses fêtes de fin d'année ! ». Hors de ces dates, rien ne s'affiche : aucune action à faire pour l'enlever.
 - Léger pour la 3G : une seule petite image SVG (`/img/bonnet-noel.svg`), le reste en CSS ; scintillement de la guirlande coupé si le téléphone demande moins d'animations.
 - `?noel=1` ou `?noel=0` dans l'adresse force l'affichage (aperçu, tests).
+
+## Promotion de Noël : l'année scolaire à 2 000 F jusqu'au 6 janvier (15/12/2026)
+- Choix : réduire l'année scolaire (la formule qui rapporte), avec un argument simple (« le 1er trimestre est passé », l'année finit de toute façon le 31 août) ; 2 000 F au lieu de 2 500 F (montant rond, 80 % du prix gardé). Validé par le propriétaire.
+- Programmée dans le code (`src/promo.js`) plutôt qu'à la main dans l'admin : le serveur applique le prix et revient seul au prix normal le 7 janvier à 0 h, sans rien à oublier. Si l'admin met un prix plus bas, c'est le sien qui compte. Les commandes déjà créées gardent leur montant.
+- Affichage : prix barré dans l'application (formules) et sur le site (accueil, tarifs), texte « 2 000 F au lieu de 2 500 F jusqu'au 6 janvier » dans la FAQ et les messages de l'application, bandeau de Noël du site qui annonce l'offre. Les pages statiques gardent 2 500 F : c'est le navigateur qui remplace le prix quand le serveur annonce la promotion, donc rien à défaire après. CGV : phrase sur les promotions.
+- Effet de bord connu : pendant la promotion, une classe de la formule école (2 000 F) coûte autant qu'une année seule ; « moins cher par classe qu'un abonnement seul » (vidéo des directeurs) n'est pas vrai jusqu'au 6 janvier.

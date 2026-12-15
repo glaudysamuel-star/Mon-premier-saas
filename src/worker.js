@@ -12,6 +12,7 @@ import { anneePassee, classesDeLAnnee } from "./synthese.js";
 import { visitesPourExport, opsSuppressionVisites } from "./visites.js";
 import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPourExport } from "./avis.js";
 import { PROFILS, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
+import { PROMO, prixEffectif } from "./promo.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -386,7 +387,11 @@ async function handleApi(req, env, ctx) {
     // WhatsApp et email de contact : onglet Réglages de l'admin (sinon CONTACT_EMAIL dans Cloudflare)
     const { results } = await env.DB.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.whatsapp', 'general.email')`).all();
     const r = Object.fromEntries(results.map((x) => [x.cle, x.valeur]));
-    return json({ googleClientId: env.GOOGLE_CLIENT_ID || null, devLogin: env.DEV_LOGIN === "1",
+    // Promotion en cours (affichée sur le site et dans l'application ; le prix payé est décidé à la commande)
+    const annee = await env.DB.prepare(`SELECT prix_xof, type FROM offres WHERE type = 'annee_scolaire' AND active = 1 ORDER BY ordre LIMIT 1`).first();
+    const pa = annee ? prixEffectif(annee) : { prixNormal: null };
+    const promo = pa.prixNormal ? { prix: pa.prix, prixNormal: pa.prixNormal, libelle: PROMO.libelle, finTexte: PROMO.finTexte } : null;
+    return json({ promo, googleClientId: env.GOOGLE_CLIENT_ID || null, devLogin: env.DEV_LOGIN === "1",
       contactEmail: r["general.email"] || env.CONTACT_EMAIL || null, whatsapp: r["general.whatsapp"] ? r["general.whatsapp"].replace(/^\+/, "") : null });
   }
 
@@ -589,7 +594,9 @@ async function handleApi(req, env, ctx) {
     const now = Date.now();
     // Date de fin si l'enseignant achète l'année scolaire maintenant (à partir de sa fin actuelle s'il est abonné)
     const finAnnee = finAnneeScolaire(Math.max(now, user.abonne_jusqua || 0));
-    return json({ offres: results, ouvert, modeTest: cfg.mode === "sandbox", finAnnee });
+    // Promotion en cours : prix réduit et prix normal (barré dans l'application)
+    const offres = results.map((o) => { const p = prixEffectif(o, now); return p.prixNormal ? { ...o, prix_xof: p.prix, prix_normal: p.prixNormal, promo: { libelle: PROMO.libelle, finTexte: PROMO.finTexte } } : o; });
+    return json({ offres, ouvert, modeTest: cfg.mode === "sandbox", finAnnee });
   }
 
   if (path === "/api/paiement/commande" && method === "POST") {

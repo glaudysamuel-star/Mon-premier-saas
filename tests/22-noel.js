@@ -13,7 +13,8 @@ const { ok, section, fin } = suite("22-noel");
     await p.goto(B + "/?noel=1"); await p.waitForSelector(".noel-bandeau");
     ok(await p.evaluate(() => document.documentElement.classList.contains("noel")), "pendant les fêtes : page marquée « noël »");
     ok(/bonnet-noel\.svg/.test(await bonnet(p, "header .marque", "::after")), "bonnet de Noël sur le logo");
-    ok(/Joyeuses fêtes/.test(await p.textContent(".noel-bandeau")), "bandeau « Joyeuses fêtes de fin d’année ! »");
+    await p.waitForTimeout(800); // le bandeau annonce la promotion de Noël si le serveur en a une (voir 23-promo)
+    ok(/Joyeuses fêtes|Cadeau de Noël/.test(await p.textContent(".noel-bandeau")), "bandeau « Joyeuses fêtes de fin d’année ! » (ou l’offre de Noël)");
     ok((await largeur(p)) <= 360, "téléphone : rien ne déborde");
     await p.goto(B + "/?noel=0"); await p.waitForTimeout(400);
     ok(!(await p.$(".noel-bandeau")) && !/bonnet/.test(await bonnet(p, "header .marque", "::after")), "hors période : ni bandeau ni bonnet");
