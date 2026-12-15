@@ -4,11 +4,12 @@
 # Utilisation :
 #   node tutoriel-notes.js DOSSIER          (enregistre DOSSIER/frames/*.jpg et DOSSIER/marques.json, avec `wrangler dev` lancé)
 #   node tutoriel-cartons.js DOSSIER        (DOSSIER/titre.png et DOSSIER/sous-titre-NN.png)
-#   python3 tutoriel.py DOSSIER             → videos/tutoriel-fiche-resultats.mp4
+#   python3 tutoriel.py DOSSIER [VOIX.mp3]  → videos/tutoriel-fiche-resultats.mp4 (avec la voix off si VOIX.mp3 est donné)
+# Voix off : texte dans VOIX-TUTORIEL.md (MiniMax « Female Anchor » du 15/12/2026, 55,7 s). Chaque phrase est posée sur son sous-titre (PLACEMENT).
 import numpy as np, wave, json, subprocess, sys, os
 
 DIR = sys.argv[1]
-SORTIE = "videos/tutoriel-fiche-resultats.mp4"
+SORTIE = "videos/tutoriel-fiche-resultats-voix.mp4" if len(sys.argv) > 2 else "videos/tutoriel-fiche-resultats.mp4"
 SR, FPS = 44100, 30
 TITRE, FIN_DUREE, FONDU = 3.2, 5.0, 0.5
 FIN_IMAGE = os.path.join(sys.argv[1], "fin.jpg")   # fait par tutoriel-cartons.js (visuel statut.html avec le slogan actuel)
@@ -37,7 +38,53 @@ subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "
 
 # ---------- Bande son ----------
 DECALE = TITRE - FONDU                               # l'application commence après le carton de titre
-DUREE = DECALE + APP - FONDU + FIN_DUREE
+FIN_T = DECALE + APP - FONDU                          # début de l'image de fin
+VOIX = sys.argv[2] if len(sys.argv) > 2 else None
+def quand(debut_texte):   # moment (dans la vidéo) où apparaît le sous-titre qui commence par ce texte
+    return DECALE + next(x["t"] for x in M if x["k"] == "texte" and x["texte"].startswith(debut_texte))
+# (début, fin) de la phrase dans le fichier de voix, moment dans la vidéo (None : juste après la précédente)
+PLACEMENT = [
+    ((0.10, 3.10), 0.25),                                    # « Votre fiche de résultats, en quatre étapes, avec Fichéo. »  (carton de titre)
+    ((3.36, 6.45), None),                                    # « Vos notes deviennent une fiche prête à imprimer. »
+    ((6.74, 7.95), quand("Ouvrez") + 0.6),                   # « Un : ouvrez votre classe. »
+    ((8.27, 10.04), quand("Touchez « Notes") + 0.2),         # « Touchez Notes et moyennes. »
+    ((10.38, 12.43), quand("Choisissez")),                   # « Choisissez l'évaluation… »
+    ((12.78, 14.37), quand("Mettez")),                       # « … et mettez la date. »
+    ((14.67, 18.65), quand("Tapez les notes") + 0.1),        # « Deux : tapez les notes. La liste de vos quarante-cinq élèves est déjà là. »
+    ((19.41, 20.76), quand("Un élève absent")),              # « Un élève absent ? Touchez Abs. »
+    ((21.13, 22.81), quand("45 élèves")),                    # « Ici, la vidéo est accélérée. »
+    ((23.12, 24.51), quand("Puis matière")),                 # « Faites de même pour chaque matière. »
+    ((24.89, 27.28), quand("Le compteur")),                  # « Le compteur vous montre ce qui reste à saisir. »
+    ((27.61, 29.72), quand("Tout est")),                     # « Tout est enregistré, même sans réseau. »
+    ((29.99, 35.31), quand("Touchez « Résultats") + 0.2),    # « Trois : touchez Résultats. Total, moyenne, rang et appréciation sont calculés pour vous. »
+    ((35.68, 38.95), quand("Les élèves sont classés") + 0.8), # « Vos élèves sont classés, avec les ex aequo et le taux de réussite. »
+    ((39.27, 41.27), quand("La fiche de résultats")),        # « Quatre : votre fiche de résultats est prête. »
+    ((41.67, 47.63), quand("Au modèle") + 0.2),              # « Elle suit le modèle de l'inspection : l'en-tête, les notes, … »
+    ((47.98, 51.31), quand("Imprimez-la")),                  # « Imprimez-la, ou enregistrez-la en PDF pour l'envoyer. »
+    ((51.62, 55.69), FIN_T + FONDU + 0.3),                   # « Fichéo. Moins de paperasse, plus de temps pour vos élèves. »  (image de fin)
+]
+MARGE = 0.06
+EGALISEUR = "highpass=f=90,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=3,equalizer=f=10000:t=q:w=1:g=2,acompressor=threshold=-20dB:ratio=3:attack=5:release=120"
+def lire(nom):
+    w = wave.open(nom); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float) / 32768
+    return x.reshape(-1, 2).mean(axis=1) if w.getnchannels() == 2 else x
+morceaux, fin_prec = [], 0.0
+if VOIX:
+    for (a, b), t in PLACEMENT:
+        tmp = os.path.join(DIR, "_m.wav")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(max(0, a - MARGE)), "-to", str(b + MARGE), "-i", VOIX,
+                        "-ac", "1", "-ar", str(SR), "-af", EGALISEUR, tmp], check=True)
+        x = lire(tmp); os.remove(tmp)
+        f = int(0.012 * SR); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f)
+        if t is None: t = fin_prec + 0.2
+        t = max(t, fin_prec + 0.15)   # jamais deux phrases l'une sur l'autre
+        morceaux.append((t, x)); fin_prec = t + (b - a)
+        print(f"{t:6.2f} s → {fin_prec:6.2f} s")
+DUREE = max(FIN_T + FIN_DUREE, fin_prec + 1.3)
+FIN_DUREE = DUREE - FIN_T
+voix = np.zeros(int(DUREE * SR))
+for t, x in morceaux:
+    i = int((t - MARGE) * SR); voix[i:i + len(x)] += x[: len(voix) - i]
 rng = np.random.default_rng(7)
 def t_(d): return np.arange(int(d * SR)) / SR
 def env(n, a=0.005, r=None):
@@ -70,7 +117,6 @@ for x in M:
         for i, f in enumerate((783.99, 1046.5, 1318.5)): poser(fx, cloche(f, 1.0, 0.3), DECALE + x["t"] + 0.9 + i * 0.07)
     if x["k"] == "texte" and x["texte"].startswith("Touchez « Résultats »"):
         poser(fx, souffle(0.7), DECALE + x["t"] + 1.2, 0.25)
-FIN_T = DECALE + APP - FONDU
 poser(fx, souffle(0.6), FIN_T, 0.35)
 for i, f in enumerate((523.25, 659.25, 783.99, 1046.5)): poser(fx, cloche(f, 2.0, 0.4), FIN_T + FONDU + 0.25 + i * 0.07)
 for i, f in enumerate((523.25, 783.99)): poser(fx, cloche(f, 1.6, 0.25), 0.35 + i * 0.09)   # ouverture du titre
@@ -88,7 +134,16 @@ while t < DUREE - 0.5:
     n += 1; t += croche
 mus *= np.clip(t_(DUREE)[: len(mus)] / 1.0, 0, 1)
 fin = int((DUREE - 1.5) * SR); mus[fin:] *= np.linspace(1, 0, len(mus) - fin)
-mix = mus / np.abs(mus).max() * 0.45 + fx / np.abs(fx).max() * 0.55
+# La musique et les sons baissent quand la voix parle
+if VOIX:
+    niveau = np.convolve(np.abs(voix), np.ones(int(0.05 * SR)) / int(0.05 * SR), mode="same")
+    parle = (niveau > 0.01).astype(float); duck = np.empty_like(parle); g = 0.0
+    att, rel = 1 - np.exp(-1 / (0.05 * SR)), 1 - np.exp(-1 / (0.4 * SR))
+    for i, p in enumerate(parle):
+        g += (p - g) * (att if p > g else rel); duck[i] = g
+    mix = mus / np.abs(mus).max() * 0.40 * (1 - 0.65 * duck) + fx / np.abs(fx).max() * 0.55 * (1 - 0.30 * duck) + voix / np.abs(voix).max()
+else:
+    mix = mus / np.abs(mus).max() * 0.45 + fx / np.abs(fx).max() * 0.55
 mix = mix / np.abs(mix).max() * 0.89
 son = os.path.join(DIR, "_son.wav")
 with wave.open(son, "wb") as w:

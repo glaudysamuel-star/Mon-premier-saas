@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **15/12/2026**. Résultat : **735 vérifications réussies, 0 échec** (polices de la marque hébergées par Fichéo, 9 vérifications dans `15-polices.js` ; version 3, étape 5 : conseiller pédagogique, 57 vérifications dans `13-conseiller.js` ; lien d'invitation WhatsApp, 27 dans `14-invitation.js` ; avant : 641 à l'étape 4).
+Dernier passage complet : **15/12/2026**. Résultat : **782 vérifications réussies, 0 échec** (avis des utilisateurs, 47 vérifications dans `16-avis.js` ; polices de la marque hébergées par Fichéo, 9 vérifications dans `15-polices.js` ; version 3, étape 5 : conseiller pédagogique, 57 vérifications dans `13-conseiller.js` ; lien d'invitation WhatsApp, 27 dans `14-invitation.js` ; avant : 641 à l'étape 4).
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
@@ -30,6 +30,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 | `tests/13-conseiller.js` | Conseiller pédagogique : secteur et code, champs invalides, aperçu du code (rien d'interne), rattachement par le directeur, accord et refus du conseiller, secteur reconnu à 2 écoles vérifiées (école non vérifiée qui ne compte pas), tableau d'une école identique à celui du directeur, aucune donnée d'élève, école non vérifiée ou hors secteur fermée, synthèse du secteur, impression gratuite, départ d'une école, nouveau code, école retirée ou fermée, changement de profil refusé, export, admin, écrans téléphone (conseiller et directeur), suppression du compte | ✅ 57 / 57 |
 | `tests/14-invitation.js` | Lien d'invitation WhatsApp : lien avec le code dans le message, directeur qui touche son propre lien, enseignant inscrit (demande en un appui, pas de doublon), nouvel enseignant (connexion puis inscription, page « Rejoindre » ouverte toute seule), lien de parrainage gardé, code invalide, mauvais profil, « Fermer cette invitation », code changé, lien du conseiller pour les directeurs | ✅ 27 / 27 |
 | `tests/15-polices.js` | Polices de la marque servies par Fichéo : chargées sur l'accueil, les tarifs, l'application et l'admin même quand Google Fonts est bloqué, et toujours là hors connexion une fois l'application mise en cache | ✅ 9 / 9 |
+| `tests/16-avis.js` | Avis sur Fichéo : proposé seulement après une impression réussie, « Plus tard » (7 jours) et « Ne plus me demander », validation par le serveur (note, longueur, nom, caractères de contrôle, un avis par compte), fenêtre après l'impression sur téléphone, page « Mon avis », admin (accès réservé, publication impossible sans l'accord de l'auteur, texte jamais interprété comme du HTML, journal, fiche utilisateur), page d'accueil (section cachée sans avis, seules note / texte / nom / lieu exposés), modification qui repasse en relecture, masquage, export et suppression du compte | ✅ 47 / 47 |
 
 ## Ce qui passe
 

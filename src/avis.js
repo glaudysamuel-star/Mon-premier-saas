@@ -28,8 +28,8 @@ export function nomAfficheParDefaut(nom) {
 const libelleProfil = (p) => (p === "directeur" ? "Directeur d'école" : p === "conseiller" ? "Conseiller pédagogique" : "Enseignant");
 
 export function validerAvis(b) {
-  const note = Number(b.note);
-  if (!Number.isInteger(note) || note < 1 || note > 5) return { erreur: "Choisissez une note de 1 à 5 étoiles." };
+  const note = b.note;
+  if (typeof note !== "number" || !Number.isInteger(note) || note < 1 || note > 5) return { erreur: "Choisissez une note de 1 à 5 étoiles." };
   const texte = propre(b.texte, MAX_TEXTE, true), nom = propre(b.nom, MAX_NOM), lieu = propre(b.lieu, MAX_LIEU);
   const publication = b.publication === true;
   if (publication && texte.length < MIN_TEXTE_PUBLIC) return { erreur: "Pour que votre avis soit publié, écrivez au moins une phrase." };

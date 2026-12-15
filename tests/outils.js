@@ -38,7 +38,9 @@ function suite(nom) {
 
 // Session de test : n=1 → test@exemple.ci (super-admin si SUPERADMIN_EMAIL=test@exemple.ci), n=2 à 8 → test2@exemple.ci… test8@exemple.ci
 async function session(n = 1) {
-  const r = await fetch(B + "/api/auth/dev" + (n > 1 ? "?n=" + n : ""), { method: "POST", headers: { origin: B } });
+  // Comme pour appel() : une connexion gardée ouverte peut avoir été fermée par le serveur pendant une pause, on réessaie une fois
+  const essai = () => fetch(B + "/api/auth/dev" + (n > 1 ? "?n=" + n : ""), { method: "POST", headers: { origin: B } });
+  const r = await essai().catch((e) => { if (e.cause && e.cause.code === "UND_ERR_SOCKET") return essai(); throw e; });
   if (r.status !== 200) throw new Error("Connexion de test impossible (DEV_LOGIN=1 dans .dev.vars ?) : " + r.status);
   return r.headers.get("set-cookie").split(";")[0];
 }
