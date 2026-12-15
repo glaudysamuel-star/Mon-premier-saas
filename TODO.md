@@ -85,6 +85,8 @@
 - [x] Vidéo pour les conseillers pédagogiques (charte/video/conseillers, 90 s, sans voix) et texte de la voix off (15/12/2026)
   - [ ] Côté propriétaire : enregistrer la voix off (VOIX.md) et l'envoyer pour le montage final
 - [x] Vidéo pour les directeurs d'école (charte/video/directeurs, 118 s, avec voix off reçue le 15/12/2026)
+- [x] Vidéo sur le parrainage pour les enseignants (charte/video/parrainage, 74 s, sans voix) et texte de la voix off (15/12/2026)
+  - [ ] Côté propriétaire : enregistrer la voix off (VOIX.md) ; si les réglages du parrainage changent, refaire la vidéo
 - [x] Groupes d'EPS : groupes équilibrés filles / garçons, ajustés à la main, noms des groupes, fiche A4 (15/12/2026)
   - [ ] Côté propriétaire : faire essayer à un enseignant (nombre de groupes habituel, faut-il un capitaine ou une couleur par groupe sur la fiche ?)
 - [x] Scolarité des élèves : RED / NON RED, Sco-Clas, Sco-Total dans les détails de l'élève (définitions du propriétaire, 15/12/2026)
