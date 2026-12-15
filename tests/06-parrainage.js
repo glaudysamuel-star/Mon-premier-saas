@@ -85,7 +85,7 @@ const { ok, section, fin } = suite("06-parrainage");
     const cp = (await appel(E, "/api/paiement/commande", "POST", { offre: "carnet10" })).j.commande.id;
     const avant = Date.now();
     await payer(cp);
-    sql("UPDATE users SET role = 'user' WHERE id = 'dev:2'");
+    sql("UPDATE users SET role = 'user', fiches_restantes = 0, fiches_jusqua = NULL WHERE id = 'dev:2'"); // le carnet du parrain ne doit pas servir aux autres tests
     ok(Math.abs(jusqua("dev:2") - avant - 30 * J) < 60000, "premier paiement du parrain : les 30 jours en attente s'ajoutent à son accès, tout seuls");
     ok(lien().statut === "recompense" && lien().jours === 30 && lien().commande_id === c1, "parrainage marqué récompensé");
     ok((await appel(E, "/api/me/parrainage")).j.joursAttente === 0, "plus rien en attente");

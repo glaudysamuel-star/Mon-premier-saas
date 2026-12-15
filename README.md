@@ -107,3 +107,6 @@ Dans Cloudflare → Workers & Pages → ficheo → Settings → Variables and Se
 
 Les clés SasPay **ne vont pas** dans Cloudflare : elles se collent dans `/admin/` → Paiement, où elles sont chiffrées.
 Une tâche planifiée (toutes les 10 minutes, dans `wrangler.jsonc`) vérifie les paiements restés en attente.
+
+## Habillage de Noël
+Du 15 décembre au 6 janvier, le site et l'application portent un bonnet de Noël sur le logo (et, sur le site, une guirlande et un bandeau « Joyeuses fêtes »). Tout est automatique, selon la date ; code dans `public/site.js`, `public/app/app.js` (classe `noel`) et les feuilles de style. Aperçu à tout moment : ajouter `?noel=1` à l'adresse.

@@ -19,6 +19,11 @@ function ageEleve(dateNaissance, le = new Date()) {
   return age >= 0 && age < 30 ? age : null;
 }
 const MAX_ELEVES = 54;
+// Habillage de Noël (bonnet sur le logo de l'accueil et de l'inscription) : du 15 décembre au 6 janvier ; ?noel=1 ou ?noel=0 pour forcer
+(() => {
+  const f = new URLSearchParams(location.search).get("noel"), d = new Date(), m = d.getMonth(), j = d.getDate();
+  if (f === "1" || (f !== "0" && ((m === 11 && j >= 15) || (m === 0 && j <= 6)))) document.documentElement.classList.add("noel");
+})();
 
 // Icônes pleines (style Tabler « filled »)
 const IC = {

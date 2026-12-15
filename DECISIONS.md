@@ -398,3 +398,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Sinon, elle n'est pas perdue : statut `attente`, avec ses jours. À chaque paiement confirmé, `libererRecompenses` donne les jours en attente à l'acheteur (et aux enseignants couverts par une formule école), dans la limite du plafond annuel. Cela pousse aussi le parrain à payer.
 - Le collègue invité garde son essai plus long, que le parrain ait payé ou non. Un remboursement du collègue annule aussi une récompense en attente.
 - « Mon compte » affiche « N jours vous attendent » ; l'admin, le statut « abonné, jours en attente ». CGU mises à jour (article 4).
+
+## Habillage de Noël (15/12/2026)
+- Du 15 décembre au 6 janvier, selon la date du téléphone : bonnet de Noël sur le logo (site, connexion, inscription, barre du haut de l'application), guirlande lumineuse sous l'en-tête du site et bandeau « Joyeuses fêtes de fin d'année ! ». Hors de ces dates, rien ne s'affiche : aucune action à faire pour l'enlever.
+- Léger pour la 3G : une seule petite image SVG (`/img/bonnet-noel.svg`), le reste en CSS ; scintillement de la guirlande coupé si le téléphone demande moins d'animations.
+- `?noel=1` ou `?noel=0` dans l'adresse force l'affichage (aperçu, tests).

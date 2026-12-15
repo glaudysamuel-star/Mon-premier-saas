@@ -767,3 +767,10 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .rc-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 8mm; text-align: center; font-size: 7pt; font-weight: 700; }
 .rc-sign > div { border-bottom: .8pt solid #000; min-height: 22mm; display: flex; flex-direction: column; justify-content: space-between; }
 .rc-sign .rc-nomm { font-weight: 400; font-style: italic; transform: translateY(5mm); }
+
+/* Noël (du 15 décembre au 6 janvier, voir app.js) : bonnet sur le logo de la connexion et de l'inscription */
+.noel .login { position: relative; }
+.noel .login .logo-big { animation: none; }
+.noel .login::before { content: ""; position: absolute; top: 2px; left: calc(50% - 74px); width: 70px; height: 57px; background: url(/img/bonnet-noel.svg) no-repeat center/contain; transform: rotate(-16deg); pointer-events: none; z-index: 1; }
+.noel .brand { position: relative; }
+.noel .brand::before { content: ""; position: absolute; left: -9px; top: -12px; width: 30px; height: 25px; background: url(/img/bonnet-noel.svg) no-repeat center/contain; transform: rotate(-16deg); pointer-events: none; }

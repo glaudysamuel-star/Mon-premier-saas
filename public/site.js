@@ -1,5 +1,22 @@
 // Fichéo — petit script des pages publiques (aucune bibliothèque, aucun traceur).
 "use strict";
+// Habillage de Noël : du 15 décembre au 6 janvier (?noel=1 ou ?noel=0 pour forcer, pour un aperçu)
+const NOEL = (() => {
+  const f = new URLSearchParams(location.search).get("noel");
+  if (f === "1" || f === "0") return f === "1";
+  const d = new Date(), m = d.getMonth(), j = d.getDate();
+  return (m === 11 && j >= 15) || (m === 0 && j <= 6);
+})();
+if (NOEL) {
+  document.documentElement.classList.add("noel");
+  const h = document.querySelector("header");
+  if (h) {
+    const b = document.createElement("div"); b.className = "noel-bandeau";
+    b.innerHTML = '<span aria-hidden="true">🎄</span> Joyeuses fêtes de fin d’année ! <span aria-hidden="true">✨</span>';
+    h.after(b);
+  }
+}
+
 // Apparition au défilement
 const io = "IntersectionObserver" in window && new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
 document.querySelectorAll(".reveal").forEach((el, i) => { if (!io) { el.classList.add("in"); return; } el.style.transitionDelay = (i % 3) * 90 + "ms"; io.observe(el); });
