@@ -605,6 +605,9 @@ async function vueReglages() {
       <label class="field" data-champ="email"><span>Email de contact</span>
         <input class="input" name="email" type="email" inputmode="email" placeholder="contact@…" value="${esc(r.email || "")}" ${lecture}>
         <small>Affiché sur les pages Contact et légales.${r.emailDepuisCloudflare ? " Valeur actuelle venue de Cloudflare (CONTACT_EMAIL)." : ""}</small><small class="err" hidden></small></label>
+      <label class="field" data-champ="communaute"><span>Lien de la communauté WhatsApp des abonnés</span>
+        <input class="input" name="communaute" type="url" inputmode="url" placeholder="https://chat.whatsapp.com/…" value="${esc(r.communaute || "")}" ${lecture}>
+        <small>Bouton « Rejoindre la communauté » sur l'accueil, montré seulement aux enseignants qui ont payé. Vide : pas de bouton.</small><small class="err" hidden></small></label>
       ${r.superadmin ? `<button class="btn btn-accent btn-sm">Enregistrer</button>` : ""}</form>
     ${r.superadmin ? `<div class="card"><h2>Sauvegarde</h2>
       <p class="small">Cloudflare garde automatiquement l'historique de la base pendant 7 jours. Une fois par mois, téléchargez aussi une sauvegarde complète et gardez-la en lieu sûr (Google Drive personnel, clé USB).</p>
@@ -615,7 +618,7 @@ async function vueReglages() {
   $("#fReglages").onsubmit = async (ev) => {
     ev.preventDefault(); const f = ev.target;
     f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
-    try { await api("/api/admin/reglages", { method: "POST", body: JSON.stringify({ whatsapp: f.whatsapp.value.trim(), email: f.email.value.trim() }) }); toast("Réglages enregistrés."); await vueReglages(); }
+    try { await api("/api/admin/reglages", { method: "POST", body: JSON.stringify({ whatsapp: f.whatsapp.value.trim(), email: f.email.value.trim(), communaute: f.communaute.value.trim() }) }); toast("Réglages enregistrés."); await vueReglages(); }
     catch (e) { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); }
   };
 }

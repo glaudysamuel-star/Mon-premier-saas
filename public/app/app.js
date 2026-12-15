@@ -272,7 +272,7 @@ async function logout() {
   if (state.store.dirty.length && !confirm("Certaines modifications n’ont pas encore été envoyées. Elles resteront sur ce téléphone. Se déconnecter quand même ?")) return;
   try { await api("/api/auth/logout", { method: "POST" }); } catch {}
   window.google?.accounts?.id?.disableAutoSelect?.();
-  state.user = null; state.acces = null; localStorage.removeItem("ficheo:user"); localStorage.removeItem("ficheo:acces"); localStorage.removeItem("ficheo:commande");
+  state.user = null; state.acces = null; localStorage.removeItem("ficheo:user"); localStorage.removeItem("ficheo:acces"); localStorage.removeItem("ficheo:commande"); localStorage.removeItem(COMMUNAUTE);
   $("#userMenu").hidden = true; renderUser(); setSync(); location.hash = "#/"; render();
 }
 
@@ -293,8 +293,33 @@ function renderHome() {
     <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>
     ${carteInstaller()}`);
   $("#newClass").onclick = newClass;
+  majCommunaute();
   brancherInstaller();
   majCarteEcole();
+}
+
+// Communauté WhatsApp des abonnés : le serveur ne donne le lien qu'à ceux qui ont payé.
+// Gardé sur le téléphone pour l'afficher aussi sans réseau.
+const COMMUNAUTE = "ficheo:communaute";
+function carteCommunaute(lien) {
+  return `<div class="card communaute" id="carteCommunaute"><span class="badge wa-badge">${ic("wa")}</span><div class="grow">
+    <b class="card-t">La communauté des abonnés Fichéo</b>
+    <p class="muted small" style="margin:4px 0 10px">Recevez en premier les nouveautés, les conseils et les nouvelles fiches.</p>
+    <a class="btn btn-sm wa" href="${esc(lien)}" target="_blank" rel="noopener">${ic("wa")} Rejoindre la communauté</a></div></div>`;
+}
+async function majCommunaute() {
+  const placer = (lien) => {
+    $("#carteCommunaute")?.remove();
+    const avant = $("#newClass");
+    if (lien && avant) avant.insertAdjacentHTML("afterend", carteCommunaute(lien));
+  };
+  placer(localStorage.getItem(COMMUNAUTE));
+  if (!navigator.onLine) return;
+  try {
+    const r = await api("/api/me/communaute");
+    if (r.lien) localStorage.setItem(COMMUNAUTE, r.lien); else localStorage.removeItem(COMMUNAUTE);
+    placer(r.lien);
+  } catch {}
 }
 
 // Bandeau d'état de l'accès : essai en cours, fin proche, essai terminé
@@ -755,7 +780,7 @@ function renderCompte(versParrainage = false) {
       localStorage.removeItem(storeKey());
       window.google?.accounts?.id?.disableAutoSelect?.();
       state.user = null; state.acces = null; state.store = { classes: {}, dirty: [] };
-      localStorage.removeItem("ficheo:user"); localStorage.removeItem("ficheo:acces"); localStorage.removeItem("ficheo:commande");
+      localStorage.removeItem("ficheo:user"); localStorage.removeItem("ficheo:acces"); localStorage.removeItem("ficheo:commande"); localStorage.removeItem(COMMUNAUTE);
       renderUser(); setSync(); location.hash = "#/"; render();
       toast("Votre compte a été supprimé. Au revoir !");
     } catch (e) { toast(e.message || "La suppression n’a pas pu se faire. Réessayez."); b.disabled = false; }

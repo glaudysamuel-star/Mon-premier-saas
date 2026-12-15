@@ -38,6 +38,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 | `tests/21-recap.js` | Tableau récapitulatif : colonnes CP / CE / CM, âge au jour de l'inscription (ou de l'ajout), « 13+ », totaux par colonne (âges, scolarité en classe et totale, RED), élèves sans sexe / sans date / trop jeunes signalés, téléphone (carte, date d'inscription et matricule dans les détails, chants et récitations enregistrés, 360 px), fiche A4 sur 2 pages (en-tête, garçons, filles, alphabétique, âges, effectifs, signatures), 70 élèves sur 2 pages, impression comptée, accès expiré | ✅ 23 / 23 |
 | `tests/22-noel.js` | Habillage de Noël : bonnet sur le logo, guirlande et bandeau du site, bonnet dans l'application ; rien hors période | ✅ 10 / 10 |
 | `tests/23-promo.js` | Promotion de Noël : année scolaire 2 000 F et formule école 1 500 F par classe jusqu'au 6 janvier (règle, retour aux prix normaux le 7), prix payé et demandé à SasPay, offres, site et application (prix barré, bandeau) | ✅ 18 / 18 |
+| `tests/24-communaute.js` | Communauté WhatsApp des abonnés : lien réglé dans l'admin (validation, réservé au super-admin), donné seulement aux enseignants qui ont payé, bouton sur l'accueil, retrait | ✅ 12 / 12 |
 
 ## Ce qui passe
 

@@ -95,6 +95,13 @@ Fiche de l'utilisateur → **Suspendre le compte** → motif obligatoire. La per
 **Offres** (super-admin) → modifier le prix → **Enregistrer**. Le nouveau prix vaut tout de suite pour les nouveaux paiements ; les abonnements déjà payés ne changent pas.
 **Prévenez aussi le développeur** : les pages publiques (accueil, tarifs) affichent le prix écrit dans le site. Pensez enfin aux CGV.
 
+### La communauté WhatsApp des abonnés
+1. Dans WhatsApp, créez le groupe (ou la communauté, ou la chaîne), puis copiez son lien d'invitation (il commence par `https://chat.whatsapp.com/` ou `https://whatsapp.com/channel/`).
+2. Dans l'admin : **Réglages** → « Lien de la communauté WhatsApp des abonnés » → collez le lien → **Enregistrer**.
+3. Le bouton « Rejoindre la communauté » apparaît sur l'accueil des enseignants **qui ont payé** (une formule, ou la formule école de leur directeur). Les enseignants en essai ne le voient pas.
+
+Pour retirer le bouton, videz le champ et enregistrez. Si le lien a été partagé hors du groupe des abonnés, réinitialisez-le dans WhatsApp puis collez le nouveau lien ici : l'ancien ne marche plus.
+
 ### Changer le numéro WhatsApp du support
 **Réglages** → numéro → **Enregistrer**. Tous les boutons « WhatsApp » de l'application changent aussitôt. Les pages publiques gardent l'ancien numéro jusqu'à leur mise à jour : prévenez le développeur.
 

@@ -5,7 +5,7 @@
 import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } from "./secrets.js";
 import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
-import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
+import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE, aPaye } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
 import { anneePassee, classesDeLAnnee } from "./synthese.js";
@@ -485,6 +485,13 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/parrainage" && method === "GET") {
     if (!user.cgu_at) return json({ actif: false });
     return json(await vueParrainage(env, user, urlApp(env, req)));
+  }
+
+  // Communauté WhatsApp des abonnés : le lien n'est donné qu'à ceux qui ont payé (décidé ici, jamais par le navigateur)
+  if (path === "/api/me/communaute" && method === "GET") {
+    if (!user.cgu_at || !(await aPaye(env, user.id))) return json({ lien: null });
+    const r = await env.DB.prepare(`SELECT valeur FROM reglages WHERE cle = 'general.communaute'`).first();
+    return json({ lien: r ? r.valeur : null });
   }
 
   // Mon compte : modifier son nom et son numéro WhatsApp

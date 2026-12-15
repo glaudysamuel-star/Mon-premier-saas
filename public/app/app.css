@@ -777,3 +777,7 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 /* Promotion (prix barré et mention sur la carte de l'offre) */
 .offre .prix s { font-size: .8em; font-weight: 400; margin-right: 2px; }
 .promo-offre { display: block; color: #B45309; margin-bottom: 2px; }
+
+/* Communauté WhatsApp des abonnés (accueil) */
+.communaute { display: flex; gap: 14px; align-items: flex-start; margin-top: 20px; border: 2px solid #1F9D55; }
+.badge.wa-badge { background: #1F9D55; color: #fff; }
