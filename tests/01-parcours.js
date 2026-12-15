@@ -69,7 +69,7 @@ const { ok, section, fin } = suite("01-parcours");
       ok(await p.$eval("#niveau", (e) => e.value) === "CE1", "niveau CE1 déduit du nom de la classe « CE1 A »");
       ok(!(await p.$(".pupil .mat")), "CE1 : pas de matricule (réservé au CM2)");
       await p.click(".pupil:first-child .details"); await p.waitForSelector("#detNai");
-      ok(!(await p.$("#detMat")), "détails d'un élève de CE1 : pas de champ matricule");
+      ok(await p.isVisible("#detMat") && /facultatif/.test(await p.textContent("label:has(#detMat)")), "détails d'un élève de CE1 : matricule facultatif (pour le tableau récapitulatif)");
       await p.fill("#detNai", `${new Date().getFullYear() - 7}-01-01`);
       ok(/7 ans/.test(await p.textContent("#detAge")), "détails d'un élève : l'âge se calcule à partir de la date de naissance");
       await p.click("#detOk"); await sleep(300);

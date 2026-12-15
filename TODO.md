@@ -87,7 +87,9 @@
 - [x] Groupes d'EPS : groupes équilibrés filles / garçons, ajustés à la main, noms des groupes, fiche A4 (15/12/2026)
   - [ ] Côté propriétaire : faire essayer à un enseignant (nombre de groupes habituel, faut-il un capitaine ou une couleur par groupe sur la fiche ?)
 - [x] Scolarité des élèves : RED / NON RED, Sco-Clas, Sco-Total dans les détails de l'élève (définitions du propriétaire, 15/12/2026)
-- [ ] Suite des modules vus chez le concurrent : présences (photo du registre d'appel), tableau récapitulatif officiel (photo), bulletin individuel (photo), répartition mensuelle (progressions officielles)
+- [x] Tableau récapitulatif : scolarité, alphabétique, âges, effectifs RED / NON RED, chants et récitations, A4 sur 2 pages ; âge au jour de l'inscription (15/12/2026)
+  - [ ] Côté propriétaire : faire vérifier le tableau par un directeur ou un conseiller (colonnes CP et CM, âge au jour de l'inscription)
+- [ ] Suite des modules vus chez le concurrent : présences (photo du registre d'appel), bulletin individuel (modèle reçu : bulletin d'une école privée ; un modèle d'école publique est-il différent ?), répartition mensuelle (un seul mois de CM2 reçu ; il faut les progressions officielles de l'année pour chaque niveau)
 
 ## Bloqué / à faire de votre côté
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).

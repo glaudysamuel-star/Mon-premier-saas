@@ -916,6 +916,10 @@ function renderClass(id) {
       <span class="badge mango">${ic("bulb")}</span>
       <span class="grow"><h2>Fiches de réflexion</h2><span class="muted">Faites le point sur votre semaine : aspects positifs, à améliorer, suggestions.</span></span>
       ${ic("chev", "ic chev")}</a>
+    <a class="card class-card" href="#/classe/${id}/recap">
+      <span class="badge orange">${ic("chart")}</span>
+      <span class="grow"><h2>Tableau récapitulatif</h2><span class="muted">Scolarité, âges, redoublants et effectifs de la classe, prêts à imprimer.</span></span>
+      ${ic("chev", "ic chev")}</a>
     <a class="card class-card" href="#/classe/${id}/eps">
       <span class="badge">${ic("users")}</span>
       <span class="grow"><h2>Groupes d’EPS</h2><span class="muted">Fichéo forme des groupes équilibrés filles et garçons, vous ajustez et imprimez la fiche.</span></span>
@@ -979,7 +983,7 @@ function drawPupils(id, focusLast = false) {
       <span class="n">${i + 1}</span>
       <input class="input" aria-label="Nom et prénom de l’élève ${i + 1}" placeholder="Nom et prénom" value="${esc(e.nom)}" autocapitalize="words">
       <span class="sex" role="group" aria-label="Sexe"><button type="button" class="g" aria-pressed="${e.sexe === "G"}" title="Garçon">G</button><button type="button" class="f" aria-pressed="${e.sexe === "F"}" title="Fille">F</button></span>
-      <button type="button" class="icon-btn details${(cm2 && e.matricule) || e.dateNaissance || e.scoTotal ? " rempli" : ""}${scolarite(d, e).red ? " red" : ""}" aria-label="Détails de l’élève ${i + 1}${scolarite(d, e).red ? " (redoublant)" : ""}">${scolarite(d, e).red ? "RED" : ic("dots")}</button>
+      <button type="button" class="icon-btn details${e.matricule || e.dateNaissance || e.scoTotal ? " rempli" : ""}${scolarite(d, e).red ? " red" : ""}" aria-label="Détails de l’élève ${i + 1}${scolarite(d, e).red ? " (redoublant)" : ""}">${scolarite(d, e).red ? "RED" : ic("dots")}</button>
       ${cm2 ? `<input class="input num mat" aria-label="Matricule de l’élève ${i + 1}" placeholder="Matricule" maxlength="20" autocapitalize="characters" autocomplete="off" value="${esc(e.matricule || "")}">` : ""}
     </li>`).join("") : `<li class="empty">Aucun élève pour l’instant. Ajoutez-les un par un ou collez votre liste.</li>`;
   ol.querySelectorAll(".pupil").forEach((li) => {
@@ -1009,13 +1013,14 @@ function detailsEleve(id, i) {
   const ageTexte = (v) => { const a = ageEleve(v); return a == null ? "" : `${a} an${a > 1 ? "s" : ""} aujourd’hui`; };
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="detTitle">
     <h2 id="detTitle">${esc(e.nom || `Élève ${i + 1}`)}</h2>
-    ${cm2 ? `<label class="field"><span>Matricule</span><input class="input num" id="detMat" maxlength="20" autocapitalize="characters" value="${esc(e.matricule || "")}"><small>Seuls les élèves de CM2 ont un matricule.</small></label>` : ""}
+    <label class="field"><span>Matricule${cm2 ? "" : " (facultatif)"}</span><input class="input num" id="detMat" maxlength="20" autocapitalize="characters" value="${esc(e.matricule || "")}">${cm2 ? "" : "<small>Il s’imprime sur le tableau récapitulatif.</small>"}</label>
     <div class="field"><span>Statut</span><div class="levels" id="detRed" role="group" aria-label="Statut">
       <button type="button" class="level" data-red="0">NON RED</button><button type="button" class="level" data-red="1">RED (redoublant)</button></div></div>
     <label class="field" id="detClasF"><span>Sco-Clas : années dans cette classe</span><select class="input" id="detClas">${[...Array(SCO_CLAS_MAX - 1)].map((_, k) => `<option value="${k + 2}">${k + 2}</option>`).join("")}</select>
       <small>2 s’il reprend la classe pour la 1re fois, 3 s’il la reprend une 2e fois.</small></label>
     <label class="field"><span>Sco-Total : années d’école depuis le CP1</span><select class="input" id="detTot"></select><small id="detTotAide"></small></label>
     <label class="field"><span>Date de naissance (facultatif)</span><input class="input num" id="detNai" type="date" min="1995-01-01" max="${new Date().toISOString().slice(0, 10)}" value="${esc(e.dateNaissance || "")}"><small id="detAge">${ageTexte(e.dateNaissance)}</small></label>
+    <label class="field"><span>Date d’inscription dans la classe</span><input class="input num" id="detIns" type="date" min="2000-01-01" max="${new Date().toISOString().slice(0, 10)}" value="${esc(rcInscription(e))}"><small>L’âge du tableau récapitulatif est compté à cette date.</small></label>
     <div class="row-actions"><button class="btn btn-text danger" id="detSuppr">${ic("trash")} Retirer de la classe</button><button class="btn btn-accent" id="detOk">Enregistrer</button></div>
   </div>`;
   document.body.appendChild(bg);
@@ -1040,9 +1045,10 @@ function detailsEleve(id, i) {
   dessinerSco();
   bg.addEventListener("click", (ev) => { if (ev.target === bg) close(); });
   $("#detOk", bg).onclick = () => {
-    const mat = cm2 ? $("#detMat", bg).value.trim().toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 20) : e.matricule, nai = $("#detNai", bg).value;
+    const mat = $("#detMat", bg).value.trim().toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 20), nai = $("#detNai", bg).value, ins = $("#detIns", bg).value;
     if (nai && ageEleve(nai) == null) return toast("Vérifiez la date de naissance.");
     update(id, (d) => { const el = d.eleves[i]; if (mat) el.matricule = mat; else delete el.matricule; if (nai) el.dateNaissance = nai; else delete el.dateNaissance;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(ins) && ins !== rcInscription({ ajouteLe: el.ajouteLe })) el.inscription = ins; else delete el.inscription;
       if (clas > 1) el.scoClas = clas; else delete el.scoClas;
       if (total !== scolarite(d, { scoClas: clas }).min) el.scoTotal = total; else delete el.scoTotal; });
     close(); drawPupils(id); toast("Élève enregistré.");
@@ -1102,6 +1108,7 @@ function render() {
   if (routeReflexion(location.hash)) return;
   if (routeNotes(location.hash)) return;
   if (routeEps(location.hash)) return;
+  if (routeRecap(location.hash)) return;
   if (routeVisites(location.hash)) return;
   if (routeEcole(location.hash)) return;
   const m = location.hash.match(/^#\/classe\/([A-Za-z0-9]+)/);

@@ -378,3 +378,12 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Sco-Total ne peut pas être plus petit que « rang du niveau + Sco-Clas − 1 » (CP1 = 1 … CM2 = 6) : c'est la valeur proposée, et la liste commence à cette valeur. L'enseignant l'augmente pour un élève qui a redoublé une classe précédente. Fichéo n'enregistre `scoTotal` que s'il diffère de ce calcul, pour qu'il suive un changement de niveau de la classe ; `scoClas` n'est enregistré que pour un redoublant.
 - Saisie dans les détails de l'élève (« ⋮ »), pas dans la ligne : à 360 px, la ligne n'a pas la place, et les redoublants sont peu nombreux. Par défaut, tout élève est NON RED.
 - Pas encore de fiche : le tableau récapitulatif officiel attend la photo du modèle (rien n'est inventé).
+
+## 15/12/2026 — Tableau récapitulatif
+
+- Modèle : tableau récapitulatif d'une classe de CE2 envoyé par le propriétaire (PDF, 2 pages). Fichéo en reprend le contenu (tableaux, colonnes, intitulés) avec sa propre mise en page ; aucune donnée de ce document n'est reprise (noms d'élèves et nom du maître réels).
+- **Âge** : le propriétaire a choisi « l'âge au jour de l'inscription de l'élève dans la classe ». Nouveau champ facultatif `inscription` (AAAA-MM-JJ) dans les détails de l'élève ; sans lui, le jour où l'élève a été ajouté dans Fichéo (`ajouteLe`). Un élève sans date de naissance n'est pas compté dans les âges, et l'écran le signale.
+- **Colonnes** : celles du modèle pour le CE (âges 6 à 13 puis « 13+ », Sco-Total 3 à 6) ; pour le CP (4 à 10+, Sco-Total 1 à 4) et le CM (8 à 14+, Sco-Total 5 à 10), choix du propriétaire. Un âge au-dessus de la dernière colonne va dans « + » ; un âge plus petit, ou un Sco-Total hors colonnes, n'est pas placé et l'écran le signale (comme sur le modèle, où un élève trop jeune n'est pas compté dans le tableau des âges).
+- **Matricule** : la colonne MAT du modèle (CE2) montre qu'un élève peut avoir un matricule avant le CM2 ; il devient facultatif dans les détails de l'élève à tous les niveaux. La saisie rapide dans la liste reste réservée au CM2.
+- **Mise en page** : la hauteur des lignes s'adapte à l'effectif pour garder la page 1 entière (lignes vides comme sur le modèle quand il y a de la place) ; la page 2 commence toujours au tableau des âges. Au-delà d'environ 75 élèves, la page 1 continue sur une page de plus.
+- Chants et récitations : texte libre (`data.recap`, 600 caractères chacun), imprimé tel quel.

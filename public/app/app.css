@@ -735,3 +735,35 @@ table.tb.tb-fin td, table.tb.tb-fin th { padding-right: 2px; }
 .pupil .details.red { width: auto; min-width: 40px; padding: 0 6px; font: 700 12px var(--font-title); color: #8A5A00; background: #FDEBCB; }
 .red-total { margin: -6px 0 10px; }
 #detRed { margin-top: 0; }
+
+/* Tableau récapitulatif */
+.rc-fiche { font-family: 'Fiche Sans', Arial, sans-serif; color: #000; }
+.rc-titre { border: 1.2pt solid #000; text-align: center; font: 700 12pt 'Fiche Calibri', Calibri, Carlito, sans-serif; padding: 1.5mm; }
+.rc-tete { display: flex; justify-content: space-between; gap: 3mm; border: 1pt solid #000; margin: 2mm 0; padding: 1.5mm 2mm; font-size: 8pt; font-weight: 700; }
+.rc-tete b { font-weight: 400; }
+.rc-sous { border: 1pt solid #000; text-align: center; font: 700 8.5pt 'Fiche Calibri', Calibri, Carlito, sans-serif; padding: .8mm; margin-bottom: 2mm; }
+.rc-p1 { display: grid; grid-template-columns: 1fr 62mm; gap: 2.5mm; align-items: start; }
+.rc-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.rc-t th, .rc-t td { border: .7pt solid #000; padding: 0 .4mm; text-align: center; vertical-align: middle; font-size: var(--rc-f, 7pt); height: var(--rc-h, 5mm); line-height: 1.05; overflow: hidden; }
+.rc-t th { font-weight: 700; font-size: 6pt; }
+.rc-t th.rc-petit { font-size: 5pt; }
+.rc-t .rc-bande, p.rc-bande { font: 700 7.5pt 'Fiche Calibri', Calibri, Carlito, sans-serif; height: 5mm; text-align: center; }
+.rc-t td.nom { text-align: left; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.rc-t .rc-n { width: 5.5mm; } .rc-t .rc-mat { width: 12mm; } .rc-t .rc-nom { width: 36mm; } .rc-t .rc-date { width: 15mm; }
+.rc-t td.rc-matv { font-size: 5.5pt; }
+.rc-t tr.rc-total th { text-align: left; padding-left: 1mm; }
+.rc-t tr.rc-total td { font-weight: 700; }
+.rc-gauche .rc-t + .rc-eff { margin-bottom: 2.5mm !important; }
+.rc-eff { border: 1pt solid #000; border-top: 0; font: 700 7.5pt 'Fiche Calibri', Calibri, Carlito, sans-serif; padding: .8mm 1.5mm; }
+.rc-general { border-top: 1pt solid #000; margin-top: 2mm !important; }
+.rc-bloc { margin-top: 2.5mm; }
+p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
+.rc-libre { font-size: 7pt; white-space: pre-wrap; min-height: var(--rc-libre, 20mm); padding: 1mm .5mm; }
+.rc-p2 { break-before: page; page-break-before: always; padding-top: 2mm; }
+.rc-p2-l { display: grid; grid-template-columns: 1.4fr 1fr; gap: 3mm; align-items: start; }
+.rc-ages td, .rc-ages th, .rc-effs td, .rc-effs th { height: 6mm; font-size: 7pt; }
+.rc-t .rc-desc { width: 27mm; } .rc-ages .rc-tot { width: 12mm; }
+.rc-t th.rc-des { text-align: left; padding-left: 1.5mm; font-size: 6.5pt; }
+.rc-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 8mm; text-align: center; font-size: 7pt; font-weight: 700; }
+.rc-sign > div { border-bottom: .8pt solid #000; min-height: 22mm; display: flex; flex-direction: column; justify-content: space-between; }
+.rc-sign .rc-nomm { font-weight: 400; font-style: italic; transform: translateY(5mm); }
