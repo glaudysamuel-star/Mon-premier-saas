@@ -47,9 +47,11 @@
   - [x] Étape 1 : niveau de la classe, matricule et date de naissance des élèves
   - [x] Étape 2 : module Notes et moyennes (CP1 à CM2)
   - [ ] Côté propriétaire : faire vérifier les barèmes (`BAREMES` dans `public/app/notes.js`) par un enseignant de chaque niveau avant l’annonce
-  - [x] Étape 3 : offres Année scolaire 2 500 F et carnet de 10 fiches 500 F, essai 14 jours, nouvel essai pour les inscrits (sur la branche, mis en ligne avec l'étape 4)
+  - [x] Étape 3 : offres Année scolaire 2 500 F et carnet de 10 fiches 500 F, essai 14 jours, nouvel essai pour les inscrits (15/12/2026, en ligne avec l'étape 4)
   - [ ] Côté propriétaire : après la mise en ligne, payer un carnet de 500 F en réel et vérifier l'impression avec le carnet
-  - [ ] Étape 4 : nouveau site et slogan « Moins de paperasse, plus de temps pour vos élèves. »
+  - [x] Étape 4 : nouveau site et slogan « Moins de paperasse, plus de temps pour vos élèves. » (15/12/2026, en ligne avec l'étape 3)
+  - [ ] Côté propriétaire : s'assurer d'avoir le droit d'utiliser la photo de l'enseignante de l'accueil (accord écrit si c'est une vraie personne, licence si elle vient d'une banque d'images)
+  - [ ] Côté propriétaire : partager le lien du site dans un groupe WhatsApp pour vérifier la nouvelle image d'aperçu (WhatsApp garde parfois l'ancienne quelques jours)
   - [ ] Étape suivante : trois profils à l'inscription (enseignant tenant de classe, directeur d'école, conseiller pédagogique), chacun avec son espace et ses fiches (ETUDE_CONCURRENT.md, section 5) — à intégrer au cahier des charges
 
 ## Bloqué / à faire de votre côté

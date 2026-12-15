@@ -105,3 +105,14 @@ footer .legal{width:100%;border-top:1px solid var(--border);margin-top:24px;padd
 .maq-boite{background:#fff;border-radius:10px;padding:12px;display:grid;gap:12px;box-shadow:0 2px 8px rgba(22,27,51,.12)}.maq-app{display:flex;align-items:center;gap:8px;font-size:15px}
 .maq-btns{display:flex;justify-content:flex-end;gap:8px;font-size:14px;font-weight:600;color:var(--primary)}.maq-btns span{padding:6px 12px;border-radius:999px}
 .maq .vise{outline:3px solid var(--secondary);outline-offset:-1px;background:#FFF4DF;color:var(--text);font-weight:700;border-radius:999px}.maq-menu .vise{border-radius:8px;margin:2px 4px}
+
+/* Version 2 : module Notes et moyennes en grande carte */
+@media(min-width:760px){.card.wide{grid-column:1/-1;display:flex;gap:24px;align-items:flex-start}.card.wide .badge{flex:none;margin:0}}
+.pill.new{background:var(--success);color:#fff;font-weight:700;font-size:13px;padding:2px 12px;margin-bottom:8px}
+.checks{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}@media(min-width:760px){.checks{grid-template-columns:1fr 1fr}}
+.checks li{position:relative;padding-left:26px;font-weight:600;color:var(--text)}
+.checks li::before{content:"";position:absolute;left:4px;top:.45em;width:11px;height:6px;border-left:3px solid var(--success);border-bottom:3px solid var(--success);transform:rotate(-45deg)}
+.visual .photo{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;border-radius:28px;box-shadow:var(--shadow-hover);background:#E9ECF5;aspect-ratio:480/512;object-fit:cover}
+@media(max-width:899px){.visual .photo{max-width:380px}}
+@media(max-width:899px){.visual{margin-bottom:28px}.visual .fiche{width:min(180px,50%);padding:12px;bottom:-40px;left:4px}.visual .fiche .score{font-size:22px}.visual .fiche .ok{font-size:14px}}
+@media(max-width:899px){.visual .fiche small{font-size:12px}}

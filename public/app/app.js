@@ -196,7 +196,7 @@ function renderLogin() {
   setView(`<section class="login">
     <img class="logo-big" src="/logo/ficheo-icone-app.svg" alt="">
     <h1>Bienvenue sur Fichéo</h1>
-    <p class="lead">Vos fiches PNAPAS, prêtes en quelques minutes.</p>
+    <p class="lead">Moins de paperasse, plus de temps pour vos élèves.</p>
     ${cfg.googleClientId ? '<div id="gbtn" class="gbtn"></div>' : ""}
     ${cfg.devLogin ? '<button id="devLogin" class="btn btn-ghost">Connexion de test (local)</button>' : ""}
     ${!cfg.googleClientId && !cfg.devLogin ? '<div class="alert alert-warning">La connexion n’est pas encore activée sur ce site. Revenez très bientôt.</div>' : ""}
@@ -438,7 +438,7 @@ function journalImpression(type, pendant, fiche) {
 // ---------- Écran : formules (année scolaire ou carnet de fiches) ----------
 // Valeurs de départ, remplacées par celles du serveur (qui fait foi) dès qu'elles arrivent
 const OFFRES = [
-  { code: "annee", nom: "Année scolaire", type: "annee_scolaire", prix: 2500, tag: "Le plus choisi" },
+  { code: "annee", nom: "Année scolaire", type: "annee_scolaire", prix: 2500, tag: "Recommandé" },
   { code: "carnet10", nom: "Carnet de 10 fiches", type: "carnet", fiches: 10, prix: 500 },
 ];
 const moisFr = (t) => new Date(t - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -479,7 +479,7 @@ function renderAbonnement() {
       if (!$("#payer")) return;
       // Les offres actives du serveur, dans son ordre (l'année scolaire, mise en avant, est choisie d'avance)
       offres = r.offres.map((x) => ({ ...(OFFRES.find((o) => o.code === x.id) || {}), code: x.id, nom: x.nom, prix: x.prix_xof, jours: x.duree_jours,
-        type: x.type, fiches: x.fiches, tag: x.mise_en_avant ? "Le plus choisi" : undefined }));
+        type: x.type, fiches: x.fiches, tag: x.mise_en_avant ? "Recommandé" : undefined }));
       if (!offres.length) offres = OFFRES;
       if (!offres.some((o) => o.code === choix)) choix = (offres.find((o) => o.tag) || offres[0]).code;
       $("#offres").innerHTML = offres.map((o) => carteOffre(o, r.finAnnee)).join("");

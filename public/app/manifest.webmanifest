@@ -1,7 +1,7 @@
 {
   "name": "Fichéo",
   "short_name": "Fichéo",
-  "description": "Vos fiches PNAPAS, prêtes en quelques minutes.",
+  "description": "Moins de paperasse, plus de temps pour vos élèves. Notes, moyennes et fiches PNAPAS.",
   "lang": "fr",
   "start_url": "/app/",
   "scope": "/app/",

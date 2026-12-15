@@ -36,11 +36,11 @@ JSONLD = {
         "applicationCategory": "EducationalApplication",
         "operatingSystem": "Android, Windows, iOS (navigateur web)",
         "inLanguage": "fr-CI",
-        "description": "Fiches PNAPAS prêtes à imprimer : plan de session hebdomadaire, test ASER, fiche de réflexion hebdomadaire.",
+        "description": "Moins de paperasse, plus de temps pour vos élèves : notes et moyennes calculées, fiches de résultats, test ASER, plan de session et fiche de réflexion.",
         "url": SITE_URL + "/",
         "offers": [
-            {"@type": "Offer", "name": "1 mois", "price": "1000", "priceCurrency": "XOF"},
-            {"@type": "Offer", "name": "1 an", "price": "10000", "priceCurrency": "XOF"},
+            {"@type": "Offer", "name": "Année scolaire", "price": "2500", "priceCurrency": "XOF"},
+            {"@type": "Offer", "name": "Carnet de 10 fiches", "price": "500", "priceCurrency": "XOF"},
         ],
         "publisher": {"@type": "Organization", "name": "Fichéo", "url": SITE_URL + "/"},
     },
@@ -65,7 +65,7 @@ HEAD = """<!DOCTYPE html>
 <meta property="og:image" content="{site}/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Fichéo : vos fiches PNAPAS, prêtes en quelques minutes">
+<meta property="og:image:alt" content="Fichéo : moins de paperasse, plus de temps pour vos élèves">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/logo/ficheo-favicon.svg">
 <link rel="apple-touch-icon" href="/logo/ficheo-apple-touch-180.png">
@@ -78,7 +78,7 @@ HEAD = """<!DOCTYPE html>
 <a class="skip" href="#contenu">Aller au contenu</a>
 <header><div class="wrap">
 <a href="/" aria-label="Fichéo, accueil"><img class="logo" src="/logo/ficheo-logo-couleur.svg" alt="Fichéo" width="127" height="36"></a>
-<nav aria-label="Menu principal"><a class="hide" href="/#fiches">Les fiches</a><a class="hide" href="/tarifs">Tarifs</a><a class="hide" href="/faq">FAQ</a><a class="btn btn-ghost btn-sm" href="/app/">Se connecter</a></nav>
+<nav aria-label="Menu principal"><a class="hide" href="/#fiches">Les modules</a><a class="hide" href="/tarifs">Tarifs</a><a class="hide" href="/faq">FAQ</a><a class="btn btn-ghost btn-sm" href="/app/">Se connecter</a></nav>
 </div></header>
 <main id="contenu">
 """
@@ -86,12 +86,12 @@ HEAD = """<!DOCTYPE html>
 FOOT = """</main>
 <footer><div class="wrap">
 <div class="cols">
-<div><img src="/logo/ficheo-logo-couleur.svg" alt="Fichéo" width="113" height="32"><p style="margin:10px 0 0;max-width:26em">Vos fiches PNAPAS, prêtes en quelques minutes. Fait en Côte d'Ivoire 🇨🇮</p>
+<div><img src="/logo/ficheo-logo-couleur.svg" alt="Fichéo" width="113" height="32"><p style="margin:10px 0 0;max-width:26em">Moins de paperasse, plus de temps pour vos élèves. Fait en Côte d'Ivoire 🇨🇮</p>
 <p style="margin:14px 0 0"><a class="btn btn-sm wa" href="{wa}" rel="noopener" data-lead="whatsapp">WhatsApp : {wa_affiche}</a></p></div>
-<div><h4>Fichéo</h4><ul><li><a href="/#fiches">Les fiches</a></li><li><a href="/tarifs">Tarifs</a></li><li><a href="/faq">Questions fréquentes</a></li><li><a href="/installer">Installer Fichéo</a></li><li><a href="/contact">Contact</a></li><li><a href="/app/">Se connecter</a></li></ul></div>
+<div><h4>Fichéo</h4><ul><li><a href="/#fiches">Les modules</a></li><li><a href="/tarifs">Tarifs</a></li><li><a href="/faq">Questions fréquentes</a></li><li><a href="/installer">Installer Fichéo</a></li><li><a href="/contact">Contact</a></li><li><a href="/app/">Se connecter</a></li></ul></div>
 <div><h4>Informations légales</h4><ul><li><a href="/mentions-legales">Mentions légales</a></li><li><a href="/cgu">Conditions d'utilisation</a></li><li><a href="/cgv">Conditions de vente</a></li><li><a href="/confidentialite">Confidentialité</a></li><li><a href="/cookies">Cookies</a></li></ul></div>
 </div>
-<p class="legal">© {year} Fichéo. Fichéo est un service indépendant : ce n'est pas une application officielle du ministère de l'Éducation nationale. Les fiches reproduisent la mise en page des canevas PNAPAS.</p>
+<p class="legal">© {year} Fichéo. Fichéo est un service indépendant : ce n'est pas une application officielle du ministère de l'Éducation nationale. Les fiches reproduisent la mise en page des canevas PNAPAS et des modèles utilisés dans les écoles.</p>
 </div></footer>
 <script src="/site.js" defer></script>
 </body>

@@ -204,3 +204,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Essai : 14 jours** (18 pour un collègue invité avec le bonus de 4 jours). **Passage à la version 2**, une seule fois (table `migrations`) : les inscrits non abonnés reçoivent un essai qui finit au plus tôt 14 jours après la mise en ligne ; les abonnés gardent leurs jours.
 - **Parrainage** : 60 jours au parrain si le collègue prend l'année scolaire, 30 jours s'il achète un carnet (mêmes réglages de l'admin, renommés).
 - Mise en ligne avec l'étape 4 (nouveau site), comme prévu par le cahier des charges : les nouveaux prix et l'essai de 14 jours apparaissent le même jour que le nouveau site.
+
+## 15/12/2026 — Version 2, étape 4 : nouveau site et slogan
+- Slogan « **Moins de paperasse, plus de temps pour vos élèves.** » : titre de l'accueil, écran de connexion de l'application, description de l'application installée, pied de page, image d'aperçu WhatsApp et Facebook (`charte/og/og.html` → `public/og.png`, sans prix).
+- Accueil : « Deux modules, un seul outil » (Notes et moyennes en grande carte « Nouveau », puis plan de session, test ASER, fiche de réflexion), « Comment ça marche » (Saisissez, Fichéo calcule, Imprimez), « Nos 4 avantages » (sans connexion, calculs justes, fiches habituelles, rien ne se perd), nouveaux prix, FAQ courte avec les barèmes.
+- Tarifs et FAQ : essai de 14 jours, année scolaire et carnet, ce qu'est une « fiche » du carnet, la date du 31 août. JSON-LD : offres Année scolaire et Carnet.
+- L'offre mise en avant porte « **Recommandé** » et non « Le plus choisi » : tant qu'il n'y a pas de ventes, ce serait une affirmation inventée.
+- Étapes 3 et 4 mises en ligne ensemble, comme prévu par le cahier des charges.
+- Accueil : la photo de l'enseignante avec Fichéo sur son téléphone (`charte/captures/publicite/enseignante-ficheo.jpg`, demande du propriétaire) remplace le dessin. Versions allégées dans `public/img/` (WebP 480 et 900 px, 48 et 128 Ko, JPEG 480 px en secours), dimensions écrites pour éviter les sauts de page ; la carte « Moyennes et rangs calculés » est posée dessus, plus petite sur téléphone.
