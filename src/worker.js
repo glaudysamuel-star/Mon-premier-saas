@@ -5,7 +5,7 @@
 import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } from "./secrets.js";
 import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
-import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE, aPaye } from "./parrainage.js";
+import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
 import { anneePassee, classesDeLAnnee } from "./synthese.js";
@@ -487,15 +487,18 @@ async function handleApi(req, env, ctx) {
     return json(await vueParrainage(env, user, urlApp(env, req)));
   }
 
-  // Communauté WhatsApp : la chaîne (ouverte à tous les inscrits) et le groupe des abonnés.
-  // Le lien du groupe n'est donné qu'à ceux qui ont payé (décidé ici, jamais par le navigateur) ;
-  // les autres savent seulement qu'il existe, pour voir le bouton « Réservé aux abonnés ».
+  // Communauté WhatsApp : la chaîne (ouverte à tous les inscrits) et la communauté VIP (abonnés en cours).
+  // Le lien VIP n'est donné que pendant l'abonnement (année scolaire ou espace directeur en cours, compte non suspendu),
+  // décidé ici, jamais par le navigateur ; à l'expiration il n'est plus envoyé et le bouton se verrouille.
   if (path === "/api/me/communaute" && method === "GET") {
-    if (!user.cgu_at) return json({ chaine: null, groupe: null, groupeExiste: false, abonne: false });
+    if (!user.cgu_at) return json({ chaine: null, groupe: null, groupeExiste: false, abonne: false, jusqua: null });
     const { results } = await env.DB.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.chaine', 'general.communaute')`).all();
     const r = Object.fromEntries(results.map((x) => [x.cle, x.valeur]));
-    const abonne = await aPaye(env, user.id);
-    return json({ chaine: r["general.chaine"] || null, groupe: abonne ? r["general.communaute"] || null : null, groupeExiste: !!r["general.communaute"], abonne });
+    const now = Date.now();
+    const fin = user.suspendu ? 0 : Math.max(user.abonne_jusqua || 0, user.profil === "directeur" ? (await espaceJusqua(env, user.id)) || 0 : 0);
+    const abonne = fin > now;
+    return json({ chaine: r["general.chaine"] || null, groupe: abonne ? r["general.communaute"] || null : null,
+      groupeExiste: !!r["general.communaute"], abonne, jusqua: abonne ? fin : null });
   }
 
   // Mon compte : modifier son nom et son numéro WhatsApp

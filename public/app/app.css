@@ -778,11 +778,12 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .offre .prix s { font-size: .8em; font-weight: 400; margin-right: 2px; }
 .promo-offre { display: block; color: #B45309; margin-bottom: 2px; }
 
-/* Communauté WhatsApp (accueil) : groupe des abonnés mis en avant, chaîne ouverte à tous */
+/* Communauté WhatsApp (accueil) : chaîne verte ouverte à tous ; groupe VIP vert pendant l'abonnement, orange avec cadenas sinon */
 .communaute { margin-top: 20px; border: 2px solid var(--color-secondary); }
-.groupe-abonnes { display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 12px 16px; min-height: 60px; margin-bottom: 10px; }
-.groupe-abonnes .ic { width: 26px; height: 26px; flex: none; }
-.groupe-abonnes span { display: flex; flex-direction: column; line-height: 1.25; }
-.groupe-abonnes b { font-size: 17px; }
-.groupe-abonnes small { font-size: 13px; font-weight: 500; opacity: .9; }
-.groupe-abonnes.wa { box-shadow: 0 0 0 3px rgba(31, 157, 85, .2); }
+.bouton-communaute { display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 12px 16px; min-height: 60px; margin-bottom: 10px; }
+.bouton-communaute .ic { width: 26px; height: 26px; flex: none; }
+.bouton-communaute span { display: flex; flex-direction: column; line-height: 1.25; }
+.bouton-communaute b { font-size: 17px; }
+.bouton-communaute small { font-size: 13px; font-weight: 500; opacity: .9; }
+.bouton-communaute.vip b::after { content: " ★"; }
+.bouton-communaute.vip.verrou small { font-weight: 700; opacity: 1; }

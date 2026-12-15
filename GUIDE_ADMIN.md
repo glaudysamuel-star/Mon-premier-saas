@@ -95,10 +95,12 @@ Fiche de l'utilisateur → **Suspendre le compte** → motif obligatoire. La per
 **Offres** (super-admin) → modifier le prix → **Enregistrer**. Le nouveau prix vaut tout de suite pour les nouveaux paiements ; les abonnements déjà payés ne changent pas.
 **Prévenez aussi le développeur** : les pages publiques (accueil, tarifs) affichent le prix écrit dans le site. Pensez enfin aux CGV.
 
-### La communauté WhatsApp (chaîne et groupe des abonnés)
-Tous les inscrits voient sur leur accueil une carte « La communauté Fichéo sur WhatsApp » avec deux boutons :
-- **Suivre la chaîne Fichéo** : ouvert à tous (annonces, promotions, conseils ; vous seul y écrivez).
-- **Groupe des abonnés** (mis en avant) : il ouvre le groupe pour ceux qui ont payé (une formule, ou la formule école de leur directeur). Pour les autres, il est marqué « Réservé aux abonnés » avec un cadenas et mène à la page des formules : le lien du groupe ne leur est jamais envoyé.
+### La communauté WhatsApp (chaîne et groupe VIP)
+Tous les inscrits voient sur leur accueil une carte « Fichéo sur WhatsApp » avec deux boutons :
+- **Chaîne WhatsApp Fichéo** (vert) : ouverte à tous (annonces, promotions, conseils ; vous seul y écrivez).
+- **Groupe VIP WhatsApp** : **vert** pendant l'abonnement (année scolaire en cours, ou espace directeur en cours pour un directeur) : il ouvre le groupe. **Orange avec un cadenas** et « Réservé aux abonnés » sinon (essai, abonnement expiré, compte suspendu) : il mène à la page des formules. Le lien du groupe n'est envoyé qu'aux abonnés en cours ; le jour où l'abonnement expire, le bouton se verrouille tout seul.
+
+Le bouton se verrouille, mais WhatsApp ne retire personne du groupe : si vous voulez y garder seulement les abonnés en cours, retirez à la main ceux dont l'accès a expiré (onglet Utilisateurs, filtre « Expiré »).
 
 Pour les régler :
 1. Dans WhatsApp, créez la chaîne et le groupe, puis copiez leurs liens (`https://whatsapp.com/channel/…` pour la chaîne, `https://chat.whatsapp.com/…` pour le groupe).

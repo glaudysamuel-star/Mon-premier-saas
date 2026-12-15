@@ -304,14 +304,17 @@ function renderHome() {
 // qui les mène aux formules. Gardé sur le téléphone pour s'afficher aussi sans réseau.
 const COMMUNAUTE = "ficheo:communaute";
 function carteCommunaute(c) {
-  const groupe = c.groupeExiste ? (c.groupe
-    ? `<a class="btn btn-block wa groupe-abonnes" href="${esc(c.groupe)}" target="_blank" rel="noopener">${ic("wa")}<span><b>Groupe des abonnés</b><small>Les nouveautés en premier</small></span></a>`
-    : `<a class="btn btn-block btn-accent groupe-abonnes verrou" href="#/abonnement">${ic("lock")}<span><b>Groupe des abonnés</b><small>Réservé aux abonnés : abonnez-vous pour le rejoindre</small></span></a>`) : "";
-  const chaine = c.chaine ? `<a class="btn btn-block btn-ghost chaine-ficheo" href="${esc(c.chaine)}" target="_blank" rel="noopener">${ic("wa")} Suivre la chaîne Fichéo</a>` : "";
-  if (!groupe && !chaine) return "";
-  return `<div class="card communaute" id="carteCommunaute"><b class="card-t">La communauté Fichéo sur WhatsApp</b>
-    <p class="muted small" style="margin:4px 0 12px">${c.groupe ? "Vous êtes abonné : rejoignez le groupe pour recevoir en premier les nouveautés, les conseils et les nouvelles fiches." : "Suivez les nouvelles de Fichéo. Les abonnés reçoivent tout en premier dans leur groupe."}</p>
-    ${groupe}${chaine}</div>`;
+  // 1) Chaîne WhatsApp : bouton vert, ouvert à tous. 2) Communauté VIP : cadenas tant que l'enseignant n'a pas payé.
+  const chaine = c.chaine ? `<a class="btn btn-block wa bouton-communaute chaine-ficheo" href="${esc(c.chaine)}" target="_blank" rel="noopener">${ic("wa")}<span><b>Chaîne WhatsApp Fichéo</b><small>Ouverte à tous : les nouvelles de Fichéo</small></span></a>` : "";
+  // Abonnement fini depuis la dernière visite (sans réseau) : on verrouille tout de suite, sans attendre le serveur
+  const ouvert = !!c.groupe && !!c.jusqua && heureFiable().now < c.jusqua;
+  const vip = !c.groupeExiste ? "" : ouvert
+    ? `<a class="btn btn-block wa bouton-communaute groupe-abonnes vip" href="${esc(c.groupe)}" target="_blank" rel="noopener">${ic("wa")}<span><b>Groupe VIP WhatsApp</b><small>Vous êtes abonné : entrez dans le groupe</small></span></a>`
+    : `<a class="btn btn-block btn-accent bouton-communaute groupe-abonnes vip verrou" href="#/abonnement">${ic("lock")}<span><b>Groupe VIP WhatsApp</b><small>Réservé aux abonnés</small></span></a>`;
+  if (!chaine && !vip) return "";
+  return `<div class="card communaute" id="carteCommunaute"><b class="card-t">Fichéo sur WhatsApp</b>
+    <p class="muted small" style="margin:4px 0 12px">${ouvert ? "Dans le groupe VIP, vous recevez en premier les nouveautés, les conseils et les nouvelles fiches." : "Les abonnés reçoivent tout en premier dans le groupe VIP."}</p>
+    ${chaine}${vip}</div>`;
 }
 async function majCommunaute() {
   const placer = (c) => {
