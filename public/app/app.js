@@ -138,10 +138,21 @@ async function sync() {
     for (const id of [...state.store.dirty]) {
       const c = state.store.classes[id];
       if (!c) { state.store.dirty = state.store.dirty.filter((x) => x !== id); continue; }
-      await api(`/api/classes/${id}`, { method: c.deleted ? "DELETE" : "PUT", body: JSON.stringify({ updatedAt: c.updatedAt, data: c.data }) });
+      let r;
+      try { r = await api(`/api/classes/${id}`, { method: c.deleted ? "DELETE" : "PUT", body: JSON.stringify({ updatedAt: c.updatedAt, data: c.data }) }); }
+      catch (e) {
+        // Limite de classes atteinte (décidée par le serveur) : la classe n'est pas gardée
+        if (e.status !== 409) throw e;
+        delete state.store.classes[id]; state.store.dirty = state.store.dirty.filter((x) => x !== id); saveStore();
+        messageLimiteClasses(e.message);
+        if (location.hash.startsWith(`#/classe/${id}`)) location.hash = "#/"; else render();
+        continue;
+      }
+      if (r && r.nomFiches) appliquerNomFiches(r.nomFiches);
       if (state.store.classes[id]?.updatedAt === c.updatedAt) state.store.dirty = state.store.dirty.filter((x) => x !== id);
     }
-    const { classes, acces } = await api("/api/classes");
+    const { classes, acces, nomFiches, classesMax } = await api("/api/classes");
+    if (classesMax && state.user.classesMax !== classesMax) { state.user.classesMax = classesMax; localStorage.setItem("ficheo:user", JSON.stringify(state.user)); }
     if (acces) { const avant = statutAcces().statut; setAcces(acces); if (statutAcces().statut !== avant && !isEditing()) render(); }
     let changed = false;
     for (const s of classes) {
@@ -152,12 +163,32 @@ async function sync() {
         changed = true;
       }
     }
+    if (nomFiches) appliquerNomFiches(nomFiches);
     saveStore();
     state.lastSync = Date.now();
     if (changed && !isEditing()) render();
   } catch (e) {
     if (e.status === 401) { state.user = null; localStorage.removeItem("ficheo:user"); render(); toast("Votre session a expiré. Reconnectez-vous."); }
   } finally { state.syncing = false; setSync(); }
+}
+// Nom de l'enseignant sur les fiches : fixé par la première classe, le même dans toutes les classes (le serveur l'impose aussi)
+function appliquerNomFiches(nom) {
+  if (state.user.nomFiches !== nom) { state.user.nomFiches = nom; localStorage.setItem("ficheo:user", JSON.stringify(state.user)); }
+  Object.values(state.store.classes).forEach((c) => { if (!c.deleted && c.data && c.data.enseignant !== nom) c.data.enseignant = nom; });
+  const champ = document.querySelector('[data-k="enseignant"]'); if (champ && champ.value !== nom) champ.value = nom;
+}
+const nomFichesActuel = () => state.user?.nomFiches || liveClasses().map((c) => c.data.enseignant).find(Boolean) || "";
+function messageLimiteClasses(texte) {
+  const max = state.user?.classesMax || 2;
+  const bg = document.createElement("div");
+  bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="limTitre">
+    <h2 id="limTitre">${max} classes au maximum</h2>
+    <p>${esc(texte || `Votre compte a déjà ${max} classes.`)} Un compte Fichéo est personnel : chaque collègue crée son propre compte (l’essai est gratuit). Vous avez vraiment plus de ${max} classes (double flux, cours multigrade) ? Écrivez-nous, nous vous en ouvrirons une de plus.</p>
+    <div class="row-actions"><button class="btn btn-text" id="limOk">Fermer</button><a class="btn btn-accent wa" href="${waLien("Bonjour Fichéo, j'ai besoin d'une classe de plus sur mon compte.")}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a></div></div>`;
+  document.body.appendChild(bg);
+  const fermer = () => bg.remove();
+  $("#limOk", bg).onclick = fermer; bg.addEventListener("click", (e) => { if (e.target === bg) fermer(); });
 }
 const isEditing = () => document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
 
@@ -465,7 +496,7 @@ function porteEcole(s, btn, fiche, wrap, imprimer) {
 function journalImpression(type, pendant, fiche) {
   if (!navigator.onLine) return;
   fetch("/api/impressions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ type, pendant, fiche }), keepalive: true })
-    .then((r) => (r.ok ? r.json() : {})).then((r) => { if (r.proposerAvis) proposerAvisApresImpression(); }).catch(() => {});
+    .then((r) => (r.ok ? r.json() : {})).then((r) => { if (r.nomFiches) { appliquerNomFiches(r.nomFiches); saveStore(); } if (r.proposerAvis) proposerAvisApresImpression(); }).catch(() => {});
 }
 
 // ---------- Écran : formules (année scolaire ou carnet de fiches) ----------
@@ -622,7 +653,7 @@ function renderCompte(versParrainage = false) {
     <div class="card" id="parrainage" hidden></div>
     <div class="card"><b class="card-t">Mes paiements</b><div id="paiements"><p class="muted small" style="margin-top:8px">Chargement…</p></div></div>
     <form class="card" id="profil" novalidate><b class="card-t">Mes coordonnées</b>
-      <label class="field" id="p-nom" style="margin-top:10px"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}"><small class="err" hidden></small></label>
+      <label class="field" id="p-nom" style="margin-top:10px"><span>Votre nom</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}"><small class="err" hidden></small>${u.nomFiches ? `<small>Sur vos fiches : <b>${esc(u.nomFiches)}</b> (fixé à la première impression ; pour le corriger, écrivez-nous sur WhatsApp).</small>` : ""}</label>
       <label class="field" id="p-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" value="${esc(telAffiche(u.whatsapp))}"><small class="err" hidden></small></label>
       <label class="field" id="p-drena"><span>DRENA (direction régionale)</span><input class="input" name="drena" maxlength="60" placeholder="Ex. Divo" value="${esc(u.drena || "")}"><small class="err" hidden></small></label>
       <label class="field" id="p-iepp"><span>Inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${esc(u.iepp || "")}"><small class="err" hidden></small></label>
@@ -817,15 +848,19 @@ function completerLieux(u) {
   });
 }
 function newClass() {
+  const max = state.user?.classesMax || 2;
+  if (liveClasses().length >= max) return messageLimiteClasses(`Votre compte a déjà ${max} classes.`);
   const id = uid();
   state.store.classes[id] = {
     id, updatedAt: Date.now(), deleted: false,
-    data: { creeLe: Date.now(), enseignant: state.user?.name || "", iepp: state.user?.iepp || "", drena: state.user?.drena || "", secteur: state.user?.secteur || "", ecole: "", classe: "", annee: anneeScolaire(), tauxPassage: "", eleves: [], tests: {} },
+    data: { creeLe: Date.now(), enseignant: nomFichesActuel() || state.user?.name || "", iepp: state.user?.iepp || "", drena: state.user?.drena || "", secteur: state.user?.secteur || "", ecole: "", classe: "", annee: anneeScolaire(), tauxPassage: "", eleves: [], tests: {} },
   };
   markDirty(id);
   location.hash = `#/classe/${id}`;
 }
 
+// Nom déjà fixé (par le serveur, ou par une autre classe de ce compte) : affiché sans pouvoir le modifier
+const nomFixe = (id) => state.user?.nomFiches || liveClasses().filter((c) => c.id !== id).map((c) => c.data.enseignant).find(Boolean) || "";
 // ---------- Écran : ma classe ----------
 function renderClass(id) {
   const c = state.store.classes[id];
@@ -838,7 +873,8 @@ function renderClass(id) {
       <div class="card-head"><span class="badge">${ic("school")}</span><h2>Informations de la classe</h2></div>
       <p class="muted" style="margin:-8px 0 16px">Elles apparaîtront en haut de vos fiches imprimées.</p>
       <div class="grid2">
-        <label class="field"><span>Nom de l’enseignant</span><input class="input" data-k="enseignant" autocomplete="name" value="${esc(d.enseignant)}"></label>
+        ${nomFixe(id) ? `<label class="field"><span>Nom de l’enseignant</span><input class="input" id="nomFixe" readonly aria-readonly="true" value="${esc(nomFixe(id))}"><small>Le même sur toutes vos fiches. Une erreur ? <a href="${waLien("Bonjour Fichéo, je dois corriger mon nom sur mes fiches.")}" target="_blank" rel="noopener">Écrivez-nous sur WhatsApp</a>.</small></label>`
+          : `<label class="field"><span>Nom de l’enseignant</span><input class="input" data-k="enseignant" autocomplete="name" value="${esc(d.enseignant)}"><small>Vérifiez-le bien : dès la première impression, il sera fixé pour toutes vos fiches.</small></label>`}
         <label class="field"><span>Classe</span><input class="input" data-k="classe" list="niveaux" placeholder="Ex. CE2 B" value="${esc(d.classe)}"></label>
         <label class="field"><span>Niveau</span><select class="input" id="niveau"><option value="">Choisir…</option>${NIVEAUX.map((n) => `<option value="${n}" ${niveauClasse(d) === n ? "selected" : ""}>${n}</option>`).join("")}</select><small>Fixe les matières et le barème des moyennes.</small></label>
         <label class="field"><span>École</span><input class="input" data-k="ecole" placeholder="Ex. EPP Yopougon 3" value="${esc(d.ecole)}"></label>

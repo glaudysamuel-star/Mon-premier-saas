@@ -74,6 +74,10 @@
   - [ ] Côté propriétaire : générer la voix off avec le texte de `charte/captures/VOIX-TUTORIEL.md`, puis l'envoyer pour le montage
 - [x] Avis des utilisateurs : proposé après la première impression, relu dans l'admin (onglet Avis), affiché sur la page d'accueil avec l'accord de l'auteur (15/12/2026)
   - [ ] Côté propriétaire : relire et publier les premiers avis (Admin → Avis → À relire)
+- [x] Un compte par enseignant : 2 classes par année scolaire, nom de la première classe fixé sur toutes les fiches, réglable dans l'admin (15/12/2026)
+  - [ ] Côté propriétaire : regarder dans l'admin les comptes qui ont plus de 2 classes cette année (vrai double flux ou partage du compte ?)
+- [x] Vidéo pour les conseillers pédagogiques (charte/video/conseillers, 90 s, sans voix) et texte de la voix off (15/12/2026)
+  - [ ] Côté propriétaire : enregistrer la voix off (VOIX.md) et l'envoyer pour le montage final
 
 ## Bloqué / à faire de votre côté
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).

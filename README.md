@@ -37,6 +37,9 @@ Chaque enseignant a un lien personnel (`…/?p=CODE`) dans *Mon compte → Invit
 ## Avis des utilisateurs
 Après sa première impression réussie, l'utilisateur est invité à noter Fichéo (1 à 5 étoiles) et à écrire un avis ; « Plus tard » le repropose 7 jours après, « Ne plus me demander » jamais. Il peut aussi le faire dans *Mon compte → Mon avis sur Fichéo*. Les avis sont relus dans l'admin (onglet **Avis**) ; la section « Ils utilisent Fichéo » de la page d'accueil n'affiche que les avis publiés **dont l'auteur a accepté la publication**, et reste cachée s'il n'y en a aucun. Code serveur : `src/avis.js` (table `avis`) ; application : `public/app/avis.js`.
 
+## Un compte par enseignant
+Au plus **2 classes par année scolaire** et par compte ; les classes des années passées restent (historique) et ne comptent pas. Le nom de l'enseignant de la première classe est imprimé sur toutes les fiches du compte : modifiable tant qu'il n'y a qu'une classe et aucune impression, puis fixé par le serveur. L'admin peut accorder plus de classes et corriger le nom (fiche utilisateur, « Classes et nom sur les fiches »). Code : `src/worker.js` (`nomFichesDe`, `PUT /api/classes/:id`) et `src/synthese.js` (`classesDeLAnnee`).
+
 ## Notes et moyennes
 Module de l'application : `public/app/notes.js` (écrans, barèmes, calculs, fiches, export Excel). Depuis *Ma classe → Notes et moyennes* : 4 évaluations (au CM2, les 3e et 4e sont les examens blancs), saisie matière par matière au téléphone, moyennes, rangs avec ex aequo, appréciations, bilan annuel (deux formules au choix), fiches A4 et export CSV pour Excel.
 - **Les barèmes** sont tous dans `BAREMES` en haut de `notes.js` (repris du concurrent, à faire vérifier par un enseignant avant l'annonce publique). Du CE1 au CM2, l'enseignant peut régler les maximums ; le diviseur suit.

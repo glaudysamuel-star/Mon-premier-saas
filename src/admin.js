@@ -140,7 +140,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     return json({ utilisateurs: lignes, suite: results.length > limite, page });
   }
 
-  const mu = path.match(/^\/api\/admin\/utilisateurs\/([A-Za-z0-9:%_.-]{3,160})(?:\/(jours|fiches|suspension))?$/);
+  const mu = path.match(/^\/api\/admin\/utilisateurs\/([A-Za-z0-9:%_.-]{3,160})(?:\/(jours|fiches|suspension|classes))?$/);
   if (mu) {
     // L'identifiant arrive encodé dans l'adresse (« : » devient %3A)
     let idCible; try { idCible = decodeURIComponent(mu[1]); } catch { idCible = ""; }
@@ -176,6 +176,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         utilisateur: { id: cible.id, email: cible.email, nom: cible.nom || cible.name, nomGoogle: cible.name, whatsapp: cible.whatsapp,
           profil: PROFILS.includes(cible.profil) ? cible.profil : "enseignant", ecole, secteur,
           adhesion: adh ? { ecoleId: adh.ecole_id, ecole: adh.ecole_nom, directeur: adh.directeur_nom, statut: adh.statut, demandeLe: adh.demande_le, accepteLe: adh.accepte_le } : null,
+          nomFiches: cible.nom_fiches || null, classesMax: Number.isInteger(cible.classes_max) && cible.classes_max > 0 ? cible.classes_max : 2,
           role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
         acces: vueAcces(cible, now), commandes: commandes.results, droits: droits.results,
         impressions: impressions.results, classes: classes.n, journal: journalCible.results,
@@ -214,6 +215,21 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         .bind(cible.id, now, now, fiches, motif, user.id, now).run();
       await journal(env, user, "utilisateur:fiches", { user: cible.id, email: cible.email, fiches, motif, restantes: u.fiches_restantes, jusqua: iso(u.fiches_jusqua) });
       return json({ ok: true, fiches: u.fiches_restantes, fichesJusqua: u.fiches_jusqua });
+    }
+
+    // Classes : nombre maximum (au départ 2) et nom imprimé sur les fiches (fixé par la première classe) — motif obligatoire
+    if (mu[2] === "classes" && method === "POST") {
+      const b = await lireCorps();
+      const max = entier(b.max, 1, 20), motif = texteCourt(b.motif, 3, 200);
+      const nom = String(b.nomFiches ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+      const erreurs = {};
+      if (!max) erreurs.max = "Entre 1 et 20 classes.";
+      if (nom.length < 2) erreurs.nomFiches = "Indiquez le nom de l'enseignant (2 caractères au moins).";
+      if (!motif) erreurs.motif = "Indiquez un motif (3 à 200 caractères).";
+      if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+      await db.prepare(`UPDATE users SET classes_max = ?, nom_fiches = ? WHERE id = ?`).bind(max, nom, cible.id).run();
+      await journal(env, user, "utilisateur:classes", { user: cible.id, email: cible.email, max, nomFiches: nom, avant: { max: cible.classes_max || 2, nomFiches: cible.nom_fiches }, motif });
+      return json({ ok: true, max, nomFiches: nom });
     }
 
     // Suspendre ou réactiver : le compte suspendu se connecte et exporte ses données, mais n'imprime plus et ne paie plus

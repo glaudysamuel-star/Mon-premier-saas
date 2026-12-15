@@ -307,7 +307,9 @@ async function vueUtilisateur(id) {
         <div class="kv"><span class="muted">WhatsApp</span>${u.whatsapp ? `<a href="${waUser(u.whatsapp)}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : "<b>—</b>"}</div>
         <div class="kv"><span class="muted">Inscrit le</span><b>${dateHeure(u.inscritLe || u.creeLe)}</b></div>
         <div class="kv"><span class="muted">Dernière connexion</span><b>${dateHeure(u.vuLe)}</b></div>
-        <div class="kv"><span class="muted">Classes</span><b>${r.classes}</b></div>
+        <div class="kv"><span class="muted">Classes</span><b>${r.classes} <span class="muted small">sur ${u.classesMax} autorisées</span></b></div>
+        <div class="kv"><span class="muted">Nom sur les fiches</span><b>${u.nomFiches ? esc(u.nomFiches) : '<span class="muted small">pas encore fixé (aucune classe)</span>'}</b></div>
+        <div class="actions"><button class="btn btn-ghost btn-sm" id="regClasses">Classes et nom sur les fiches</button></div>
         <div class="kv"><span class="muted">Fiches imprimées</span><b>Notes ${impr("notes-compo") + impr("notes-bilan")} · Exports ${impr("notes-export")} · ASER ${impr("aser")} · Plans ${impr("plan")} · Réflexions ${impr("reflexion")}</b></div>
         <div class="kv"><span class="muted">Venu par</span><b>${u.source ? esc(u.source.utm_source || u.source.referrer || "lien direct") : "—"}</b></div>
         <div class="kv"><span class="muted">Invité par</span><b>${r.parrainage.parrain ? `<a href="#/utilisateurs/${encodeURIComponent(r.parrainage.parrain.id)}">${esc(r.parrainage.parrain.nom || "—")}</a> <span class="muted small">(${esc(STATUTS_PARRAINAGE[r.parrainage.parrain.statut] || r.parrainage.parrain.statut)})</span>` : "—"}</b></div>
@@ -352,6 +354,17 @@ async function vueUtilisateur(id) {
   zone.oninput = majLiens;
   sel.onchange();
 
+  // Au plus 2 classes par compte au départ, et un seul nom d'enseignant sur toutes les fiches (contre le partage d'un compte entre collègues)
+  $("#regClasses").onclick = async () => {
+    const v = await demander({ titre: "Classes et nom sur les fiches", texte: "Le nom est imprimé sur toutes les fiches de ce compte ; l'enseignant ne peut pas le changer. Accordez plus de classes seulement pour un cas justifié (double flux, multigrade).",
+      champs: [{ nom: "max", label: "Nombre maximum de classes", type: "number", inputmode: "numeric", min: 1, max: 20, valeur: u.classesMax },
+        { nom: "nomFiches", label: "Nom de l'enseignant sur les fiches", valeur: u.nomFiches || u.nom || "" },
+        { nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Double flux, confirmé par le directeur le 15/12" }], bouton: "Enregistrer" });
+    if (!v) return;
+    try { await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/classes`, { method: "POST", body: JSON.stringify({ max: parseInt(v.max, 10), nomFiches: v.nomFiches, motif: v.motif }) });
+      toast("Enregistré."); await vueUtilisateur(id); }
+    catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
+  };
   $("#ajJours").onclick = async () => {
     const v = await demander({ titre: "Ajouter des jours d'accès", texte: `Les jours s'ajoutent à la fin de l'accès en cours (ou à partir d'aujourd'hui).`,
       champs: [{ nom: "jours", label: "Nombre de jours", type: "number", inputmode: "numeric", min: 1, max: 3650, valeur: 30 },

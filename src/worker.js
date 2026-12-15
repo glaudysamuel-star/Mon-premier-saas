@@ -93,7 +93,7 @@ async function ensureSchema(db) {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
-      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0" },
+      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -193,7 +193,27 @@ const vueUser = (u) => ({
   id: u.id, email: u.email, name: u.nom || u.name, picture: u.picture, whatsapp: u.whatsapp || null,
   drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", onboarded: !!(u.whatsapp && u.cgu_at), role: u.role || "user",
   profil: PROFILS.includes(u.profil) ? u.profil : "enseignant",
+  nomFiches: u.nom_fiches || null, classesMax: classesMax(u),
 });
+// Anti-partage d'un compte entre collègues : au plus CLASSES_MAX classes (l'admin peut en accorder plus),
+// et le nom de l'enseignant imprimé sur les fiches est celui de la première classe, le même partout, non modifiable.
+const CLASSES_MAX = 2;
+const classesMax = (u) => (Number.isInteger(u.classes_max) && u.classes_max > 0 ? u.classes_max : CLASSES_MAX);
+// Nom imprimé sur les fiches du compte : modifiable tant que le compte n'a qu'une classe et n'a rien imprimé ;
+// fixé pour de bon (celui de la première classe) à la première impression ou à la création d'une 2e classe. L'admin peut le corriger.
+async function nomFichesDe(env, user, { idExclu = "", candidat = "", fixer = false } = {}) {
+  if (user.nom_fiches) return user.nom_fiches;
+  const { results } = await env.DB.prepare(`SELECT id, data FROM classes WHERE user_id = ? AND deleted = 0 ORDER BY rowid LIMIT 3`).bind(user.id).all();
+  const autres = results.filter((r) => r.id !== idExclu);
+  const total = autres.length + (idExclu ? 1 : 0);
+  if (!total || (!fixer && total < 2)) return null;
+  let nom = ""; try { nom = autres.length ? nomPropre(JSON.parse(autres[0].data).enseignant) : ""; } catch {}
+  nom = nom || nomPropre(candidat) || nomPropre(user.nom || user.name);
+  if (!nom) return null;
+  await env.DB.prepare(`UPDATE users SET nom_fiches = ? WHERE id = ? AND nom_fiches IS NULL`).bind(nom, user.id).run();
+  return (await env.DB.prepare(`SELECT nom_fiches FROM users WHERE id = ?`).bind(user.id).first()).nom_fiches;
+}
+const nomPropre = (v) => String(v ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
 // Droits d'impression : c'est le serveur qui décide ; le téléphone garde ces dates pour le mode hors ligne
 function vueAcces(u, now = Date.now()) {
   const essaiFin = u.essai_fin || null, abonneJusqua = u.abonne_jusqua || null, suspendu = !!u.suspendu;
@@ -424,12 +444,15 @@ async function handleApi(req, env, ctx) {
   }
 
   if (path === "/api/classes" && method === "GET") {
+    const nomFiches = await nomFichesDe(env, user);
+    const avecNom = (d) => (nomFiches && d && typeof d === "object" ? { ...d, enseignant: nomFiches } : d);
     const { results } = await env.DB.prepare(
       `SELECT id, data, updated_at, deleted FROM classes WHERE user_id = ?`
     ).bind(user.id).all();
     return json({
       acces: await accesComplet(env, user), // les droits voyagent avec chaque synchronisation
-      classes: results.map((r) => ({ id: r.id, updatedAt: r.updated_at, deleted: !!r.deleted, data: r.deleted ? null : JSON.parse(r.data) })),
+      nomFiches, classesMax: classesMax(user),
+      classes: results.map((r) => ({ id: r.id, updatedAt: r.updated_at, deleted: !!r.deleted, data: r.deleted ? null : avecNom(JSON.parse(r.data)) })),
     });
   }
 
@@ -703,7 +726,9 @@ async function handleApi(req, env, ctx) {
     await env.DB.prepare(`INSERT INTO impressions (user_id, type, pendant, cree_le) VALUES (?, ?, ?, ?)`).bind(user.id, type, pendant, now).run();
     // Première impression réussie : on propose de donner un avis (le serveur décide, une seule fois, puis 7 jours après « Plus tard »)
     const avis = pendant !== "refuse" && (await proposerAvis(env, user, now));
-    return json({ ok: true, peutImprimer: pendant !== "refuse", proposerAvis: avis });
+    // Première impression : le nom de l'enseignant est fixé pour toutes les fiches du compte
+    const nomFiches = pendant !== "refuse" ? await nomFichesDe(env, user, { fixer: true }) : user.nom_fiches || null;
+    return json({ ok: true, peutImprimer: pendant !== "refuse", proposerAvis: avis, nomFiches });
   }
 
   // Carnet : débloquer une fiche (retire 1 fiche du carnet ; réimpression gratuite pendant 7 jours)
@@ -733,7 +758,7 @@ async function handleApi(req, env, ctx) {
   if (m && (method === "PUT" || method === "DELETE")) {
     if (!(await limite(env, "sync:" + user.id, 600, 600_000))) return tropDeTentatives();
     const id = m[1];
-    const owner = await env.DB.prepare(`SELECT user_id, updated_at FROM classes WHERE id = ?`).bind(id).first();
+    const owner = await env.DB.prepare(`SELECT user_id, updated_at, deleted FROM classes WHERE id = ?`).bind(id).first();
     if (owner && owner.user_id !== user.id) return json({ error: "Classe introuvable." }, 404);
     const body = await req.json().catch(() => ({}));
     const updatedAt = Number(body.updatedAt) || Date.now();
@@ -746,13 +771,23 @@ async function handleApi(req, env, ctx) {
       ).bind(id, user.id, updatedAt).run();
       return json({ ok: true, updatedAt });
     }
-    const data = JSON.stringify(body.data || {});
+    const d = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
+    // Nouvelle classe (ou classe supprimée qu'on recrée) : limite du nombre de classes du compte
+    if (!owner || owner.deleted) {
+      const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM classes WHERE user_id = ? AND deleted = 0 AND id != ?`).bind(user.id, id).first()).n;
+      const max = classesMax(user);
+      if (n >= max) return json({ error: `Votre compte a déjà ${max} classes. Pour en ajouter une autre, écrivez-nous sur WhatsApp.`, code: "limite_classes", max }, 409);
+    }
+    // Nom de l'enseignant : fixé par la première classe enregistrée, puis repris dans toutes les classes du compte
+    const nomFiches = await nomFichesDe(env, user, { idExclu: id, candidat: d.enseignant });
+    if (nomFiches) d.enseignant = nomFiches;
+    const data = JSON.stringify(d);
     if (data.length > 500_000) return json({ error: "Classe trop volumineuse." }, 413);
     await env.DB.prepare(
       `INSERT INTO classes (id, user_id, data, updated_at, deleted) VALUES (?, ?, ?, ?, 0)
        ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, deleted = 0`
     ).bind(id, user.id, data, updatedAt).run();
-    return json({ ok: true, updatedAt });
+    return json({ ok: true, updatedAt, nomFiches: nomFiches || null });
   }
 
   return json({ error: "Introuvable." }, 404);

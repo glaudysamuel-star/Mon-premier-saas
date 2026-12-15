@@ -78,6 +78,9 @@ Chaque enseignant inscrit trouve son lien dans **Mon compte → Inviter des coll
 - Tout se règle dans l'onglet **Parrainage** (super-admin) : activer ou arrêter, nombre de jours offerts, jours d'essai en plus, plafond. Les jours déjà gagnés restent acquis.
 - Un parrain qui triche (faux comptes) : **Suspendre le compte**. Ses futurs filleuls ne lui rapportent plus rien.
 
+### Un enseignant a besoin d'une classe de plus, ou son nom est mal écrit sur les fiches
+Chaque compte a droit à 2 classes par année scolaire (les classes des années passées ne comptent pas), et le nom de la première classe est imprimé sur toutes les fiches, sans que l'enseignant puisse le changer. Ouvrez sa fiche (Utilisateurs), bouton **Classes et nom sur les fiches** : réglez le nombre de classes (double flux, cours multigrade, vérifié avec lui ou son directeur) ou corrigez le nom, et écrivez le motif. Une demande pour « la classe d'un collègue » se refuse : chaque collègue crée son propre compte (l'essai est gratuit).
+
 ### Rembourser
 1. Faites d'abord le remboursement **dans SasPay** : c'est là que l'argent repart.
 2. Ensuite, dans Fichéo : **Paiements** → la commande → **Marquer remboursé**, avec un motif. La durée achetée est retirée de l'accès de l'enseignant. On ne peut le faire qu'une fois par paiement.

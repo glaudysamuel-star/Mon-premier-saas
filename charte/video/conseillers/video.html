@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Vidéo « motion » pour les conseillers pédagogiques : ce que Fichéo apporte aux enseignants, aux directeurs et au conseiller.
+     Rendu : node rendu.js (voir LISEZMOI.md). Chaque scène a son début --t et sa fin --f (secondes) ; les éléments d'une scène
+     apparaissent à --t + --d. Seules des fonctions qui existent dans Fichéo sont montrées ; chiffres et noms fictifs. -->
+<style>
+@font-face { font-family: PJS; src: url(../pjs.ttf); font-weight: 200 800; }
+@font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Ky461EN.ttf); font-weight: 400; }
+@font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
+@font-face { font-family: DMM; src: url(../aFTR7PB1QTsUX8KYvumzIYQ.ttf); }
+@property --n { syntax: "<integer>"; inherits: false; initial-value: 0; }
+:root { --encre: #243B7A; --ciel: #8FA8F0; --mangue: #F4A621; --fond: #F7F8FC; --texte: #161B33; --muted: #545B75; --trait: #D6DAE8; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--encre); font-family: SS3, sans-serif; color: var(--texte); }
+.abs { position: absolute; }
+* { animation-fill-mode: both, forwards, forwards !important; }
+
+/* ---------- Scènes et fonds ---------- */
+.scene { position: absolute; inset: 0; animation: sceneIn .5s var(--t), sceneOut .45s calc(var(--f) - .45s); }
+@keyframes sceneIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sceneOut { from { opacity: 1; } to { opacity: 0; transform: translateY(-40px); } }
+.fond { position: absolute; inset: 0; }
+.fond.clair { background: var(--fond); animation: ouvre .7s var(--t), fadeOut .4s var(--f); }
+@keyframes ouvre { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(150% at 50% 50%); } }
+.bulle { position: absolute; border-radius: 50%; background: var(--ciel); opacity: .12; animation: flotte 14s 0s ease-in-out infinite alternate; }
+@keyframes flotte { from { transform: translate(0, 0); } to { transform: translate(var(--x), var(--y)); } }
+
+/* ---------- Textes ---------- */
+.titre { left: 80px; right: 80px; top: 200px; font-family: PJS; font-weight: 800; font-size: 86px; line-height: 1.06; letter-spacing: -1.5px; color: #fff; }
+.fonce .titre, .titre.fonce { color: var(--encre); }
+.m { color: var(--mangue); }
+.puce { left: 80px; top: 120px; font-family: DMM; font-size: 30px; letter-spacing: 3px; text-transform: uppercase; color: var(--encre); background: #fff; border: 3px solid var(--encre); border-radius: 40px; padding: 10px 26px; }
+.sombre .puce { background: var(--mangue); border-color: var(--mangue); color: var(--texte); }
+.in { animation: monte .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.pop { animation: pop .6s calc(var(--t) + var(--d, 0s)); }
+.glisse { animation: glisse .55s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+@keyframes monte { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes glisse { from { opacity: 0; transform: translateX(-100px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* Liste des avantages */
+.gains { left: 80px; right: 80px; display: flex; flex-direction: column; gap: 22px; }
+.gain { display: flex; align-items: center; gap: 26px; background: #fff; border-radius: 28px; padding: 24px 30px; box-shadow: 0 6px 0 rgba(36,59,122,.08); font-family: SS3; font-weight: 600; font-size: 40px; line-height: 1.15; color: var(--texte); }
+.sombre .gain { background: rgba(255,255,255,.08); color: #fff; box-shadow: none; border: 2px solid rgba(143,168,240,.35); }
+.gain .ok { flex: none; width: 62px; height: 62px; border-radius: 50%; background: var(--mangue); display: grid; place-items: center; }
+.gain .ok svg { width: 36px; height: 36px; }
+
+/* Carte « écran » */
+.carte { background: #fff; border-radius: 36px; box-shadow: 0 24px 50px rgba(22,27,51,.18); overflow: hidden; }
+.carte .tete { background: var(--encre); color: #fff; padding: 26px 34px; display: flex; align-items: center; justify-content: space-between; }
+.carte .tete b { font-family: PJS; font-weight: 800; font-size: 36px; }
+.carte .tete small { font-family: DMM; font-size: 22px; color: var(--ciel); }
+.carte .corps { padding: 28px 34px; }
+.fictif { font-family: DMM; font-size: 20px; color: var(--muted); text-align: right; margin-top: 10px; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 26px; }
+.kpi { background: var(--fond); border-radius: 22px; padding: 18px 20px; }
+.kpi b { display: block; font-family: PJS; font-weight: 800; font-size: 56px; color: var(--encre); line-height: 1; }
+.kpi > span { font-size: 26px; color: var(--muted); }
+.compte { animation: compte 1.6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.7,.2,1); counter-reset: n var(--n); }
+.compte::before { content: counter(n); }
+@keyframes compte { from { --n: 0; } to { --n: var(--v); } }
+.ligne { display: grid; grid-template-columns: 220px 1fr 90px; align-items: center; gap: 18px; margin: 14px 0; font-size: 30px; }
+.ligne .nom { font-weight: 600; white-space: nowrap; }
+.ligne .val { font-family: DMM; font-size: 28px; text-align: right; color: var(--encre); }
+.jauge { height: 30px; border-radius: 15px; background: var(--fond); overflow: hidden; }
+.jauge i { display: block; height: 100%; width: var(--w); border-radius: 15px; background: var(--encre); transform-origin: left; animation: remplit 1s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.jauge i.mg { background: var(--mangue); }
+@keyframes remplit { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---------- Scène 1 : la course aux résultats ---------- */
+.s1 .titre { top: 220px; }
+.feuille { position: absolute; width: 300px; height: 380px; background: #fff; border-radius: 12px; padding: 34px 30px; box-shadow: 0 8px 0 rgba(0,0,0,.15); }
+.feuille i { display: block; height: 12px; border-radius: 6px; background: var(--trait); margin-bottom: 22px; }
+.feuille i:nth-child(odd) { width: 74%; }
+.feuille i.ch { background: var(--mangue); width: 40%; }
+.tombe { animation: tombe .55s calc(var(--t) + var(--d)) cubic-bezier(.3,.6,.4,1.2); }
+@keyframes tombe { from { opacity: 0; transform: translateY(-900px) rotate(25deg); } to { opacity: 1; transform: rotate(var(--r)); } }
+.douleur { font-family: PJS; font-weight: 800; font-size: 44px; color: var(--texte); background: var(--mangue); border-radius: 18px; padding: 14px 26px; box-shadow: 0 8px 0 rgba(0,0,0,.18); }
+.compteur { left: 80px; right: 80px; top: 1640px; text-align: center; font-family: DMM; font-size: 40px; color: var(--ciel); }
+.compteur b { color: #fff; font-size: 56px; }
+
+/* ---------- Scène 3 : la chaîne ---------- */
+.noeud { left: 80px; right: 80px; display: flex; align-items: center; gap: 36px; }
+.rond { flex: none; width: 200px; height: 200px; border-radius: 50%; background: var(--encre); display: grid; place-items: center; box-shadow: 0 0 0 14px rgba(143,168,240,.35); }
+.rond.vous { background: var(--mangue); }
+.rond svg { width: 110px; height: 110px; }
+.noeud b { display: block; font-family: PJS; font-weight: 800; font-size: 54px; color: var(--encre); }
+.noeud span { font-size: 38px; color: var(--muted); }
+.lien { left: 176px; width: 8px; border-radius: 4px; background: var(--ciel); transform-origin: top; animation: descend .6s calc(var(--t) + var(--d)) ease-out; }
+@keyframes descend { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.goutte { left: 168px; width: 24px; height: 24px; border-radius: 50%; background: var(--mangue); animation: coule 1.4s calc(var(--t) + var(--d)) ease-in-out 3; opacity: 0; }
+@keyframes coule { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--h)); } }
+
+/* ---------- Téléphone (enseignants) ---------- */
+.tel { left: 260px; top: 430px; width: 560px; height: 820px; border-radius: 64px 64px 0 0; background: var(--texte); padding: 20px 20px 0; box-shadow: 0 30px 60px rgba(22,27,51,.25); }
+.tel .ecran { width: 100%; height: 100%; border-radius: 46px 46px 0 0; overflow: hidden; background: var(--fond); }
+.tel .barreH { height: 110px; background: var(--encre); display: flex; align-items: flex-end; padding: 0 28px 20px; }
+.tel .barreH img { height: 40px; }
+.tel .zone { padding: 22px 22px; }
+.tel h5 { font-family: PJS; font-weight: 800; font-size: 34px; color: var(--encre); }
+.tel p.sous { font-size: 24px; color: var(--muted); margin: 4px 0 16px; }
+.el { display: grid; grid-template-columns: 1fr 96px 70px; align-items: center; background: #fff; border: 2px solid var(--trait); border-radius: 18px; padding: 14px 18px; margin-bottom: 12px; font-size: 26px; }
+.el b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.el .moy { font-family: DMM; font-size: 26px; color: var(--encre); text-align: right; }
+.el .rg { font-family: DMM; font-size: 22px; text-align: center; justify-self: end; width: 56px; padding: 4px 0; border-radius: 12px; background: var(--mangue); color: var(--texte); }
+.el .moy, .el .rg { animation: pop .4s calc(var(--t) + var(--d)); }
+
+/* ---------- Scène 7 : les années passées ---------- */
+.trajet { left: 80px; right: 80px; top: 560px; height: 170px; display: flex; align-items: center; gap: 24px; }
+.petitrond { flex: none; width: 150px; height: 150px; border-radius: 50%; background: var(--encre); display: grid; place-items: center; }
+.petitrond.insp { background: var(--muted); }
+.petitrond svg { width: 84px; height: 84px; }
+.route { position: relative; flex: 1; height: 10px; border-radius: 5px; background: repeating-linear-gradient(90deg, var(--ciel) 0 26px, transparent 26px 44px); }
+.moto { position: absolute; left: 0; top: -13px; width: 36px; height: 36px; border-radius: 50%; background: var(--mangue); animation: roule 1.6s calc(var(--t) + var(--d)) ease-in-out; }
+@keyframes roule { 0% { transform: translateX(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(520px); opacity: 0; } }
+.barre-x { position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px; animation: pop .5s calc(var(--t) + var(--d)); }
+.legende { left: 80px; right: 80px; top: 800px; font-family: SS3; font-weight: 600; font-size: 40px; color: var(--muted); }
+.select { position: relative; display: flex; align-items: center; justify-content: space-between; border: 3px solid var(--encre); border-radius: 22px; padding: 18px 24px; font-size: 34px; }
+.select span { color: var(--muted); }
+.select b { position: relative; font-family: DMM; font-size: 36px; color: var(--encre); font-weight: 400; display: flex; gap: 12px; }
+.select em { font-style: normal; }
+.select .a1 { animation: fadeOut .2s calc(var(--t) + var(--d)); }
+.select .a2 { position: absolute; left: 0; animation: fadeIn .2s calc(var(--t) + var(--d)); }
+.liste { position: absolute; right: 0; top: 100%; margin-top: 8px; width: 330px; background: #fff; border-radius: 18px; box-shadow: 0 16px 40px rgba(22,27,51,.25); padding: 8px; z-index: 2;
+  animation: fadeIn .25s calc(var(--t) + var(--d)), fadeOut .25s calc(var(--t) + var(--o)); }
+.liste i { display: block; font-style: normal; font-family: DMM; font-size: 34px; padding: 14px 18px; border-radius: 12px; color: var(--texte); }
+.liste i.choix { animation: surligne .3s calc(var(--t) + var(--d)); }
+@keyframes surligne { from { background: #fff; } to { background: var(--mangue); } }
+
+/* ---------- Scène 8 : confidentialité ---------- */
+.cadenas { left: 390px; top: 520px; width: 300px; height: 360px; }
+.cadenas path, .cadenas rect { stroke-dasharray: 900; animation: trace 1.1s calc(var(--t) + .3s) cubic-bezier(.6,0,.2,1); }
+@keyframes trace { from { stroke-dashoffset: 900; } to { stroke-dashoffset: 0; } }
+.grand { left: 80px; right: 80px; text-align: center; font-family: PJS; font-weight: 800; color: #fff; }
+
+/* ---------- Scène 9 : 3 étapes ---------- */
+.etape { left: 80px; right: 80px; display: flex; gap: 30px; align-items: center; background: #fff; border-radius: 32px; padding: 34px 34px; box-shadow: 0 8px 0 rgba(36,59,122,.08); }
+.etape .num { flex: none; width: 96px; height: 96px; border-radius: 50%; background: var(--encre); color: #fff; font-family: PJS; font-weight: 800; font-size: 52px; display: grid; place-items: center; }
+.etape div { font-family: SS3; font-weight: 600; font-size: 42px; line-height: 1.15; }
+.etape div small { display: block; font-weight: 400; font-size: 32px; color: var(--muted); margin-top: 6px; }
+.gratuit { left: 50%; transform: translateX(-50%); }
+.badge { font-family: PJS; font-weight: 800; font-size: 46px; color: var(--texte); background: var(--mangue); border-radius: 50px; padding: 20px 44px; white-space: nowrap; }
+
+/* ---------- Scène finale ---------- */
+.final { inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 560px; }
+.final .logo { width: 720px; }
+.final .slogan { margin-top: 70px; font-family: PJS; font-weight: 800; font-size: 72px; line-height: 1.1; color: #fff; text-align: center; }
+.final .slogan b { color: var(--mangue); }
+.final .modules { margin-top: 90px; font-family: DMM; font-size: 30px; letter-spacing: 1px; color: var(--ciel); text-align: center; }
+.final .badge { margin-top: 60px; text-align: center; white-space: normal; line-height: 1.15; }
+</style></head>
+<body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="coche" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#161B33" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tel" viewBox="0 0 48 48"><g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="13" y="4" width="22" height="40" rx="5"/><path d="M21 37h6M18 14h12M18 20h12M18 26h7"/></g></symbol>
+  <symbol id="i-ecole" viewBox="0 0 48 48"><g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20L24 8l18 12M10 18v22h28V18M20 40V29h8v11M6 40h36"/></g></symbol>
+  <symbol id="i-insp" viewBox="0 0 48 48"><g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16L24 6l18 10H6zM10 20v16M19 20v16M29 20v16M38 20v16M6 40h36"/></g></symbol>
+  <symbol id="i-secteur" viewBox="0 0 48 48"><g fill="none" stroke="#161B33" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 40V8M8 40h32M15 33V24M23 33V16M31 33V20M39 33V12"/></g></symbol>
+</defs></svg>
+
+<!-- Bulles de fond (bougent tout le temps) -->
+<div class="bulle" style="width:520px;height:520px;left:-180px;top:1300px;--x:120px;--y:-160px"></div>
+<div class="bulle" style="width:380px;height:380px;left:820px;top:80px;--x:-140px;--y:120px"></div>
+
+<!-- 1. La course aux résultats (0 → 7,5 s) -->
+<div class="scene s1 sombre" style="--t:0s;--f:7.5s">
+  <div class="abs puce in" style="--d:.2s">Conseillers pédagogiques</div>
+  <div class="abs titre in" style="--d:.5s">Chaque évaluation,<br>la même <span class="m">course</span><br>aux résultats.</div>
+  <div class="abs feuille tombe" style="left:150px;top:900px;--r:-8deg;--d:1.4s"><i></i><i></i><i class="ch"></i><i></i><i></i><i></i><i class="ch"></i><i></i></div>
+  <div class="abs feuille tombe" style="left:400px;top:870px;--r:4deg;--d:1.8s"><i></i><i class="ch"></i><i></i><i></i><i></i><i class="ch"></i><i></i><i></i></div>
+  <div class="abs feuille tombe" style="left:640px;top:920px;--r:10deg;--d:2.2s"><i></i><i></i><i></i><i class="ch"></i><i></i><i></i><i></i><i class="ch"></i></div>
+  <div class="abs douleur glisse" style="left:80px;top:1120px;--d:3.0s;transform:rotate(-3deg)">Fiches à réunir</div>
+  <div class="abs douleur glisse" style="left:380px;top:1280px;--d:3.6s">Chiffres à recompter</div>
+  <div class="abs douleur glisse" style="left:160px;top:1440px;--d:4.2s">Écoles en retard</div>
+  <div class="abs compteur in" style="--d:4.9s">Résultats reçus : <b>2 / 6</b> écoles</div>
+</div>
+
+<!-- 2. Et si… (7,5 → 12,5 s) -->
+<div class="fond clair" style="--t:7.5s;--f:12.4s"></div>
+<div class="scene fonce" style="--t:7.6s;--f:12.5s">
+  <div class="abs titre in" style="top:420px;--d:.3s">Et si les chiffres<br>de vos écoles étaient<br><span class="m">déjà prêts ?</span></div>
+  <img class="abs pop" src="../../logo/ficheo-logo-couleur.svg" alt="Fichéo" style="left:200px;top:1100px;width:680px;--d:1.6s">
+</div>
+
+<!-- 3. La chaîne (12,5 → 19,5 s) -->
+<div class="fond clair" style="--t:12.4s;--f:19.4s;animation:fadeIn .1s 12.4s, fadeOut .4s 19.4s"></div>
+<div class="scene fonce" style="--t:12.5s;--f:19.5s">
+  <div class="abs titre in" style="top:180px;--d:.1s">Fichéo relie<br>toute la <span class="m">chaîne.</span></div>
+  <div class="abs lien" style="top:760px;height:240px;--d:1.6s"></div>
+  <div class="abs lien" style="top:1140px;height:240px;--d:2.6s"></div>
+  <div class="abs goutte" style="top:760px;--h:220px;--d:2.0s"></div>
+  <div class="abs goutte" style="top:1140px;--h:220px;--d:3.0s"></div>
+  <div class="abs noeud glisse" style="top:560px;--d:.9s"><div class="rond"><svg><use href="#i-tel"/></svg></div><div><b>L’enseignant</b><span>saisit ses notes</span></div></div>
+  <div class="abs noeud glisse" style="top:950px;--d:1.9s"><div class="rond"><svg><use href="#i-ecole"/></svg></div><div><b>Le directeur</b><span>voit toute son école</span></div></div>
+  <div class="abs noeud glisse" style="top:1340px;--d:2.9s"><div class="rond vous"><svg><use href="#i-secteur"/></svg></div><div><b>Vous</b><span>voyez tout votre secteur</span></div></div>
+</div>
+
+<!-- 4. Les enseignants (19,5 → 31,5 s) -->
+<div class="fond clair" style="--t:19.4s;--f:31.4s;animation:fadeIn .1s 19.4s, fadeOut .4s 31.4s"></div>
+<div class="scene fonce" style="--t:19.5s;--f:31.5s">
+  <div class="abs puce in" style="--d:.1s">Pour vos enseignants</div>
+  <div class="abs titre in" style="top:200px;font-size:76px;--d:.3s">Moins de calculs,<br><span class="m">plus de classe.</span></div>
+  <div class="abs tel in" style="--d:.8s"><div class="ecran">
+    <div class="barreH"><img src="../ficheo-logo-blanc.svg" alt=""></div>
+    <div class="zone">
+      <h5>Notes et moyennes · CE1 B</h5>
+      <p class="sous">Évaluation 2 · 45 élèves</p>
+      <div class="el"><b>BAMBA Issa</b><span class="moy" style="--d:1.6s">7,25</span><span class="rg" style="--d:1.7s">3e</span></div>
+      <div class="el"><b>DIARRA Fanta</b><span class="moy" style="--d:1.9s">8,10</span><span class="rg" style="--d:2.0s">1re</span></div>
+      <div class="el"><b>KONAN Paul</b><span class="moy" style="--d:2.2s">6,40</span><span class="rg" style="--d:2.3s">5e</span></div>
+      <div class="el"><b>TRAORÉ Awa</b><span class="moy" style="--d:2.5s">7,90</span><span class="rg" style="--d:2.6s">2e</span></div>
+      <div class="el"><b>YAO Koffi</b><span class="moy" style="--d:2.8s">6,85</span><span class="rg" style="--d:2.9s">4e</span></div>
+    </div>
+  </div></div>
+  <div class="abs gains" style="top:1150px">
+    <div class="gain glisse" style="--d:3.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Fiches PNAPAS prêtes : ASER, plan de session, réflexion</div>
+    <div class="gain glisse" style="--d:5.0s"><span class="ok"><svg><use href="#coche"/></svg></span>Moyennes et rangs calculés tout seuls</div>
+    <div class="gain glisse" style="--d:6.6s"><span class="ok"><svg><use href="#coche"/></svg></span>Fiches de résultats prêtes à imprimer</div>
+    <div class="gain glisse" style="--d:8.2s"><span class="ok"><svg><use href="#coche"/></svg></span>Sur le téléphone, même sans connexion</div>
+  </div>
+</div>
+
+<!-- 5. Les directeurs (31,5 → 43,5 s) -->
+<div class="fond clair" style="--t:31.4s;--f:43.4s;animation:fadeIn .1s 31.4s, fadeOut .4s 43.4s"></div>
+<div class="scene fonce" style="--t:31.5s;--f:43.5s">
+  <div class="abs puce in" style="--d:.1s">Pour vos directeurs</div>
+  <div class="abs titre in" style="top:200px;font-size:76px;--d:.3s">Toute l’école<br><span class="m">sur un seul écran.</span></div>
+  <div class="abs carte in" style="left:80px;right:80px;top:440px;--d:.8s">
+    <div class="tete"><b>EPP Les Flamboyants</b><small>ÉVALUATION 2</small></div>
+    <div class="corps">
+      <div class="kpis">
+        <div class="kpi"><b class="compte" style="--v:6;--d:1.2s"></b><span>classes</span></div>
+        <div class="kpi"><b class="compte" style="--v:268;--d:1.2s"></b><span>élèves</span></div>
+        <div class="kpi"><b><span class="compte" style="--v:81;--d:1.2s"></span> %</b><span>admis</span></div>
+      </div>
+      <div class="ligne"><span class="nom">CP1 A</span><span class="jauge"><i style="--w:84%;--d:1.5s"></i></span><span class="val">84 %</span></div>
+      <div class="ligne"><span class="nom">CP2 A</span><span class="jauge"><i style="--w:79%;--d:1.65s"></i></span><span class="val">79 %</span></div>
+      <div class="ligne"><span class="nom">CE1 B</span><span class="jauge"><i style="--w:87%;--d:1.8s"></i></span><span class="val">87 %</span></div>
+      <div class="ligne"><span class="nom">CE2 A</span><span class="jauge"><i style="--w:76%;--d:1.95s"></i></span><span class="val">76 %</span></div>
+      <div class="ligne"><span class="nom">CM1 A</span><span class="jauge"><i style="--w:80%;--d:2.1s"></i></span><span class="val">80 %</span></div>
+      <div class="ligne"><span class="nom">CM2 A</span><span class="jauge"><i style="--w:78%;--d:2.25s"></i></span><span class="val">78 %</span></div>
+      <div class="fictif">Exemple fictif</div>
+    </div>
+  </div>
+  <div class="abs gains" style="top:1230px">
+    <div class="gain glisse" style="--d:3.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Effectifs, moyennes, admis et ASER par classe</div>
+    <div class="gain glisse" style="--d:5.2s"><span class="ok"><svg><use href="#coche"/></svg></span>Résultats de l’école et bilan de fin d’année prêts à imprimer</div>
+    <div class="gain glisse" style="--d:7.2s"><span class="ok"><svg><use href="#coche"/></svg></span>Ses enseignants invités par un lien WhatsApp</div>
+  </div>
+</div>
+
+<!-- 6. Le conseiller (43,5 → 57,5 s) -->
+<div class="scene sombre" style="--t:43.5s;--f:57.5s">
+  <div class="abs puce in" style="--d:.1s">Et pour vous</div>
+  <div class="abs titre in" style="top:200px;font-size:76px;--d:.3s">Tout votre secteur,<br><span class="m">d’un coup d’œil.</span></div>
+  <div class="abs carte in" style="left:80px;right:80px;top:440px;--d:.8s">
+    <div class="tete"><b>Mon secteur</b><small>ÉVALUATION 2</small></div>
+    <div class="corps">
+      <div class="kpis">
+        <div class="kpi"><b class="compte" style="--v:6;--d:1.2s"></b><span>écoles</span></div>
+        <div class="kpi"><b class="compte" style="--v:38;--d:1.2s"></b><span>classes</span></div>
+        <div class="kpi"><b><span class="compte" style="--v:79;--d:1.2s"></span> %</b><span>admis</span></div>
+      </div>
+      <div class="ligne"><span class="nom">Flamboyants</span><span class="jauge"><i style="--w:81%;--d:1.6s"></i></span><span class="val">81 %</span></div>
+      <div class="ligne"><span class="nom">Cocotiers</span><span class="jauge"><i style="--w:85%;--d:1.75s"></i></span><span class="val">85 %</span></div>
+      <div class="ligne"><span class="nom">Manguiers</span><span class="jauge"><i class="mg" style="--w:58%;--d:1.9s"></i></span><span class="val" style="color:#B86E00">58 %</span></div>
+      <div class="ligne"><span class="nom">Baobabs</span><span class="jauge"><i style="--w:83%;--d:2.05s"></i></span><span class="val">83 %</span></div>
+      <div class="ligne"><span class="nom">Palmiers</span><span class="jauge"><i style="--w:80%;--d:2.2s"></i></span><span class="val">80 %</span></div>
+      <div class="ligne"><span class="nom">Acacias</span><span class="jauge"><i style="--w:77%;--d:2.35s"></i></span><span class="val">77 %</span></div>
+      <div class="fictif">Exemple fictif</div>
+    </div>
+  </div>
+  <div class="abs gains" style="top:1230px">
+    <div class="gain glisse" style="--d:3.6s"><span class="ok"><svg><use href="#coche"/></svg></span>Le tableau de bord de chaque école</div>
+    <div class="gain glisse" style="--d:5.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Les écoles à accompagner, repérées tout de suite</div>
+    <div class="gain glisse" style="--d:7.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Totalement gratuit, fiches de vos écoles comprises</div>
+    <div class="gain glisse" style="--d:9.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Des visites de classe mieux préparées</div>
+  </div>
+</div>
+
+<!-- 7. Les résultats des années passées (57,5 → 69,5 s) -->
+<div class="fond clair" style="--t:57.5s;--f:69.4s"></div>
+<div class="scene fonce" style="--t:57.6s;--f:69.5s">
+  <div class="abs puce in" style="--d:.1s">Les résultats d’avant</div>
+  <div class="abs titre in" style="top:200px;font-size:72px;--d:.3s">Plus besoin d’aller<br>à l’<span class="m">inspection</span><br>pour les retrouver.</div>
+  <div class="abs trajet in" style="--d:.7s">
+    <div class="petitrond"><svg><use href="#i-ecole"/></svg></div>
+    <div class="route"><i class="moto" style="--d:1.0s"></i></div>
+    <div class="petitrond insp"><svg><use href="#i-insp"/></svg></div>
+    <svg class="barre-x" viewBox="0 0 100 100" style="--d:2.7s"><path d="M20 20L80 80M80 20L20 80" fill="none" stroke="#D64545" stroke-width="12" stroke-linecap="round"/></svg>
+  </div>
+  <div class="abs legende in" style="--d:3.3s">Dans Fichéo, chaque année reste gardée :</div>
+  <div class="abs carte in" style="left:80px;right:80px;top:880px;overflow:visible;--d:3.5s">
+    <div class="tete" style="border-radius:36px 36px 0 0"><b>EPP Les Cocotiers</b><small>TABLEAU DE BORD</small></div>
+    <div class="corps">
+      <div class="select"><span>Année scolaire</span><b><em class="a1" style="--d:5.7s">2028-2029</em><em class="a2" style="--d:5.7s">2026-2027</em> ▾</b>
+        <div class="liste" style="--d:4.3s;--o:5.6s"><i>2028-2029</i><i>2027-2028</i><i class="choix" style="--d:5.0s">2026-2027</i></div></div>
+      <div class="kpis" style="margin:24px 0 0">
+        <div class="kpi pop" style="--d:5.9s"><b class="compte" style="--v:6;--d:5.9s"></b><span>classes</span></div>
+        <div class="kpi pop" style="--d:6.0s"><b class="compte" style="--v:274;--d:6.0s"></b><span>élèves</span></div>
+        <div class="kpi pop" style="--d:6.1s"><b><span class="compte" style="--v:82;--d:6.1s"></span> %</b><span>admis</span></div>
+      </div>
+      <div class="fictif">Exemple fictif · dans deux ans</div>
+    </div>
+  </div>
+  <div class="abs gains" style="top:1380px">
+    <div class="gain glisse" style="--d:6.8s"><span class="ok"><svg><use href="#coche"/></svg></span>Toutes les années saisies restent dans Fichéo</div>
+    <div class="gain glisse" style="--d:8.6s"><span class="ok"><svg><use href="#coche"/></svg></span>Résultats et bilan d’une année passée, en un geste</div>
+  </div>
+</div>
+
+<!-- 8. Confidentialité (69,5 → 75 s) -->
+<div class="scene sombre" style="--t:69.5s;--f:75s">
+  <svg class="abs cadenas" viewBox="0 0 100 120"><g fill="none" stroke="#F4A621" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M28 52V34a22 22 0 0 1 44 0v18"/><rect x="14" y="52" width="72" height="58" rx="12"/><path d="M50 74v14"/></g></svg>
+  <div class="abs grand in" style="top:980px;font-size:84px;--d:.9s">Seulement<br><span class="m">des chiffres.</span></div>
+  <div class="abs grand in" style="top:1230px;font-size:50px;font-weight:700;--d:1.8s">Jamais le nom ni la note<br>d’un élève.</div>
+  <div class="abs grand in" style="top:1460px;font-family:SS3;font-weight:400;font-size:38px;color:#8FA8F0;--d:2.8s">Chaque enseignant choisit<br>les classes qu’il partage.</div>
+</div>
+
+<!-- 9. Trois étapes (75 → 83 s) -->
+<div class="fond clair" style="--t:75s;--f:82.9s"></div>
+<div class="scene fonce" style="--t:75.1s;--f:83s">
+  <div class="abs titre in" style="top:200px;--d:.3s">Démarrez<br><span class="m">en 3 étapes.</span></div>
+  <div class="abs etape glisse" style="top:560px;--d:1.0s"><span class="num">1</span><div>Créez votre secteur<small>Profil « Conseiller pédagogique »</small></div></div>
+  <div class="abs etape glisse" style="top:840px;--d:2.4s"><span class="num">2</span><div>Envoyez le lien à vos directeurs<small>Sur WhatsApp, en un geste</small></div></div>
+  <div class="abs etape glisse" style="top:1120px;--d:3.8s"><span class="num">3</span><div>Suivez les résultats de vos écoles<small>Dès que les écoles sont vérifiées</small></div></div>
+  <div class="abs gratuit" style="top:1480px"><div class="badge pop" style="--d:5.2s">100 % gratuit pour vous</div></div>
+</div>
+
+<!-- 10. Fin (83 → 90 s) -->
+<div class="scene sombre" style="--t:83s;--f:999s">
+  <div class="abs final">
+    <img class="logo pop" src="../ficheo-logo-blanc.svg" alt="Fichéo" style="--d:.3s">
+    <div class="slogan in" style="--d:1.2s">Moins de paperasse,<br><b>plus de temps<br>pour vos élèves.</b></div>
+    <div class="modules in" style="--d:2.2s">FICHES PNAPAS • NOTES ET RÉSULTATS<br>TABLEAU DE BORD DE L’ÉCOLE ET DU SECTEUR</div>
+    <div class="badge in" style="--d:3.0s">Totalement gratuit pour les<br>conseillers pédagogiques</div>
+  </div>
+</div>
+
+</body></html>
