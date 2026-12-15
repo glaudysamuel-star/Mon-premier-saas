@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **15/12/2026**. Résultat : **872 vérifications réussies, 0 échec** (bulletins du conseiller : visite, inspection et développement de compétences, 56 vérifications dans `18-visites.js` ; un compte par enseignant : 2 classes par année scolaire et nom fixé sur les fiches, 31 vérifications dans `17-classes.js` ; avis des utilisateurs, 50 dans `16-avis.js` ; polices de la marque, 9 dans `15-polices.js` ; conseiller pédagogique, 57 dans `13-conseiller.js` ; lien d’invitation WhatsApp, 27 dans `14-invitation.js`).
+Dernier passage complet : **15/12/2026**. Résultat : **895 vérifications réussies, 0 échec** (groupes d’EPS, 23 vérifications dans `19-eps.js` ; bulletins du conseiller : visite, inspection et développement de compétences, 56 vérifications dans `18-visites.js` ; un compte par enseignant : 2 classes par année scolaire et nom fixé sur les fiches, 31 vérifications dans `17-classes.js` ; avis des utilisateurs, 50 dans `16-avis.js` ; polices de la marque, 9 dans `15-polices.js` ; conseiller pédagogique, 57 dans `13-conseiller.js` ; lien d’invitation WhatsApp, 27 dans `14-invitation.js`).
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
