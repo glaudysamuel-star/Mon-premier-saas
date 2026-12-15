@@ -66,7 +66,9 @@
   - [ ] Côté propriétaire : faire relire par un juriste les nouveaux articles des CGV (formule école, espace directeur)
   - [x] Étape 5, partie 1 : secteur du conseiller (code SC-XXXXXX), rattachement des écoles par leur directeur, secteur reconnu à 2 écoles vérifiées, tableau de bord de chaque école vérifiée, fiches de l'école imprimables gratuitement (15/12/2026)
   - [ ] Étape 5, partie 2 : fiches de visite de classe et d'observation (en attente des modèles officiels)
-  - [ ] Côté propriétaire : photos des fiches du conseiller (visite de classe, observation)
+  - [x] Côté propriétaire : photos reçues le 15/12/2026 (bulletin de visite primaire, page 1 coupée ; modèle du secondaire ; fiche APC non officielle), retranscrites dans MODELES_CONSEILLER.md
+  - [ ] Côté propriétaire : photo de la fin de la page 1 et de la page 2 du bulletin de visite du primaire
+  - [ ] Côté propriétaire : dire si la fiche APC est pour les enseignants, le conseiller, ou les deux
   - [ ] Côté propriétaire : essayer avec un vrai conseiller et 2 écoles (code du secteur envoyé sur WhatsApp aux directeurs)
   - [ ] Plus tard, si besoin : reconnaître un secteur à la main depuis l'admin (comme pour les écoles)
 - [x] Polices de la marque servies par Fichéo (plus de Google Fonts), aussi hors connexion (15/12/2026)
