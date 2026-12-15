@@ -642,8 +642,9 @@ table.tb.tb-fin td, table.tb.tb-fin th { padding-right: 2px; }
 .vi-pts button.on { background: var(--color-secondary); border-color: var(--color-secondary); color: #161B33; }
 .vi-pts .vi-demi { font-size: 13px; }
 .vi-pts .vi-demi:disabled { opacity: .4; cursor: default; }
-.vi-sous { float: right; font: 500 14px var(--font-accent); color: var(--color-text); }
-.vi-total { position: sticky; bottom: 8px; z-index: 2; border: 2px solid var(--color-primary); }
+.vi-rub-pts { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.vi-sous { flex: none; font: 500 14px var(--font-accent); color: var(--color-text); }
+.vi-total { position: sticky; bottom: 8px; z-index: 2; margin: 14px -6px 0; padding: 12px 16px; border: 2px solid var(--color-primary); border-radius: 16px; background: var(--color-surface); box-shadow: var(--shadow-card); }
 .vi-total-l { display: flex; justify-content: space-between; align-items: baseline; font: 700 17px var(--font-title); color: var(--color-primary); }
 .vi-total-l b { font-size: 24px; }
 .vi-total-l small { font-size: 15px; color: var(--color-text); }

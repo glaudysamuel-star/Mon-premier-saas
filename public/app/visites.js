@@ -109,7 +109,7 @@ function dessinerVisite(id, d, secteur, avecBrouillon) {
   const ecolesOk = secteur && secteur.etat && secteur.etat.reconnu ? secteur.ecoles.filter((e) => e.verifiee) : [];
   const insp = viInsp(d);
   const grille = insp
-    ? viGrilleDe(d).map((r) => `<div class="vi-rub"><b class="vi-rub-t">${esc(r.nom)} <span class="vi-sous num" data-sous="${r.k}"></span></b>
+    ? viGrilleDe(d).map((r) => `<div class="vi-rub"><b class="vi-rub-t vi-rub-pts"><span>${esc(r.nom)}</span><span class="vi-sous num" data-sous="${r.k}"></span></b>
       ${r.elements.map(([k, lib, max]) => `<div class="vi-el"><span>${esc(lib)} <small class="muted num">(sur ${max})</small></span><div class="vi-pts" role="group" aria-label="${esc(lib)}" style="--n:${max + 2}">
         ${Array.from({ length: max + 1 }, (_, i) => `<button type="button" data-p="${k}" data-i="${i}">${i}</button>`).join("")}<button type="button" class="vi-demi" data-p="${k}" data-i="demi" aria-label="Ajouter ou enlever un demi-point">+½</button></div></div>`).join("")}</div>`).join("")
     : viGrilleDe(d).map((r) => `<div class="vi-rub"><b class="vi-rub-t">${esc(r.nom)}</b>
@@ -159,8 +159,8 @@ function dessinerVisite(id, d, secteur, avecBrouillon) {
     <div class="card"><b class="card-t">III. Grille d’observation de cours</b>
       <p class="muted small" style="margin:6px 0 4px">${insp ? "Touchez la note de chaque élément. « +½ » ajoute ou enlève un demi-point. Touchez encore la note pour l’effacer."
         : "Touchez l’appréciation de chaque élément : TB (très bien), B (bien), AB (assez bien), P (passable), Insf. (insuffisant). Touchez encore pour effacer."}</p>
-      ${grille}</div>
-    ${insp ? `<div class="card vi-total" id="viTotal"></div>` : `<div class="alert alert-info small">La suite du modèle (page 2 : observations, conseils, signatures) sera ajoutée dès que Fichéo aura reçu le modèle complet.</div>`}
+      ${grille}${insp ? `<div class="vi-total" id="viTotal"></div>` : ""}</div>
+    ${insp ? "" : `<div class="alert alert-info small">La suite du modèle (page 2 : observations, conseils, signatures) sera ajoutée dès que Fichéo aura reçu le modèle complet.</div>`}
     <div class="vi-actions"><button class="btn btn-accent btn-block" type="submit" id="viEnregistrer">Enregistrer</button>
       ${id ? `<a class="btn btn-primary btn-block" href="#/visites/${esc(id)}/fiche" id="viImprimer">${ic("print")} Voir et imprimer le bulletin</a>` : ""}</div>
     </form>
@@ -191,7 +191,7 @@ function brancherVisite(id, d, ecolesOk, secteurDe) {
     if (bt.dataset.modele === d.modele) return;
     if (Object.keys(d.grille).length && !confirm("Changer de type de bulletin efface la grille déjà remplie. Continuer ?")) return;
     d.modele = bt.dataset.modele; d.grille = {}; viNumero(d); garder();
-    dessinerVisite(id, d, secteurDe, true);
+    dessinerVisite(id, d, secteurDe, !!$(".alert-info", $("#view")) && /Brouillon gardé/.test($("#view").textContent));
   });
   // Bulletin d'inspection : notes par élément (0 au maximum, demi-points avec « +½ »)
   const majPoints = () => {
