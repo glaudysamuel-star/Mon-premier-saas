@@ -84,8 +84,7 @@
   - [ ] Côté propriétaire : regarder dans l'admin les comptes qui ont plus de 2 classes cette année (vrai double flux ou partage du compte ?)
 - [x] Vidéo pour les conseillers pédagogiques (charte/video/conseillers, 90 s, sans voix) et texte de la voix off (15/12/2026)
   - [ ] Côté propriétaire : enregistrer la voix off (VOIX.md) et l'envoyer pour le montage final
-- [x] Vidéo pour les directeurs d'école (charte/video/directeurs, 109 s, sans voix) et texte de la voix off (15/12/2026)
-- [ ] Voix off de la vidéo des directeurs (texte dans charte/video/directeurs/VOIX.md)
+- [x] Vidéo pour les directeurs d'école (charte/video/directeurs, 118 s, avec voix off reçue le 15/12/2026)
 - [x] Groupes d'EPS : groupes équilibrés filles / garçons, ajustés à la main, noms des groupes, fiche A4 (15/12/2026)
   - [ ] Côté propriétaire : faire essayer à un enseignant (nombre de groupes habituel, faut-il un capitaine ou une couleur par groupe sur la fiche ?)
 - [x] Scolarité des élèves : RED / NON RED, Sco-Clas, Sco-Total dans les détails de l'élève (définitions du propriétaire, 15/12/2026)

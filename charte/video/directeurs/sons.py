@@ -5,7 +5,7 @@
 import numpy as np, wave, os
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "109"))
+DUREE = float(os.environ.get("DUREE", "118.5"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -80,22 +80,24 @@ while debut < fin_musique:
 poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord final tenu
 
 # ---------- Effets ----------
+# Début de chaque scène (secondes), comme dans video.html (calé sur la voix off)
+S = [0, 9.5, 14.5, 21.5, 36, 48, 57, 67, 82, 97.5, 103, 111]
 effets = vide()
-for tc in (7.4, 12.4, 19.4, 31.9, 43.9, 52.9, 62.9, 75.9, 87.9, 93.4, 101.4):
-    poser(effets, souffle(), tc - 0.35, 0.22)
+for k in range(1, len(S)):
+    poser(effets, souffle(), S[k] - 0.45, 0.22)                                       # changement de scène
 for tp in (1.4, 1.8, 2.2): poser(effets, pop(300, 200, 0.12), tp + 0.45, 0.25)        # feuilles qui tombent
 for tp in (3.0, 3.6, 4.2): poser(effets, pop(), tp, 0.18)                             # étiquettes du problème
-for tp in (13.4, 14.4, 15.4): poser(effets, pop(400, 700), tp, 0.18)                  # enseignants, directeur, conseiller
-for base, ds in ((19.5, (3.4, 5.0, 6.8, 8.6)), (32, (3.4, 5.2, 7.0)), (44, (5.4, 6.6)), (53.1, (5.2, 6.6)), (63.1, (4.6, 6.2, 7.8, 9.4)), (76, (3.2, 5.0, 6.8, 8.6)), (93.6, (1.0, 2.4, 3.8))):
-    for x in ds: poser(effets, pop(), base + x, 0.2)
-for tp in (44.8, 45.6): poser(effets, pop(600, 900, 0.08), tp, 0.18)                    # captures de l'application
-poser(effets, souffle(2.6), 46.6, 0.1)                                                 # le tableau de bord défile
-for tp in (56.5, 56.9, 57.3): poser(effets, pop(800, 1200, 0.06), tp, 0.22)            # demandes acceptées
-for tp in (65.1, 65.3, 65.5, 65.7, 65.9, 66.1): poser(effets, pop(800, 1200, 0.06), tp, 0.16)  # classes cochées
-poser(effets, souffle(0.9), 66.6, 0.18)                                                # un seul paiement
-poser(effets, souffle(1.4), 77.1, 0.12)                                               # l'école rejoint le secteur
-poser(effets, cloche(1046.5), 98.8, 0.22)                                             # « Du temps gagné »
-poser(effets, cloche(784), 101.8, 0.25); poser(effets, cloche(1174.7), 104.5, 0.2)
+for x in (0.9, 1.9, 2.9): poser(effets, pop(400, 700), S[2] + x, 0.18)               # enseignants, directeur, conseiller
+for k, ds in ((3, (3.4, 5.0, 6.8, 8.6)), (4, (3.4, 5.2, 7.0)), (5, (5.4, 6.6)), (6, (5.3, 6.7)), (7, (4.7, 6.3, 7.9, 9.5)), (8, (3.2, 5.0, 6.8, 8.6)), (10, (1.1, 2.5, 3.9))):
+    for x in ds: poser(effets, pop(), S[k] + x, 0.2)                                   # les gains
+for x in (0.8, 1.6): poser(effets, pop(600, 900, 0.08), S[5] + x, 0.18)               # captures de l'application
+poser(effets, souffle(2.6), S[5] + 2.6, 0.1)                                          # le tableau de bord défile
+for x in (3.5, 3.9, 4.3): poser(effets, pop(800, 1200, 0.06), S[6] + x, 0.22)         # demandes acceptées
+for x in (2.1, 2.3, 2.5, 2.7, 2.9, 3.1): poser(effets, pop(800, 1200, 0.06), S[7] + x, 0.16)  # classes cochées
+poser(effets, souffle(0.9), S[7] + 3.6, 0.18)                                         # un seul paiement
+poser(effets, souffle(1.4), S[8] + 1.1, 0.12)                                         # l'école rejoint le secteur
+poser(effets, cloche(1046.5), S[10] + 5.3, 0.22)                                      # « Du temps gagné »
+poser(effets, cloche(784), S[11] + 0.3, 0.25); poser(effets, cloche(1174.7), S[11] + 3.0, 0.2)
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]

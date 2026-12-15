@@ -1,4 +1,4 @@
-# Voix off — vidéo pour les directeurs d'école (109 s)
+# Voix off — vidéo pour les directeurs d'école (118 s)
 
 Texte à copier dans le générateur de voix (une voix posée, rythme calme). Chaque paragraphe correspond à une scène ; les repères de temps sont en bas.
 
@@ -30,4 +30,6 @@ Fichéo. Moins de paperasse, plus de temps pour vos élèves. Ouvrez « Mon éco
 
 ---
 
-Repères (secondes) : 0 la course · 7,5 « Et si… » · 12,5 toute l'école · 19,5 enseignants · 32 vous · 44 dans l'application · 53 un seul lien · 63 formule école · 76 conseiller · 88 seulement des chiffres · 93,5 trois étapes · 101,5 fin.
+Repères (secondes) : 0 la course · 9,5 « Et si… » · 14,5 toute l'école · 21,5 enseignants · 36 vous · 48 dans l'application · 57 un seul lien · 67 formule école · 82 conseiller · 97,5 seulement des chiffres · 103 trois étapes · 111 fin.
+
+Voix off reçue le 15/12/2026 (`voix-off.mp3`, 104 s) : les scènes ont été allongées pour suivre la voix.
