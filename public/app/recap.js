@@ -66,8 +66,8 @@ function renderRecap(id) {
   const nG = r.G.l.length, nF = r.F.l.length;
   const alerte = (t, txt) => (t.length ? `<div class="alert alert-warning">${txt} : ${rcNoms(t)}. <a href="#/classe/${id}">Complétez dans Ma classe</a> (bouton « ⋮ » de l’élève).</div>` : "");
   setView(`${head}
-    ${alerte(r.sansSexe, `${r.sansSexe.length} élève${r.sansSexe.length > 1 ? "s n’ont" : " n’a"} pas de sexe indiqué et ne ${r.sansSexe.length > 1 ? "sont" : "est"} pas dans le tableau`)}
-    ${alerte(r.sansDate, `${r.sansDate.length} élève${r.sansDate.length > 1 ? "s n’ont" : " n’a"} pas de date de naissance : âge non compté`)}
+    ${alerte(r.sansSexe, `${r.sansSexe.length} élève${r.sansSexe.length > 1 ? "s n’ont" : " n’a"} pas de sexe indiqué et ${r.sansSexe.length > 1 ? "ne sont" : "n’est"} pas dans le tableau`)}
+    ${alerte(r.sansDate, `${r.sansDate.length} élève${r.sansDate.length > 1 ? "s n’ont" : " n’a"} pas de date de naissance (âge non compté)`)}
     ${alerte(r.agesHors, `Âge trop petit pour les colonnes du ${String(niveauClasse(d)).slice(0, 2)} (à partir de ${r.g.ageMin} ans), vérifiez la date de naissance`)}
     ${alerte(r.totHors, `Sco-Total en dehors des colonnes (${r.g.tots[0]} à ${r.g.tots.at(-1)})`)}
     <section class="card">
