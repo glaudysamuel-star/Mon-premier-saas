@@ -129,7 +129,6 @@ Les questions à régler sont listées dans `ETUDE_CONCURRENT.md`, section 5 :
 ### 2.4 Plus tard
 - Présences et taux de fréquentation.
 - Tableau récapitulatif officiel.
-- Groupes d'EPS.
 - Répartition mensuelle des leçons, quand les progressions officielles seront disponibles.
 - Bulletin individuel de l'élève, sur modèle officiel.
 - Emails automatiques (après le nom de domaine), pixels publicitaires, codes promo.

@@ -361,3 +361,12 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Le nom sur les fiches** (`users.nom_fiches`) : modifiable tant que le compte n'a qu'une classe et n'a rien imprimé (pour corriger une faute de frappe) ; fixé pour de bon à la première impression réussie ou à la création d'une 2e classe. Il est alors imposé par le serveur dans toutes les classes du compte, même si le téléphone envoie un autre nom. Changer le nom du compte (Mon compte) ne change pas le nom des fiches.
 - **Admin** : fiche utilisateur → « Classes et nom sur les fiches » : nombre de classes par année (1 à 20) et nom sur les fiches, motif obligatoire, noté au journal (`utilisateur:classes`). Pour un vrai cas : double flux, cours multigrade, nom mal écrit.
 - **Comptes existants** : ceux qui ont déjà plus de 2 classes de l'année les gardent, mais ne peuvent plus en créer. Leurs classes prennent toutes le nom de leur plus ancienne classe dès la prochaine synchronisation ou impression.
+
+## 15/12/2026 — Groupes d'EPS
+
+- Demande du propriétaire, après l'étude du concurrent (`ETUDE_CONCURRENT.md`, ligne « Groupes d'EPS ») : former des équipes équilibrées filles / garçons, les ajuster à la main et imprimer la fiche des groupes.
+- **Répartition** (`epsRepartir` dans `public/app/eps.js`) : filles mélangées, puis garçons mélangés, puis élèves sans sexe indiqué ; chacun va dans le groupe qui a le moins d'élèves de son sexe, puis le moins d'élèves en tout. Résultat : filles, garçons et effectifs à un près d'un groupe à l'autre. Le mélange utilise `crypto.getRandomValues`.
+- **Nouveaux élèves** : « Placer ces élèves dans les groupes » les répartit de la même façon sans déplacer les autres. « Refaire la répartition » demande confirmation, car elle efface les changements faits à la main.
+- **Données** : `data.eps = { n, noms, aff }` dans le document de la classe (hors connexion, synchronisé). Aucun nouvel endpoint ; le serveur garde sa limite de taille de classe.
+- **Fiche** : A4 vertical, même en-tête que les fiches de notes, deux groupes par ligne, lignes vides pour que les tableaux d'une même ligne aient la même hauteur. Type d'impression `eps` ajouté à `TYPES_FICHE` (essai, année scolaire ou fiche débloquée avec le carnet, comme les autres fiches).
+- Aucun texte ni présentation repris du concurrent : seule l'idée du module vient de l'étude.

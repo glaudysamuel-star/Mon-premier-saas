@@ -47,6 +47,11 @@ Module de l'application : `public/app/notes.js` (écrans, barèmes, calculs, fic
 - **Fiches imprimées** sur les modèles papier fournis par des enseignants (IEPP Divo 3) : CP1 à CM1 en A4 vertical (« DRENA / IEPP / EPP », « Évaluation N° … du … », Rang en 1re colonne, élèves par ordre alphabétique, tableau STATISTIQUES, signatures) ; CM2 en A4 paysage sur le modèle officiel de la cellule des évaluations, avec ses couleurs (matricule, sexe M/F, noms des filles en gras, décision, rang, tableau inscrits / composés / admis / absents). La DRENA, l'inspection et le secteur pédagogique viennent de l'inscription ; le matricule ne se saisit qu'au CM2.
 - Imprimer et exporter suivent les mêmes droits que les autres fiches (essai, année scolaire ou fiche débloquée avec le carnet) ; la saisie et les résultats à l'écran sont libres.
 
+## Groupes d'EPS
+Module de l'application : `public/app/eps.js`. Depuis *Ma classe → Groupes d’EPS* : l'enseignant choisit le nombre de groupes (2 à 8), Fichéo mélange les élèves et met autant de filles et de garçons dans chaque groupe (à un près). L'enseignant change un élève de groupe avec la liste à côté de son nom, renomme les groupes (« Les Lions »…), place les nouveaux élèves sans défaire les groupes, et imprime la **fiche des groupes** (A4, en-tête DRENA / IEPP / EPP, un tableau par groupe avec effectif, garçons et filles).
+- Les groupes sont dans le document de la classe (`data.eps`), donc enregistrés hors connexion et synchronisés comme le reste.
+- L'impression suit les mêmes droits que les autres fiches (type `eps`).
+
 ## Profils et écoles (version 3)
 - À l'inscription, chacun choisit son profil : enseignant tenant de classe, directeur d'école ou conseiller pédagogique. Le profil se change dans *Mon compte*.
 - Le directeur crée son école dans *Mon école* et envoie le lien de l'école sur WhatsApp (`…/app/?ecole=EC-XXXXXX`). L'enseignant touche le lien, se connecte, et la page « Rejoindre une école » s'ouvre avec le bouton de demande (il peut aussi taper le code dans *Mon compte → Mon école*). Le directeur accepte ensuite sa demande. L'école est vérifiée quand 2 enseignants l'ont rejointe.

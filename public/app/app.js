@@ -916,6 +916,10 @@ function renderClass(id) {
       <span class="badge mango">${ic("bulb")}</span>
       <span class="grow"><h2>Fiches de réflexion</h2><span class="muted">Faites le point sur votre semaine : aspects positifs, à améliorer, suggestions.</span></span>
       ${ic("chev", "ic chev")}</a>
+    <a class="card class-card" href="#/classe/${id}/eps">
+      <span class="badge">${ic("users")}</span>
+      <span class="grow"><h2>Groupes d’EPS</h2><span class="muted">Fichéo forme des groupes équilibrés filles et garçons, vous ajustez et imprimez la fiche.</span></span>
+      ${ic("chev", "ic chev")}</a>
     <a class="card class-card" href="#/classe/${id}/aser">
       <span class="badge orange">${ic("chart")}</span>
       <span class="grow"><h2>Test ASER</h2><span class="muted">Faites passer le test élève par élève, Fichéo calcule les totaux et prépare la fiche officielle.</span></span>
@@ -1059,6 +1063,7 @@ function render() {
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;
   if (routeNotes(location.hash)) return;
+  if (routeEps(location.hash)) return;
   if (routeVisites(location.hash)) return;
   if (routeEcole(location.hash)) return;
   const m = location.hash.match(/^#\/classe\/([A-Za-z0-9]+)/);

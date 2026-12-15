@@ -704,3 +704,29 @@ table.tb.tb-fin td, table.tb.tb-fin th { padding-right: 2px; }
 .bc-sign td { border: .8pt solid #000; height: 26mm; vertical-align: top; text-align: center; padding: 1mm 2mm; position: relative; }
 .bc-petit { font-size: 6.5pt; margin-top: 3mm !important; }
 .bc-bas { position: absolute; left: 0; right: 0; bottom: 1.5mm; font-size: 6.5pt; font-style: italic; }
+
+/* Groupes d'EPS */
+.eps-n { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
+.eps-n .btn { min-width: 48px; font-size: 22px; padding: 0; }
+.eps-n b { font-size: 26px; min-width: 32px; text-align: center; }
+.eps-aide { margin: 0 4px 12px; }
+.eps-groupes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+@media (max-width: 720px) { .eps-groupes { grid-template-columns: 1fr; } }
+.eps-groupe { border-top: 5px solid var(--eps-c); margin-bottom: 0; }
+.eps-groupe { --eps-c: var(--color-primary); }
+.eps-c1 { --eps-c: #F4A621; } .eps-c2 { --eps-c: #8FA8F0; } .eps-c3 { --eps-c: var(--color-success); }
+.eps-sans { border: 1.5px dashed var(--color-border); }
+.eps-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.eps-tete h2 { font-size: 18px; }
+.eps-titre { flex: 1 1 140px; min-height: 44px; font: 700 17px var(--font-title); color: var(--color-primary); border-color: transparent; background: var(--color-bg, #F7F8FC); }
+.eps-liste { list-style: none; margin: 0; padding: 0; }
+.eps-liste li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--color-border); }
+.eps-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.eps-sexe { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--font-title); background: var(--color-border); color: var(--color-text-muted); }
+.eps-sexe.g { background: #E4EAFB; color: #243B7A; } .eps-sexe.f { background: #FDEBCB; color: #8A5A00; }
+.eps-dep { flex: none; width: 128px; min-height: 40px; padding: 6px 8px; font-size: 15px; }
+.eps-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 5mm; align-items: start; }
+.eps-t { break-inside: avoid; }
+.eps-t .c-n { width: 9mm; } .eps-t .c-s { width: 13mm; }
+.eps-t th.eps-gnom { font: 700 11pt 'Fiche Calibri', Calibri, Carlito, sans-serif; height: 8mm; background: #eee; color: #000; }
+.eps-t tfoot td { font-size: 8.5pt; text-align: left; height: 6mm; }
