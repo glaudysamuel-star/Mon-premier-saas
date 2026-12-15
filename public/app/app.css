@@ -623,3 +623,60 @@ table.tb.tb-fin td, table.tb.tb-fin th { padding-right: 2px; }
 .etoile:active svg { transform: scale(.88); }
 .etoile:focus-visible { outline: 3px solid var(--color-primary-light); }
 @media (max-width: 360px) { .etoile { width: 46px; height: 46px; } }
+
+/* ---------- Bulletins de visite de classe (conseiller) ---------- */
+.vi-ligne { text-decoration: none; color: inherit; align-items: center; }
+.vi-choix { display: flex; flex-wrap: wrap; gap: 8px; }
+.vi-opt { min-height: 44px; padding: 8px 14px; border: 2px solid var(--color-border); border-radius: 12px; background: var(--color-surface); font: 600 15px var(--font-body); color: var(--color-text); cursor: pointer; }
+.vi-opt.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.vi-eff { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; }
+.vi-rub { margin-top: 14px; }
+.vi-rub-t { display: block; font: 700 15px var(--font-title); color: var(--color-primary); margin-bottom: 4px; }
+.vi-el { padding: 10px 0; border-top: 1px solid var(--color-border); }
+.vi-el > span { display: block; font-size: 15px; line-height: 1.3; margin-bottom: 8px; }
+.vi-notes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.vi-notes button { min-height: 44px; border: 2px solid var(--color-border); border-radius: 10px; background: var(--color-surface); font: 700 14px var(--font-title); color: var(--color-primary); cursor: pointer; padding: 0; }
+.vi-notes button.on { background: var(--color-secondary); border-color: var(--color-secondary); color: #161B33; }
+.vi-pts { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 5px; }
+.vi-pts button { min-height: 44px; border: 2px solid var(--color-border); border-radius: 10px; background: var(--color-surface); font: 700 15px var(--font-title); color: var(--color-primary); cursor: pointer; padding: 0; }
+.vi-pts button.on { background: var(--color-secondary); border-color: var(--color-secondary); color: #161B33; }
+.vi-pts .vi-demi { font-size: 13px; }
+.vi-pts .vi-demi:disabled { opacity: .4; cursor: default; }
+.vi-sous { float: right; font: 500 14px var(--font-accent); color: var(--color-text); }
+.vi-total { position: sticky; bottom: 8px; z-index: 2; border: 2px solid var(--color-primary); }
+.vi-total-l { display: flex; justify-content: space-between; align-items: baseline; font: 700 17px var(--font-title); color: var(--color-primary); }
+.vi-total-l b { font-size: 24px; }
+.vi-total-l small { font-size: 15px; color: var(--color-text); }
+.vi-actions { display: grid; gap: 10px; margin: 6px 0 16px; }
+
+/* Fiche A4 : modèle « Bulletin de visite de classe » de l'IEPP */
+.bv-fiche { font: 400 9.6pt 'Fiche Sans', Arial, sans-serif; }
+.bv-fiche p { margin: 0; line-height: 1.5; }
+.bv-head { display: flex; justify-content: space-between; gap: 6mm; margin-bottom: 4mm; }
+.bv-g { width: 62%; text-align: center; }
+.bv-g .bv-al { text-align: left; }
+.bv-d { text-align: center; padding-right: 6mm; }
+.bv-tr { letter-spacing: -.5px; }
+.bv-titre { text-align: center; font-weight: 700; font-size: 11.5pt; text-decoration: underline; margin: 3mm 0 3mm; }
+.bv-fiche table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.bv-id, .bv-seance { border: 1pt solid #000; margin-bottom: 3mm; }
+.bv-id th { background: #D9D9D9; border: 1pt solid #000; padding: 1mm; font-size: 9.6pt; text-align: center; }
+.bv-id td, .bv-seance td { border: 1pt solid #000; padding: 1.5mm 2mm; vertical-align: top; }
+.bv-cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 2mm; margin: 1.5mm 0; }
+.bv-c { text-align: center; }
+.bv-case { display: inline-block; width: 3.6mm; height: 3.6mm; border: .8pt solid #000; vertical-align: middle; text-align: center; line-height: 3.4mm; font-size: 8pt; font-weight: 700; margin-left: 1mm; }
+.bv-sep { border-top: 1pt solid #000; margin: 1mm -2mm 0; padding: 1mm 2mm 0; }
+.bv-entoure { border: .8pt solid #000; border-radius: 3mm; padding: 0 1.2mm; }
+.bv-duree { text-align: center; vertical-align: middle !important; }
+.bv-iii { font-weight: 700; margin: 1mm 0 1.5mm 10mm !important; }
+.bv-grille th, .bv-grille td { border: .8pt solid #000; padding: .6mm 1.5mm; font-size: 8.6pt; }
+.bv-grille thead th { background: #D9D9D9; text-align: center; font-weight: 700; }
+.bv-grille .bv-cn { width: 11mm; }
+.bv-rub { font-weight: 700; vertical-align: middle; }
+.bv-n { text-align: center; font-weight: 700; }
+.bv-leg { font-size: 8pt; font-style: italic; text-align: center; margin-top: 1.5mm !important; }
+.bi-grille td, .bi-grille th { padding: .5mm 1.5mm; font-size: 8.4pt; }
+.bi-sous { display: block; font-weight: 400; font-size: 8pt; margin-top: 1mm; }
+.bi-note { text-align: center; white-space: nowrap; }
+.bi-note b { display: inline-block; min-width: 7mm; }
+.bi-total td { font-weight: 700; background: #EFEFEF; }

@@ -65,9 +65,12 @@
   - [ ] Côté propriétaire : faire un vrai paiement de formule école (3 classes) et vérifier que chaque enseignant voit son année scolaire
   - [ ] Côté propriétaire : faire relire par un juriste les nouveaux articles des CGV (formule école, espace directeur)
   - [x] Étape 5, partie 1 : secteur du conseiller (code SC-XXXXXX), rattachement des écoles par leur directeur, secteur reconnu à 2 écoles vérifiées, tableau de bord de chaque école vérifiée, fiches de l'école imprimables gratuitement (15/12/2026)
-  - [ ] Étape 5, partie 2 : fiches de visite de classe et d'observation (en attente des modèles officiels)
+  - [x] Étape 5, partie 2 : bulletins du conseiller, au choix : inspection pédagogique noté sur 100 (modèle IEPP Divo 3) et visite de classe (TB à Insf.), remplis sur le téléphone, imprimés en A4 (15/12/2026)
+  - [x] Côté propriétaire : bulletins authentiques de l'IEPP Divo 3 reçus le 15/12/2026 (inspection pédagogique ; développement de compétences, recto seulement)
+  - [ ] Côté propriétaire : photo du verso du « Bulletin de visite de classe : développement de compétences » (pour l'ajouter comme 3e modèle)
+  - [ ] Côté propriétaire : faire essayer le bulletin d'inspection à un vrai conseiller (notes, totaux, impression A4)
   - [x] Côté propriétaire : photos reçues le 15/12/2026 (bulletin de visite primaire, page 1 coupée ; modèle du secondaire ; fiche APC non officielle), retranscrites dans MODELES_CONSEILLER.md
-  - [ ] Côté propriétaire : photo de la fin de la page 1 et de la page 2 du bulletin de visite du primaire
+  - [ ] Côté propriétaire : photo de la fin de la page 1 et de la page 2 du bulletin de visite du primaire (modèle 2018-2019)
   - [ ] Côté propriétaire : dire si la fiche APC est pour les enseignants, le conseiller, ou les deux
   - [ ] Côté propriétaire : essayer avec un vrai conseiller et 2 écoles (code du secteur envoyé sur WhatsApp aux directeurs)
   - [ ] Plus tard, si besoin : reconnaître un secteur à la main depuis l'admin (comme pour les écoles)

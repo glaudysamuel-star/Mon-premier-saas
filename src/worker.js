@@ -9,6 +9,7 @@ import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueP
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
 import { anneePassee, classesDeLAnnee } from "./synthese.js";
+import { visitesPourExport, opsSuppressionVisites } from "./visites.js";
 import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPourExport } from "./avis.js";
 import { PROFILS, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
@@ -88,6 +89,10 @@ async function ensureSchema(db) {
       nom TEXT NOT NULL DEFAULT '', lieu TEXT NOT NULL DEFAULT '', publication INTEGER NOT NULL DEFAULT 0, statut TEXT NOT NULL DEFAULT 'nouveau',
       ordre INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL, modifie_le INTEGER NOT NULL, modere_le INTEGER, modere_par TEXT)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS avis_statut ON avis(statut, modere_le)`),
+    // Bulletins de visite de classe du conseiller pédagogique (à lui seul)
+    db.prepare(`CREATE TABLE IF NOT EXISTS visites (id TEXT PRIMARY KEY, conseiller_id TEXT NOT NULL, data TEXT NOT NULL, date_visite TEXT NOT NULL,
+      enseignant TEXT NOT NULL DEFAULT '', ecole TEXT NOT NULL DEFAULT '', classe TEXT NOT NULL DEFAULT '', cree_le INTEGER NOT NULL, modifie_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS visites_conseiller ON visites(conseiller_id, date_visite)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
@@ -531,6 +536,7 @@ async function handleApi(req, env, ctx) {
       paiements: commandes.results.map((c) => ({ ...c, cree_le: iso(c.cree_le), payee_le: iso(c.payee_le) })),
       impressions: impressions.results.map((i) => ({ ...i, cree_le: iso(i.cree_le) })),
       avis_sur_ficheo: monAvis,
+      bulletins_de_visite: user.profil === "conseiller" || (await env.DB.prepare(`SELECT 1 FROM visites WHERE conseiller_id = ? LIMIT 1`).bind(user.id).first()) ? await visitesPourExport(env, user.id) : [],
       fiches_debloquees: fiches.results.map((f) => ({ fiche: f.fiche_id, type: f.type, debloquee_le: iso(f.debut), jusqua: iso(f.jusqua) })),
       parrainage: { code: user.code_parrain || null,
         collegues_invites: filleuls.results.map((f) => ({ inscrit_le: iso(f.inscrit_le), statut: f.statut, jours_offerts: f.jours || 0, le: iso(f.recompense_le) })) },
@@ -553,6 +559,7 @@ async function handleApi(req, env, ctx) {
       ...suppressionParrainage(env, user.id, anonyme),
       ...opsSuppressionEcole(env, user.id),
       ...opsSuppressionAvis(env, user.id),
+      ...opsSuppressionVisites(env, user.id),
       env.DB.prepare(`UPDATE commandes SET user_id = ? WHERE user_id = ?`).bind(anonyme, user.id),
       env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(user.id),
@@ -721,6 +728,8 @@ async function handleApi(req, env, ctx) {
     const a = vueAcces(user), now = Date.now();
     let pendant = a.peutImprimer ? a.statut : "refuse";
     if (type === "ecole") pendant = (await peutImprimerEcole(env, user, now)) || "refuse";
+    // Bulletin de visite : le profil conseiller est gratuit, il imprime ses bulletins sans condition
+    else if (type === "visite") pendant = user.profil === "conseiller" && !user.suspendu ? "conseiller" : "refuse";
     else if (!a.peutImprimer && !user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
       const d = await env.DB.prepare(`SELECT 1 FROM fiches_debloquees WHERE user_id = ? AND fiche_id = ? AND jusqua > ?`).bind(user.id, b.fiche, now).first();
       if (d) pendant = "carnet";
@@ -742,6 +751,11 @@ async function handleApi(req, env, ctx) {
     if (!type || !fiche) return json({ error: "Fiche inconnue." }, 400);
     if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
     const now = Date.now();
+    // Bulletin de visite : réservé au conseiller (gratuit), jamais avec le carnet
+    if (type === "visite") {
+      if (user.profil === "conseiller") return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
+      return json({ error: "Les bulletins de visite sont réservés aux conseillers pédagogiques." }, 403);
+    }
     // Fiches de l'école : jamais avec le carnet, seulement l'essai ou l'espace directeur
     if (type === "ecole") {
       if (await peutImprimerEcole(env, user, now)) return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });

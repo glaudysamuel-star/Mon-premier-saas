@@ -6,6 +6,7 @@
 
 import { tableauEcole, anneeEnCours, MOTIF_ANNEE } from "./synthese.js";
 import { etatVerification } from "./ecoles.js";
+import { routesVisites } from "./visites.js";
 
 export const SEUIL_SECTEUR = 2;
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -147,6 +148,9 @@ export async function routesSecteur({ req, env, user, path, method, json, limite
     return json({ error: "Cette page est réservée aux conseillers pédagogiques. Changez votre profil dans Mon compte." }, 403);
   const now = Date.now();
   const corps = async () => (await req.json().catch(() => null)) || {};
+  // Bulletins de visite de classe : au conseiller, même sans secteur (src/visites.js)
+  const rv = await routesVisites({ req, env, user, path, method, json, limite, tropDeTentatives });
+  if (rv) return rv;
   const secteur = await secteurDuConseiller(env, user.id);
 
   if (path === "/api/secteur" && method === "GET") return json(await vueMonSecteur(env, user));

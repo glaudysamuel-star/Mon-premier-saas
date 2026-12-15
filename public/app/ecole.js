@@ -34,7 +34,9 @@ function carteEspaceProfil() {
   if (p === "directeur") return `<a class="card class-card espace" href="#/ecole" id="carteEcole"><span class="badge mango">${ic("school")}</span>
     <span class="grow"><h2>Mon école</h2><span class="muted" id="carteEcoleTxt">Vos enseignants, le code de l’école</span></span>${ic("chev", "ic chev")}</a>`;
   if (p === "conseiller") return `<a class="card class-card espace" href="#/secteur" id="carteSecteurAccueil"><span class="badge mango">${ic("school")}</span>
-    <span class="grow"><h2>Mon secteur</h2><span class="muted" id="carteSecteurTxt">Les écoles de votre secteur et leurs chiffres</span></span>${ic("chev", "ic chev")}</a>`;
+    <span class="grow"><h2>Mon secteur</h2><span class="muted" id="carteSecteurTxt">Les écoles de votre secteur et leurs chiffres</span></span>${ic("chev", "ic chev")}</a>
+    <a class="card class-card espace" href="#/visites" id="carteVisitesAccueil"><span class="badge mango">${ic("clip")}</span>
+    <span class="grow"><h2>Bulletins de visite et d’inspection</h2><span class="muted">Remplis au téléphone, imprimés sur le modèle de l’inspection</span></span>${ic("chev", "ic chev")}</a>`;
   return "";
 }
 // Petit résumé de la carte « Mon école » (demandes en attente), si internet
@@ -677,6 +679,8 @@ function dessinerSecteur(r) {
   setView(`${tete}<div class="page-head"><div><p class="muted">Mon secteur</p><h1>Secteur ${esc(s.nom)}</h1><p class="muted small">${lieuFr(s)}</p></div></div>
     ${et.reconnu ? `<div class="alert alert-success"><b>Secteur reconnu</b> ${et.ecoles} écoles vérifiées l’ont rejoint. Touchez « Tableau » pour voir les chiffres d’une école.</div><div id="sectTuiles"></div>`
       : `<div class="alert alert-info"><b>Secteur en attente</b> Les chiffres des écoles s’ouvriront quand ${et.seuil} écoles vérifiées auront rejoint votre secteur (<span class="num">${Math.min(et.ecoles, et.seuil)}</span> sur <span class="num">${et.seuil}</span>). Une école est vérifiée quand 2 enseignants l’ont rejointe.</div>`}
+    <a class="card class-card espace" href="#/visites" id="carteVisites"><span class="badge mango">${ic("clip")}</span>
+      <span class="grow"><b>Bulletins de visite et d’inspection</b><span class="muted small" style="display:block">Inspection notée sur 100 ou visite de classe, imprimées sur le modèle de l’inspection</span></span>${ic("chev", "ic chev")}</a>
     <div class="card"><b class="card-t">Code du secteur</b>
       <p class="muted small" style="margin:6px 0 10px">Envoyez le lien sur WhatsApp : chaque directeur l’ouvre sur son téléphone, avec son compte, et demande à rattacher son école. Il peut aussi taper le code dans Mon école, Secteur pédagogique. Vous acceptez ensuite sa demande ici.</p>
       <div class="code-ecole num" id="codeSecteur">${esc(s.code)}</div>

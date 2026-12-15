@@ -293,6 +293,16 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Pages publiques** : Tarifs (bloc « Pour les écoles »), FAQ et CGV (offres, durée) mentionnent les deux offres. Les visuels marketing ne poussent pas de prix.
 
 
+## 15/12/2026 — Version 3, étape 5 (partie 2) : bulletins de visite et d'inspection du conseiller
+
+- **Deux modèles, au choix du conseiller** (choix du propriétaire) : « Inspection (noté sur 100) », sur le bulletin d'inspection pédagogique authentique de l'IEPP Divo 3, et « Visite de classe », sur le bulletin de visite du primaire (appréciations TB, B, AB, P, Insf.), gardé lui aussi. Les grilles sont retranscrites dans `MODELES_CONSEILLER.md`, sans rien ajouter. Le bulletin « développement de compétences » viendra quand son verso sera reçu.
+- **Données personnelles** : la photo du bulletin d'inspection rempli porte les données d'un vrai enseignant ; aucune n'est reprise. Les tests et les vidéos utilisent des noms fictifs.
+- **Notes** : chaque élément du bulletin d'inspection se note de 0 au maximum du modèle, par demi-point (le serveur refuse tout le reste). Le téléphone montre les totaux par rubrique et sur 100 ; la fiche A4 les imprime (colonnes POIDS et NOTATION du modèle).
+- **Un bulletin appartient au conseiller qui l'a rempli** : lui seul le voit, le modifie, l'imprime et le supprime (`/api/secteur/visites`, table `visites`). Le directeur et l'enseignant ne le voient pas dans Fichéo : le conseiller le leur remet imprimé, comme aujourd'hui. Il est dans « Télécharger mes données » et supprimé avec le compte.
+- **Ça marche sans secteur reconnu** (on remplit à la main). Avec un secteur reconnu, choisir l'école et la classe remplit l'école, le maître et l'effectif (F / G) depuis le tableau de bord ; jamais de nom d'élève.
+- **Brouillon sur le téléphone** tant que le bulletin n'est pas enregistré (3G coupée pendant la visite). Le numéro proposé compte les bulletins du même type de l'année scolaire.
+- **Impression gratuite** pour le conseiller (profil gratuit), notée « conseiller » dans le journal des impressions. Au plus 2 000 bulletins par compte et 120 enregistrements par heure.
+
 ## 15/12/2026 — Version 3, étape 5 (partie 1) : le conseiller pédagogique
 
 - **Secteur** : le conseiller crée son secteur (nom, IEPP, DRENA) dans *Mon secteur* et reçoit un code `SC-XXXXXX` (même alphabet que les codes d'école, sans 0/O ni 1/I/L). Un secteur par conseiller, un secteur par école.
@@ -302,7 +312,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Choix fait sans vous demander** : le conseiller voit aussi le nom du maître de chaque classe, comme le directeur (le cahier des charges dit « mêmes chiffres que le directeur »). C'est utile pour préparer les visites de classe. À retirer facilement si vous préférez.
 - **Impression** : un conseiller reconnu imprime gratuitement les fiches « Résultats de l'école » et « Bilan de fin d'année » des écoles de son secteur (profil gratuit). Le serveur le décide (`peutImprimerEcole` → « conseiller »).
 - **Comptes de test** : la connexion de test (`/api/auth/dev`, seulement avec `DEV_LOGIN=1`) passe de 5 à 8 comptes pour avoir un conseiller et trois écoles.
-- **Partie 2 (fiches de visite de classe et d'observation)** : pas commencée. Il faut les modèles officiels (photos), comme pour les fiches PNAPAS : rien n'est inventé.
+- **Partie 2 (bulletins du conseiller)** : faite le 15/12/2026, voir plus bas.
 
 ## 15/12/2026 — Lien d'invitation (école et secteur)
 

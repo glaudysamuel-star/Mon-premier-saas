@@ -107,7 +107,37 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
 .el .rg { font-family: DMM; font-size: 22px; text-align: center; justify-self: end; width: 56px; padding: 4px 0; border-radius: 12px; background: var(--mangue); color: var(--texte); }
 .el .moy, .el .rg { animation: pop .4s calc(var(--t) + var(--d)); }
 
-/* ---------- Scène 7 : les années passées ---------- */
+/* ---------- Scène 7 : bulletin de visite ---------- */
+.bv-tel { left: 80px; top: 420px; width: 520px; height: 820px; margin: 0; }
+.bv-champ { display: grid; grid-template-columns: 150px 1fr auto; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--trait); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; font-size: 24px; }
+.bv-champ span { color: var(--muted); }
+.bv-champ b { font-weight: 600; white-space: nowrap; overflow: hidden; }
+.bv-champ .tape { animation: frappe .6s calc(var(--t) + var(--d)) steps(16); }
+@keyframes frappe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.bv-champ .auto { font-style: normal; font-family: DMM; font-size: 18px; background: var(--mangue); color: var(--texte); border-radius: 10px; padding: 2px 8px; animation: pop .4s calc(var(--t) + var(--d)); }
+.bv-gt { font-family: PJS; font-weight: 800; font-size: 26px; color: var(--encre); margin: 16px 0 8px; }
+.bv-l { margin-bottom: 12px; }
+.bv-l > span { display: block; font-size: 22px; margin-bottom: 6px; }
+.bv-n { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.bv-tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding: 12px 16px; border: 3px solid var(--encre); border-radius: 16px; background: #fff; font: 800 26px PJS; color: var(--encre); }
+.bv-tot b { font-family: DMM; font-size: 40px; font-weight: 500; }
+.bv-tot small { font-family: DMM; font-size: 24px; color: var(--texte); }
+.a4tot { display: flex; justify-content: space-between; border: 2px solid #000; border-top: 0; background: #EFEFEF; padding: 6px 10px; font: 700 18px Arial, sans-serif; color: #000; }
+.bv-n i { font-style: normal; height: 44px; border: 2px solid var(--trait); border-radius: 10px; display: grid; place-items: center; font-family: PJS; font-weight: 700; font-size: 19px; color: var(--encre); background: #fff; }
+.bv-n i.on { animation: choisi .35s calc(var(--t) + var(--d)); }
+@keyframes choisi { from { background: #fff; border-color: var(--trait); transform: scale(1); } 50% { transform: scale(1.15); } to { background: var(--mangue); border-color: var(--mangue); transform: scale(1); } }
+.a4 { left: 610px; top: 560px; width: 400px; height: 560px; background: #fff; border-radius: 8px; box-shadow: 0 24px 50px rgba(0,0,0,.35); padding: 26px 24px; transform: rotate(5deg); }
+.sortA4 { animation: sortA4 .9s calc(var(--t) + var(--d)) cubic-bezier(.2,.8,.2,1); }
+@keyframes sortA4 { from { opacity: 0; transform: translate(-300px, 120px) rotate(-8deg) scale(.6); } to { opacity: 1; transform: rotate(5deg); } }
+.a4t { font: 700 17px Arial, sans-serif; text-align: center; text-decoration: underline; color: #000; margin-bottom: 14px; }
+.a4id { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.a4id i { height: 110px; border: 2px solid #000; background: repeating-linear-gradient(180deg, transparent 0 20px, #C9CDD9 20px 22px); }
+.a4g { border: 2px solid #000; }
+.a4g span { display: grid; grid-template-columns: 1fr 70px; height: 38px; border-bottom: 1px solid #555; }
+.a4g span i { border-right: 1px solid #555; background: linear-gradient(transparent 16px, #C9CDD9 16px 20px, transparent 20px); margin-right: 0; }
+.a4g span b { display: grid; place-items: center; font: 700 18px Arial, sans-serif; color: #000; }
+
+/* ---------- Scène 8 : les années passées ---------- */
 .trajet { left: 80px; right: 80px; top: 560px; height: 170px; display: flex; align-items: center; gap: 24px; }
 .petitrond { flex: none; width: 150px; height: 150px; border-radius: 50%; background: var(--encre); display: grid; place-items: center; }
 .petitrond.insp { background: var(--muted); }
@@ -281,9 +311,40 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
   </div>
 </div>
 
-<!-- 7. Les résultats des années passées (57,5 → 69,5 s) -->
-<div class="fond clair" style="--t:57.5s;--f:69.4s"></div>
-<div class="scene fonce" style="--t:57.6s;--f:69.5s">
+<!-- 7. Les bulletins de visite et d'inspection (57,5 → 69,5 s) -->
+<div class="scene sombre" style="--t:57.5s;--f:69.5s">
+  <div class="abs puce in" style="--d:.1s">Vos visites et inspections</div>
+  <div class="abs titre in" style="top:200px;font-size:76px;--d:.3s">Vos bulletins,<br><span class="m">remplis au téléphone.</span></div>
+  <div class="abs tel bv-tel in" style="--d:.8s"><div class="ecran">
+    <div class="barreH"><img src="../ficheo-logo-blanc.svg" alt=""></div>
+    <div class="zone">
+      <h5>Bulletin d’inspection</h5>
+      <p class="sous">EPP Les Flamboyants · CE1 B</p>
+      <div class="bv-champ"><span>Enseignant</span><b class="tape" style="--d:1.7s">KOUADIO Marie</b><em class="auto" style="--d:1.9s">auto</em></div>
+      <div class="bv-champ"><span>Effectif</span><b class="tape" style="--d:2.1s">45 · F 23 · G 22</b><em class="auto" style="--d:2.3s">auto</em></div>
+      <p class="bv-gt">Grille d’observation</p>
+      <div class="bv-l"><span>Conformité avec le programme</span><div class="bv-n"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i class="on" style="--d:3.1s">5</i></div></div>
+      <div class="bv-l"><span>Gestion du temps</span><div class="bv-n"><i>0</i><i>1</i><i>2</i><i>3</i><i class="on" style="--d:3.6s">4</i><i>5</i></div></div>
+      <div class="bv-l"><span>Qualité de la fiche de préparation</span><div class="bv-n"><i>0</i><i>1</i><i>2</i><i>3</i><i class="on" style="--d:4.1s">4</i><i>5</i></div></div>
+      <div class="bv-tot"><span>Total</span><span><b class="compte" style="--v:78;--d:4.5s"></b> <small>/ 100</small></span></div>
+    </div>
+  </div></div>
+  <div class="abs a4 sortA4" style="--d:5.4s">
+    <p class="a4t">BULLETIN D’INSPECTION PÉDAGOGIQUE</p>
+    <div class="a4id"><i></i><i></i></div>
+    <div class="a4g"><span><i></i><b>2,5/3</b></span><span><i></i><b>2/2</b></span><span><i></i><b>5/5</b></span><span><i></i><b>4/5</b></span><span><i></i><b>4,5/5</b></span><span><i></i><b>4/5</b></span><span><i></i><b>3/3</b></span><span><i></i><b>1,5/2</b></span></div>
+    <div class="a4tot"><span>TOTAL (T)</span><span>78 / 100</span></div>
+  </div>
+  <div class="abs gains" style="top:1290px">
+    <div class="gain glisse" style="--d:6.2s"><span class="ok"><svg><use href="#coche"/></svg></span>Maître, classe et effectif remplis tout seuls</div>
+    <div class="gain glisse" style="--d:7.8s"><span class="ok"><svg><use href="#coche"/></svg></span>Note sur 100 calculée toute seule</div>
+    <div class="gain glisse" style="--d:9.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Imprimé sur les modèles de l’inspection</div>
+  </div>
+</div>
+
+<!-- 8. Les résultats des années passées (69,5 → 81,5 s) -->
+<div class="fond clair" style="--t:69.5s;--f:81.4s"></div>
+<div class="scene fonce" style="--t:69.6s;--f:81.5s">
   <div class="abs puce in" style="--d:.1s">Les résultats d’avant</div>
   <div class="abs titre in" style="top:200px;font-size:72px;--d:.3s">Plus besoin d’aller<br>à l’<span class="m">inspection</span><br>pour les retrouver.</div>
   <div class="abs trajet in" style="--d:.7s">
@@ -312,17 +373,17 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
   </div>
 </div>
 
-<!-- 8. Confidentialité (69,5 → 75 s) -->
-<div class="scene sombre" style="--t:69.5s;--f:75s">
+<!-- 9. Confidentialité (81,5 → 87 s) -->
+<div class="scene sombre" style="--t:81.5s;--f:87s">
   <svg class="abs cadenas" viewBox="0 0 100 120"><g fill="none" stroke="#F4A621" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M28 52V34a22 22 0 0 1 44 0v18"/><rect x="14" y="52" width="72" height="58" rx="12"/><path d="M50 74v14"/></g></svg>
   <div class="abs grand in" style="top:980px;font-size:84px;--d:.9s">Seulement<br><span class="m">des chiffres.</span></div>
   <div class="abs grand in" style="top:1230px;font-size:50px;font-weight:700;--d:1.8s">Jamais le nom ni la note<br>d’un élève.</div>
   <div class="abs grand in" style="top:1460px;font-family:SS3;font-weight:400;font-size:38px;color:#8FA8F0;--d:2.8s">Chaque enseignant choisit<br>les classes qu’il partage.</div>
 </div>
 
-<!-- 9. Trois étapes (75 → 83 s) -->
-<div class="fond clair" style="--t:75s;--f:82.9s"></div>
-<div class="scene fonce" style="--t:75.1s;--f:83s">
+<!-- 10. Trois étapes (87 → 95 s) -->
+<div class="fond clair" style="--t:87s;--f:94.9s"></div>
+<div class="scene fonce" style="--t:87.1s;--f:95s">
   <div class="abs titre in" style="top:200px;--d:.3s">Démarrez<br><span class="m">en 3 étapes.</span></div>
   <div class="abs etape glisse" style="top:560px;--d:1.0s"><span class="num">1</span><div>Créez votre secteur<small>Profil « Conseiller pédagogique »</small></div></div>
   <div class="abs etape glisse" style="top:840px;--d:2.4s"><span class="num">2</span><div>Envoyez le lien à vos directeurs<small>Sur WhatsApp, en un geste</small></div></div>
@@ -330,12 +391,12 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
   <div class="abs gratuit" style="top:1480px"><div class="badge pop" style="--d:5.2s">100 % gratuit pour vous</div></div>
 </div>
 
-<!-- 10. Fin (83 → 90 s) -->
-<div class="scene sombre" style="--t:83s;--f:999s">
+<!-- 11. Fin (95 → 102 s) -->
+<div class="scene sombre" style="--t:95s;--f:999s">
   <div class="abs final">
     <img class="logo pop" src="../ficheo-logo-blanc.svg" alt="Fichéo" style="--d:.3s">
     <div class="slogan in" style="--d:1.2s">Moins de paperasse,<br><b>plus de temps<br>pour vos élèves.</b></div>
-    <div class="modules in" style="--d:2.2s">FICHES PNAPAS • NOTES ET RÉSULTATS<br>TABLEAU DE BORD DE L’ÉCOLE ET DU SECTEUR</div>
+    <div class="modules in" style="--d:2.2s">FICHES PNAPAS • NOTES ET RÉSULTATS<br>TABLEAU DE BORD • VISITES ET INSPECTIONS</div>
     <div class="badge in" style="--d:3.0s">Totalement gratuit pour les<br>conseillers pédagogiques</div>
   </div>
 </div>

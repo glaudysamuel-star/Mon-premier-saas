@@ -1059,6 +1059,7 @@ function render() {
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;
   if (routeNotes(location.hash)) return;
+  if (routeVisites(location.hash)) return;
   if (routeEcole(location.hash)) return;
   const m = location.hash.match(/^#\/classe\/([A-Za-z0-9]+)/);
   if (m) return renderClass(m[1]);

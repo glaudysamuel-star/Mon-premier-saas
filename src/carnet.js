@@ -13,7 +13,7 @@ export const OFFRES_ENSEIGNANT = ["duree", "annee_scolaire", "carnet"];
 export const MIN_CLASSES_ECOLE = 3;
 export const MAX_CLASSES_ECOLE = 60;
 // Fiches qui peuvent être débloquées (mêmes noms que les statistiques d'impression)
-export const TYPES_FICHE = ["aser", "plan", "reflexion", "notes-compo", "notes-bilan", "notes-export", "ecole"];
+export const TYPES_FICHE = ["aser", "plan", "reflexion", "notes-compo", "notes-bilan", "notes-export", "ecole", "visite"];
 // Identifiant d'une fiche : « classe:aser », « classe:plan:id », « classe:notes:2 », « classe:notes:bilan »…
 export const MOTIF_FICHE = /^[A-Za-z0-9_-]{1,64}:[a-z]{2,12}(:[A-Za-z0-9_-]{1,64})?$/;
 
