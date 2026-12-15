@@ -83,6 +83,8 @@
 - [x] Un compte par enseignant : 2 classes par année scolaire, nom de la première classe fixé sur toutes les fiches, réglable dans l'admin (15/12/2026)
   - [ ] Côté propriétaire : regarder dans l'admin les comptes qui ont plus de 2 classes cette année (vrai double flux ou partage du compte ?)
 - [x] Vidéo pour les conseillers pédagogiques (charte/video/conseillers, 90 s, sans voix) et texte de la voix off (15/12/2026)
+- [x] Vidéo pour les directeurs d'école (charte/video/directeurs, 109 s, sans voix) et texte de la voix off (15/12/2026)
+- [ ] Voix off de la vidéo des directeurs (texte dans charte/video/directeurs/VOIX.md)
   - [ ] Côté propriétaire : enregistrer la voix off (VOIX.md) et l'envoyer pour le montage final
 - [x] Groupes d'EPS : groupes équilibrés filles / garçons, ajustés à la main, noms des groupes, fiche A4 (15/12/2026)
   - [ ] Côté propriétaire : faire essayer à un enseignant (nombre de groupes habituel, faut-il un capitaine ou une couleur par groupe sur la fiche ?)
