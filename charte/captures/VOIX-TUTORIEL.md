@@ -22,9 +22,9 @@ Le moment indiqué est celui de la vidéo où la phrase commence. Une fois le fi
 | 60,4 s | Quatre : votre fiche de résultats est prête. |
 | 63,2 s | Elle suit le modèle de l'inspection : l'en-tête, les notes, les moyennes, les rangs et les statistiques. |
 | 79,8 s | Imprimez-la, ou enregistrez-la en PDF pour l'envoyer. |
-| 84,0 s (image de fin) | Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes. |
+| 84,0 s (image de fin) | Fichéo. Moins de paperasse, plus de temps pour vos élèves. |
 
-## Texte à coller dans le générateur de voix (une phrase par ligne, avec une courte pause entre chaque)
+## Texte à coller dans le générateur de voix (une phrase par ligne, avec une courte pause entre chaque ; finit sur le slogan « Moins de paperasse, plus de temps pour vos élèves. »)
 
 Votre fiche de résultats, en quatre étapes, avec Fichéo.
 Vos notes deviennent une fiche prête à imprimer.
@@ -43,4 +43,4 @@ Vos élèves sont classés, avec les ex aequo et le taux de réussite.
 Quatre : votre fiche de résultats est prête.
 Elle suit le modèle de l'inspection : l'en-tête, les notes, les moyennes, les rangs et les statistiques.
 Imprimez-la, ou enregistrez-la en PDF pour l'envoyer.
-Fichéo. Vos fiches PNAPAS, prêtes en quelques minutes.
+Fichéo. Moins de paperasse, plus de temps pour vos élèves.

@@ -48,7 +48,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Pages publiques fabriquées par `site/build.py` (en-tête et pied de page communs, sitemap et robots.txt automatiques).
 - **Email de contact** : pas écrit dans le code. Il vient de la variable `CONTACT_EMAIL` (puis de l'admin) et s'affiche via `/site.js`.
 - **Pas de bandeau cookies pour l'instant** : seul le cookie de connexion (indispensable) est utilisé. Le bandeau arrivera avec les pixels (V2).
-- **Témoignages** : emplacement prévu mais masqué (commentaire dans `site/pages/index.html`) jusqu'aux premiers avis réels.
+- **Témoignages** (remplacé le 15/12/2026 par les avis réels, voir « Avis des utilisateurs ») : emplacement prévu mais masqué (commentaire dans `site/pages/index.html`) jusqu'aux premiers avis réels.
 - **En-têtes de sécurité** (CSP, X-Frame-Options…) dans `public/_headers` ; page 404 de Fichéo via `not_found_handling`.
 - Le site public n'est **pas encore mis en ligne** : il annonce l'essai et les prix, à publier en même temps que le paiement.
 
@@ -324,3 +324,13 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Constat : sur le téléphone d'un utilisateur, l'application s'affichait avec la police manuscrite du thème du téléphone. Les polices venaient de Google Fonts ; quand elles ne se chargeaient pas (réseau lent, blocage), le téléphone prenait sa propre police.
 - Décision : Plus Jakarta Sans, Source Sans 3 et DM Mono sont servies par Fichéo (`public/polices/`, fichiers woff2 d'origine, licence OFL dans `LICENCE.txt`, déclarées dans `marque.css`). Les deux polices principales sont préchargées, et l'application les garde hors connexion (cache `ficheo-app-v38`).
 - Conséquences : plus aucun appel à Google Fonts (CSP `font-src 'self'`), moins d'appels réseau tiers, même apparence sur tous les téléphones. Vérifié par `tests/15-polices.js`.
+
+## 15/12/2026 — Avis des utilisateurs
+
+- Demande : proposer de donner son avis après la première impression, et choisir dans l'admin les avis affichés sur la page d'accueil.
+- **Quand** : c'est le serveur qui décide (`POST /api/impressions` renvoie `proposerAvis`), seulement après une impression **réussie** (essai, abonnement, carnet), si le compte n'a pas encore d'avis. « Plus tard » : reproposé à une impression au moins 7 jours plus tard ; « Ne plus me demander » : plus jamais (l'avis reste possible depuis « Mon compte »). La fenêtre s'ouvre au retour de la fenêtre d'impression (`afterprint`, ou 2,5 s au plus tard).
+- **Contenu** : note de 1 à 5 (obligatoire), texte facultatif (500 caractères), case « J'accepte que mon avis soit publié » cochée par défaut mais modifiable, nom affiché proposé sous forme courte (« Marie K. ») et fonction / lieu modifiables. Pour être publié, l'avis doit avoir au moins une phrase (10 caractères) et un nom. Tout est vérifié par le serveur (`src/avis.js`), caractères de contrôle retirés, un seul avis par compte.
+- **Publication** : double accord, celui de l'auteur ET celui de l'administrateur (onglet **Avis** : publier, mettre en avant, masquer, supprimer ; noté au journal). Toute modification par l'auteur remet l'avis « à relire » et le retire du site. La page d'accueil lit `GET /api/avis/publics` (sans connexion, 12 avis au plus, cache 5 minutes, limite par adresse IP) qui ne renvoie que note, texte, nom et lieu choisis par l'auteur. La section reste cachée tant qu'aucun avis n'est publié : **aucun avis inventé**.
+- **Sécurité** : le texte est toujours inséré comme du texte (`textContent`, `esc`), jamais comme du HTML, dans l'application, l'admin et le site.
+- **Données personnelles** : l'avis figure dans « Télécharger mes données », l'auteur peut le retirer, et il est effacé avec le compte.
+- Pas de note globale « étoiles » dans les résultats Google (données structurées d'avis) : Google ne les accepte pas pour des avis publiés par l'entreprise elle-même sur son propre site.

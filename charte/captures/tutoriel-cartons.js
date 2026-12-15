@@ -49,6 +49,16 @@ const STYLE = `<link rel="stylesheet" href="/polices/marque.css"><style>
   await rendu(`<div class="titre"><div>${LOGO}</div><div><div class="k">Tutoriel</div><h1>Votre fiche de <em>résultats</em> en 4 étapes</h1>
     <ol class="etapes"><li><b>1</b>Ouvrir l'évaluation</li><li><b>2</b>Saisir les notes</li><li><b>3</b>Moyennes et rangs calculés</li><li><b>4</b>Imprimer la fiche</li></ol></div>
     <div class="pied">Classe de démonstration, noms fictifs.</div></div>`, "titre.png", 1080, 1920);
+  // Image de fin : le visuel publicite/statut.html, avec le slogan actuel « Moins de paperasse, plus de temps pour vos élèves. »
+  const f = await nav.newPage({ viewport: { width: 1080, height: 1920 } });
+  await f.goto("file://" + path.join(__dirname, "publicite/statut.html"));
+  await f.evaluate(() => {
+    document.querySelector("h1").innerHTML = "Moins de paperasse,<br><b>plus de temps<br>pour vos élèves</b>";
+    document.querySelector(".modules").innerHTML = "Notes et moyennes<span>•</span>Fiches de résultats<span>•</span>Fiches PNAPAS";
+    return document.fonts.ready;
+  });
+  await f.waitForTimeout(300);
+  await f.screenshot({ path: path.join(DIR, "fin.jpg"), type: "jpeg", quality: 92 });
   await nav.close();
   console.log(textes.length, "sous-titres");
 })();

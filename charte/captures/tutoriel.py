@@ -1,5 +1,5 @@
 # Montage du tutoriel « fiche de résultats » (vertical 1080 × 1920, sous-titres incrustés, sans voix) :
-#   carton de titre → application filmée (bandeau de sous-titre en haut) → image de fin publicite/statut-whatsapp.jpg.
+#   carton de titre → application filmée (bandeau de sous-titre en haut) → image de fin (publicite/statut.html, slogan actuel).
 # Bande son : marimba doux, un son à chaque toucher, une frappe légère à chaque note tapée, des clochettes quand la fiche apparaît.
 # Utilisation :
 #   node tutoriel-notes.js DOSSIER          (enregistre DOSSIER/frames/*.jpg et DOSSIER/marques.json, avec `wrangler dev` lancé)
@@ -11,7 +11,7 @@ DIR = sys.argv[1]
 SORTIE = "videos/tutoriel-fiche-resultats.mp4"
 SR, FPS = 44100, 30
 TITRE, FIN_DUREE, FONDU = 3.2, 5.0, 0.5
-FIN_IMAGE = "publicite/statut-whatsapp.jpg"
+FIN_IMAGE = os.path.join(sys.argv[1], "fin.jpg")   # fait par tutoriel-cartons.js (visuel statut.html avec le slogan actuel)
 
 m = json.load(open(os.path.join(DIR, "marques.json")))
 T0 = m["T0"]

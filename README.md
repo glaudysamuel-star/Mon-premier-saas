@@ -34,6 +34,9 @@ Fichéo s'installe sans Play Store ni App Store, depuis le navigateur (applicati
 ## Parrainage
 Chaque enseignant a un lien personnel (`…/?p=CODE`) dans *Mon compte → Inviter des collègues*. Le collègue invité a un essai plus long ; à son premier paiement confirmé par SasPay, le parrain reçoit des jours gratuits, automatiquement. Code serveur : `src/parrainage.js` (table `parrainages`) ; règles réglables dans l'admin, onglet **Parrainage** ; mode d'emploi dans `GUIDE_ADMIN.md`.
 
+## Avis des utilisateurs
+Après sa première impression réussie, l'utilisateur est invité à noter Fichéo (1 à 5 étoiles) et à écrire un avis ; « Plus tard » le repropose 7 jours après, « Ne plus me demander » jamais. Il peut aussi le faire dans *Mon compte → Mon avis sur Fichéo*. Les avis sont relus dans l'admin (onglet **Avis**) ; la section « Ils utilisent Fichéo » de la page d'accueil n'affiche que les avis publiés **dont l'auteur a accepté la publication**, et reste cachée s'il n'y en a aucun. Code serveur : `src/avis.js` (table `avis`) ; application : `public/app/avis.js`.
+
 ## Notes et moyennes
 Module de l'application : `public/app/notes.js` (écrans, barèmes, calculs, fiches, export Excel). Depuis *Ma classe → Notes et moyennes* : 4 évaluations (au CM2, les 3e et 4e sont les examens blancs), saisie matière par matière au téléphone, moyennes, rangs avec ex aequo, appréciations, bilan annuel (deux formules au choix), fiches A4 et export CSV pour Excel.
 - **Les barèmes** sont tous dans `BAREMES` en haut de `notes.js` (repris du concurrent, à faire vérifier par un enseignant avant l'annonce publique). Du CE1 au CM2, l'enseignant peut régler les maximums ; le diviseur suit.

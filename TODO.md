@@ -69,6 +69,11 @@
   - [ ] Côté propriétaire : photos des fiches du conseiller (visite de classe, observation)
   - [ ] Côté propriétaire : essayer avec un vrai conseiller et 2 écoles (code du secteur envoyé sur WhatsApp aux directeurs)
   - [ ] Plus tard, si besoin : reconnaître un secteur à la main depuis l'admin (comme pour les écoles)
+- [x] Polices de la marque servies par Fichéo (plus de Google Fonts), aussi hors connexion (15/12/2026)
+- [x] Vidéo tutoriel « fiche de résultats » (classe fictive de 45 élèves, sous-titres) : `charte/captures/videos/tutoriel-fiche-resultats.mp4` (15/12/2026)
+  - [ ] Côté propriétaire : générer la voix off avec le texte de `charte/captures/VOIX-TUTORIEL.md`, puis l'envoyer pour le montage
+- [x] Avis des utilisateurs : proposé après la première impression, relu dans l'admin (onglet Avis), affiché sur la page d'accueil avec l'accord de l'auteur (15/12/2026)
+  - [ ] Côté propriétaire : relire et publier les premiers avis (Admin → Avis → À relire)
 
 ## Bloqué / à faire de votre côté
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).
