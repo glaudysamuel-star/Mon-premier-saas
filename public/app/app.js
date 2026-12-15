@@ -246,12 +246,13 @@ function renderHome() {
       <span class="muted">${esc(d.ecole || "École non renseignée")} · <span class="num">${n}</span> élève${n > 1 ? "s" : ""}</span></span>
       ${ic("chev", "ic chev")}</a>`;
   }).join("");
-  setView(`${bandeauPaiement()}${banniereAcces()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
+  setView(`${bandeauPaiement()}${banniereAcces()}${carteEspaceProfil()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
     ${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches.</p></div>`}
     <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>
     ${carteInstaller()}`);
   $("#newClass").onclick = newClass;
   brancherInstaller();
+  majCarteEcole();
 }
 
 // Bandeau d'état de l'accès : essai en cours, fin proche, essai terminé
@@ -579,6 +580,7 @@ function renderCompte(versParrainage = false) {
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:4px"><b class="card-t">Ma formule</b><span class="pill etat ${s.statut === "expire" && s.fiches > 0 ? "abonne" : PILL[0]}">${s.statut === "expire" && s.fiches > 0 ? "Carnet" : PILL[1]}</span></div>
       ${ligneFin}
       ${s.statut === "suspendu" ? "" : `<a class="btn ${s.statut === "abonne" ? "btn-ghost" : "btn-accent"} btn-sm" href="#/abonnement" style="margin-top:10px">${s.statut === "abonne" ? "Prolonger" : "Voir les formules"}</a>`}</div>
+    ${carteProfilCompte()}
     <div class="card" id="parrainage" hidden></div>
     <div class="card"><b class="card-t">Mes paiements</b><div id="paiements"><p class="muted small" style="margin-top:8px">Chargement…</p></div></div>
     <form class="card" id="profil" novalidate><b class="card-t">Mes coordonnées</b>
@@ -603,6 +605,7 @@ function renderCompte(versParrainage = false) {
       </div></div>`);
 
   brancherInstaller();
+  brancherProfilCompte();
   carteParrainage(versParrainage);
 
   // Paiements
@@ -712,6 +715,7 @@ function renderBienvenue() {
   setView(`<div class="page-head"><div><h1>Bienvenue${prenom ? ", " + esc(prenom) : ""} !</h1><p class="muted" id="sousTitre">Encore une étape, et votre essai gratuit de 14 jours commence.</p></div></div>
     <div class="alert alert-info" id="invitation" hidden></div>
     <form class="card" id="bienvenue" novalidate>
+      <div class="field" id="f-profil"><span class="lbl">Vous êtes</span>${choixProfil(profilDe(u))}<small class="err" hidden></small></div>
       <label class="field" id="f-nom"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}" required><small class="err" hidden></small></label>
       <label class="field" id="f-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="07 12 34 56 78" value="${esc((u.whatsapp || "").replace(/^\+225/, ""))}" required>
         <small class="aide">Pour vous aider en cas de besoin. Jamais de publicité.</small><small class="err" hidden></small></label>
@@ -732,7 +736,8 @@ function renderBienvenue() {
     $("#invitation").hidden = false;
     $("#sousTitre").textContent = `Encore une étape, et votre essai gratuit de ${total} jours commence.`;
   }).catch(() => {});
-  const montrer = (erreurs = {}) => ["nom", "whatsapp", "drena", "iepp", "secteur", "cgu"].forEach((k) => {
+  brancherChoixProfil(f);
+  const montrer = (erreurs = {}) => ["profil", "nom", "whatsapp", "drena", "iepp", "secteur", "cgu"].forEach((k) => {
     const box = $("#f-" + k), e = $(".err", box);
     box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
   });
@@ -741,7 +746,7 @@ function renderBienvenue() {
     const b = $("button[type=submit]", f); b.disabled = true;
     let source = null; try { source = JSON.parse(localStorage.getItem("ficheo:source")); } catch {}
     try {
-      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
+      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, profil: profilChoisi(f), cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       // le nom choisi devient le nom du maître des classes qui n'en ont pas
       liveClasses().forEach((c) => { if (!c.data.enseignant) update(c.id, (d) => { d.enseignant = r.user.name; }); });
@@ -749,7 +754,7 @@ function renderBienvenue() {
       try { localStorage.removeItem(CLE_PARRAIN); } catch {}
       const jours = r.acces.essaiFin ? Math.round((r.acces.essaiFin - Date.now()) / 86400_000) : 0;
       fete(); toast(jours > 0 ? `Votre essai gratuit de ${jours} jours commence !` : "Bienvenue sur Fichéo !");
-      location.hash = "#/"; render();
+      location.hash = profilDe(r.user) === "directeur" ? "#/ecole" : "#/"; render();
     } catch (e) {
       montrer(e.erreurs || {}); toast(e.message || "Vérifiez votre connexion puis réessayez.");
       b.disabled = false;
@@ -962,6 +967,7 @@ function render() {
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;
   if (routeNotes(location.hash)) return;
+  if (routeEcole(location.hash)) return;
   const m = location.hash.match(/^#\/classe\/([A-Za-z0-9]+)/);
   if (m) return renderClass(m[1]);
   return renderHome();

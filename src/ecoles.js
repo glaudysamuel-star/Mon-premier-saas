@@ -1,0 +1,219 @@
+// Fichéo — version 3, étape 1 : profils et écoles.
+// Un directeur crée son école et reçoit un code ; un enseignant tape ce code pour demander à rejoindre l'école ;
+// le directeur accepte ou refuse. L'école est « vérifiée » dès que 2 enseignants (numéros WhatsApp différents
+// de celui du directeur et entre eux) l'ont rejointe, ou si l'admin l'a vérifiée à la main.
+// Tout est décidé ici, par le serveur : le navigateur ne fait qu'afficher.
+
+export const PROFILS = ["enseignant", "directeur", "conseiller"];
+export const SEUIL_VERIFICATION = 2;
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans 0/O, 1/I/L : se lit et se dicte sans erreur
+export const MOTIF_CODE_ECOLE = /^EC-[A-HJKMNP-Z2-9]{6}$/;
+const MAX_MEMBRES = 200;
+
+export function normaliserCodeEcole(v) {
+  const t = String(v || "").toUpperCase().replace(/[\s.\-_]/g, "");
+  const c = t.startsWith("EC") ? t.slice(2) : t;
+  const code = "EC-" + c;
+  return MOTIF_CODE_ECOLE.test(code) ? code : null;
+}
+function nouveauCode() {
+  const o = crypto.getRandomValues(new Uint8Array(6));
+  return "EC-" + Array.from(o, (x) => ALPHABET[x % ALPHABET.length]).join("");
+}
+const nouvelId = (p) => p + Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => x.toString(16).padStart(2, "0")).join("");
+
+// Nom, DRENA, inspection, secteur de l'école
+export function validerEcole(b) {
+  const t = (v) => String(v || "").replace(/\s+/g, " ").trim();
+  const e = { nom: t(b.nom), drena: t(b.drena), iepp: t(b.iepp), secteur: t(b.secteur) };
+  const erreurs = {};
+  const bad = (v, min, max) => v.length < min || v.length > max || /[<>{}]/.test(v);
+  if (bad(e.nom, 3, 80)) erreurs.nom = "Indiquez le nom de l'école (ex. EPP Les Flamboyants).";
+  if (bad(e.drena, 2, 60)) erreurs.drena = "Indiquez la DRENA (ex. Divo).";
+  if (bad(e.iepp, 2, 60)) erreurs.iepp = "Indiquez l'inspection (ex. Divo 3).";
+  if (bad(e.secteur, 2, 60)) erreurs.secteur = "Indiquez le secteur pédagogique (ex. Boudoukou).";
+  return { ecole: e, erreurs };
+}
+
+export const ecoleDuDirecteur = (env, userId) => env.DB.prepare(`SELECT * FROM ecoles WHERE directeur_id = ?`).bind(userId).first();
+export const adhesionDe = (env, userId) => env.DB.prepare(
+  `SELECT m.*, e.nom AS ecole_nom, e.iepp AS ecole_iepp, e.drena AS ecole_drena, e.secteur AS ecole_secteur, e.directeur_id, e.verif_admin,
+     COALESCE(d.nom, d.name) AS directeur_nom
+   FROM membres m JOIN ecoles e ON e.id = m.ecole_id LEFT JOIN users d ON d.id = e.directeur_id WHERE m.user_id = ?`).bind(userId).first();
+
+// Nombre d'enseignants qui comptent pour la vérification : acceptés, inscrits, numéros WhatsApp tous différents et différents du directeur
+export async function compteVerification(env, ecole) {
+  const r = await env.DB.prepare(`SELECT COUNT(DISTINCT u.whatsapp) AS n FROM membres m JOIN users u ON u.id = m.user_id
+    WHERE m.ecole_id = ?1 AND m.statut = 'accepte' AND u.cgu_at IS NOT NULL AND u.whatsapp IS NOT NULL
+      AND u.whatsapp IS NOT (SELECT whatsapp FROM users WHERE id = ?2)`).bind(ecole.id, ecole.directeur_id).first();
+  return r ? r.n : 0;
+}
+// « oui » ou « non » posé par l'admin l'emporte ; sinon, vérifiée à partir de 2 enseignants
+export async function etatVerification(env, ecole) {
+  const n = await compteVerification(env, ecole);
+  const verifiee = ecole.verif_admin === "oui" ? true : ecole.verif_admin === "non" ? false : n >= SEUIL_VERIFICATION;
+  return { verifiee, enseignants: n, seuil: SEUIL_VERIFICATION, parAdmin: ecole.verif_admin || null };
+}
+
+// Ce que voit le directeur de son école (jamais l'identifiant interne d'un compte : un identifiant d'adhésion)
+async function vueEcoleDirecteur(env, ecole) {
+  const { results } = await env.DB.prepare(`SELECT m.id, m.statut, m.demande_le, m.accepte_le, COALESCE(u.nom, u.name) AS nom
+    FROM membres m JOIN users u ON u.id = m.user_id WHERE m.ecole_id = ? ORDER BY m.statut DESC, nom COLLATE NOCASE`).bind(ecole.id).all();
+  const m = (r) => ({ id: r.id, nom: r.nom || "Enseignant", demandeLe: r.demande_le, accepteLe: r.accepte_le });
+  return {
+    id: ecole.id, nom: ecole.nom, drena: ecole.drena, iepp: ecole.iepp, secteur: ecole.secteur, code: ecole.code, creeLe: ecole.cree_le,
+    verification: await etatVerification(env, ecole),
+    enseignants: results.filter((r) => r.statut === "accepte").map(m),
+    demandes: results.filter((r) => r.statut === "en_attente").map(m),
+  };
+}
+const vueAdhesion = (a) => a && ({ statut: a.statut, demandeLe: a.demande_le, accepteLe: a.accepte_le,
+  ecole: { nom: a.ecole_nom, iepp: a.ecole_iepp, drena: a.ecole_drena, secteur: a.ecole_secteur, directeur: a.directeur_nom || "" } });
+
+export async function vueMonEcole(env, user) {
+  const profil = PROFILS.includes(user.profil) ? user.profil : "enseignant";
+  if (profil === "directeur") {
+    const e = await ecoleDuDirecteur(env, user.id);
+    return { profil, ecole: e ? await vueEcoleDirecteur(env, e) : null, adhesion: null };
+  }
+  return { profil, ecole: null, adhesion: vueAdhesion(await adhesionDe(env, user.id)) };
+}
+
+// Changement de profil (inscription ou Mon compte) : renvoie un message d'erreur, ou null si c'est possible.
+// Les opérations à faire en même temps sont ajoutées à `ops`.
+export async function changementProfil(env, user, profil, ops) {
+  const ancien = user.profil || "enseignant";
+  if (profil === ancien) return null;
+  if (ancien === "directeur") {
+    const e = await ecoleDuDirecteur(env, user.id);
+    if (e) {
+      const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM membres WHERE ecole_id = ?`).bind(e.id).first();
+      if (n.n > 0) return "Votre école a encore des enseignants ou des demandes. Retirez-les ou fermez l'école avant de changer de profil.";
+      ops.push(env.DB.prepare(`DELETE FROM ecoles WHERE id = ?`).bind(e.id));
+    }
+  }
+  if (profil === "directeur" || profil === "conseiller") {
+    const a = await adhesionDe(env, user.id);
+    if (a) return `Vous êtes membre de l'école « ${a.ecole_nom} ». Quittez d'abord cette école (Mon compte, Mon école).`;
+  }
+  return null;
+}
+
+// Suppression du compte : son école (s'il est directeur, avec toutes les adhésions) et ses adhésions
+export function opsSuppressionEcole(env, userId) {
+  return [
+    env.DB.prepare(`DELETE FROM membres WHERE ecole_id IN (SELECT id FROM ecoles WHERE directeur_id = ?)`).bind(userId),
+    env.DB.prepare(`DELETE FROM ecoles WHERE directeur_id = ?`).bind(userId),
+    env.DB.prepare(`DELETE FROM membres WHERE user_id = ?`).bind(userId),
+  ];
+}
+
+export async function routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives }) {
+  if (!path.startsWith("/api/ecole")) return null;
+  if (!user.cgu_at) return json({ error: "Terminez d'abord votre inscription." }, 403);
+  if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
+  const profil = user.profil || "enseignant";
+  const now = Date.now();
+  const corps = async () => (await req.json().catch(() => null)) || {};
+
+  if (path === "/api/ecole" && method === "GET") return json(await vueMonEcole(env, user));
+
+  // ---------- Côté enseignant ----------
+  // Aperçu d'une école avant de demander à la rejoindre (le code seul ne révèle que le nom de l'école et du directeur)
+  const ap = path.match(/^\/api\/ecole\/apercu\/([A-Za-z0-9%-]{4,24})$/);
+  if (ap && method === "GET") {
+    if (!(await limite(env, "ecode:" + user.id, 20, 600_000))) return tropDeTentatives();
+    let brut = ""; try { brut = decodeURIComponent(ap[1]); } catch {}
+    const code = normaliserCodeEcole(brut);
+    const e = code && await env.DB.prepare(`SELECT e.*, COALESCE(d.nom, d.name) AS directeur_nom FROM ecoles e LEFT JOIN users d ON d.id = e.directeur_id WHERE e.code = ?`).bind(code).first();
+    if (!e) return json({ error: "Aucune école ne correspond à ce code. Vérifiez-le auprès de votre directeur." }, 404);
+    return json({ ecole: { nom: e.nom, iepp: e.iepp, drena: e.drena, secteur: e.secteur, directeur: e.directeur_nom || "", verifiee: (await etatVerification(env, e)).verifiee } });
+  }
+
+  if (path === "/api/ecole/rejoindre" && method === "POST") {
+    if (!(await limite(env, "ecode:" + user.id, 20, 600_000))) return tropDeTentatives();
+    if (profil !== "enseignant") return json({ error: "Seul un compte enseignant peut rejoindre une école. Changez votre profil dans Mon compte." }, 409);
+    const code = normaliserCodeEcole((await corps()).code);
+    const e = code && await env.DB.prepare(`SELECT * FROM ecoles WHERE code = ?`).bind(code).first();
+    if (!e) return json({ error: "Aucune école ne correspond à ce code. Vérifiez-le auprès de votre directeur." }, 404);
+    if (e.directeur_id === user.id) return json({ error: "C'est le code de votre propre école." }, 409);
+    const a = await adhesionDe(env, user.id);
+    if (a && a.statut === "accepte") return json({ error: `Vous êtes déjà membre de l'école « ${a.ecole_nom} ». Quittez-la d'abord.` }, 409);
+    const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM membres WHERE ecole_id = ?`).bind(e.id).first();
+    if (n.n >= MAX_MEMBRES && !(a && a.ecole_id === e.id)) return json({ error: "Cette école a atteint le nombre maximum de membres. Écrivez-nous sur WhatsApp." }, 409);
+    // Une demande en attente ailleurs est remplacée par la nouvelle
+    await env.DB.prepare(`INSERT INTO membres (id, user_id, ecole_id, statut, demande_le) VALUES (?1, ?2, ?3, 'en_attente', ?4)
+      ON CONFLICT(user_id) DO UPDATE SET ecole_id = ?3, statut = 'en_attente', demande_le = ?4, accepte_le = NULL WHERE statut = 'en_attente'`)
+      .bind(nouvelId("mb_"), user.id, e.id, now).run();
+    return json(await vueMonEcole(env, user));
+  }
+
+  if (path === "/api/ecole/quitter" && method === "POST") {
+    await env.DB.prepare(`DELETE FROM membres WHERE user_id = ?`).bind(user.id).run();
+    return json(await vueMonEcole(env, user));
+  }
+
+  // ---------- Côté directeur ----------
+  if (profil !== "directeur") return json({ error: "Cette page est réservée aux directeurs d'école. Changez votre profil dans Mon compte." }, 403);
+  const ecole = await ecoleDuDirecteur(env, user.id);
+
+  if (path === "/api/ecole" && (method === "POST" || method === "PUT")) {
+    if (!(await limite(env, "ecole:" + user.id, 20, 600_000))) return tropDeTentatives();
+    const { ecole: v, erreurs } = validerEcole(await corps());
+    if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+    if (method === "POST") {
+      if (ecole) return json({ error: "Vous avez déjà une école." }, 409);
+      for (let i = 0; i < 5; i++) {
+        const r = await env.DB.prepare(`INSERT INTO ecoles (id, directeur_id, nom, drena, iepp, secteur, code, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT DO NOTHING`).bind(nouvelId("ec_"), user.id, v.nom, v.drena, v.iepp, v.secteur, nouveauCode(), now).run();
+        if (r.meta.changes === 1) break;
+        if (await ecoleDuDirecteur(env, user.id)) return json({ error: "Vous avez déjà une école." }, 409);
+      }
+    } else {
+      if (!ecole) return json({ error: "Créez d'abord votre école." }, 404);
+      await env.DB.prepare(`UPDATE ecoles SET nom = ?, drena = ?, iepp = ?, secteur = ? WHERE id = ?`).bind(v.nom, v.drena, v.iepp, v.secteur, ecole.id).run();
+    }
+    return json(await vueMonEcole(env, user));
+  }
+
+  if (!ecole) return json({ error: "Créez d'abord votre école." }, 404);
+
+  // Nouveau code (si l'ancien a circulé trop largement) : les membres restent, l'ancien code ne marche plus
+  if (path === "/api/ecole/code" && method === "POST") {
+    if (!(await limite(env, "ecole:" + user.id, 20, 600_000))) return tropDeTentatives();
+    for (let i = 0; i < 5; i++) {
+      const r = await env.DB.prepare(`UPDATE OR IGNORE ecoles SET code = ? WHERE id = ?`).bind(nouveauCode(), ecole.id).run();
+      if (r.meta.changes === 1) break;
+    }
+    return json(await vueMonEcole(env, user));
+  }
+
+  // Fermer l'école : toutes les adhésions sont supprimées
+  if (path === "/api/ecole" && method === "DELETE") {
+    const b = await corps();
+    if (String(b.confirmation || "").trim().toUpperCase() !== "FERMER") return json({ error: "Tapez FERMER pour confirmer." }, 400);
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM membres WHERE ecole_id = ?`).bind(ecole.id),
+      env.DB.prepare(`DELETE FROM ecoles WHERE id = ?`).bind(ecole.id),
+    ]);
+    return json(await vueMonEcole(env, user));
+  }
+
+  // Accepter, refuser une demande ; retirer un enseignant
+  const mm = path.match(/^\/api\/ecole\/membres\/(mb_[a-f0-9]{20})\/(accepter|refuser|retirer)$/);
+  if (mm && method === "POST") {
+    if (!(await limite(env, "ecole:" + user.id, 100, 600_000))) return tropDeTentatives();
+    const [, id, action] = mm;
+    let r;
+    if (action === "accepter") {
+      r = await env.DB.prepare(`UPDATE membres SET statut = 'accepte', accepte_le = ? WHERE id = ? AND ecole_id = ? AND statut = 'en_attente'`).bind(now, id, ecole.id).run();
+    } else {
+      r = await env.DB.prepare(`DELETE FROM membres WHERE id = ? AND ecole_id = ? AND statut = ?`)
+        .bind(id, ecole.id, action === "refuser" ? "en_attente" : "accepte").run();
+    }
+    if (r.meta.changes !== 1) return json({ error: "Cette demande n'existe plus. Rechargez la page." }, 404);
+    return json(await vueMonEcole(env, user));
+  }
+
+  return json({ error: "Introuvable." }, 404);
+}

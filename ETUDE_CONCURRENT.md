@@ -130,4 +130,4 @@ Demande du 14/12/2026 : à l'inscription, chacun choisit son profil, et chaque p
 2. Les documents officiels (photos) pour les moyennes, le récapitulatif et les présences.
 3. La formule d'abonnement (A, B, C, ou A + C) et le prix.
 4. Le slogan (1, 2, 3, 4 ou un autre).
-5. Fait : `CAHIER_DES_CHARGES.md` version 2 (à valider) ; les trois profils viendront dans une version 3.
+5. Fait : `CAHIER_DES_CHARGES_V2.md` (version 2) ; les trois profils sont dans `CAHIER_DES_CHARGES.md` (version 3, 15/12/2026).

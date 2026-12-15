@@ -7,6 +7,7 @@ import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
+import { PROFILS, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -67,12 +68,18 @@ async function ensureSchema(db) {
       debut INTEGER NOT NULL, jusqua INTEGER NOT NULL, origine TEXT NOT NULL, jeton TEXT, PRIMARY KEY (user_id, fiche_id))`),
     // Changements de données faits une seule fois (passage à la version 2, etc.)
     db.prepare(`CREATE TABLE IF NOT EXISTS migrations (nom TEXT PRIMARY KEY, faite_le INTEGER NOT NULL)`),
+    // Version 3 : écoles (une par directeur, code à partager) et adhésions des enseignants (une école par enseignant)
+    db.prepare(`CREATE TABLE IF NOT EXISTS ecoles (id TEXT PRIMARY KEY, directeur_id TEXT NOT NULL UNIQUE, nom TEXT NOT NULL, drena TEXT, iepp TEXT,
+      secteur TEXT, code TEXT NOT NULL UNIQUE, cree_le INTEGER NOT NULL, verif_admin TEXT, verif_motif TEXT)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS membres (id TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, ecole_id TEXT NOT NULL,
+      statut TEXT NOT NULL, demande_le INTEGER NOT NULL, accepte_le INTEGER)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS membres_ecole ON membres(ecole_id, statut)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
-      fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER" },
+      fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
     droits: { fiches: "INTEGER" },
@@ -166,6 +173,7 @@ async function currentUser(req, env) {
 const vueUser = (u) => ({
   id: u.id, email: u.email, name: u.nom || u.name, picture: u.picture, whatsapp: u.whatsapp || null,
   drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", onboarded: !!(u.whatsapp && u.cgu_at), role: u.role || "user",
+  profil: PROFILS.includes(u.profil) ? u.profil : "enseignant",
 });
 // Droits d'impression : c'est le serveur qui décide ; le téléphone garde ces dates pour le mode hors ligne
 function vueAcces(u, now = Date.now()) {
@@ -214,7 +222,10 @@ function validerProfil(b) {
   if (drena.length < 2 || drena.length > 60 || /[<>{}]/.test(drena)) erreurs.drena = "Indiquez votre DRENA (ex. Divo).";
   if (iepp.length < 2 || iepp.length > 60 || /[<>{}]/.test(iepp)) erreurs.iepp = "Indiquez votre inspection (ex. Divo 3).";
   if (secteur.length < 2 || secteur.length > 60 || /[<>{}]/.test(secteur)) erreurs.secteur = "Indiquez votre secteur pédagogique (ex. Boudoukou).";
-  return { nom, whatsapp, drena, iepp, secteur, erreurs };
+  // Profil : enseignant, directeur ou conseiller (absent = inchangé)
+  const profil = b.profil === undefined ? null : String(b.profil);
+  if (profil !== null && !PROFILS.includes(profil)) erreurs.profil = "Choisissez votre profil.";
+  return { nom, whatsapp, drena, iepp, secteur, profil, erreurs };
 }
 // Source de la visite (publicité, lien) : seulement des champs connus, courts
 function nettoyerSource(src) {
@@ -333,9 +344,9 @@ async function handleApi(req, env, ctx) {
 
   // Connexion de test, uniquement en local (variable DEV_LOGIN=1 dans .dev.vars)
   if (path === "/api/auth/dev" && method === "POST" && env.DEV_LOGIN === "1") {
-    const n = url.searchParams.get("n") === "2" ? 2 : 1;
-    return openSession(env, { id: `dev:${n}`, email: n === 2 ? "test2@exemple.ci" : "test@exemple.ci", emailVerifie: true,
-      name: n === 2 ? "Second Enseignant" : "Enseignant Test", picture: "" }, secure);
+    const n = Math.min(5, Math.max(1, parseInt(url.searchParams.get("n"), 10) || 1)); // 5 comptes de test (directeur, enseignants…)
+    return openSession(env, { id: `dev:${n}`, email: n === 1 ? "test@exemple.ci" : `test${n}@exemple.ci`, emailVerifie: true,
+      name: n === 1 ? "Enseignant Test" : n === 2 ? "Second Enseignant" : `Compte de test ${n}`, picture: "" }, secure);
   }
 
   if (path === "/api/auth/logout" && method === "POST") {
@@ -353,9 +364,12 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/inscription" && method === "POST") {
     if (!(await limite(env, "insc:" + user.id, 10, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, secteur, erreurs } = validerProfil(b);
+    const { nom, whatsapp, drena, iepp, secteur, profil, erreurs } = validerProfil(b);
     if (b.cgu !== true) erreurs.cgu = "Cochez la case pour accepter les conditions d'utilisation.";
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+    const opsProfil = [];
+    const refus = profil ? await changementProfil(env, user, profil, opsProfil) : null;
+    if (refus) return json({ error: refus, erreurs: { profil: refus } }, 409);
     const now = Date.now();
     const dejaEu = await env.DB.prepare(`SELECT 1 FROM essais_utilises WHERE empreinte = ?`).bind(await sha256("essai:" + user.id)).first();
     // Parrainage : seulement à la toute première inscription d'un compte qui n'a jamais eu d'essai
@@ -365,6 +379,7 @@ async function handleApi(req, env, ctx) {
       `UPDATE users SET nom = ?1, whatsapp = ?2, cgu_at = COALESCE(cgu_at, ?3),
          essai_fin = COALESCE(essai_fin, ?4), source = COALESCE(source, ?5), drena = ?7, iepp = ?8, secteur = ?9 WHERE id = ?6`
     ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS + bonus * 86400_000, nettoyerSource(b.source), user.id, drena, iepp, secteur).run();
+    if (profil) await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET profil = ? WHERE id = ?`).bind(profil, user.id)]);
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u, now) });
   }
@@ -399,13 +414,16 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/profil" && method === "POST") {
     if (!(await limite(env, "profil:" + user.id, 20, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, secteur, erreurs } = validerProfil(b);
+    const { nom, whatsapp, drena, iepp, secteur, profil, erreurs } = validerProfil(b);
     // Comptes inscrits avant ces champs : facultatifs tant qu'ils ne sont pas envoyés ; un champ laissé vide garde l'ancienne valeur
     for (const k of ["drena", "iepp", "secteur"]) if (b[k] === undefined || (String(b[k]).trim() === "" && !user[k])) delete erreurs[k];
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+    const opsProfil = [];
+    const refus = profil ? await changementProfil(env, user, profil, opsProfil) : null;
+    if (refus) return json({ error: refus, erreurs: { profil: refus } }, 409);
     const garde = (k, v) => (erreurs[k] === undefined && v.length >= 2 ? v : null);
-    await env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp), secteur = COALESCE(?, secteur) WHERE id = ?`)
-      .bind(nom, whatsapp, garde("drena", drena), garde("iepp", iepp), garde("secteur", secteur), user.id).run();
+    await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp), secteur = COALESCE(?, secteur), profil = COALESCE(?, profil) WHERE id = ?`)
+      .bind(nom, whatsapp, garde("drena", drena), garde("iepp", iepp), garde("secteur", secteur), profil, user.id)]);
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u) });
   }
@@ -430,10 +448,15 @@ async function handleApi(req, env, ctx) {
       env.DB.prepare(`SELECT fiche_id, type, debut, jusqua FROM fiches_debloquees WHERE user_id = ?`).bind(user.id).all(),
     ]);
     const iso = (t) => (t ? new Date(t).toISOString() : null);
+    const monEcole = await vueMonEcole(env, user);
     const donnees = {
       service: "Fichéo", exporte_le: new Date().toISOString(),
       compte: { email: user.email, nom: user.nom || user.name, nom_google: user.name, whatsapp: user.whatsapp, drena: user.drena, iepp: user.iepp, secteur: user.secteur, cree_le: iso(user.created_at),
         cgu_acceptees_le: iso(user.cgu_at), essai_fin: iso(user.essai_fin), acces_jusqua: iso(user.abonne_jusqua), fiches_restantes: fichesValables(user), fiches_valables_jusqua: iso(user.fiches_jusqua), source: user.source ? JSON.parse(user.source) : null },
+      profil: monEcole.profil,
+      ecole_dirigee: monEcole.ecole ? { nom: monEcole.ecole.nom, drena: monEcole.ecole.drena, iepp: monEcole.ecole.iepp, secteur: monEcole.ecole.secteur, code: monEcole.ecole.code, creee_le: iso(monEcole.ecole.creeLe),
+        enseignants: monEcole.ecole.enseignants.map((m) => ({ nom: m.nom, accepte_le: iso(m.accepteLe) })), demandes: monEcole.ecole.demandes.map((m) => ({ nom: m.nom, demande_le: iso(m.demandeLe) })) } : null,
+      adhesion_ecole: monEcole.adhesion ? { ecole: monEcole.adhesion.ecole.nom, directeur: monEcole.adhesion.ecole.directeur, statut: monEcole.adhesion.statut, demande_le: iso(monEcole.adhesion.demandeLe), acceptee_le: iso(monEcole.adhesion.accepteLe) } : null,
       classes: classes.results.map((c) => ({ ...JSON.parse(c.data), modifiee_le: iso(c.updated_at) })),
       paiements: commandes.results.map((c) => ({ ...c, cree_le: iso(c.cree_le), payee_le: iso(c.payee_le) })),
       impressions: impressions.results.map((i) => ({ ...i, cree_le: iso(i.cree_le) })),
@@ -457,6 +480,7 @@ async function handleApi(req, env, ctx) {
       env.DB.prepare(`DELETE FROM fiches_debloquees WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM droits WHERE user_id = ?`).bind(user.id),
       ...suppressionParrainage(env, user.id, anonyme),
+      ...opsSuppressionEcole(env, user.id),
       env.DB.prepare(`UPDATE commandes SET user_id = ? WHERE user_id = ?`).bind(anonyme, user.id),
       env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(user.id),
@@ -466,6 +490,10 @@ async function handleApi(req, env, ctx) {
     await env.DB.batch(ops);
     return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}` });
   }
+
+  // ---------- Écoles (version 3) ----------
+  const re = await routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives });
+  if (re) return re;
 
   // ---------- Paiement ----------
   // Offres et disponibilité du paiement. En mode test, seuls les administrateurs peuvent payer (aucun enseignant ne paie « pour de faux »).

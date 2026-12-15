@@ -519,3 +519,17 @@ body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -w
   body.print-mode .nf-fiche.nf-paysage { width: 285mm; }
   .dv thead, .cm thead { display: table-header-group; }
 }
+
+/* Version 3 : profils et écoles */
+.field > .lbl { display: block; font: 700 15px var(--font-title); color: var(--color-text); margin-bottom: 8px; }
+.profils .offre { padding: 14px 14px; margin-bottom: 10px; border-radius: 18px; }
+.profils .offre b { font-size: 16px; }
+.field-err .profils .offre { border-color: var(--color-error); }
+.class-card.espace { border: 2px solid var(--color-secondary); }
+.card.espace { border-left: 4px solid var(--color-secondary); }
+.txt-accent { color: var(--color-accent); }
+.code-ecole { font: 500 30px var(--font-accent); letter-spacing: .12em; text-align: center; color: var(--color-primary); background: var(--color-bg); border: 2px dashed var(--color-border); border-radius: 16px; padding: 14px 8px; user-select: all; }
+.apercu-ecole { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; padding: 14px; border: 2px solid var(--color-secondary); border-radius: 16px; }
+.apercu-ecole b { font: 700 17px var(--font-title); color: var(--color-primary); }
+.lst.membre { flex-wrap: wrap; gap: 8px; }
+.lst.membre .grow { min-width: 150px; }

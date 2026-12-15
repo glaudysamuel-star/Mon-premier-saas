@@ -43,7 +43,7 @@
   - [ ] Côté propriétaire : demander au testeur de rouvrir Fichéo (connecté à internet une fois) et de réimprimer la fiche ASER
 
 - [ ] Nouvelle version « application complète » (étude du concurrent HDM : ETUDE_CONCURRENT.md) — en attente des décisions : modules, documents officiels, abonnement, slogan
-  - [x] Cahier des charges version 2 écrit (CAHIER_DES_CHARGES.md) et validé le 14/12/2026
+  - [x] Cahier des charges version 2 écrit (CAHIER_DES_CHARGES_V2.md) et validé le 14/12/2026
   - [x] Étape 1 : niveau de la classe, matricule et date de naissance des élèves
   - [x] Étape 2 : module Notes et moyennes (CP1 à CM2)
   - [ ] Côté propriétaire : faire vérifier les barèmes (`BAREMES` dans `public/app/notes.js`) par un enseignant de chaque niveau avant l’annonce
@@ -52,7 +52,15 @@
   - [x] Étape 4 : nouveau site et slogan « Moins de paperasse, plus de temps pour vos élèves. » (15/12/2026, en ligne avec l'étape 3)
   - [ ] Côté propriétaire : s'assurer d'avoir le droit d'utiliser la photo de l'enseignante de l'accueil (accord écrit si c'est une vraie personne, licence si elle vient d'une banque d'images)
   - [ ] Côté propriétaire : partager le lien du site dans un groupe WhatsApp pour vérifier la nouvelle image d'aperçu (WhatsApp garde parfois l'ancienne quelques jours)
-  - [ ] Étape suivante : trois profils à l'inscription (enseignant tenant de classe, directeur d'école, conseiller pédagogique), chacun avec son espace et ses fiches (ETUDE_CONCURRENT.md, section 5) — à intégrer au cahier des charges
+- [ ] Version 3 : trois profils (CAHIER_DES_CHARGES.md, choix du 15/12/2026)
+  - [x] Cahier des charges version 3 écrit (15/12/2026)
+  - [x] Étape 1 : profils (enseignant, directeur, conseiller), écoles, code d'école, demandes, vérification par 2 enseignants, admin « Écoles » (15/12/2026, sur la branche, en ligne avec l'étape 2)
+  - [ ] Étape 2 : tableau de bord du directeur (chiffres par classe et par niveau, calculés par le serveur ; écoles vérifiées seulement)
+  - [ ] Étape 3 : bilan de fin d'année (abandons, exclusions, redoublants)
+  - [ ] Côté propriétaire : renvoyer une photo du modèle « Bilan de fin d'année » de l'IEPP (sans données réelles si possible)
+  - [ ] Étape 4 : formule école (prix par classe à fixer, 5 000 F l'espace directeur seul)
+  - [ ] Étape 5 : espace conseiller pédagogique
+  - [ ] Côté propriétaire : photos des fiches du conseiller (visite de classe, observation)
 
 ## Bloqué / à faire de votre côté
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).

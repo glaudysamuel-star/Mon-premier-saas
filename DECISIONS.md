@@ -212,3 +212,27 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - L'offre mise en avant porte « **Recommandé** » et non « Le plus choisi » : tant qu'il n'y a pas de ventes, ce serait une affirmation inventée.
 - Étapes 3 et 4 mises en ligne ensemble, comme prévu par le cahier des charges.
 - Accueil : la photo de l'enseignante avec Fichéo sur son téléphone (`charte/captures/publicite/enseignante-ficheo.jpg`, demande du propriétaire) remplace le dessin. Versions allégées dans `public/img/` (WebP 480 et 900 px, 48 et 128 Ko, JPEG 480 px en secours), dimensions écrites pour éviter les sauts de page ; la carte « Moyennes et rangs calculés » est posée dessus, plus petite sur téléphone.
+
+## 15/12/2026 — Version 3 : trois profils. Choix du propriétaire
+- **Directeur qui tient une classe** : un seul compte, deux espaces (« Mes classes » et « Mon école »).
+- **Ce que voit le directeur** : des chiffres seulement (effectifs, moyennes de classe, admis, ASER). Jamais les noms ni les notes des élèves, ni les fiches de l'enseignant.
+- **Vérification** : par les enseignants. Une école est vérifiée quand 2 enseignants l'ont rejointe. L'admin peut vérifier ou bloquer à la main.
+- **Prix** : formule école (prix réduit par classe, payée par le directeur), espace directeur seul 5 000 F l'année, conseiller gratuit. Le détail est fixé avant l'étape 4 de la version 3.
+- Cahier des charges version 3 : `CAHIER_DES_CHARGES.md` ; la version 2 est gardée dans `CAHIER_DES_CHARGES_V2.md`.
+
+## 15/12/2026 — Version 3, étape 1 : profils et écoles
+- `users.profil` : `enseignant` (par défaut, et pour tous les comptes déjà inscrits), `directeur` ou `conseiller`. Il se choisit à l'inscription (grandes cartes) et se change dans Mon compte.
+- **Tables** `ecoles` (une par directeur : nom, DRENA, IEPP, secteur, code unique, `verif_admin`) et `membres` (une ligne par enseignant, donc **une seule école à la fois** ; statut `en_attente` ou `accepte`). Une demande refusée, un enseignant retiré ou qui quitte : la ligne est supprimée.
+- **Code d'école** `EC-` + 6 caractères tirés au hasard (`crypto.getRandomValues`), sans 0/O ni 1/I/L pour se dicter sans erreur (31⁶ ≈ 887 millions de codes). Il se tape en minuscules, avec ou sans tiret ou espace. Tentatives limitées à 20 par 10 minutes et par compte (aperçu et demande). Le directeur peut changer le code ; l'ancien ne marche plus, les membres restent.
+- **Aperçu avant de rejoindre** : le nom de l'école, l'inspection et le nom du directeur seulement, et le rappel de ce que le directeur verra.
+- **Le directeur** voit le nom des enseignants et les dates. Il ne reçoit jamais leur identifiant de compte, leur numéro ni leur email : chaque adhésion a son propre identifiant (`mb_…`).
+- **Vérification** : comptée par le serveur à chaque lecture. Elle compte les enseignants acceptés et inscrits, avec des **numéros WhatsApp tous différents, et différents de celui du directeur** : deux comptes d'une même personne ne comptent que pour un. L'admin peut forcer « oui » ou « non », ou revenir à la règle. Le motif est obligatoire et noté au journal. Pour l'instant, la vérification n'ouvre rien de plus : à l'étape 2, le tableau de bord de l'école ne s'affichera qu'aux écoles vérifiées.
+- **Garde-fous** :
+  - un directeur ne change de profil que si son école n'a plus ni membre ni demande ; une école vide est fermée avec le changement ;
+  - un membre d'une école doit la quitter avant de devenir directeur ou conseiller ;
+  - seul un compte enseignant rejoint une école ;
+  - une nouvelle demande remplace une demande en attente ailleurs, mais jamais une adhésion acceptée.
+- La suppression du compte supprime son école (et toutes ses adhésions) et ses propres adhésions. L'export « Mes données » contient le profil, l'école dirigée et l'école rejointe.
+- **Conseiller** : profil enregistré dès maintenant ; son espace arrive à l'étape 5 (carte « en préparation » sur l'accueil, toutes les fonctions enseignant restent disponibles).
+- Les étapes 1 et 2 seront mises en ligne ensemble : sans tableau de bord, l'espace du directeur ne sert qu'à réunir ses enseignants.
+- Tests locaux : la connexion de test accepte 5 comptes (`dev:1` à `dev:5`), seulement avec `DEV_LOGIN=1`.

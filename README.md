@@ -41,6 +41,11 @@ Module de l'application : `public/app/notes.js` (écrans, barèmes, calculs, fic
 - **Fiches imprimées** sur les modèles papier fournis par des enseignants (IEPP Divo 3) : CP1 à CM1 en A4 vertical (« DRENA / IEPP / EPP », « Évaluation N° … du … », Rang en 1re colonne, élèves par ordre alphabétique, tableau STATISTIQUES, signatures) ; CM2 en A4 paysage sur le modèle officiel de la cellule des évaluations, avec ses couleurs (matricule, sexe M/F, noms des filles en gras, décision, rang, tableau inscrits / composés / admis / absents). La DRENA, l'inspection et le secteur pédagogique viennent de l'inscription ; le matricule ne se saisit qu'au CM2.
 - Imprimer et exporter suivent les mêmes droits que les autres fiches (essai, année scolaire ou fiche débloquée avec le carnet) ; la saisie et les résultats à l'écran sont libres.
 
+## Profils et écoles (version 3)
+- À l'inscription, chacun choisit son profil : enseignant tenant de classe, directeur d'école ou conseiller pédagogique. Le profil se change dans *Mon compte*.
+- Le directeur crée son école dans *Mon école* et partage son code (`EC-XXXXXX`) sur WhatsApp. L'enseignant tape le code dans *Mon compte → Mon école*, et le directeur accepte sa demande. L'école est vérifiée quand 2 enseignants l'ont rejointe.
+- Le directeur ne verra que des chiffres (étape 2), jamais les noms ni les notes des élèves. Code serveur : `src/ecoles.js` (tables `ecoles` et `membres`) ; écrans : `public/app/ecole.js` ; admin : onglet **Écoles**.
+
 ## Formules : année scolaire et carnet de fiches
 - **Essai** de 14 jours après l'inscription (18 pour un collègue invité). Saisir, calculer et voir les aperçus restent toujours gratuits.
 - **Année scolaire** (2 500 F) : impression et export illimités jusqu'au 31 août qui suit (achat du 1er juin au 31 août : 31 août de l'année suivante). **Carnet de 10 fiches** (500 F) : chaque fiche se débloque au moment d'imprimer (« Imprimer (1 fiche de votre carnet, il en reste N) »), puis se réimprime gratuitement pendant 7 jours, même sans connexion.

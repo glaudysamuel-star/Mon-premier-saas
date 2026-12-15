@@ -253,17 +253,19 @@ async function vueVue() {
 }
 
 // ---------- Utilisateurs ----------
+const PROFILS = { enseignant: "Enseignant", directeur: "Directeur", conseiller: "Conseiller" };
 async function vueUtilisateurs(params) {
-  const q = params.get("q") || "", statut = params.get("statut") || "", page = parseInt(params.get("page"), 10) || 0;
-  const qs = new URLSearchParams(); if (q) qs.set("q", q); if (statut) qs.set("statut", statut);
+  const q = params.get("q") || "", statut = params.get("statut") || "", profil = params.get("profil") || "", page = parseInt(params.get("page"), 10) || 0;
+  const qs = new URLSearchParams(); if (q) qs.set("q", q); if (statut) qs.set("statut", statut); if (profil) qs.set("profil", profil);
   const r = await api(`/api/admin/utilisateurs?${qs}&page=${page}`);
   main.innerHTML = `<h1>Utilisateurs</h1>
     <form class="filtres" id="fFiltre"><input class="input" name="q" type="search" placeholder="Nom, email ou WhatsApp" value="${esc(q)}">
       <select class="input" name="statut"><option value="">Tous les statuts</option>${Object.entries(STATUTS_USER).map(([k, l]) => `<option value="${k}" ${k === statut ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <select class="input" name="profil"><option value="">Tous les profils</option>${Object.entries(PROFILS).map(([k, l]) => `<option value="${k}" ${k === profil ? "selected" : ""}>${l}</option>`).join("")}</select>
       <button class="btn btn-primary btn-sm">Chercher</button>
       <a class="btn btn-ghost btn-sm" href="/api/admin/utilisateurs?${qs}&format=csv">Exporter (CSV)</a></form>
     <div class="defile"><table class="liste"><thead><tr><th>Enseignant</th><th>Statut</th><th>Inscrit le</th><th>Achats</th><th></th></tr></thead><tbody>
-    ${r.utilisateurs.length ? r.utilisateurs.map((u) => `<tr><td><b>${esc(u.nom || "—")}</b>${u.role !== "user" ? ` <span class="st creation">${esc(u.role)}</span>` : ""}<br><span class="muted small">${esc(u.email || "")}</span>${u.whatsapp ? `<br><span class="muted small">${esc(u.whatsapp)}</span>` : ""}</td>
+    ${r.utilisateurs.length ? r.utilisateurs.map((u) => `<tr><td><b>${esc(u.nom || "—")}</b>${u.role !== "user" ? ` <span class="st creation">${esc(u.role)}</span>` : ""}${u.profil && u.profil !== "enseignant" ? ` <span class="st en_attente">${esc(PROFILS[u.profil] || u.profil)}</span>` : ""}<br><span class="muted small">${esc(u.email || "")}</span>${u.whatsapp ? `<br><span class="muted small">${esc(u.whatsapp)}</span>` : ""}</td>
       <td><span class="st ${CLASSE_USER[u.statut]}">${STATUTS_USER[u.statut] || esc(u.statut)}</span>${u.statut === "abonne" ? `<br><span class="muted small">jusqu'au ${jour(u.abonne_jusqua)}</span>` : u.statut === "essai" ? `<br><span class="muted small">fin ${dateHeure(u.essai_fin)}</span>` : ""}</td>
       <td>${jour(u.cgu_at || u.created_at)}</td><td>${u.achats ? `${u.achats} · ${prix(u.total)}` : "—"}</td>
       <td><a class="btn btn-ghost btn-sm" href="#/utilisateurs/${encodeURIComponent(u.id)}">Ouvrir</a></td></tr>`).join("")
@@ -271,7 +273,7 @@ async function vueUtilisateurs(params) {
     <div class="pages">${page > 0 ? `<a class="btn btn-ghost btn-sm" href="#/utilisateurs?${qs}&page=${page - 1}">← Précédents</a>` : ""}
       ${r.suite ? `<a class="btn btn-ghost btn-sm" href="#/utilisateurs?${qs}&page=${page + 1}">Suivants →</a>` : ""}</div>`;
   $("#fFiltre").onsubmit = (ev) => { ev.preventDefault(); const f = ev.target; const n = new URLSearchParams();
-    if (f.q.value.trim()) n.set("q", f.q.value.trim()); if (f.statut.value) n.set("statut", f.statut.value); location.hash = "#/utilisateurs?" + n; };
+    if (f.q.value.trim()) n.set("q", f.q.value.trim()); if (f.statut.value) n.set("statut", f.statut.value); if (f.profil.value) n.set("profil", f.profil.value); location.hash = "#/utilisateurs?" + n; };
 }
 
 const TYPES_FICHE = { aser: "Fiche ASER", plan: "Plan de session", reflexion: "Fiche de réflexion", "notes-compo": "Résultats d'une évaluation",
@@ -296,6 +298,9 @@ async function vueUtilisateur(id) {
           ${u.role === "superadmin" ? "" : `<button class="btn ${u.suspendu ? "btn-primary" : "btn-danger"} btn-sm" id="suspendre">${u.suspendu ? "Réactiver le compte" : "Suspendre le compte"}</button>`}</div>
         <p class="small muted" style="margin-top:8px">Un compte suspendu peut se connecter et exporter ses données, mais ne peut plus imprimer ni payer.</p></div>
       <div class="card"><h2>Compte</h2>
+        <div class="kv"><span class="muted">Profil</span><b>${esc(PROFILS[u.profil] || u.profil || "Enseignant")}</b></div>
+        <div class="kv"><span class="muted">École</span><b>${u.ecole ? `<a href="#/ecoles?q=${encodeURIComponent(u.ecole.code)}">${esc(u.ecole.nom)}</a> <span class="muted small">(dirigée · ${u.ecole.enseignants} enseignant(s) · ${u.ecole.verification.verifiee ? "vérifiée" : "non vérifiée"})</span>`
+          : u.adhesion ? `<a href="#/ecoles?q=${encodeURIComponent(u.adhesion.ecole)}">${esc(u.adhesion.ecole)}</a> <span class="muted small">(${u.adhesion.statut === "accepte" ? "membre" : "demande en attente"})</span>` : "—"}</b></div>
         <div class="kv"><span class="muted">WhatsApp</span>${u.whatsapp ? `<a href="${waUser(u.whatsapp)}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : "<b>—</b>"}</div>
         <div class="kv"><span class="muted">Inscrit le</span><b>${dateHeure(u.inscritLe || u.creeLe)}</b></div>
         <div class="kv"><span class="muted">Dernière connexion</span><b>${dateHeure(u.vuLe)}</b></div>
@@ -372,6 +377,35 @@ async function vueUtilisateur(id) {
       toast(u.suspendu ? "Compte réactivé." : "Compte suspendu."); await vueUtilisateur(id); }
     catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
   };
+}
+
+// ---------- Écoles (version 3) ----------
+async function vueEcoles(params) {
+  const q = params.get("q") || "";
+  const r = await api(`/api/admin/ecoles?q=${encodeURIComponent(q)}`);
+  const etat = (v) => v.verifiee ? `<span class="st payee">Vérifiée</span>${v.parAdmin === "oui" ? ' <span class="muted small">à la main</span>' : ""}`
+    : `<span class="st en_attente">Non vérifiée</span> <span class="muted small">${v.parAdmin === "non" ? "bloquée à la main" : `${v.enseignants}/${v.seuil} enseignants`}</span>`;
+  main.innerHTML = `<h1>Écoles</h1><p class="muted" style="margin-bottom:12px">Une école est vérifiée quand 2 enseignants (numéros WhatsApp différents) l'ont rejointe. Vous pouvez la vérifier ou la bloquer à la main.</p>
+    <form class="filtres" id="fEcoles"><input class="input" name="q" type="search" placeholder="Nom, IEPP, code ou directeur" value="${esc(q)}"><button class="btn btn-primary btn-sm">Chercher</button></form>
+    <div class="defile"><table class="liste"><thead><tr><th>École</th><th>Directeur</th><th>Membres</th><th>Vérification</th><th></th></tr></thead><tbody>
+    ${r.ecoles.length ? r.ecoles.map((e) => `<tr><td><b>${esc(e.nom)}</b><br><span class="muted small">${esc([e.iepp && "IEPP " + e.iepp, e.drena && "DRENA " + e.drena].filter(Boolean).join(" · "))}</span><br><span class="muted small">code ${esc(e.code)} · créée le ${jour(e.creeLe)}</span></td>
+      <td>${e.directeur ? `<a href="#/utilisateurs/${encodeURIComponent(e.directeur.id)}">${esc(e.directeur.nom || "—")}</a><br><span class="muted small">${esc(e.directeur.whatsapp || "")}</span>` : "—"}</td>
+      <td>${e.enseignants} enseignant(s)${e.demandes ? `<br><span class="muted small">${e.demandes} demande(s)</span>` : ""}</td>
+      <td>${etat(e.verification)}${e.motif ? `<br><span class="muted small">${esc(e.motif)}</span>` : ""}</td>
+      <td><select class="input" data-ecole="${esc(e.id)}" aria-label="Changer la vérification"><option value="">Changer…</option>
+        <option value="oui">Vérifier à la main</option><option value="non">Bloquer la vérification</option><option value="auto">Règle des 2 enseignants</option></select></td></tr>`).join("")
+      : `<tr><td colspan="5" class="muted">Aucune école pour l'instant.</td></tr>`}</tbody></table></div>`;
+  $("#fEcoles").onsubmit = (ev) => { ev.preventDefault(); location.hash = "#/ecoles?q=" + encodeURIComponent(ev.target.q.value.trim()); };
+  main.querySelectorAll("[data-ecole]").forEach((sel) => sel.onchange = async () => {
+    const etatChoisi = sel.value; if (!etatChoisi) return;
+    const v = await demander({ titre: { oui: "Vérifier cette école", non: "Bloquer la vérification", auto: "Revenir à la règle des 2 enseignants" }[etatChoisi],
+      texte: etatChoisi === "non" ? "Le directeur ne verra plus le tableau de bord de l'école, même avec 2 enseignants." : "",
+      champs: [{ nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Directeur appelé le 15/12, école confirmée" }], bouton: "Valider", danger: etatChoisi === "non" });
+    if (!v) { sel.value = ""; return; }
+    try { await api(`/api/admin/ecoles/${encodeURIComponent(sel.dataset.ecole)}/verification`, { method: "POST", body: JSON.stringify({ etat: etatChoisi, motif: v.motif }) });
+      toast("Vérification mise à jour."); await vueEcoles(params); }
+    catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); sel.value = ""; }
+  });
 }
 
 // ---------- Paiements ----------
@@ -517,7 +551,7 @@ async function vueReglages() {
 // ---------- Journaux ----------
 const ACTIONS = { "paiement:reglages": "Réglages de paiement", "paiement:test_connexion": "Test de connexion SasPay", "commande:verifier": "Vérification d'un paiement",
   "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:fiches": "Fiches ajoutées", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
-  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée", "parrainage:reglages": "Règles du parrainage" };
+  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée", "parrainage:reglages": "Règles du parrainage", "ecole:verification": "Vérification d'une école" };
 async function vueJournaux(params) {
   const onglet = params.get("voir") || "actions";
   const j = await api("/api/admin/journaux");
@@ -552,7 +586,7 @@ async function afficher() {
   main.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
   window.scrollTo(0, 0);
   const vues = { vue: vueVue, utilisateurs: () => (sous ? vueUtilisateur(sous) : vueUtilisateurs(params)), commandes: () => vueCommandes(params),
-    offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, reglages: vueReglages, journaux: () => vueJournaux(params) };
+    ecoles: () => vueEcoles(params), offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, reglages: vueReglages, journaux: () => vueJournaux(params) };
   try { await (vues[tab] || vueVue)(); }
   catch (e) { main.innerHTML = `<div class="alert alert-error">${esc(e.message || "Erreur")}</div>`; }
 }

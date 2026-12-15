@@ -1,6 +1,6 @@
 # TESTS — Fichéo (phase 6)
 
-Dernier passage complet : **15/12/2026**. Résultat : **445 vérifications réussies, 0 échec** (version 2, étape 3 : formules année scolaire et carnet de fiches, essai de 14 jours ; 39 nouvelles vérifications pour le carnet dans `08-carnet.js`). Avant : 393 à l'étape 2.
+Dernier passage complet : **15/12/2026**. Résultat : **518 vérifications réussies, 0 échec** (version 3, étape 1 : profils et écoles ; 73 nouvelles vérifications dans `09-ecoles.js`). Avant : 445 à la version 2.
 
 ## Comment relancer les tests
 1. Avoir le fichier `.dev.vars` décrit dans le README (connexion de test `DEV_LOGIN=1`, `MASTER_KEY` de test, `SUPERADMIN_EMAIL=test@exemple.ci`, `SASPAY_TEST_BASE=http://127.0.0.1:8790/api/v1`).
@@ -23,6 +23,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 | `tests/06-parrainage.js` | Parrainage : lien, essai de 18 jours, 30 jours au parrain pour un carnet et 60 pour l'année scolaire, récompense après paiement confirmé (une seule fois), remboursement, plafond, admin, désactivation, export | ✅ 38 / 38 |
 | `tests/07-notes.js` | Notes et moyennes : barèmes CP1 à CM2, moyennes, rangs ex aequo, appréciations, absents, bilan annuel (2 formules), saisie au téléphone, synchronisation, fiche sur le modèle « DRENA / IEPP / EPP » (ordre alphabétique, statistiques, polices), modèle officiel CM2 en paysage, export Excel, accès expiré | ✅ 60 / 60 |
 | `tests/08-carnet.js` | Carnet de fiches : carnet vide refusé, retrait d'une fiche, réimpression gratuite 7 jours (aussi sans réseau), deux appuis rapides = une seule fiche, carnet expiré, essai et suspension, bouton « Imprimer (1 fiche de votre carnet…) », ajout par l'admin, remboursement ; passage à la version 2 | ✅ 39 / 39 |
+| `tests/09-ecoles.js` | Profils et écoles : choix du profil, création de l'école et code, aperçu, demande, acceptation et refus, autre directeur sans droit, vérification par 2 enseignants (numéros différents), garde-fous du changement de profil, admin (liste, vérification à la main, journal, filtre), export, quitter, retirer, nouveau code, limite de tentatives, compte suspendu, écrans téléphone (directeur, enseignant, inscription), fermeture et suppression du compte | ✅ 73 / 73 |
 
 ## Ce qui passe
 

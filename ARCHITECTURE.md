@@ -28,6 +28,7 @@ Version 1 du 13/12/2026, en attente de validation.
  │  /api/abonnement/*  offres, création de commande, statut              │
  │  /api/webhooks/saspay   notifications SasPay (signature vérifiée)     │
  │  /api/me/parrainage lien d'invitation (table parrainages)             │
+ │  /api/ecole/*       profils et écoles (tables ecoles, membres)        │
  │  /api/admin/*       admin (rôle vérifié à chaque appel)               │
  │  scheduled()        tâches planifiées (cron)                          │
  │                                                                       │

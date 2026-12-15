@@ -4,6 +4,7 @@
 // chaque action est inscrite dans journal_admin, sans aucun secret ni donnée inutile.
 
 import { ajouterFiches } from "./carnet.js";
+import { PROFILS, etatVerification, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { lireConfig as configParrainage, ecrireConfig as ecrireParrainage, annulerRecompense, BORNES as BORNES_PARRAINAGE } from "./parrainage.js";
 
 const JOUR = 86400_000;
@@ -107,6 +108,8 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     if (q) { conds.push(`(u.email LIKE ?Q ESCAPE '\\' OR u.nom LIKE ?Q ESCAPE '\\' OR u.name LIKE ?Q ESCAPE '\\' OR u.whatsapp LIKE ?Q ESCAPE '\\')`);
       params.Q = "%" + q.replace(/[\\%_]/g, (c) => "\\" + c).replace(/^0/, "") + "%"; }
     if (STATUTS_USER.includes(statut)) conds.push(condStatut(statut));
+    const profil = url.searchParams.get("profil");
+    if (PROFILS.includes(profil)) conds.push(profil === "enseignant" ? `COALESCE(u.profil, 'enseignant') = 'enseignant'` : `u.profil = '${profil}'`);
     const where = conds.length ? "WHERE " + conds.join(" AND ") : "";
     // Paramètres nommés → positionnels (D1 accepte ?1, ?2…)
     const ordre = [];
@@ -115,7 +118,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     const limite = export_ ? 5000 : 50;
     const { results } = await db.prepare(
       `SELECT u.id, u.email, COALESCE(u.nom, u.name) AS nom, u.whatsapp, u.role, u.created_at, u.last_login, u.cgu_at,
-              u.essai_fin, u.abonne_jusqua, u.suspendu,
+              u.essai_fin, u.abonne_jusqua, u.suspendu, COALESCE(u.profil, 'enseignant') AS profil,
               (SELECT COUNT(*) FROM commandes c WHERE c.user_id = u.id AND c.statut = 'payee' AND c.mode = 'live') AS achats,
               (SELECT COALESCE(SUM(montant_xof), 0) FROM commandes c WHERE c.user_id = u.id AND c.statut = 'payee' AND c.mode = 'live') AS total
        FROM users u ${sqlWhere} ORDER BY u.created_at DESC LIMIT ${limite + 1} OFFSET ${export_ ? 0 : page * limite}`
@@ -124,7 +127,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     if (export_) {
       await journal(env, user, "utilisateurs:export", { nombre: lignes.length, filtre: statut || null, recherche: !!q });
       const lisibles = lignes.map((u) => ({ ...u, inscrit: iso(u.cgu_at || u.created_at), essai: iso(u.essai_fin), abonne: iso(u.abonne_jusqua) }));
-      return fichierCsv(csv(lisibles, [["nom", "Nom"], ["email", "Email"], ["whatsapp", "WhatsApp"], ["statut", "Statut"],
+      return fichierCsv(csv(lisibles, [["nom", "Nom"], ["email", "Email"], ["whatsapp", "WhatsApp"], ["profil", "Profil"], ["statut", "Statut"],
         ["inscrit", "Inscrit le"], ["essai", "Fin d'essai"], ["abonne", "Accès jusqu'au"], ["achats", "Achats"], ["total", "Total payé (F)"]]),
         "ficheo-utilisateurs");
     }
@@ -155,8 +158,13 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         db.prepare(`SELECT fiche_id, type, debut, jusqua FROM fiches_debloquees WHERE user_id = ? ORDER BY debut DESC LIMIT 50`).bind(cible.id).all(),
       ]);
       let source = null; try { source = cible.source ? JSON.parse(cible.source) : null; } catch {}
+      // École : celle qu'il dirige, ou celle qu'il a rejointe (ou demandée)
+      const dirigee = await ecoleDuDirecteur(env, cible.id), adh = dirigee ? null : await adhesionDe(env, cible.id);
+      const ecole = dirigee ? await vueEcoleAdmin(env, dirigee) : null;
       return json({
         utilisateur: { id: cible.id, email: cible.email, nom: cible.nom || cible.name, nomGoogle: cible.name, whatsapp: cible.whatsapp,
+          profil: PROFILS.includes(cible.profil) ? cible.profil : "enseignant", ecole,
+          adhesion: adh ? { ecoleId: adh.ecole_id, ecole: adh.ecole_nom, directeur: adh.directeur_nom, statut: adh.statut, demandeLe: adh.demande_le, accepteLe: adh.accepte_le } : null,
           role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
         acces: vueAcces(cible, now), commandes: commandes.results, droits: droits.results,
         impressions: impressions.results, classes: classes.n, journal: journalCible.results,
@@ -208,6 +216,29 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       return json({ ok: true, suspendu: b.suspendu });
     }
     return json({ error: "Introuvable." }, 404);
+  }
+
+  // ---------- Écoles (version 3) ----------
+  if (path === "/api/admin/ecoles" && method === "GET") {
+    const q = String(url.searchParams.get("q") || "").trim().slice(0, 80);
+    const like = "%" + q.replace(/[\\%_]/g, (c) => "\\" + c) + "%";
+    const { results } = await db.prepare(`SELECT e.* FROM ecoles e LEFT JOIN users d ON d.id = e.directeur_id
+      WHERE ?1 = '' OR e.nom LIKE ?2 ESCAPE '\\' OR e.iepp LIKE ?2 ESCAPE '\\' OR e.code LIKE ?2 ESCAPE '\\' OR d.nom LIKE ?2 ESCAPE '\\' OR d.email LIKE ?2 ESCAPE '\\'
+      ORDER BY e.cree_le DESC LIMIT 200`).bind(q, like).all();
+    return json({ ecoles: await Promise.all(results.map((e) => vueEcoleAdmin(env, e))) });
+  }
+  // Vérifier ou retirer la vérification d'une école à la main (« auto » : revient à la règle des 2 enseignants)
+  const mev = path.match(/^\/api\/admin\/ecoles\/(ec_[a-f0-9]{20})\/verification$/);
+  if (mev && method === "POST") {
+    const b = await lireCorps();
+    if (!["oui", "non", "auto"].includes(b.etat)) return json({ error: "Choix invalide." }, 400);
+    const motif = texteCourt(b.motif, 3, 200);
+    if (!motif) return json({ error: "Indiquez un motif.", erreurs: { motif: "Indiquez un motif (3 à 200 caractères)." } }, 400);
+    const e = await db.prepare(`UPDATE ecoles SET verif_admin = ?, verif_motif = ? WHERE id = ? RETURNING *`)
+      .bind(b.etat === "auto" ? null : b.etat, motif, mev[1]).first();
+    if (!e) return json({ error: "École introuvable." }, 404);
+    await journal(env, user, "ecole:verification", { ecole: e.id, nom: e.nom, user: e.directeur_id, etat: b.etat, motif });
+    return json({ ok: true, ecole: await vueEcoleAdmin(env, e) });
   }
 
   // ---------- Paiements (liste filtrable, export, remboursement) ----------
@@ -415,4 +446,15 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
   }
 
   return null; // route inconnue ici : worker.js répond 404
+}
+
+// Une école vue par l'admin : directeur, code, membres, vérification
+async function vueEcoleAdmin(env, e) {
+  const [d, n] = await Promise.all([
+    env.DB.prepare(`SELECT id, email, COALESCE(nom, name) AS nom, whatsapp FROM users WHERE id = ?`).bind(e.directeur_id).first(),
+    env.DB.prepare(`SELECT SUM(statut = 'accepte') AS enseignants, SUM(statut = 'en_attente') AS demandes FROM membres WHERE ecole_id = ?`).bind(e.id).first(),
+  ]);
+  return { id: e.id, nom: e.nom, drena: e.drena, iepp: e.iepp, secteur: e.secteur, code: e.code, creeLe: e.cree_le,
+    directeur: d ? { id: d.id, email: d.email, nom: d.nom, whatsapp: d.whatsapp } : null,
+    enseignants: n.enseignants || 0, demandes: n.demandes || 0, verification: await etatVerification(env, e), motif: e.verif_motif || null };
 }
