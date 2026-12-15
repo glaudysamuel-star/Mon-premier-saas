@@ -192,6 +192,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Matricule seulement au CM2** : un champ « Matricule » sous le nom de chaque élève dans *Ma classe* (CM2 uniquement), aussi dans la fiche de l'élève ; retiré des autres niveaux. La fiche officielle rappelle combien d'élèves n'ont pas encore de matricule.
 
 
+## 15/12/2026 — Administration : réseau coupé
+
+- **Constat du propriétaire** : sur téléphone (4G), l'onglet Avis affichait « Failed to fetch ». Ce message vient du navigateur : la requête n'est pas arrivée jusqu'à Fichéo (coupure du réseau). Le serveur, lui, répond toujours par un message en français.
+- **Correction** : dans l'administration, une lecture coupée par le réseau est retentée 2 fois toute seule (jamais un envoi, pour ne rien faire en double). Si le réseau ne revient pas : « Pas de connexion avec Fichéo. Vérifiez internet, puis touchez « Réessayer ». » avec un bouton « Réessayer ». Au démarrage, une coupure n'affiche plus « Accès réservé ».
+
 ## 15/12/2026 — Version 2, étape 3 : année scolaire, carnet de fiches, essai de 14 jours
 - **Offres** : nouveau champ `type` (`duree`, `annee_scolaire`, `carnet`) et `fiches`. Nouvelles offres `annee` (Année scolaire, 2 500 F) et `carnet10` (10 fiches, 500 F). Les offres « 1 mois » et « 1 an » sont **désactivées, pas supprimées** (l'historique des paiements en dépend). Le type d'une offre ne change pas dans l'admin : on y règle le prix, le nom, l'ordre, et le nombre de fiches d'un carnet.
 - **Année scolaire** : fin le 31 août qui suit, à minuit heure d'Abidjan (stockée comme le 1ᵉʳ septembre 0 h UTC). Achat (ou fin actuelle) du 1ᵉʳ juin au 31 août : 31 août de l'année suivante. Un abonné qui rachète part de sa date de fin actuelle. Calculée par le serveur (`src/carnet.js`, `finAnneeScolaire`), jamais par le téléphone ; l'écran des formules affiche la date que le serveur annonce.

@@ -8,10 +8,19 @@ const dateHeure = (t) => (t ? new Date(t).toLocaleString("fr-FR", { dateStyle: "
 let toastTimer;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 4000); }
 
+// Une lecture (GET) coupée par le réseau (3G/4G instable) est retentée 2 fois ; jamais un envoi, pour ne rien faire en double.
 async function api(path, opts = {}) {
-  const res = await fetch(path, { credentials: "same-origin", headers: { "content-type": "application/json" }, ...opts });
+  const lecture = !opts.method || opts.method === "GET";
+  let res;
+  for (let essai = 0; ; essai++) {
+    try { res = await fetch(path, { credentials: "same-origin", headers: { "content-type": "application/json" }, ...opts }); break; }
+    catch {
+      if (!lecture || essai >= 2) { const e = new Error("Pas de connexion avec Fichéo. Vérifiez internet, puis touchez « Réessayer »."); e.reseau = true; throw e; }
+      await new Promise((ok) => setTimeout(ok, 1200 * (essai + 1)));
+    }
+  }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(body.error || "Erreur"); e.status = res.status; e.erreurs = body.erreurs; throw e; }
+  if (!res.ok) { const e = new Error(body.error || "Erreur du serveur. Réessayez dans un instant."); e.status = res.status; e.erreurs = body.erreurs; throw e; }
   return body;
 }
 async function copier(texte) {
@@ -649,12 +658,16 @@ async function afficher() {
   const vues = { vue: vueVue, utilisateurs: () => (sous ? vueUtilisateur(sous) : vueUtilisateurs(params)), commandes: () => vueCommandes(params),
     ecoles: () => vueEcoles(params), avis: () => vueAvis(params), offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, reglages: vueReglages, journaux: () => vueJournaux(params) };
   try { await (vues[tab] || vueVue)(); }
-  catch (e) { main.innerHTML = `<div class="alert alert-error">${esc(e.message || "Erreur")}</div>`; }
+  catch (e) {
+    main.innerHTML = `<div class="alert alert-error">${esc(e.message || "Erreur du serveur. Réessayez dans un instant.")}</div><button class="btn btn-accent" id="reessayer" style="margin-top:12px">Réessayer</button>`;
+    document.getElementById("reessayer").onclick = afficher;
+  }
 }
 
 (async function demarrer() {
   try { moi = await api("/api/admin/moi"); }
   catch (e) {
+    if (!e.status) { main.innerHTML = `<div class="alert alert-error">${esc(e.message)}</div><button class="btn btn-accent" id="reessayer" style="margin-top:12px">Réessayer</button>`; document.getElementById("reessayer").onclick = () => location.reload(); return; }
     main.innerHTML = e.status === 401
       ? `<h1>Administration</h1><p style="margin:10px 0 16px">Connectez-vous d'abord avec votre compte Google.</p><a class="btn btn-accent" href="/app/">Se connecter</a>`
       : `<h1>Accès réservé</h1><p style="margin-top:10px">Cet espace est réservé aux administrateurs de Fichéo.</p><a class="btn btn-ghost" href="/app/" style="margin-top:16px">Retour</a>`;

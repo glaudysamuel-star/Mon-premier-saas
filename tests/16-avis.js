@@ -150,6 +150,21 @@ const { ok, section, fin } = suite("16-avis");
     await appel(X, "/api/me", "DELETE", { confirmation: "SUPPRIMER" });
     ok(sql("SELECT COUNT(*) AS n FROM avis WHERE user_id = 'dev:8'")[0].n === 0, "suppression du compte : l'avis est effacé aussi");
     await appel(E, `/api/classes/${id}`, "DELETE", { updatedAt: Date.now() });
+
+    section("Admin : réseau coupé (3G/4G instable)");
+    const pr = await page(nav, "telephone", A);
+    await pr.goto(`${B}/admin/#/vue`); await pr.waitForSelector("h1");
+    let coupe = true, n = 0;
+    await pr.route("**/api/admin/avis*", (r) => (coupe ? r.abort("internetdisconnected") : r.continue()));
+    await pr.goto(`${B}/admin/#/avis`); await pr.waitForSelector("#reessayer", { timeout: 15000 });
+    const msg = await pr.textContent(".alert-error");
+    ok(/Pas de connexion avec Fichéo/.test(msg) && !/fetch/i.test(msg), "coupure : message clair en français (jamais « Failed to fetch ») et bouton « Réessayer »");
+    coupe = false; await pr.click("#reessayer"); await pr.waitForSelector(".tuiles");
+    ok(true, "« Réessayer » affiche les avis une fois le réseau revenu");
+    await pr.unroute("**/api/admin/avis*");
+    await pr.route("**/api/admin/avis*", (r) => (n++ < 1 ? r.abort("internetdisconnected") : r.continue()));
+    await pr.evaluate(() => { location.hash = "#/avis?statut=publie"; }); await pr.waitForSelector(".tuiles");
+    ok(n === 2 && pr.erreurs.length === 0, "coupure brève : la lecture est retentée toute seule, sans erreur JavaScript");
   } finally {
     await nav.close();
     fin();
