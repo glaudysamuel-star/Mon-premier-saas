@@ -116,3 +116,6 @@ footer .legal{width:100%;border-top:1px solid var(--border);margin-top:24px;padd
 @media(max-width:899px){.visual .photo{max-width:380px}}
 @media(max-width:899px){.visual{margin-bottom:28px}.visual .fiche{width:min(180px,50%);padding:12px;bottom:-40px;left:4px}.visual .fiche .score{font-size:22px}.visual .fiche .ok{font-size:14px}}
 @media(max-width:899px){.visual .fiche small{font-size:12px}}
+
+/* Avis publiés */
+.avis-grille{align-items:start}.avis-carte{margin:0;display:flex;flex-direction:column;gap:10px}.avis-etoiles{color:#D98B0B;font-size:20px;letter-spacing:2px}.avis-carte blockquote{margin:0;font-size:17px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}.avis-carte figcaption{display:flex;flex-direction:column;font-size:15px}.avis-carte figcaption b{font-family:var(--font-title,inherit);color:var(--primary)}.avis-carte figcaption span{color:var(--muted)}

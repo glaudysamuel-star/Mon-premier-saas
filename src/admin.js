@@ -6,6 +6,7 @@
 import { ajouterFiches } from "./carnet.js";
 import { PROFILS, etatVerification, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { secteurDuConseiller, etatSecteur, rattachementDe } from "./secteurs.js";
+import { routesAvisAdmin, avisDe } from "./avis.js";
 import { lireConfig as configParrainage, ecrireConfig as ecrireParrainage, annulerRecompense, BORNES as BORNES_PARRAINAGE } from "./parrainage.js";
 
 const JOUR = 86400_000;
@@ -50,6 +51,10 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
   const now = Date.now();
   const lireCorps = async () => req.json().catch(() => ({}));
   const reserveSuperAdmin = () => json({ error: "Réservé au super-administrateur." }, 403);
+
+  // ---------- Avis des utilisateurs (relecture avant publication sur le site) ----------
+  const rav = await routesAvisAdmin({ req, env, user, path, method, url, json, journal });
+  if (rav) return rav;
 
   // ---------- Vue d'ensemble ----------
   if (path === "/api/admin/vue" && method === "GET") {
@@ -166,6 +171,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       const sec = cible.profil === "conseiller" ? await secteurDuConseiller(env, cible.id) : null;
       const secteur = sec ? { nom: sec.nom, code: sec.code, iepp: sec.iepp, drena: sec.drena, ...(await etatSecteur(env, sec)),
         rattachees: (await db.prepare(`SELECT COUNT(*) AS n FROM rattachements WHERE secteur_id = ? AND statut = 'accepte'`).bind(sec.id).first()).n } : null;
+      const av = await avisDe(env, cible.id);
       return json({
         utilisateur: { id: cible.id, email: cible.email, nom: cible.nom || cible.name, nomGoogle: cible.name, whatsapp: cible.whatsapp,
           profil: PROFILS.includes(cible.profil) ? cible.profil : "enseignant", ecole, secteur,
@@ -174,6 +180,8 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         acces: vueAcces(cible, now), commandes: commandes.results, droits: droits.results,
         impressions: impressions.results, classes: classes.n, journal: journalCible.results,
         parrainage: { code: cible.code_parrain || null, parrain, filleuls: filleuls.results }, fichesDebloquees: debloquees.results,
+        avis: av ? { id: av.id, note: av.note, texte: av.texte, statut: av.statut, publication: !!av.publication, modifieLe: av.modifie_le }
+          : { aucun: true, jamais: !!cible.avis_jamais, reporteLe: cible.avis_reporte_le || null },
       });
     }
 

@@ -8,6 +8,7 @@ import { routesAdmin } from "./admin.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
+import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPourExport } from "./avis.js";
 import { PROFILS, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
@@ -81,12 +82,18 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS rattachements (id TEXT PRIMARY KEY, ecole_id TEXT NOT NULL UNIQUE, secteur_id TEXT NOT NULL,
       statut TEXT NOT NULL, demande_le INTEGER NOT NULL, accepte_le INTEGER)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS rattachements_secteur ON rattachements(secteur_id, statut)`),
+    // Avis des utilisateurs (un par compte), publiés sur le site seulement avec l'accord de l'auteur et après relecture
+    db.prepare(`CREATE TABLE IF NOT EXISTS avis (id TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, note INTEGER NOT NULL, texte TEXT NOT NULL DEFAULT '',
+      nom TEXT NOT NULL DEFAULT '', lieu TEXT NOT NULL DEFAULT '', publication INTEGER NOT NULL DEFAULT 0, statut TEXT NOT NULL DEFAULT 'nouveau',
+      ordre INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL, modifie_le INTEGER NOT NULL, modere_le INTEGER, modere_par TEXT)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS avis_statut ON avis(statut, modere_le)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
-      fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'" },
+      fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
+      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -356,6 +363,10 @@ async function handleApi(req, env, ctx) {
       contactEmail: r["general.email"] || env.CONTACT_EMAIL || null, whatsapp: r["general.whatsapp"] ? r["general.whatsapp"].replace(/^\+/, "") : null });
   }
 
+  // Avis publiés (page d'accueil) : sans connexion
+  const rap = routesAvisPublics({ path, method, env, json, limite, ipDe, req, tropDeTentatives });
+  if (rap) return rap;
+
   if (path.startsWith("/api/auth/") && method === "POST" && path !== "/api/auth/logout") {
     if (!(await limite(env, "auth:" + ipDe(req), 20, 600_000))) return tropDeTentatives();
   }
@@ -477,6 +488,7 @@ async function handleApi(req, env, ctx) {
     ]);
     const iso = (t) => (t ? new Date(t).toISOString() : null);
     const monEcole = await vueMonEcole(env, user);
+    const monAvis = await avisPourExport(env, user.id);
     const monSecteur = user.profil === "conseiller" ? (await vueMonSecteur(env, user)).secteur : null;
     const donnees = {
       service: "Fichéo", exporte_le: new Date().toISOString(),
@@ -493,6 +505,7 @@ async function handleApi(req, env, ctx) {
       classes: classes.results.map((c) => ({ ...JSON.parse(c.data), modifiee_le: iso(c.updated_at) })),
       paiements: commandes.results.map((c) => ({ ...c, cree_le: iso(c.cree_le), payee_le: iso(c.payee_le) })),
       impressions: impressions.results.map((i) => ({ ...i, cree_le: iso(i.cree_le) })),
+      avis_sur_ficheo: monAvis,
       fiches_debloquees: fiches.results.map((f) => ({ fiche: f.fiche_id, type: f.type, debloquee_le: iso(f.debut), jusqua: iso(f.jusqua) })),
       parrainage: { code: user.code_parrain || null,
         collegues_invites: filleuls.results.map((f) => ({ inscrit_le: iso(f.inscrit_le), statut: f.statut, jours_offerts: f.jours || 0, le: iso(f.recompense_le) })) },
@@ -514,6 +527,7 @@ async function handleApi(req, env, ctx) {
       env.DB.prepare(`DELETE FROM droits WHERE user_id = ?`).bind(user.id),
       ...suppressionParrainage(env, user.id, anonyme),
       ...opsSuppressionEcole(env, user.id),
+      ...opsSuppressionAvis(env, user.id),
       env.DB.prepare(`UPDATE commandes SET user_id = ? WHERE user_id = ?`).bind(anonyme, user.id),
       env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(user.id),
@@ -525,6 +539,9 @@ async function handleApi(req, env, ctx) {
   }
 
   // ---------- Écoles (version 3) ----------
+  const rav = await routesAvis({ req, env, user, path, method, json, limite, tropDeTentatives });
+  if (rav) return rav;
+
   const re = await routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives,
     paiement: { estAdmin, vueCommande, noterErreur, MSG_PAIEMENT_INDISPO } });
   if (re) return re;
@@ -684,7 +701,9 @@ async function handleApi(req, env, ctx) {
       if (d) pendant = "carnet";
     }
     await env.DB.prepare(`INSERT INTO impressions (user_id, type, pendant, cree_le) VALUES (?, ?, ?, ?)`).bind(user.id, type, pendant, now).run();
-    return json({ ok: true, peutImprimer: pendant !== "refuse" });
+    // Première impression réussie : on propose de donner un avis (le serveur décide, une seule fois, puis 7 jours après « Plus tard »)
+    const avis = pendant !== "refuse" && (await proposerAvis(env, user, now));
+    return json({ ok: true, peutImprimer: pendant !== "refuse", proposerAvis: avis });
   }
 
   // Carnet : débloquer une fiche (retire 1 fiche du carnet ; réimpression gratuite pendant 7 jours)

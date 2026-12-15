@@ -614,3 +614,12 @@ table.tb.tb-fin td, table.tb.tb-fin th { padding-right: 2px; }
 .formule-ens .grow { display: flex; flex-direction: column; min-width: 0; }
 .formule-total { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 4px; }
 .formule-total b { font: 700 24px var(--font-title); color: var(--color-primary); white-space: nowrap; }
+
+/* Avis sur Fichéo : 5 grandes étoiles faciles à toucher */
+.etoiles { display: flex; gap: 6px; margin-bottom: 4px; }
+.etoile { width: 52px; height: 52px; padding: 6px; border: 0; border-radius: 14px; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.etoile svg { width: 100%; height: 100%; fill: #fff; stroke: var(--color-border); stroke-width: 1.4; transition: transform .15s var(--ease), fill .15s; }
+.etoile.on svg { fill: var(--color-secondary); stroke: #D98B0B; }
+.etoile:active svg { transform: scale(.88); }
+.etoile:focus-visible { outline: 3px solid var(--color-primary-light); }
+@media (max-width: 360px) { .etoile { width: 46px; height: 46px; } }

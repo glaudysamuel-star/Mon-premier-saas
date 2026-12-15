@@ -40,6 +40,7 @@ const IC = {
   share: '<path d="M12 2a1 1 0 0 1 .7.3l3.5 3.5a1 1 0 0 1-1.4 1.4L13 5.4V14a1 1 0 1 1-2 0V5.4L9.2 7.2a1 1 0 0 1-1.4-1.4l3.5-3.5A1 1 0 0 1 12 2ZM6 9h2a1 1 0 0 1 0 2H7v9h10v-9h-1a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1Z"/>',
   dots: '<path d="M12 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm0 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm0 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/>',
   plussq: '<path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm6 4a1 1 0 0 0-1 1v3H8a1 1 0 1 0 0 2h3v3a1 1 0 1 0 2 0v-3h3a1 1 0 1 0 0-2h-3V8a1 1 0 0 0-1-1Z"/>',
+  etoile: '<path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9L12 2.8Z"/>',
   chev: '<path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"/>',
 };
 const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
@@ -463,7 +464,8 @@ function porteEcole(s, btn, fiche, wrap, imprimer) {
 // Statistique : est-ce que les maîtres impriment ? (sans bloquer l'impression si le réseau manque)
 function journalImpression(type, pendant, fiche) {
   if (!navigator.onLine) return;
-  fetch("/api/impressions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ type, pendant, fiche }), keepalive: true }).catch(() => {});
+  fetch("/api/impressions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ type, pendant, fiche }), keepalive: true })
+    .then((r) => (r.ok ? r.json() : {})).then((r) => { if (r.proposerAvis) proposerAvisApresImpression(); }).catch(() => {});
 }
 
 // ---------- Écran : formules (année scolaire ou carnet de fiches) ----------
@@ -628,6 +630,10 @@ function renderCompte(versParrainage = false) {
       <div class="kv"><span class="muted">Email (Google)</span><span style="overflow-wrap:anywhere;text-align:right">${esc(u.email || "")}</span></div>
       <button class="btn btn-primary btn-sm" type="submit" style="margin-top:10px">Enregistrer</button></form>
     ${installPossible() ? `<div class="card" id="installCompte"><b class="card-t">Fichéo sur l’écran d’accueil</b><p class="muted small" style="margin:6px 0 10px">Ouvrez Fichéo d’un toucher, comme une application.</p><button class="btn btn-ghost btn-sm" data-installer>${ic("phone")} Installer Fichéo</button></div>` : ""}
+    <a class="card class-card" href="#/avis" id="carteAvis">
+      <span class="badge mango">${ic("etoile")}</span>
+      <span class="grow"><h2>Mon avis sur Fichéo</h2><span class="muted">Notez l’application et dites-nous ce que vous en pensez.</span></span>
+      ${ic("chev", "ic chev")}</a>
     <a class="btn btn-block wa" href="${waLien("Bonjour Fichéo, j'ai besoin d'aide.")}" target="_blank" rel="noopener" style="margin-bottom:22px">${ic("wa")} Besoin d’aide ? WhatsApp</a>
     <div class="card"><b class="card-t">Mes données</b>
       <p class="muted small" style="margin:6px 0 10px">Téléchargez tout ce que Fichéo garde sur vous : compte, classes, élèves, fiches, paiements.</p>
@@ -1003,6 +1009,7 @@ function render() {
   if (ouvrirInvitationSiBesoin()) return; // le changement d'adresse relance render() sur « Rejoindre »
   if (location.hash === "#/abonnement") return renderAbonnement();
   if (location.hash === "#/compte") return renderCompte();
+  if (location.hash === "#/avis") return renderAvis();
   if (location.hash === "#/parrainage") return renderCompte(true);
   const mp = location.hash.match(/^#\/paiement\/(cmd_[a-f0-9]{20})$/);
   if (mp) return renderPaiement(mp[1]);

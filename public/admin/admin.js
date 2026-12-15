@@ -301,6 +301,8 @@ async function vueUtilisateur(id) {
         <div class="kv"><span class="muted">Profil</span><b>${esc(PROFILS[u.profil] || u.profil || "Enseignant")}</b></div>
         <div class="kv"><span class="muted">École</span><b>${u.ecole ? `<a href="#/ecoles?q=${encodeURIComponent(u.ecole.code)}">${esc(u.ecole.nom)}</a> <span class="muted small">(dirigée · ${u.ecole.enseignants} enseignant(s) · ${u.ecole.verification.verifiee ? "vérifiée" : "non vérifiée"})</span>`
           : u.adhesion ? `<a href="#/ecoles?q=${encodeURIComponent(u.adhesion.ecole)}">${esc(u.adhesion.ecole)}</a> <span class="muted small">(${u.adhesion.statut === "accepte" ? "membre" : "demande en attente"})</span>` : "—"}</b></div>
+        <div class="kv"><span class="muted">Avis sur Fichéo</span><b>${r.avis && !r.avis.aucun ? `<a href="#/avis?statut=${esc(r.avis.statut)}">${etoilesTexte(r.avis.note)}</a> <span class="muted small">${ETATS_AVIS[r.avis.statut][1]}</span>`
+          : `<span class="muted small">${r.avis && r.avis.jamais ? "ne veut pas être sollicité" : r.avis && r.avis.reporteLe ? "« plus tard » le " + jour(r.avis.reporteLe) : "pas encore donné"}</span>`}</b></div>
         ${u.secteur ? `<div class="kv"><span class="muted">Secteur</span><b>${esc(u.secteur.nom)} <span class="muted small">(code ${esc(u.secteur.code)} · ${u.secteur.rattachees} école(s) · ${u.secteur.reconnu ? "reconnu" : `${u.secteur.ecoles}/${u.secteur.seuil} écoles vérifiées`})</span></b></div>` : ""}
         <div class="kv"><span class="muted">WhatsApp</span>${u.whatsapp ? `<a href="${waUser(u.whatsapp)}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : "<b>—</b>"}</div>
         <div class="kv"><span class="muted">Inscrit le</span><b>${dateHeure(u.inscritLe || u.creeLe)}</b></div>
@@ -407,6 +409,49 @@ async function vueEcoles(params) {
       toast("Vérification mise à jour."); await vueEcoles(params); }
     catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); sel.value = ""; }
   });
+}
+
+// ---------- Avis des utilisateurs ----------
+// Un avis n'apparaît sur la page d'accueil que si l'auteur l'a accepté ET qu'il est publié ici.
+const ETATS_AVIS = { nouveau: ["en_attente", "À relire"], publie: ["payee", "Publié"], masque: ["echouee", "Masqué"] };
+const etoilesTexte = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+async function vueAvis(params) {
+  const statut = params.get("statut") ?? "nouveau";
+  const r = await api(`/api/admin/avis${statut ? "?statut=" + encodeURIComponent(statut) : ""}`);
+  const s = r.stats || {};
+  const repartition = [5, 4, 3, 2, 1].map((n) => `${n}★ ${s["n" + n] || 0}`).join(" · ");
+  main.innerHTML = `<h1>Avis</h1><p class="muted" style="margin-bottom:12px">Les utilisateurs peuvent donner leur avis après leur première impression, ou depuis « Mon compte ». Un avis n'apparaît sur la page d'accueil que si son auteur l'a accepté et que vous le publiez (12 au plus, ceux « mis en avant » d'abord). Un avis modifié par son auteur revient « à relire ».</p>
+    <div class="tuiles"><div class="tuile"><b class="num">${s.n || 0}</b><span>avis reçus</span></div>
+      <div class="tuile"><b class="num">${s.moyenne ? String(Math.round(s.moyenne * 10) / 10).replace(".", ",") : "—"}</b><span>note moyenne sur 5</span></div>
+      <div class="tuile"><b class="num">${s.nouveaux || 0}</b><span>à relire</span></div>
+      <div class="tuile"><b class="num">${s.publies || 0}</b><span>publiés</span></div></div>
+    <p class="muted small" style="margin:8px 0 14px">${repartition}</p>
+    <div class="onglets">${[["nouveau", "À relire"], ["publie", "Publiés"], ["masque", "Masqués"], ["", "Tous"]].map(([k, l]) => `<a class="btn btn-sm ${k === statut ? "btn-primary" : "btn-ghost"}" href="#/avis?statut=${k}">${l}</a>`).join("")}</div>
+    <div class="liste-avis">${r.avis.length ? r.avis.map((a) => `<div class="card avis-admin" data-avis="${esc(a.id)}">
+      <div class="avis-tete"><span class="etoiles-txt" aria-label="${a.note} sur 5">${etoilesTexte(a.note)}</span><span class="st ${ETATS_AVIS[a.statut][0]}">${ETATS_AVIS[a.statut][1]}</span>${a.ordre ? ' <span class="st payee">Mis en avant</span>' : ""}</div>
+      ${a.texte ? `<p class="avis-texte">${esc(a.texte)}</p>` : `<p class="muted">(note seule, sans texte)</p>`}
+      <p class="small">${a.publication ? `Affiché comme : <b>${esc(a.nom)}</b>${a.lieu ? `, ${esc(a.lieu)}` : ""}` : `<span class="muted">L'auteur n'a pas accepté la publication.</span>`}</p>
+      <p class="muted small">Compte : ${a.user_id ? `<a href="#/utilisateurs/${encodeURIComponent(a.user_id)}">${esc(a.user_nom || "—")}</a>` : "supprimé"} · ${esc(a.profil || "")} · envoyé le ${dateHeure(a.modifie_le)}${a.modere_le ? ` · relu le ${dateHeure(a.modere_le)} par ${esc(a.modere_par || "—")}` : ""}</p>
+      <div class="row-actions" style="margin-top:8px">
+        ${a.publication && (a.texte || "").length >= 10 ? `<button class="btn btn-sm btn-primary" data-act="publie">${a.statut === "publie" && !a.ordre ? "Publié" : "Publier"}</button>
+        <button class="btn btn-sm btn-ghost" data-act="avant">${a.ordre ? "Ne plus mettre en avant" : "Publier et mettre en avant"}</button>` : ""}
+        ${a.statut !== "masque" ? `<button class="btn btn-sm btn-ghost" data-act="masque">Masquer</button>` : ""}
+        <button class="btn btn-sm btn-text danger" data-act="supprimer">Supprimer</button></div></div>`).join("")
+      : `<p class="muted">Aucun avis ici pour l'instant.</p>`}</div>`;
+  main.querySelectorAll("[data-avis]").forEach((carte) => carte.querySelectorAll("[data-act]").forEach((b) => b.onclick = async () => {
+    const id = carte.dataset.avis, act = b.dataset.act, a = r.avis.find((x) => x.id === id);
+    try {
+      if (act === "supprimer") {
+        if (!confirm("Supprimer cet avis ? Son auteur pourra en donner un nouveau.")) return;
+        await api(`/api/admin/avis/${id}`, { method: "DELETE" }); toast("Avis supprimé.");
+      } else {
+        const corps = act === "avant" ? { statut: "publie", enAvant: !a.ordre } : { statut: act };
+        await api(`/api/admin/avis/${id}`, { method: "POST", body: JSON.stringify(corps) });
+        toast(act === "masque" ? "Avis masqué : il n'apparaît plus sur le site." : "Avis publié sur la page d'accueil.");
+      }
+      await vueAvis(params);
+    } catch (e) { toast(e.message); }
+  }));
 }
 
 // ---------- Paiements ----------
@@ -589,7 +634,7 @@ async function afficher() {
   main.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
   window.scrollTo(0, 0);
   const vues = { vue: vueVue, utilisateurs: () => (sous ? vueUtilisateur(sous) : vueUtilisateurs(params)), commandes: () => vueCommandes(params),
-    ecoles: () => vueEcoles(params), offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, reglages: vueReglages, journaux: () => vueJournaux(params) };
+    ecoles: () => vueEcoles(params), avis: () => vueAvis(params), offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, reglages: vueReglages, journaux: () => vueJournaux(params) };
   try { await (vues[tab] || vueVue)(); }
   catch (e) { main.innerHTML = `<div class="alert alert-error">${esc(e.message || "Erreur")}</div>`; }
 }

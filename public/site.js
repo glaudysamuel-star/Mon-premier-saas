@@ -52,3 +52,19 @@ if (partager) {
   partager.href = "https://wa.me/?text=" + encodeURIComponent("Installe Fichéo sur ton téléphone pour préparer tes fiches PNAPAS (ASER, plan de session, fiche de réflexion) : " + location.origin + "/installer");
   partager.target = "_blank"; partager.rel = "noopener"; partager.hidden = false;
 }
+
+// Avis publiés (page d'accueil) : affichés comme du texte, jamais comme du HTML ; section cachée s'il n'y en a aucun
+const avisListe = document.getElementById("avisListe");
+if (avisListe) fetch("/api/avis/publics").then((r) => (r.ok ? r.json() : { avis: [] })).then(({ avis }) => {
+  if (!avis || !avis.length) return;
+  avis.forEach((a) => {
+    const carte = document.createElement("figure"); carte.className = "card avis-carte";
+    const et = document.createElement("div"); et.className = "avis-etoiles"; et.setAttribute("aria-label", a.note + " étoiles sur 5");
+    et.textContent = "★".repeat(a.note) + "☆".repeat(5 - a.note);
+    const q = document.createElement("blockquote"); q.textContent = "« " + a.texte + " »";
+    const c = document.createElement("figcaption"); const b = document.createElement("b"); b.textContent = a.nom; c.appendChild(b);
+    if (a.lieu) { const l = document.createElement("span"); l.textContent = a.lieu; c.appendChild(l); }
+    carte.append(et, q, c); avisListe.appendChild(carte);
+  });
+  document.getElementById("avis").hidden = false;
+}).catch(() => {});

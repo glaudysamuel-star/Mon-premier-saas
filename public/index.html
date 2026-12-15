@@ -80,10 +80,8 @@
 <ul class="pay" aria-label="Moyens de paiement"><li>Wave</li><li>Orange Money</li><li>MTN MoMo</li><li>Moov Money</li><li>Carte bancaire</li></ul>
 <p class="note">Paiement sécurisé par SasPay. Pas de prélèvement automatique. <a href="/tarifs">Détail des tarifs</a></p>
 </div></section>
-<!-- Témoignages : à afficher dès les premiers avis réels (ne jamais inventer d'avis).
-<section id="avis"><div class="wrap"><div class="center reveal"><h2>Ils utilisent Fichéo</h2></div><div class="grid">
-<div class="card reveal"><p>« … »</p><h3>Prénom N., CE1, IEPP …</h3></div>
-</div></div></section> -->
+<!-- Avis réels seulement : la section reste cachée tant qu'aucun avis n'est publié dans l'admin (onglet Avis). Remplie par site.js. -->
+<section id="avis" hidden aria-labelledby="avisTitre"><div class="wrap"><div class="center"><h2 id="avisTitre">Ils utilisent Fichéo</h2><p>Avis d'utilisateurs, publiés avec leur accord.</p></div><div class="grid avis-grille" id="avisListe"></div></div></section>
 <section id="faq" style="padding-top:0"><div class="wrap"><div class="center reveal"><h2>Questions fréquentes</h2></div>
 <div class="faq reveal">
 <details><summary>Fichéo est-il une application du ministère ?</summary><p>Non. Fichéo est un service indépendant qui reproduit la mise en page des canevas PNAPAS pour vous faire gagner du temps.</p></details>
