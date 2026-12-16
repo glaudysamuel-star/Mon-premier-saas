@@ -829,10 +829,15 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .rp-sem summary::after { content: " ▾"; color: var(--color-muted, #5B6178); }
 .rp-case { margin: 10px 0 0; }
 .rp-case textarea { min-height: 52px; resize: vertical; font-size: 15px; }
-/* Fiche du mois : jusqu'à 12 disciplines × 6 semaines en A4 paysage */
-.rp-t .c-mat { width: 34mm; }
-.rp-t th { font-size: 9pt; height: 9mm; }
-.rp-t th .rp-du { display: block; font: 400 7.5pt 'Fiche Calibri', Calibri, Carlito, sans-serif; margin-top: .8mm; }
-.rp-t th.rp-mat { font-size: 8.5pt; text-align: left; padding-left: 1.5mm; }
-.rp-t td { font: 400 8.5pt/1.15 'Fiche Calibri', Calibri, Carlito, sans-serif; height: 11mm; padding: .6mm 1mm; text-align: left; overflow-wrap: anywhere; }
-.rp-sign { padding-bottom: 4mm; }
+/* Fiche du mois : A4 portrait rempli ; le tableau s'étire sur la hauteur restante (lignes de même hauteur) */
+.rp-fiche { display: flex; flex-direction: column; height: 281mm; }
+.rp-corps { flex: 1; min-height: 0; }
+.rp-t { height: 100%; }
+.rp-t .c-mat { width: 29mm; }
+.rp-t thead th { font-size: 9.5pt; height: 11mm; }
+.rp-t th .rp-du { display: block; font: 400 8pt 'Fiche Calibri', Calibri, Carlito, sans-serif; margin-top: .8mm; }
+.rp-t th.rp-mat { font-size: 9pt; text-align: left; padding-left: 1.5mm; }
+.rp-t td { font: 400 10pt/1.2 'Fiche Calibri', Calibri, Carlito, sans-serif; padding: 1mm 1.2mm; text-align: left; overflow-wrap: anywhere; }
+.rp-sign { padding-bottom: 0; margin-top: 5mm; flex: none; }
+.rp-fiche .dv-head, .rp-fiche .dv-titre { flex: none; }
+@media print { body.print-mode .rp-fiche { height: 284mm; } }

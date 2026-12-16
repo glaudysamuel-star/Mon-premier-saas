@@ -139,14 +139,14 @@ function renderRepartition(id, ym) {
   };
 }
 
-// ---------- Fiche du mois (A4 paysage) ----------
+// ---------- Fiche du mois : A4 portrait, le tableau occupe toute la hauteur de la page ----------
 function ficheRepartition(d, ym) {
   const niv = niveauClasse(d), sems = rpSemaines(d, ym), mats = rpMatieres(niv);
   const tirets = "…………………";
   return `${enTeteDivo(d, `RÉPARTITION MENSUELLE · MOIS DE ${rpNomMois(ym).toUpperCase()}`)}
-    <table class="dv rp-t"><colgroup><col class="c-mat">${sems.map(() => "<col>").join("")}</colgroup>
+    <div class="rp-corps"><table class="dv rp-t"><colgroup><col class="c-mat">${sems.map(() => "<col>").join("")}</colgroup>
       <thead><tr><th>DISCIPLINES</th>${sems.map((s) => `<th>SEMAINE ${s}<span class="rp-du">Du ${tirets} au ${tirets}</span></th>`).join("")}</tr></thead>
-      <tbody>${mats.map(([k, l]) => `<tr><th class="rp-mat">${l}</th>${sems.map((s) => `<td>${esc(rpTexte(d, niv, k, s))}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      <tbody>${mats.map(([k, l]) => `<tr><th class="rp-mat">${l}</th>${sems.map((s) => `<td>${esc(rpTexte(d, niv, k, s))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
     <div class="dv-sign rp-sign"><span>Le Maître (la Maîtresse)</span><span>Le Directeur (la Directrice)</span></div>`;
 }
 
@@ -156,14 +156,13 @@ function renderRepartitionFiche(id, ym) {
   const d = c.data;
   if (!niveauClasse(d) || !rpMoisValide(d, ym)) { location.hash = `#/classe/${id}/repartition`; return; }
   document.body.classList.add("print-mode");
-  document.head.insertAdjacentHTML("beforeend", `<style id="page-paysage">@page { size: A4 landscape; }</style>`);
   setView(`<div class="no-print">
       <a href="#/classe/${id}/repartition/${ym}" class="btn btn-text back">${ic("back")} Répartition mensuelle</a>
-      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">A4 paysage : les leçons du mois, semaine par semaine.</p></div></div>
+      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">Une page A4 entière : les leçons du mois, semaine par semaine.</p></div></div>
       ${rpNav(id, ym, "repartition/fiche/")}
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
     </div>
-    <div class="fiche-wrap"><div class="fiche nf-fiche nf-paysage rp-fiche" id="fiche">${ficheRepartition(d, ym)}</div></div>`);
+    <div class="fiche-wrap"><div class="fiche nf-fiche rp-fiche" id="fiche">${ficheRepartition(d, ym)}</div></div>`);
   porteImpression("repartition", `${id}:repartition:${ym}`);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;

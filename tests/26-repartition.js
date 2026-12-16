@@ -1,5 +1,5 @@
 // Répartition mensuelle : progressions officielles (DPFC) par niveau, semaines de chaque mois, cases modifiables,
-// synchronisation, fiche du mois en A4 paysage, impression comptée. Compte dev:2. Ne dépend d'aucun autre test.
+// synchronisation, fiche du mois sur une page A4 portrait entière, impression comptée. Compte dev:2. Ne dépend d'aucun autre test.
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -101,7 +101,10 @@ function module() {
     ok(/Le partage en parts inégales \(fin\)/.test(texte) && /Le triangle/.test(texte) && /Le sang dans l’organisme/.test(texte) && /Le Maître \(la Maîtresse\)/.test(texte) && /Le Directeur \(la Directrice\)/.test(texte),
       "cases remplies (texte modifié compris) et signatures");
     const pol = await policesImprimees(p);
-    ok(pol.pages === 1, `1 page A4 paysage (${pol.pages})`);
+    ok(pol.pages === 1, `1 page A4 (${pol.pages})`);
+    const mm = (px) => Math.round(px * 25.4 / 96);
+    const haut = await p.evaluate(() => ({ fiche: document.querySelector("#fiche").offsetHeight, table: document.querySelector(".rp-t").offsetHeight, w: document.querySelector("#fiche").offsetWidth }));
+    ok(!(await p.$("#page-paysage")) && mm(haut.w) <= 200 && mm(haut.table) >= 200, `A4 portrait : le tableau occupe la page (${mm(haut.table)} mm de haut, fiche de ${mm(haut.w)} mm de large)`);
     await p.click("#print"); await sleep(600);
     ok(sql("SELECT type FROM impressions WHERE user_id = 'dev:2'").some((r) => r.type === "repartition"), "impression comptée (type « repartition »)");
 
@@ -110,6 +113,11 @@ function module() {
     ok(await p.$$eval(".rp-t tbody th", (t) => t.length) === 8 && /LECTURE-ÉCRITURE/.test(await texteImprime(p)) && (await p.$$(".rp-t thead th")).length === 5,
       "CP1, octobre : 8 disciplines, semaines 3 à 6");
     ok((await policesImprimees(p)).pages === 1, "CP1 : 1 page");
+    // Cas le plus chargé : CM2, 6 semaines dans le mois
+    await appel(S, `/api/classes/${idCp}`, "PUT", { data: { ...base, classe: "CM2 B", niveau: "CM2", repartition: { mois: { "2026-10": { de: 3, a: 8 } }, cases: {} } }, updatedAt: Date.now() });
+    await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${idCp}"]`);
+    await p.goto(`${B}/app/#/classe/${idCp}/repartition/fiche/2026-10`); await p.waitForSelector("#fiche"); await sleep(300);
+    ok((await p.$$(".rp-t thead th")).length === 7 && (await policesImprimees(p)).pages === 1, "CM2 avec 6 semaines : toujours 1 page");
     await p.goto(`${B}/app/#/classe/${idSans}/repartition`); await p.waitForSelector(".alert");
     ok(/Indiquez d’abord le niveau/.test(await p.textContent(".alert")), "classe sans niveau : message clair, pas de tableau vide");
 
