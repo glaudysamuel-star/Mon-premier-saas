@@ -99,7 +99,9 @@
 - [x] Présences : registre d'appel par demi-journée, fiche du mois (16/12/2026)
   - [ ] Côté propriétaire : confirmer les jours de classe habituels (le mercredi : journée entière, matin seulement ou pas de classe ?) ; faire tester par un enseignant
   - [ ] Plus tard : taux de présence de l'école dans l'espace directeur
-- [ ] Suite des modules vus chez le concurrent : bulletin individuel (modèle reçu : bulletin d'une école privée ; un modèle d'école publique est-il différent ?), répartition mensuelle (un seul mois de CM2 reçu ; il faut les progressions officielles de l'année pour chaque niveau)
+- [x] Répartition mensuelle : progressions officielles DPFC du CP1 au CM2, semaines de chaque mois réglables, cases modifiables, fiche du mois A4 paysage (16/12/2026)
+  - [ ] Côté propriétaire : faire relire un mois par un enseignant de chaque cycle (CP, CE, CM) ; EPS du CE1 absente du guide reçu (si une progression existe, l'envoyer)
+- [ ] Suite des modules vus chez le concurrent : bulletin individuel (modèle reçu : bulletin d'une école privée ; un modèle d'école publique est-il différent ?)
 
 ## Bloqué / à faire de votre côté
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).

@@ -822,3 +822,17 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .pr-t .ferme { background: #D9D9D9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pr-t td.pr-mot { font-size: 8pt; }
 .pr-legende { font-size: 8pt; margin: 1.5mm 0 3mm !important; }
+/* Répartition mensuelle */
+.rp-sems { display: flex; gap: 10px; margin-bottom: 12px; }
+.rp-sems .field { flex: 1; margin: 0; }
+.rp-sem summary { cursor: pointer; list-style: none; }
+.rp-sem summary::after { content: " ▾"; color: var(--color-muted, #5B6178); }
+.rp-case { margin: 10px 0 0; }
+.rp-case textarea { min-height: 52px; resize: vertical; font-size: 15px; }
+/* Fiche du mois : jusqu'à 12 disciplines × 6 semaines en A4 paysage */
+.rp-t .c-mat { width: 34mm; }
+.rp-t th { font-size: 9pt; height: 9mm; }
+.rp-t th .rp-du { display: block; font: 400 7.5pt 'Fiche Calibri', Calibri, Carlito, sans-serif; margin-top: .8mm; }
+.rp-t th.rp-mat { font-size: 8.5pt; text-align: left; padding-left: 1.5mm; }
+.rp-t td { font: 400 8.5pt/1.15 'Fiche Calibri', Calibri, Carlito, sans-serif; height: 11mm; padding: .6mm 1mm; text-align: left; overflow-wrap: anywhere; }
+.rp-sign { padding-bottom: 4mm; }

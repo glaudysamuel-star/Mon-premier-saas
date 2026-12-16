@@ -51,7 +51,7 @@ Les fiches PNAPAS restent, mais deviennent **un module parmi d'autres**. Même p
 | 4 | **Tableau récapitulatif** (modèle officiel) : effectifs par âge, Sco-Clas, Sco-Total, impression A4 et Excel | nouveau | moyen |
 | 5 | **Groupes d'EPS** : équipes équilibrées filles/garçons, fiche à imprimer | nouveau | faible |
 | 6 | **Fiches PNAPAS** : ASER, plan de session, fiche de réflexion | existe | — |
-| 7 | **Répartition mensuelle** (leçons du mois) : seulement si vous avez les progressions officielles | à décider | moyen |
+| 7 | **Répartition mensuelle** (leçons du mois) : fait le 16/12/2026 avec les progressions officielles DPFC | fait | moyen |
 
 **Ordre conseillé** : 1 → 2 → 5 → 3 → 4, puis 7 si vous avez les documents. Le module 2 est celui qui fera venir les enseignants.
 

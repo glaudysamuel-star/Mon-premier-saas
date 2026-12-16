@@ -288,7 +288,7 @@ async function vueUtilisateurs(params) {
 }
 
 const TYPES_FICHE = { aser: "Fiche ASER", plan: "Plan de session", reflexion: "Fiche de réflexion", "notes-compo": "Résultats d'une évaluation",
-  "notes-bilan": "Bilan annuel", "notes-export": "Export Excel", ecole: "Fiche de l'école", visite: "Bulletin de visite", eps: "Groupes d'EPS", recap: "Tableau récapitulatif", presences: "Registre d'appel" };
+  "notes-bilan": "Bilan annuel", "notes-export": "Export Excel", ecole: "Fiche de l'école", visite: "Bulletin de visite", eps: "Groupes d'EPS", recap: "Tableau récapitulatif", presences: "Registre d'appel", repartition: "Répartition mensuelle" };
 async function vueUtilisateur(id) {
   const r = await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}`);
   const u = r.utilisateur, a = r.acces;
@@ -321,7 +321,7 @@ async function vueUtilisateur(id) {
         <div class="kv"><span class="muted">Classes</span><b>${r.classesAnnee ?? r.classes} cette année <span class="muted small">sur ${u.classesMax} autorisées${r.classes > (r.classesAnnee ?? r.classes) ? ` · ${r.classes} en tout` : ""}</span></b></div>
         <div class="kv"><span class="muted">Nom sur les fiches</span><b>${u.nomFiches ? esc(u.nomFiches) : '<span class="muted small">pas encore fixé (aucune classe)</span>'}</b></div>
         <div class="actions"><button class="btn btn-ghost btn-sm" id="regClasses">Classes et nom sur les fiches</button></div>
-        <div class="kv"><span class="muted">Fiches imprimées</span><b>Notes ${impr("notes-compo") + impr("notes-bilan")} · Exports ${impr("notes-export")} · ASER ${impr("aser")} · Plans ${impr("plan")} · Réflexions ${impr("reflexion")} · EPS ${impr("eps")} · Récapitulatifs ${impr("recap")} · Présences ${impr("presences")}</b></div>
+        <div class="kv"><span class="muted">Fiches imprimées</span><b>Notes ${impr("notes-compo") + impr("notes-bilan")} · Exports ${impr("notes-export")} · ASER ${impr("aser")} · Plans ${impr("plan")} · Réflexions ${impr("reflexion")} · EPS ${impr("eps")} · Récapitulatifs ${impr("recap")} · Présences ${impr("presences")} · Répartitions ${impr("repartition")}</b></div>
         <div class="kv"><span class="muted">Venu par</span><b>${u.source ? esc(u.source.utm_source || u.source.referrer || "lien direct") : "—"}</b></div>
         <div class="kv"><span class="muted">Invité par</span><b>${r.parrainage.parrain ? `<a href="#/utilisateurs/${encodeURIComponent(r.parrainage.parrain.id)}">${esc(r.parrainage.parrain.nom || "—")}</a> <span class="muted small">(${esc(STATUTS_PARRAINAGE[r.parrainage.parrain.statut] || r.parrainage.parrain.statut)})</span>` : "—"}</b></div>
         <div class="kv"><span class="muted">Collègues invités</span><b>${r.parrainage.filleuls.length ? `${r.parrainage.filleuls.length} · ${r.parrainage.filleuls.filter((f) => f.statut === "recompense").length} abonné(s)` : "0"}${r.parrainage.code ? ` <span class="muted small">code ${esc(r.parrainage.code)}</span>` : ""}</b></div></div>
