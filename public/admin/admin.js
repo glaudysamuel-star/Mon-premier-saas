@@ -180,13 +180,22 @@ const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 + " %" : "—");
 const waUser = (w) => (w ? `https://wa.me/${String(w).replace(/^\+/, "")}` : null);
 // ---------- Contacter un enseignant : modèles de messages (WhatsApp ou email), à relire avant l'envoi ----------
 // Le numéro WhatsApp a été donné « pour vous aider en cas de besoin, jamais de publicité » : les modèles restent des messages d'aide.
-function modelesContact(u, statut, appUrl, support) {
+function modelesContact(u, statut, appUrl, support, chaine) {
   const nom = (u.nom || "").trim(), bonjour = nom ? `Bonjour ${nom},` : "Bonjour,";
   const aide = `Une difficulté ? Écrivez-nous sur WhatsApp au ${support}.`;
   const m = [];
   if (statut === "nouveau") m.push({ id: "relance", titre: "Terminer l'inscription", objet: "Votre espace Fichéo vous attend",
     texte: `${bonjour}\n\nVous vous êtes connecté(e) à Fichéo, mais votre inscription n'est pas tout à fait terminée.\n\nIl ne reste qu'une étape, moins d'une minute :\n1. Ouvrez Fichéo : ${appUrl}\n2. Connectez-vous avec le même compte Google.\n3. Indiquez votre nom (celui qui sera écrit sur vos fiches) et votre numéro WhatsApp, puis cochez les conditions d'utilisation.\n\nVotre essai gratuit de 14 jours commence alors. Vous pourrez saisir les notes de vos élèves, calculer les moyennes et imprimer vos fiches : résultats des évaluations, test ASER, plan de session et fiche de réflexion.\n\nVotre numéro WhatsApp sert uniquement à vous aider en cas de besoin. Jamais de publicité.\n\n${aide}\n\nL'équipe Fichéo` });
   if (statut === "essai") {
+    // Bienvenue d'un nouvel inscrit, avec le lien de la chaîne WhatsApp (Réglages) ; premiers pas selon le profil
+    const pas = u.profil === "directeur" ? `1️⃣ Ouvrez « Mon école » et créez votre école.\n2️⃣ Envoyez le lien de l'école à vos enseignants sur WhatsApp, puis acceptez leurs demandes.\n3️⃣ Suivez vos classes dans le tableau de bord et imprimez les fiches de l'école.`
+      : u.profil === "conseiller" ? `1️⃣ Ouvrez « Mon secteur » et créez votre secteur.\n2️⃣ Envoyez le code du secteur à vos directeurs sur WhatsApp, puis acceptez leurs écoles.\n3️⃣ Remplissez vos bulletins de visite sur le téléphone et imprimez-les (Mon secteur → Impression).`
+      : u.profil === "inspection" ? `1️⃣ Ouvrez « Mon inspection » et créez votre inspection.\n2️⃣ Envoyez le code de l'inspection à votre équipe et à vos conseillers pédagogiques.\n3️⃣ Suivez les chiffres de la circonscription, secteur par secteur.`
+      : `1️⃣ Créez votre classe et ajoutez vos élèves (vous pouvez coller ou dicter la liste).\n2️⃣ Choisissez une fiche : test ASER, plan de session, fiche de réflexion, notes et moyennes…\n3️⃣ Remplissez les cases, puis touchez « Imprimer ».`;
+    m.push({ id: "bienvenue", titre: chaine ? "Bienvenue + chaîne WhatsApp" : "Bienvenue (lien de la chaîne à ajouter dans Réglages)", objet: "Bienvenue sur Fichéo",
+      texte: `${bonjour.replace(/,$/, "")} 👋\nBienvenue sur Fichéo ! Votre essai gratuit de 14 jours a commencé.\n\n`
+        + (chaine ? `📢 Rejoignez la chaîne WhatsApp Fichéo pour recevoir les vidéos tutos, les astuces et les nouveautés :\n${chaine}\nSur une chaîne, personne ne voit votre numéro.\n\n` : "")
+        + `Pour bien démarrer :\n${pas}\n\nUne question ? Répondez simplement à ce message, nous vous aidons pas à pas. 🙂\n\nL'équipe Fichéo` });
     m.push({ id: "demarrer", titre: "Aide au démarrage", objet: "Bien démarrer avec Fichéo",
       texte: `${bonjour.replace(/,$/, "")} 👋\nIci l'équipe Fichéo. Merci de vous être inscrit(e) !\n\nPour bien démarrer votre essai :\n1️⃣ Créez votre classe et ajoutez vos élèves (vous pouvez coller ou dicter la liste).\n2️⃣ Choisissez une fiche : test ASER, plan de session ou fiche de réflexion.\n3️⃣ Remplissez les cases, puis touchez « Imprimer ».\n\nAvez-vous réussi à préparer votre première fiche ? Si quelque chose bloque, répondez simplement à ce message, nous vous aidons pas à pas. 🙂` });
     m.push({ id: "finessai", titre: "Fin de l'essai", objet: "Votre essai Fichéo se termine bientôt",
@@ -353,7 +362,8 @@ async function vueUtilisateur(id) {
   const cfg = await api("/api/config").catch(() => ({}));
   const wa = /^225\d{10}$/.test(cfg.whatsapp || "") ? cfg.whatsapp : "2250565107155";
   const support = wa.slice(3).replace(/(\d{2})(?=\d)/g, "$1 ");
-  const modeles = modelesContact(u, a.statut, location.origin + "/app/", support);
+  const chaine = (await api("/api/admin/reglages").catch(() => ({}))).chaine || null; // lien de la chaîne (onglet Réglages)
+  const modeles = modelesContact(u, a.statut, location.origin + "/app/", support, chaine);
   const sel = $("#cModele"), zone = $("#cTexte");
   sel.innerHTML = modeles.map((m) => `<option value="${m.id}">${esc(m.titre)}</option>`).join("");
   const majLiens = () => {

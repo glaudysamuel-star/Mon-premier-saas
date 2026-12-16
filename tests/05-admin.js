@@ -142,6 +142,18 @@ const { ok, section, fin } = suite("05-admin");
         let modeles = await p.$$eval("#cModele option", (o) => o.map((x) => x.value));
         ok(modeles.includes("demarrer") && modeles.includes("finessai") && /^https:\/\/wa\.me\/225\d{10}\?text=.*Fich%C3%A9o/.test(await p.getAttribute("#cWa", "href")),
           "contacter (essai) : modèles d'aide et lien WhatsApp avec le message");
+        {
+          // Bienvenue : lien de la chaîne WhatsApp (Réglages) repris dans le message
+          const avant = sql("SELECT valeur FROM reglages WHERE cle = 'general.chaine'");
+          sql("INSERT INTO reglages (cle, valeur) VALUES ('general.chaine', 'https://whatsapp.com/channel/0029TestChaine') ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur");
+          await p.reload(); await p.waitForSelector("#cModele option", { state: "attached" }); await sleep(400);
+          await p.selectOption("#cModele", "bienvenue");
+          const t = await p.inputValue("#cTexte");
+          ok(/Bienvenue/.test(t) && t.includes("https://whatsapp.com/channel/0029TestChaine") && /personne ne voit votre numéro/.test(t) && /Créez votre classe/.test(t),
+            "modèle Bienvenue : bienvenue, lien de la chaîne WhatsApp et premiers pas de l'enseignant");
+          if (avant.length) sql(`UPDATE reglages SET valeur = '${avant[0].valeur.replace(/'/g, "''")}' WHERE cle = 'general.chaine'`); else sql("DELETE FROM reglages WHERE cle = 'general.chaine'");
+          await p.reload(); await p.waitForSelector("#cModele option", { state: "attached" }); await sleep(400);
+        }
         await p.fill("#cTexte", "Bonjour, test & ? # é");
         ok((await p.getAttribute("#cWa", "href")).endsWith("?text=" + encodeURIComponent("Bonjour, test & ? # é")), "contacter : le message modifié est repris, caractères spéciaux encodés");
         ok((await p.getAttribute("#cMail", "href")).startsWith("mailto:test2@exemple.ci?subject="), "contacter : lien email avec l'objet et le message");
