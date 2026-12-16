@@ -1,4 +1,4 @@
-# Voix off (facultative) — tutoriel « Débloquer votre espace conseiller » (78 s)
+# Voix off — tutoriel « Débloquer votre espace conseiller » (80 s)
 
 Une voix posée, rythme calme. Chaque paragraphe correspond à une scène ; repères en bas. Si vous l'enregistrez, envoyez le fichier : il sera posé scène par scène comme pour les vidéos des conseillers et des directeurs.
 
@@ -22,4 +22,6 @@ Fichéo : Mon secteur, puis Impression. Le tableau de bord de votre secteur rest
 
 ---
 
-Repères (secondes) : 0 titre · 6 étape 1 · 16 cadeau de Noël · 28 étape 2 · 41 étape 3 · 51 astuce · 61 à savoir · 71 fin.
+Repères (secondes) : 0 titre · 14 étape 1 · 23,3 cadeau de Noël · 31,2 étape 2 · 40,6 étape 3 · 47,8 astuce · 57,6 à savoir · 71,5 fin.
+
+Voix off reçue le 16/12/2026 (`voix-off.mp3`, 78 s) : les scènes ont été calées sur ses paragraphes.

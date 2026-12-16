@@ -5,7 +5,7 @@
 import numpy as np, wave, os
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "78"))
+DUREE = float(os.environ.get("DUREE", "80"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -81,24 +81,24 @@ poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord fi
 
 # ---------- Effets (temps de video.html) ----------
 effets = vide()
-for tc in (6.0, 16.0, 28.0, 41.0, 51.0, 61.0, 71.0):
+for tc in (14.0, 23.3, 31.2, 40.6, 47.8, 57.6, 71.5):
     poser(effets, souffle(), tc - 0.35, 0.22)
 for tp in (1.6, 2.3): poser(effets, pop(), tp, 0.18)                                    # titre : les deux avantages
 poser(effets, cloche(1046.5), 3.5, 0.16)                                               # « 3 étapes »
-for tp in (8.3, 10.7): poser(effets, pop(), tp, 0.2)                                    # étape 1 : notes
-poser(effets, souffle(2.0), 9.3, 0.08)                                                 # l'écran défile
-poser(effets, souffle(2.0), 30.1, 0.08)                                                # l'écran défile (étape 2)
-poser(effets, pop(900, 500, 0.08), 12.4, 0.3)                                          # le doigt touche « Impression »
-poser(effets, cloche(1318.5), 16.5, 0.2); poser(effets, cloche(1568), 17.9, 0.16)       # cadeau de Noël
-for tp in (18.6, 20.2): poser(effets, pop(), tp, 0.2)
-for tp in (30.5, 33.7): poser(effets, pop(), tp, 0.2)                                   # étape 2 : notes
-poser(effets, pop(900, 500, 0.08), 33.6, 0.3)                                          # le doigt touche « 12 mois »
-for tp in (34.7, 35.0, 35.3, 35.6, 35.9): poser(effets, pop(800, 1200, 0.06), tp, 0.18)  # moyens de paiement
-for tp in (43.5, 45.5): poser(effets, pop(), tp, 0.2)                                   # étape 3
-poser(effets, cloche(1046.5), 44.4, 0.22)                                              # « c'est débloqué »
-for tp in (53.4, 55.0, 56.6): poser(effets, pop(), tp, 0.2)                             # astuce IEPP
-for tp in (62.3, 64.3, 65.7): poser(effets, pop(), tp, 0.2)                             # fiches des écoles
-poser(effets, cloche(784), 71.3, 0.25); poser(effets, cloche(1174.7), 73.8, 0.2)       # fin
+for tp in (16.3, 18.7): poser(effets, pop(), tp, 0.2)                                    # étape 1 : notes
+poser(effets, souffle(2.0), 17.3, 0.08)                                                 # l'écran défile
+poser(effets, souffle(2.0), 33.3, 0.08)                                                # l'écran défile (étape 2)
+poser(effets, pop(900, 500, 0.08), 20.4, 0.3)                                          # le doigt touche « Impression »
+poser(effets, cloche(1318.5), 23.8, 0.2); poser(effets, cloche(1568), 25.2, 0.16)       # cadeau de Noël
+for tp in (25.9, 27.5): poser(effets, pop(), tp, 0.2)
+for tp in (33.7, 36.9): poser(effets, pop(), tp, 0.2)                                   # étape 2 : notes
+poser(effets, pop(900, 500, 0.08), 36.8, 0.3)                                          # le doigt touche « 12 mois »
+for tp in (37.9, 38.2, 38.5, 38.8, 39.1): poser(effets, pop(800, 1200, 0.06), tp, 0.18)  # moyens de paiement
+for tp in (43.1, 45.1): poser(effets, pop(), tp, 0.2)                                   # étape 3
+poser(effets, cloche(1046.5), 44.0, 0.22)                                              # « c'est débloqué »
+for tp in (50.2, 51.8, 53.4): poser(effets, pop(), tp, 0.2)                             # astuce IEPP
+for tp in (58.9, 60.9, 62.3): poser(effets, pop(), tp, 0.2)                             # fiches des écoles
+poser(effets, cloche(784), 71.8, 0.25); poser(effets, cloche(1174.7), 74.3, 0.2)       # fin
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]
