@@ -10,6 +10,9 @@ const { ok, section, fin } = suite("29-iepp");
 
 const annee = (() => { const d = new Date(), y = d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; return `${y}-${y + 1}`; })();
 const LANCEMENT = Date.UTC(2026, 11, 17);
+// Cadeau de Noël (src/promo.js) : impression gratuite pour tous les conseillers jusqu'au 6 janvier 2027 inclus.
+// Pendant la promotion, le droit « noel » passe avant l'IEPP et l'essai ; après, les contrôles d'origine s'appliquent.
+const NOEL = Date.now() < Date.UTC(2027, 0, 7);
 let n = 0;
 // CAPTURES=/un/dossier : enregistre les écrans (vérification à l'œil)
 const capture = async (p, nom) => process.env.CAPTURES ? (await p.waitForTimeout(1200), p.screenshot({ path: `${process.env.CAPTURES}/${nom}.png`, fullPage: true })) : null;
@@ -134,14 +137,31 @@ function classe(niveau, nom, effectif) {
     section("Droits d'impression du conseiller");
     sql(`UPDATE users SET cgu_at = ${LANCEMENT + J} WHERE id = 'dev:4'`); // inscrit après le lancement des formules
     let f = (await appel(C, "/api/secteur/formule")).j;
-    ok(f.droit === "iepp" && f.offres.map((o) => o.prix).join(",") === "1000,10000", "secteur dans une IEPP qui a payé : droit « iepp » ; offres 1 000 F et 10 000 F");
+    ok(f.droit === (NOEL ? "noel" : "iepp") && f.offres.map((o) => o.prix).join(",") === "1000,10000",
+      NOEL ? "cadeau de Noël : droit « noel », même dans une IEPP qui a payé ; offres 1 000 F et 10 000 F" : "secteur dans une IEPP qui a payé : droit « iepp » ; offres 1 000 F et 10 000 F");
+    if (NOEL) {
+      ok(f.noel && f.noel.finTexte === "6 janvier", "la page de formule annonce la gratuité jusqu'au 6 janvier");
+      const t0 = Date.now(), c = await appel(C, "/api/secteur/formule", "POST", { offre: "conseiller_mois" });
+      ok(c.s === 409 && c.j.noel && /gratuite jusqu'au 6 janvier/.test(c.j.error) && sql(`SELECT COUNT(*) AS n FROM commandes WHERE user_id = 'dev:4' AND cree_le >= ${t0}`)[0].n === 0, "pendant le cadeau de Noël : aucun paiement possible, rien n'est créé");
+    }
     sql(`UPDATE iepps SET acces_jusqua = NULL`);
     f = (await appel(C, "/api/secteur/formule")).j;
-    ok(f.droit === "essai" && f.gratuitJusqua === null, "conseiller inscrit après le lancement : son essai");
+    ok(f.droit === (NOEL ? "noel" : "essai") && f.gratuitJusqua === null, "conseiller inscrit après le lancement : " + (NOEL ? "cadeau de Noël" : "son essai"));
     sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:4'`);
-    ok((await appel(C, "/api/secteur/formule")).j.droit === null && (await appel(C, "/api/me")).j.acces.conseillerImprime === null, "essai terminé : impression fermée");
-    ok((await appel(C, "/api/impressions", "POST", { type: "ecole", fiche: `${rsA}:ecole:1` })).j.peutImprimer === false
-      && (await appel(C, "/api/impressions", "POST", { type: "visite", fiche: "x" })).j.peutImprimer === false, "fiche d'école et bulletin de visite refusés par le serveur");
+    const attendu = NOEL ? "noel" : null;
+    ok((await appel(C, "/api/secteur/formule")).j.droit === attendu && (await appel(C, "/api/me")).j.acces.conseillerImprime === attendu,
+      NOEL ? "essai terminé : le cadeau de Noël garde l'impression ouverte" : "essai terminé : impression fermée");
+    ok((await appel(C, "/api/impressions", "POST", { type: "ecole", fiche: `${rsA}:ecole:1` })).j.peutImprimer === NOEL
+      && (await appel(C, "/api/impressions", "POST", { type: "visite", fiche: "x" })).j.peutImprimer === NOEL,
+      NOEL ? "fiche d'école et bulletin de visite acceptés (noté « noel »)" : "fiche d'école et bulletin de visite refusés par le serveur");
+    if (NOEL) ok(sql("SELECT pendant FROM impressions WHERE user_id = 'dev:4' ORDER BY rowid DESC LIMIT 1")[0].pendant === "noel", "statistique : impression notée « noel »");
+    if (NOEL) {
+      const pn = await page(nav, "telephone", C);
+      await pn.goto(B + "/app/#/secteur/formule"); await pn.waitForSelector("text=Rien à payer"); await capture(pn, "secteur-formule-noel");
+      ok(await pn.isVisible("text=impression gratuite jusqu’au 6 janvier") && !(await pn.$("[data-offre]")) && await largeur(pn) <= 360 && !pn.erreurs.length,
+        "écran : cadeau de Noël annoncé, prix d'après le 6 janvier sans bouton de paiement" + (pn.erreurs.length ? " : " + pn.erreurs.join(" | ") : ""));
+      await pn.context().close();
+    }
     sql(`UPDATE users SET conseiller_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:4'`);
     me = (await appel(C, "/api/me")).j.acces;
     ok(me.conseillerImprime === "espace-conseiller" && me.conseillerJusqua > Date.now(), "espace conseiller payé : impression ouverte");

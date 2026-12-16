@@ -464,3 +464,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Ouverture de l'IEPP : formule en cours, ou essai de l'inspecteur (14 jours). Un membre de l'équipe n'a pas d'essai à lui pour l'IEPP.
 - Le tableau de la circonscription refait le tableau de chaque école (plusieurs requêtes D1 par école). Suffisant pour une IEPP de quelques dizaines d'écoles ; à mettre en cache si les IEPP grandissent (limite de requêtes par appel du Worker).
 - Tests : `tests/29-iepp.js`. Les tests 13 et 18 fixent la date d'inscription du conseiller avant le lancement (sinon ils changeraient de résultat après le 17/12/2026).
+
+## Cadeau de Noël des conseillers (16/12/2026)
+- Demande du propriétaire : l'espace conseiller gratuit jusqu'au 6 janvier, comme les autres formules en promotion, prix normal dès le 7 janvier 2027.
+- SasPay ne permet pas une commande à 0 F : la gratuité est un **droit d'impression** (`noel`) donné par le serveur à tous les conseillers pendant la promotion (`promoActive`, `src/promo.js`, fin le 7 janvier à 0 h UTC = heure d'Abidjan). Il passe avant l'IEPP et l'essai ; un espace conseiller déjà payé garde son propre libellé.
+- Pendant la promotion, aucun paiement d'espace conseiller n'est possible (409, message clair) : personne ne paie pour rien. La page montre les prix qui s'appliqueront après le 6 janvier, sans bouton.
+- Rien à faire le 7 janvier : le droit disparaît tout seul. Le test 29 vérifie le comportement de la période en cours (avant le 7 janvier : « noel » ; après : essai, refus, IEPP).

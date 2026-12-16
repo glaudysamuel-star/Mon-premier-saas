@@ -107,6 +107,8 @@
   - [ ] Plus tard : PACC COGES (modèles reçus)
 - [x] Espace Inspection (IEPP) : équipe avec fonctions, rattachement des secteurs, tableau de la circonscription, formule IEPP avec réduction selon les classes couvertes, espace conseiller payant (gratuit pour les conseillers inscrits avant le 17/12/2026, jusqu'au 31/08/2027) (16/12/2026)
   - [ ] Côté propriétaire : confirmer les prix (15 000 F/mois, 150 000 F/an pour l'IEPP ; 1 000 F/mois, 10 000 F/an pour le conseiller), réglables dans l'admin ; envoyer les modèles des fiches propres aux services (intendance, examens, statistiques…)
+  - [x] Cadeau de Noël : impression des conseillers gratuite jusqu'au 6 janvier 2027 (16/12/2026)
+  - [ ] Après le 7 janvier : vérifier que la page Impression du conseiller propose bien les formules payantes
   - [ ] Plus tard : mettre en cache le tableau de la circonscription si une IEPP dépasse quelques dizaines d'écoles
 - [ ] Plus tard (face à HDM) : bilan des présences par trimestre et sur l'année ; répartition mensuelle de la maternelle (PS, MS, GS) quand les progressions DPFC du préscolaire seront reçues
 - [ ] Suite des modules vus chez le concurrent : bulletin individuel (modèle reçu : bulletin d'une école privée ; un modèle d'école publique est-il différent ?)

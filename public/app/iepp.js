@@ -7,6 +7,7 @@ const MSG_HORS_LIGNE_IEPP = "Connectez-vous à internet pour voir l’inspection
 const DROITS_CONSEILLER = {
   "conseiller-gratuit": "Impression gratuite : vous étiez inscrit avant les formules.",
   "espace-conseiller": "Espace conseiller en cours.",
+  noel: "Cadeau de Noël : impression gratuite jusqu’au 6 janvier.",
   iepp: "Impression couverte par la formule de votre inspection.",
   essai: "Essai gratuit en cours.",
 };
@@ -79,14 +80,17 @@ async function renderFormuleConseiller() {
   if (location.hash !== "#/secteur/formule") return;
   const etat = f.droit === "conseiller-gratuit" ? `<div class="alert alert-success"><b>Impression gratuite jusqu’au ${jourFr(f.gratuitJusqua - 1)}</b> Vous étiez inscrit avant les formules : merci de votre confiance.</div>`
     : f.droit === "espace-conseiller" ? `<div class="alert alert-success"><b>Espace conseiller jusqu’au ${jourFr(f.conseillerJusqua)}</b> Un nouveau paiement s’ajoute à la fin de la formule en cours.</div>`
+    : f.droit === "noel" ? `<div class="alert alert-success"><b>🎄 ${esc(f.noel.libelle)} : impression gratuite jusqu’au ${esc(f.noel.finTexte)}</b> Imprimez vos bulletins de visite et les fiches des écoles de votre secteur sans rien payer. À partir du 7 janvier, l’espace conseiller redevient payant.</div>`
     : f.droit === "iepp" ? `<div class="alert alert-success"><b>Couvert par votre inspection</b> La formule IEPP de votre inspection couvre votre impression. Rien à payer.</div>`
     : f.droit === "essai" ? `<div class="alert alert-info"><b>Essai gratuit jusqu’au ${jourFr(f.essaiFin)}</b> Ensuite, choisissez une formule pour continuer à imprimer.</div>`
     : `<div class="alert alert-warning"><b>Impression fermée</b> Le tableau de bord du secteur reste gratuit. Pour imprimer, choisissez une formule.</div>`;
   page(`${etat}
-    ${f.modeTest ? `<div class="alert alert-info">Paiement en mode test.</div>` : ""}
+    ${f.modeTest && !f.noel ? `<div class="alert alert-info">Paiement en mode test.</div>` : ""}
     <section class="card"><b class="card-t">Espace conseiller</b>
       <p class="small" style="margin:6px 0 10px">Imprimer vos bulletins de visite et d’inspection, et les fiches des écoles de votre secteur.</p>
-      ${f.offres.map((o) => `<button class="btn ${o.duree >= 365 ? "btn-accent" : "btn-ghost"} btn-block" data-offre="${esc(o.id)}" style="margin-top:8px">${dureeFr(o.duree)} · ${prixFr(o.prix)}</button>`).join("") || `<p class="muted small">Formule bientôt disponible.</p>`}</section>
+      ${f.noel ? `<p class="small" style="margin:0 0 4px"><b>Rien à payer jusqu’au ${esc(f.noel.finTexte)}.</b> Ensuite :</p>
+        ${f.offres.map((o) => `<p class="small" style="margin:4px 0">${dureeFr(o.duree)} · <b>${prixFr(o.prix)}</b></p>`).join("")}`
+      : f.offres.map((o) => `<button class="btn ${o.duree >= 365 ? "btn-accent" : "btn-ghost"} btn-block" data-offre="${esc(o.id)}" style="margin-top:8px">${dureeFr(o.duree)} · ${prixFr(o.prix)}</button>`).join("") || `<p class="muted small">Formule bientôt disponible.</p>`}</section>
     <p class="muted small" style="margin:0 4px 18px">Si votre inspection prend la formule IEPP, votre impression est comprise. Paiement par Wave, Orange Money, MTN MoMo, Moov Money ou carte. Une question ? <a href="${waLien("Bonjour Fichéo, une question sur l’espace conseiller.")}" target="_blank" rel="noopener">WhatsApp</a></p>`);
   view.querySelectorAll("[data-offre]").forEach((b) => b.onclick = () => payerFormule("/api/secteur/formule", { offre: b.dataset.offre }, b, f.ouvert));
 }

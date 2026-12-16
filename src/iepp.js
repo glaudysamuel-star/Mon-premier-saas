@@ -6,6 +6,7 @@
 // mensuelle ou annuelle, payée par l'inspecteur ; son prix baisse quand les classes de la circonscription sont couvertes.
 // Toujours des chiffres seulement : jamais le nom ni la note d'un élève. Tout est décidé ici, par le serveur.
 
+import { PROMO, promoActive } from "./promo.js";
 import { tableauEcole, anneeEnCours, MOTIF_ANNEE, NIVEAUX } from "./synthese.js";
 import { etatVerification } from "./ecoles.js";
 import { etatSecteur, secteurDuConseiller } from "./secteurs.js";
@@ -102,6 +103,8 @@ export async function droitConseiller(env, user, now = Date.now()) {
   if (user.suspendu || (user.profil || "enseignant") !== "conseiller") return null;
   if (user.cgu_at && user.cgu_at < LANCEMENT_FORMULES_INSPECTION && now < FIN_GRATUITE_CONSEILLERS) return "conseiller-gratuit";
   if ((user.conseiller_jusqua || 0) > now) return "espace-conseiller";
+  // Cadeau de Noël : impression gratuite pour tous les conseillers jusqu'au 6 janvier 2027 inclus (src/promo.js)
+  if (promoActive(now)) return "noel";
   const s = await secteurDuConseiller(env, user.id);
   if (s) {
     const r = await env.DB.prepare(`SELECT i.* FROM iepp_secteurs x JOIN iepps i ON i.id = x.iepp_id WHERE x.secteur_id = ? AND x.statut = 'accepte'`).bind(s.id).first();
@@ -386,11 +389,13 @@ export async function routesIeppConseiller({ req, env, user, secteur, path, meth
     if (method === "GET") {
       return json({ droit: await droitConseiller(env, user, now), conseillerJusqua: user.conseiller_jusqua || null, essaiFin: user.essai_fin || null,
         gratuitJusqua: user.cgu_at && user.cgu_at < LANCEMENT_FORMULES_INSPECTION ? FIN_GRATUITE_CONSEILLERS : null,
+        noel: promoActive(now) ? { libelle: PROMO.libelle, finTexte: PROMO.finTexte, fin: PROMO.fin } : null,
         ouvert: cfg.pret && (cfg.mode === "live" || paiement.estAdmin(user)), modeTest: cfg.mode === "sandbox",
         offres: results.map((o) => ({ id: o.id, nom: o.nom, duree: o.duree_jours, prix: o.prix_xof })) });
     }
     if (!(await limite(env, "cmd:" + user.id, 10, 600_000))) return tropDeTentatives();
     if (!user.whatsapp) return json({ error: "Terminez d'abord votre inscription." }, 400);
+    if (promoActive(now)) return json({ error: `${PROMO.libelle} : l'impression est gratuite jusqu'au ${PROMO.finTexte}. Rien à payer pour l'instant.`, noel: true }, 409);
     const choix = (await corps()).offre;
     const offre = results.find((o) => o.id === choix);
     if (!offre) return json({ error: "Cette formule n'existe pas." }, 400);

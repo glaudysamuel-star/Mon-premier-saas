@@ -53,7 +53,7 @@ try {
 
 // Réglages publics (email de contact…) affichés dans les pages
 const cfgEls = document.querySelectorAll("[data-cfg]");
-const prixEls = document.querySelectorAll("[data-prix-annee], [data-prix-annee-texte], [data-prix-ecole], [data-prix-ecole-texte]");
+const prixEls = document.querySelectorAll("[data-prix-annee], [data-prix-annee-texte], [data-prix-ecole], [data-prix-ecole-texte], [data-noel-conseiller]");
 if (cfgEls.length || prixEls.length || NOEL) fetch("/api/config").then((r) => r.ok ? r.json() : {}).then((cfg) => {
   // Promotion en cours (le serveur l'annonce ; le prix payé est décidé par le serveur à la commande)
   const p = cfg.promo, f = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0F";
@@ -73,6 +73,8 @@ if (cfgEls.length || prixEls.length || NOEL) fetch("/api/config").then((r) => r.
     const b = document.querySelector(".noel-bandeau");
     if (b && p.prixNormal) b.innerHTML = `<span aria-hidden="true">🎄</span> ${p.libelle} : l’année scolaire à ${f(p.prix)} au lieu de ${f(p.prixNormal)}, jusqu’au ${p.finTexte}. <a href="/tarifs">Voir les tarifs</a>`;
   }
+  // Cadeau de Noël des conseillers : impression gratuite pendant la promotion (décidé par le serveur)
+  if (cfg.noelConseiller) document.querySelectorAll("[data-noel-conseiller]").forEach((el) => { el.textContent = `Cadeau de Noël : gratuit jusqu’au ${cfg.noelConseiller}`; el.hidden = false; });
   cfgEls.forEach((el) => {
     if (el.dataset.cfg === "email" && cfg.contactEmail) {
       const a = document.createElement("a"); a.href = "mailto:" + cfg.contactEmail; a.textContent = cfg.contactEmail; el.replaceWith(a);

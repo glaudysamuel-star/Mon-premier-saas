@@ -13,7 +13,7 @@ import { anneePassee, classesDeLAnnee } from "./synthese.js";
 import { visitesPourExport, opsSuppressionVisites } from "./visites.js";
 import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPourExport } from "./avis.js";
 import { PROFILS, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
-import { PROMO, prixEffectif } from "./promo.js";
+import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -413,7 +413,9 @@ async function handleApi(req, env, ctx) {
     const pe = ecole ? prixEffectif(ecole) : { prixNormal: null };
     const promo = pa.prixNormal || pe.prixNormal ? { prix: pa.prix, prixNormal: pa.prixNormal, prixClasse: pe.prixNormal ? pe.prix : null, prixClasseNormal: pe.prixNormal,
       libelle: PROMO.libelle, finTexte: PROMO.finTexte } : null;
-    return json({ promo, googleClientId: env.GOOGLE_CLIENT_ID || null, devLogin: env.DEV_LOGIN === "1",
+    // Cadeau de Noël des conseillers pédagogiques : impression gratuite pendant la promotion (src/iepp.js)
+    const noelConseiller = promoActive() ? PROMO.finTexte : null;
+    return json({ promo, noelConseiller, googleClientId: env.GOOGLE_CLIENT_ID || null, devLogin: env.DEV_LOGIN === "1",
       contactEmail: r["general.email"] || env.CONTACT_EMAIL || null, whatsapp: r["general.whatsapp"] ? r["general.whatsapp"].replace(/^\+/, "") : null });
   }
 
