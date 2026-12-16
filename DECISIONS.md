@@ -438,6 +438,15 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Fiche en **A4 portrait, page entière** (retour d'un utilisateur, 16/12/2026) : imprimée depuis un téléphone, la fiche paysage sortait en portrait, rétrécie dans le haut de la page. Le portrait est le sens par défaut des téléphones ; le tableau s'étire maintenant sur toute la hauteur (lignes de même hauteur), en 10 pt. Une seule page même avec 6 semaines au CM2.
 - Sous les intitulés « Le Maître » et « Le Directeur », 35 mm restent libres en bas de la feuille pour les signatures et les cachets (demande du propriétaire, 16/12/2026) ; le tableau garde le reste de la hauteur.
 
+## Documents du directeur : effectifs prévisionnels et certificat de scolarité (16/12/2026)
+- Documents reçus du propriétaire (PACC COGES, certificats de scolarité, effectifs prévisionnels, rapport de rentrée). Choix : d'abord les deux que Fichéo peut remplir avec ses propres données. Les noms d'institutions, adresses et numéros des modèles ne sont jamais repris : chaque fiche prend l'en-tête de l'école de l'utilisateur.
+- **Effectifs prévisionnels** : fiche de l'école (type `ecole`, mêmes droits que les autres fiches du directeur). Chiffres = élèves des classes partagées de l'année, par niveau. **Majoration de 10 % arrondie à l'élève supérieur** (`Math.ceil(n × 11 ÷ 10)`, calcul en entiers pour éviter les erreurs d'arrondi des décimaux), niveau par niveau ; le total majoré est la **somme des niveaux majorés** pour que la ligne s'additionne sur le papier. La mention « Voir codification de poste de décembre » du modèle est gardée.
+- **Certificat de scolarité imprimé par l'enseignant** (pas par le directeur) : c'est l'enseignant qui a les données de l'élève ; le directeur ne voit jamais les noms ni les notes des élèves. Le certificat porte le nom du directeur (saisi une fois par classe), il le signe et met le cachet.
+  - Nouveau type d'impression `certificat` (compté par élève : `classe:certificat:idÉlève`).
+  - Seule l'année en cours est remplie automatiquement (Fichéo ne connaît pas les années précédentes) ; deux lignes vides au-dessus pour les années précédentes. Au CM2, pas de bilan annuel : la ligne reste à compléter à la main.
+  - « Matricule DSPS » = le matricule de l'élève déjà saisi dans ses détails.
+- Le rapport de rentrée attend la version du primaire (modèle reçu : préscolaire) ; le PACC COGES viendra plus tard.
+
 ## Exports Excel : liste de la classe et tableau récapitulatif (16/12/2026)
 - Manques relevés face à HDM (export de la liste, export du récapitulatif). Même format que l'export des notes : CSV pour Excel en français, pas de vrai fichier .xlsx (aucune bibliothèque à charger sur un téléphone en 3G ; Excel et Google Sheets l'ouvrent directement).
 - **Liste : gratuite**, même après l'essai : ce sont les données de l'enseignant (comme « Télécharger mes données »). Rien n'est compté comme impression.

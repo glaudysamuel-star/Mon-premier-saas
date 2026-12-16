@@ -1098,6 +1098,7 @@ function detailsEleve(id, i) {
     <label class="field"><span>Sco-Total : années d’école depuis le CP1</span><select class="input" id="detTot"></select><small id="detTotAide"></small></label>
     <label class="field"><span>Date de naissance (facultatif)</span><input class="input num" id="detNai" type="date" min="1995-01-01" max="${new Date().toISOString().slice(0, 10)}" value="${esc(e.dateNaissance || "")}"><small id="detAge">${ageTexte(e.dateNaissance)}</small></label>
     <label class="field"><span>Date d’inscription dans la classe</span><input class="input num" id="detIns" type="date" min="2000-01-01" max="${new Date().toISOString().slice(0, 10)}" value="${esc(rcInscription(e))}"><small>L’âge du tableau récapitulatif est compté à cette date.</small></label>
+    <button type="button" class="btn btn-block" id="detCert">${ic("print")} Certificat de scolarité</button>
     <div class="row-actions"><button class="btn btn-text danger" id="detSuppr">${ic("trash")} Retirer de la classe</button><button class="btn btn-accent" id="detOk">Enregistrer</button></div>
   </div>`;
   document.body.appendChild(bg);
@@ -1130,6 +1131,7 @@ function detailsEleve(id, i) {
       if (total !== scolarite(d, { scoClas: clas }).min) el.scoTotal = total; else delete el.scoTotal; });
     close(); drawPupils(id); toast("Élève enregistré.");
   };
+  $("#detCert", bg).onclick = () => { if (!e.nom) return toast("Écrivez d’abord le nom de l’élève."); close(); location.hash = `#/classe/${id}/certificat/${e.id}`; };
   $("#detSuppr", bg).onclick = () => {
     if (e.nom && !confirm(`Retirer ${e.nom} de la classe ?`)) return;
     update(id, (d) => d.eleves.splice(i, 1)); close(); drawPupils(id);
@@ -1186,6 +1188,7 @@ function render() {
   if (routeNotes(location.hash)) return;
   if (routePresences(location.hash)) return;
   if (routeRepartition(location.hash)) return;
+  if (routeCertificat(location.hash)) return;
   if (routeEps(location.hash)) return;
   if (routeRecap(location.hash)) return;
   if (routeVisites(location.hash)) return;

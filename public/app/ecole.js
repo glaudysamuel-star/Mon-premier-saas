@@ -152,12 +152,12 @@ function routeEcole(hash) {
   if (hash === "#/ecole") { renderEcole(); return true; }
   if (hash === "#/ecole/tableau") { choisirCtx(CTX_DIRECTEUR); renderTableau(); return true; }
   if (hash === "#/ecole/formule") { renderFormule(); return true; }
-  const m = hash.match(/^#\/ecole\/fiche\/([1-4]|bilan|fin)$/);
+  const m = hash.match(/^#\/ecole\/fiche\/([1-4]|bilan|fin|effectifs)$/);
   if (m) { choisirCtx(CTX_DIRECTEUR); renderFicheEcole(m[1]); return true; }
   // Étape 5 : le conseiller pédagogique
   if (hash === "#/secteur") { renderSecteur(); return true; }
   if (hash === "#/rejoindre") { renderRejoindre(); return true; }
-  const s = hash.match(/^#\/secteur\/ecole\/(rs_[a-f0-9]{20})\/(tableau|fiche\/([1-4]|bilan|fin))$/);
+  const s = hash.match(/^#\/secteur\/ecole\/(rs_[a-f0-9]{20})\/(tableau|fiche\/([1-4]|bilan|fin|effectifs))$/);
   if (s) {
     choisirCtx({ base: `#/secteur/ecole/${s[1]}`, api: `/api/secteur/ecoles/${s[1]}/tableau`, retour: "Mon secteur", retourHref: "#/secteur", cle: ":" + s[1] });
     if (s[2] === "tableau") renderTableau(); else renderFicheEcole(s[3]);
@@ -348,7 +348,8 @@ function blocEffectifs(t) {
     <div class="defile"><table class="tb"><thead><tr><th>Classe</th><th>G</th><th>F</th><th>Total</th></tr></thead><tbody>
     ${t.niveaux.map((n) => t.classes.filter((c) => (c.niveau || "Autre") === n.niveau).map((c) => `<tr><td>${esc(c.classe)}<span class="muted small"> · ${esc(c.enseignant)}</span></td><td class="num">${c.effectif.G}</td><td class="num">${c.effectif.F}</td><td class="num">${c.effectif.T}</td></tr>`).join("")
       + (n.classes > 1 ? `<tr class="st"><td>Total ${esc(n.niveau)}</td><td class="num">${n.effectif.G}</td><td class="num">${n.effectif.F}</td><td class="num">${n.effectif.T}</td></tr>` : "")).join("")}
-    <tr class="tot"><td>École</td><td class="num">${t.ecole.effectif.G}</td><td class="num">${t.ecole.effectif.F}</td><td class="num">${t.ecole.effectif.T}</td></tr></tbody></table></div></div>`;
+    <tr class="tot"><td>École</td><td class="num">${t.ecole.effectif.G}</td><td class="num">${t.ecole.effectif.F}</td><td class="num">${t.ecole.effectif.T}</td></tr></tbody></table></div>
+    <a class="btn btn-accent btn-block" style="margin-top:12px" href="${ctxT.base}/fiche/effectifs">${ic("print")} Fiche « Effectifs prévisionnels de fin de trimestre »</a></div>`;
 }
 // Résultats d'une évaluation (1 à 4) ou du bilan annuel : école, puis chaque niveau et ses classes
 function vueResultats(t, k) {
@@ -439,6 +440,7 @@ async function renderFicheEcole(k) {
   catch (e) { setView(`${retour}<div class="alert alert-error">${esc(e.message || "Impossible d’afficher la fiche. Réessayez.")}</div>`); return; }
   if (location.hash !== `${ctxT.base}/fiche/${k}`) return;
   if (k === "fin") return dessinerFicheFin(t, retour);
+  if (k === "effectifs") return dessinerFicheEffectifs(t, retour);
   const num = bilan ? null : Number(k);
   const deClasse = (c) => (bilan ? c.bilan : c.evaluations.find((e) => e.k === num));
   const deNiveau = (n) => (bilan ? n.bilan : n.evaluations.find((e) => e.k === num));
@@ -491,6 +493,43 @@ function dessinerFicheFin(t, retour) {
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div></div>
     <div class="fiche-wrap"><div class="fiche nf-fiche nf-paysage bf-fiche" id="fiche">${ficheFinAnnee(t)}</div></div>`);
   porteImpression("ecole", `${t.etablissement.id}:ecole:fin`);
+  const fit = () => { const w = $(".fiche-wrap"), fi = $("#fiche"); if (!w || !fi) return; const s = Math.min(1, w.clientWidth / fi.offsetWidth); fi.style.transform = `scale(${s})`; w.style.height = fi.offsetHeight * s + "px"; };
+  fit(); window.onresize = fit;
+}
+
+// ---------- Fiche « Effectifs prévisionnels de fin de trimestre » (modèle du primaire public, A4 paysage) ----------
+// Effectif actualisé = élèves des classes partagées, par niveau. Majoré de 10 % : arrondi à l'élève supérieur, niveau par niveau ;
+// le total majoré est la somme des niveaux majorés (les colonnes s'additionnent sur la fiche).
+const majore10 = (n) => Math.ceil((n * 11) / 10);
+function effectifsPrevisionnels(t) {
+  const parNiv = Object.fromEntries(t.niveaux.map((n) => [n.niveau, n.effectif.T]));
+  const actu = NIVEAUX.map((n) => parNiv[n] || 0), maj = actu.map(majore10);
+  return { actu, maj, totActu: actu.reduce((a, b) => a + b, 0), totMaj: maj.reduce((a, b) => a + b, 0), autres: parNiv.Autre || 0 };
+}
+function ficheEffectifs(t) {
+  const e = t.etablissement, x = effectifsPrevisionnels(t);
+  return `<div class="ep-head"><p>SECTEUR PEDAGOGIQUE : ${esc(String(e.secteur || "").toUpperCase()) || pts(40)}</p>
+      <p>ECOLE : ${esc(String(e.nom || "").toUpperCase()) || pts(50)}</p>
+      <p>IEPP : ${esc(String(sansIepp(e.iepp)).toUpperCase()) || pts(30)}${e.drena ? ` · DRENA : ${esc(String(e.drena).toUpperCase())}` : ""}</p></div>
+    <p class="ep-titre">EFFECTIFS PREVISIONNELS DE FIN DE TRIMESTRE AU PRIMAIRE PUBLIC</p>
+    <p class="ep-annee">Année scolaire : ${esc(t.annee)}</p>
+    <table class="dv ep-t"><thead><tr><th class="ep-lib">CLASSES</th>${NIVEAUX.map((n) => `<th>${n}</th>`).join("")}<th>TOTAL</th></tr></thead>
+      <tbody><tr><th class="ep-lib">EFFECTIF TOTAL ACTUALISE<span class="ep-note">(Voir codification de poste de décembre)</span></th>${x.actu.map((v) => `<td>${v}</td>`).join("")}<td class="ep-tot">${x.totActu}</td></tr>
+        <tr><th class="ep-lib">EFFECTIF TOTAL ACTUALISE MAJORE DE 10 %</th>${x.maj.map((v) => `<td>${v}</td>`).join("")}<td class="ep-tot">${x.totMaj}</td></tr></tbody></table>
+    <p class="ep-fait">Fait à ${pts(30)}, le ${pts(24)}</p>
+    <p class="ep-dir">Le Directeur</p>`;
+}
+function dessinerFicheEffectifs(t, retour) {
+  const x = effectifsPrevisionnels(t);
+  document.body.classList.add("print-mode");
+  document.head.insertAdjacentHTML("beforeend", `<style id="page-paysage">@page { size: A4 landscape; }</style>`);
+  setView(`<div class="no-print">${retour}
+      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">A4 paysage, remplie avec les effectifs ${ctxT.cle ? "des classes de l’école" : "de vos classes"} partagées. Majoré de 10 % : arrondi à l’élève supérieur.</p></div></div>
+      ${t.horsLigne ? `<div class="alert alert-info">Hors connexion : chiffres du ${jourFr(t.horsLigne)}.</div>` : ""}
+      ${x.autres ? `<div class="alert alert-warning">${pluriel(x.autres, "élève")} dans des classes sans niveau ne ${x.autres > 1 ? "sont" : "est"} pas compté${x.autres > 1 ? "s" : ""}. L’enseignant choisit le niveau dans Ma classe.</div>` : ""}
+      <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div></div>
+    <div class="fiche-wrap"><div class="fiche nf-fiche nf-paysage ep-fiche" id="fiche">${ficheEffectifs(t)}</div></div>`);
+  porteImpression("ecole", `${t.etablissement.id}:ecole:effectifs`);
   const fit = () => { const w = $(".fiche-wrap"), fi = $("#fiche"); if (!w || !fi) return; const s = Math.min(1, w.clientWidth / fi.offsetWidth); fi.style.transform = `scale(${s})`; w.style.height = fi.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }
