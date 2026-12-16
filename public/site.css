@@ -134,14 +134,15 @@ footer .legal{width:100%;border-top:1px solid var(--border);margin-top:24px;padd
 .amount .barre{font-size:.55em;font-weight:500;color:var(--muted,#545B75);margin-right:4px}
 .promo-note{margin:-4px 0 8px;font-weight:700;color:#B45309;font-size:15px}
 /* Avis : bande qui défile sous le haut de la page d'accueil */
-#avis{padding-top:8px}
-.avis-bande{overflow-x:auto;padding:8px 0 20px;scroll-snap-type:x mandatory;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
-.avis-piste{display:flex;gap:16px;width:max-content;padding:0 8px;align-items:stretch}
-.avis-bande .avis-carte{width:min(300px,78vw);flex:none;scroll-snap-align:center;cursor:pointer}
+#avis{padding:0 0 32px}
+.hero:has(+ #avis:not([hidden])){padding-bottom:20px}
+#avis .center{margin-bottom:14px}#avis .center p{margin:4px 0 0}
+.avis-bande{overflow-x:auto;padding:6px 0 14px;scroll-snap-type:x mandatory;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.avis-piste{display:flex;gap:16px;width:max-content;padding:0 8px;align-items:flex-start}
+.avis-bande .avis-carte{width:min(300px,78vw);flex:none;scroll-snap-align:center;cursor:pointer;padding:18px;gap:8px}
 .avis-bande .avis-carte:hover{transform:none}
 .avis-bande .avis-carte blockquote{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;font-size:16px}
 .avis-bande .avis-carte.ouvert blockquote{display:block;overflow:visible}
-.avis-bande .avis-carte figcaption{margin-top:auto}
 .avis-bande.defile{overflow:hidden}
 .avis-bande.defile .avis-piste{animation:avis-defile linear infinite}
 .avis-bande.defile:hover .avis-piste,.avis-bande.defile:focus-within .avis-piste,.avis-bande.arret .avis-piste{animation-play-state:paused}
