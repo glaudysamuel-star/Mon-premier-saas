@@ -58,10 +58,10 @@ export async function creerCommande(env, req, user, offre, extra = {}) {
 
   const id = "cmd_" + [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, "0")).join("");
   await env.DB.prepare(
-    `INSERT INTO commandes (id, user_id, offre_id, offre_nom, montant_xof, duree_jours, type, fiches, statut, mode, cree_le, ecole_id, beneficiaires, classes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'creation', ?, ?, ?, ?, ?)`
+    `INSERT INTO commandes (id, user_id, offre_id, offre_nom, montant_xof, duree_jours, type, fiches, statut, mode, cree_le, ecole_id, beneficiaires, classes, iepp_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'creation', ?, ?, ?, ?, ?, ?)`
   ).bind(id, user.id, offre.id, nom, montant, offre.duree_jours, offre.type || "duree", offre.fiches || 0, cfg.mode, now,
-    extra.ecoleId || null, extra.beneficiaires || null, extra.classes || null).run();
+    extra.ecoleId || null, extra.beneficiaires || null, extra.classes || null, extra.ieppId || null).run();
 
   let session;
   try {
@@ -160,6 +160,12 @@ async function accorderAcces(env, cmd, cfg, txId) {
           .bind(uid, p.debut, p.fin, "Formule école payée par le directeur", now, cmd.id).run();
       }
     }
+  } else if (cmd.type === "espace_conseiller") {
+    // Espace conseiller : impression des bulletins et des fiches du secteur, en jours (30 ou 365), à partir de la fin actuelle
+    ({ debut, fin } = await prolongerJours(env, "users", "conseiller_jusqua", cmd.user_id, cmd.duree_jours, now));
+  } else if (cmd.type === "iepp") {
+    // Formule IEPP : toute l'inspection (équipe et conseillers des secteurs rattachés), en jours (30 ou 365)
+    if (cmd.iepp_id) ({ debut, fin } = await prolongerJours(env, "iepps", "acces_jusqua", cmd.iepp_id, cmd.duree_jours, now));
   } else {
     // Ancienne formule en jours : un nouvel achat s'ajoute à la fin de l'abonnement en cours
     const duree = cmd.duree_jours * 86400_000;
@@ -184,6 +190,19 @@ async function accorderAcces(env, cmd, cfg, txId) {
     for (const id of comptes) await libererRecompenses(env, id);
   } catch (e) { console.error("parrainage:liberer", e && e.message); }
   return true;
+}
+
+// Durée en jours sur une ligne (inspection : 12 mois sur 12, pas l'année scolaire), à partir de la fin actuelle si elle est à venir
+async function prolongerJours(env, table, colonne, id, jours, now) {
+  const duree = Math.max(1, jours || 0) * 86400_000;
+  for (let i = 0; i < 5; i++) {
+    const u = await env.DB.prepare(`SELECT ${colonne} AS j FROM ${table} WHERE id = ?`).bind(id).first();
+    if (!u) break;
+    const debut = Math.max(now, u.j || 0), fin = debut + duree;
+    const r = await env.DB.prepare(`UPDATE ${table} SET ${colonne} = ?1 WHERE id = ?2 AND COALESCE(${colonne}, 0) = ?3`).bind(fin, id, u.j || 0).run();
+    if (r.meta && r.meta.changes === 1) return { debut, fin };
+  }
+  return { debut: now, fin: now };
 }
 
 // Année scolaire sur une ligne (users.abonne_jusqua ou ecoles.espace_jusqua) : fin au 31 août qui suit, à partir de la fin

@@ -184,10 +184,11 @@ export async function classesDeLAnnee(db, userId, idExclu = "") {
 
 // Tableau de bord : classes partagées des enseignants acceptés et du directeur, pour une année scolaire
 export async function tableauEcole(env, ecole, annee) {
-  const { results } = await env.DB.prepare(`SELECT c.user_id, c.data, COALESCE(u.nom, u.name) AS enseignant FROM classes c JOIN users u ON u.id = c.user_id
+  const { results } = await env.DB.prepare(`SELECT c.user_id, c.data, COALESCE(u.nom, u.name) AS enseignant, u.abonne_jusqua FROM classes c JOIN users u ON u.id = c.user_id
     WHERE c.deleted = 0 AND c.user_id IN (SELECT user_id FROM membres WHERE ecole_id = ?1 AND statut = 'accepte' UNION SELECT ?2)`)
     .bind(ecole.id, ecole.directeur_id).all();
-  const annees = new Set([anneeEnCours()]), classes = [], parCompte = new Map();
+  const annees = new Set([anneeEnCours()]), classes = [], parCompte = new Map(), now = Date.now();
+  let couvertes = 0; // classes dont l'enseignant a une formule en cours (année scolaire ou formule école) : sert au prix de la formule IEPP
   for (const r of results) {
     let d; try { d = JSON.parse(r.data); } catch { continue; }
     if (!d || typeof d !== "object" || d.partageEcole === false) continue; // l'enseignant n'a pas partagé cette classe
@@ -195,6 +196,7 @@ export async function tableauEcole(env, ecole, annee) {
     if (a) annees.add(a);
     if ((a || anneeEnCours()) !== annee) continue;
     classes.push({ enseignant: r.enseignant || "Enseignant", directeur: r.user_id === ecole.directeur_id, ...syntheseClasse(d) });
+    if ((r.abonne_jusqua || 0) > now) couvertes++;
     parCompte.set(r.user_id, (parCompte.get(r.user_id) || 0) + 1);
   }
   // Enseignants membres et nombre de classes partagées pour cette année (pour repérer ceux qui n'ont rien partagé)
@@ -228,6 +230,6 @@ export async function tableauEcole(env, ecole, annee) {
   const nettoyer = (x) => { if (x) for (const s of ["G", "F", "T"]) delete x[s].somme; };
   classes.forEach((c) => { c.evaluations.forEach(nettoyer); nettoyer(c.bilan); });
   niveaux.forEach((n) => { n.evaluations.forEach(nettoyer); nettoyer(n.bilan); });
-  return { annee, annees: [...annees].sort().reverse(), enseignants, classes, niveaux, ecole: { classes: classes.length, effectif: total, evaluations: evalEcole,
+  return { annee, annees: [...annees].sort().reverse(), enseignants, classes, niveaux, ecole: { classes: classes.length, couvertes, effectif: total, evaluations: evalEcole,
     fin: (() => { const l = classes.map((c) => c.fin).filter(Boolean); return l.length ? { classes: l.length, ...additionnerFin(l) } : null; })() } };
 }

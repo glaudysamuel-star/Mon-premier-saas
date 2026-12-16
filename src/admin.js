@@ -133,7 +133,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     const lignes = results.slice(0, limite).map((u) => ({ ...u, statut: vueAcces(u, now).statut }));
     if (export_) {
       await journal(env, user, "utilisateurs:export", { nombre: lignes.length, filtre: statut || null, recherche: !!q });
-      const PROFIL_CSV = { enseignant: "Enseignant", directeur: "Directeur", conseiller: "Conseiller" };
+      const PROFIL_CSV = { enseignant: "Enseignant", directeur: "Directeur", conseiller: "Conseiller", inspection: "Inspection" };
       const lisibles = lignes.map((u) => ({ ...u, profil: PROFIL_CSV[u.profil] || "Enseignant", inscrit: iso(u.cgu_at || u.created_at), essai: iso(u.essai_fin), abonne: iso(u.abonne_jusqua) }));
       return fichierCsv(csv(lisibles, [["nom", "Nom"], ["email", "Email"], ["whatsapp", "WhatsApp"], ["profil", "Profil"], ["statut", "Statut"],
         ["inscrit", "Inscrit le"], ["essai", "Fin d'essai"], ["abonne", "Accès jusqu'au"], ["achats", "Achats"], ["total", "Total payé (F)"]]),
@@ -375,8 +375,8 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     if (!v.active) {
       // Il faut toujours au moins une offre pour les enseignants (les offres des directeurs peuvent toutes être coupées)
-      const autres = ["ecole", "espace_directeur"].includes(type) ? { n: 1 }
-        : await db.prepare(`SELECT COUNT(*) AS n FROM offres WHERE active = 1 AND id != ? AND type NOT IN ('ecole', 'espace_directeur')`).bind(o.id).first();
+      const autres = ["ecole", "espace_directeur", "espace_conseiller", "iepp"].includes(type) ? { n: 1 }
+        : await db.prepare(`SELECT COUNT(*) AS n FROM offres WHERE active = 1 AND id != ? AND type NOT IN ('ecole', 'espace_directeur', 'espace_conseiller', 'iepp')`).bind(o.id).first();
       if (!autres.n) return json({ error: "Gardez au moins une offre active.", erreurs: { active: "Au moins une offre doit rester active." } }, 400);
     }
     await db.prepare(`UPDATE offres SET nom = ?, prix_xof = ?, duree_jours = ?, fiches = ?, ordre = ?, active = ?, mise_en_avant = ? WHERE id = ?`)

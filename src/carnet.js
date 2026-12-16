@@ -6,7 +6,7 @@ const JOUR = 86400_000;
 export const ESSAI_JOURS = 14; // essai gratuit (sans le bonus de parrainage)
 export const DUREE_FICHE = 7 * JOUR; // une fiche débloquée se réimprime gratuitement pendant 7 jours
 export const VALIDITE_CARNET = 365 * JOUR; // les fiches achetées sont valables 12 mois
-export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet", "ecole", "espace_directeur"];
+export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet", "ecole", "espace_directeur", "espace_conseiller", "iepp"];
 // Offres proposées aux enseignants (page Abonnement) ; « ecole » et « espace_directeur » se paient depuis Mon école
 export const OFFRES_ENSEIGNANT = ["duree", "annee_scolaire", "carnet"];
 // Formule école : prix de l'offre « ecole » × nombre de classes, au moins 3 classes (sinon moins cher que l'espace directeur seul)

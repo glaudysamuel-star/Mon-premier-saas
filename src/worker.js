@@ -8,6 +8,7 @@ import { routesAdmin } from "./admin.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
+import { routesIepp, droitConseiller, droitInspection, opsSuppressionIepp, ieppDuCompte } from "./iepp.js";
 import { anneePassee, classesDeLAnnee } from "./synthese.js";
 import { visitesPourExport, opsSuppressionVisites } from "./visites.js";
 import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPourExport } from "./avis.js";
@@ -94,15 +95,24 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS visites (id TEXT PRIMARY KEY, conseiller_id TEXT NOT NULL, data TEXT NOT NULL, date_visite TEXT NOT NULL,
       enseignant TEXT NOT NULL DEFAULT '', ecole TEXT NOT NULL DEFAULT '', classe TEXT NOT NULL DEFAULT '', cree_le INTEGER NOT NULL, modifie_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS visites_conseiller ON visites(conseiller_id, date_visite)`),
+    // Inspection (IEPP) : une par inspecteur, son équipe (un rôle par membre) et les secteurs rattachés (src/iepp.js)
+    db.prepare(`CREATE TABLE IF NOT EXISTS iepps (id TEXT PRIMARY KEY, inspecteur_id TEXT NOT NULL UNIQUE, nom TEXT NOT NULL, drena TEXT,
+      code TEXT NOT NULL UNIQUE, acces_jusqua INTEGER, cree_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS iepp_membres (id TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, iepp_id TEXT NOT NULL, role TEXT NOT NULL,
+      statut TEXT NOT NULL, demande_le INTEGER NOT NULL, accepte_le INTEGER)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS iepp_membres_iepp ON iepp_membres(iepp_id, statut)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS iepp_secteurs (id TEXT PRIMARY KEY, secteur_id TEXT NOT NULL UNIQUE, iepp_id TEXT NOT NULL,
+      statut TEXT NOT NULL, demande_le INTEGER NOT NULL, accepte_le INTEGER)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS iepp_secteurs_iepp ON iepp_secteurs(iepp_id, statut)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
-      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" },
+      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
-      ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER" },
+      ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
     droits: { fiches: "INTEGER", commande_liee: "TEXT" },
     ecoles: { espace_jusqua: "INTEGER" },
@@ -119,6 +129,12 @@ async function ensureSchema(db) {
   // Version 3, étape 4 : formule école (prix par classe) et espace directeur seul, payés par le directeur
   await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
     ('ecole', 'Formule école', 2000, 365, 1, 0, 5, 'ecole', 0), ('directeur', 'Espace directeur', 5000, 365, 1, 0, 6, 'espace_directeur', 0)`).run();
+  // Inspection : espace conseiller (impression) et formule IEPP, au mois ou à l'année (l'inspection travaille 12 mois sur 12)
+  await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
+    ('conseiller_mois', 'Espace conseiller – 1 mois', 1000, 30, 1, 0, 7, 'espace_conseiller', 0),
+    ('conseiller_an', 'Espace conseiller – 12 mois', 10000, 365, 1, 0, 8, 'espace_conseiller', 0),
+    ('iepp_mois', 'Formule IEPP – 1 mois', 15000, 30, 1, 0, 9, 'iepp', 0),
+    ('iepp_an', 'Formule IEPP – 12 mois', 150000, 365, 1, 0, 10, 'iepp', 0)`).run();
   await migrationV2(db);
   schemaReady = true;
 }
@@ -235,8 +251,10 @@ async function accesComplet(env, u, now = Date.now()) {
   const a = { ...vueAcces(u, now), debloquees: u.suspendu ? {} : await fichesDebloquees(env, u.id, now) };
   // Directeur : fin de l'espace directeur (formule école ou espace seul), pour imprimer les fiches de l'école
   if (u.profil === "directeur") a.espaceJusqua = u.suspendu ? null : await espaceJusqua(env, u.id);
-  // Conseiller reconnu : imprime gratuitement les fiches des écoles de son secteur
-  if (u.profil === "conseiller") a.conseillerReconnu = await conseillerReconnu(env, u);
+  // Conseiller reconnu : imprime les fiches des écoles de son secteur
+  if (u.profil === "conseiller") { a.conseillerReconnu = await conseillerReconnu(env, u); a.conseillerImprime = await droitConseiller(env, u, now); a.conseillerJusqua = u.conseiller_jusqua || null; }
+  // Inspection : imprime les fiches des écoles de la circonscription quand l'IEPP est ouverte (essai de l'inspecteur ou formule IEPP)
+  if (u.profil === "inspection") { a.ieppImprime = await droitInspection(env, u, now); a.ieppJusqua = (await ieppDuCompte(env, u))?.iepp?.acces_jusqua || null; }
   return a;
 }
 async function espaceJusqua(env, userId) {
@@ -246,7 +264,8 @@ async function espaceJusqua(env, userId) {
 // Fiches de l'école : pendant l'essai, ou avec l'espace directeur (pas avec l'année scolaire ni le carnet d'un enseignant)
 async function peutImprimerEcole(env, u, now = Date.now()) {
   if (u.suspendu) return null;
-  if (u.profil === "conseiller") return (await conseillerReconnu(env, u)) ? "conseiller" : null;
+  if (u.profil === "conseiller") return (await conseillerReconnu(env, u)) ? await droitConseiller(env, u, now) : null;
+  if (u.profil === "inspection") return droitInspection(env, u, now);
   if ((await espaceJusqua(env, u.id) || 0) > now) return "espace";
   return u.essai_fin && now < u.essai_fin ? "essai" : null;
 }
@@ -579,6 +598,7 @@ async function handleApi(req, env, ctx) {
       env.DB.prepare(`DELETE FROM fiches_debloquees WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM droits WHERE user_id = ?`).bind(user.id),
       ...suppressionParrainage(env, user.id, anonyme),
+      ...opsSuppressionIepp(env, user.id), // avant les secteurs : le rattachement du secteur à l'IEPP part avec lui
       ...opsSuppressionEcole(env, user.id),
       ...opsSuppressionAvis(env, user.id),
       ...opsSuppressionVisites(env, user.id),
@@ -599,8 +619,12 @@ async function handleApi(req, env, ctx) {
   const re = await routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives,
     paiement: { estAdmin, vueCommande, noterErreur, MSG_PAIEMENT_INDISPO } });
   if (re) return re;
-  const rsec = await routesSecteur({ req, env, user, path, method, json, limite, tropDeTentatives });
+  const rsec = await routesSecteur({ req, env, user, path, method, json, limite, tropDeTentatives,
+    paiement: { estAdmin, vueCommande, noterErreur, MSG_PAIEMENT_INDISPO } });
   if (rsec) return rsec;
+  const riepp = await routesIepp({ req, env, user, path, method, json, limite, tropDeTentatives,
+    paiement: { estAdmin, vueCommande, noterErreur, MSG_PAIEMENT_INDISPO } });
+  if (riepp) return riepp;
 
   // ---------- Paiement ----------
   // Offres et disponibilité du paiement. En mode test, seuls les administrateurs peuvent payer (aucun enseignant ne paie « pour de faux »).
@@ -752,8 +776,8 @@ async function handleApi(req, env, ctx) {
     const a = vueAcces(user), now = Date.now();
     let pendant = a.peutImprimer ? a.statut : "refuse";
     if (type === "ecole") pendant = (await peutImprimerEcole(env, user, now)) || "refuse";
-    // Bulletin de visite : le profil conseiller est gratuit, il imprime ses bulletins sans condition
-    else if (type === "visite") pendant = user.profil === "conseiller" && !user.suspendu ? "conseiller" : "refuse";
+    // Bulletin de visite : conseiller inscrit avant les formules, espace conseiller, formule IEPP ou essai (src/iepp.js)
+    else if (type === "visite") pendant = (await droitConseiller(env, user, now)) || "refuse";
     else if (!a.peutImprimer && !user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
       const d = await env.DB.prepare(`SELECT 1 FROM fiches_debloquees WHERE user_id = ? AND fiche_id = ? AND jusqua > ?`).bind(user.id, b.fiche, now).first();
       if (d) pendant = "carnet";
@@ -775,10 +799,11 @@ async function handleApi(req, env, ctx) {
     if (!type || !fiche) return json({ error: "Fiche inconnue." }, 400);
     if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
     const now = Date.now();
-    // Bulletin de visite : réservé au conseiller (gratuit), jamais avec le carnet
+    // Bulletin de visite : réservé au conseiller (espace conseiller, formule IEPP ou essai), jamais avec le carnet
     if (type === "visite") {
-      if (user.profil === "conseiller") return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
-      return json({ error: "Les bulletins de visite sont réservés aux conseillers pédagogiques." }, 403);
+      if (user.profil !== "conseiller") return json({ error: "Les bulletins de visite sont réservés aux conseillers pédagogiques." }, 403);
+      if (await droitConseiller(env, user, now)) return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
+      return json({ error: "Pour imprimer vos bulletins : espace conseiller, dans Mon secteur.", resultat: "formule", acces: await accesComplet(env, user, now) }, 403);
     }
     // Fiches de l'école : jamais avec le carnet, seulement l'essai ou l'espace directeur
     if (type === "ecole") {

@@ -35,6 +35,7 @@ function classe(niveau, nom) {
     await inscrire(C, "BAMBA Issa", "0706060606", "conseiller");
     await inscrire(DB_, "KOFFI Jean", "0707070707", "directeur");
     await inscrire(DC, "DIARRA Fanta", "0708080808", "directeur");
+    sql(`UPDATE users SET cgu_at = ${Date.UTC(2026, 10, 1)} WHERE id = 'dev:6'`); // conseiller inscrit avant les formules : impression gratuite
     const ecole = (qui, nom) => appel(qui, "/api/ecole", "POST", { nom, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou" });
     const codeA = (await ecole(DA, "EPP Les Flamboyants")).j.ecole.code;
     await ecole(DB_, "EPP Les Cocotiers"); await ecole(DC, "EPP Le Plateau");

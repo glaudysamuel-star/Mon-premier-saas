@@ -328,7 +328,16 @@ async function renderFicheVisite(id) {
       ${brouillon ? `<div class="alert alert-warning">Des changements ne sont pas encore enregistrés : la fiche montre la dernière version enregistrée.</div>` : ""}
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div></div>
     <div class="fiche-wrap"><div class="fiche nf-fiche bv-fiche" id="fiche">${viInsp(v) ? ficheInspection(v) : viComp(v) ? ficheCompetences(v) : ficheVisite(v)}</div></div>`);
-  $("#print").onclick = async () => { journalImpression("visite", "conseiller", `${id}:visite`); await chargerPolicesFiche(); window.print(); };
+  // Impression : espace conseiller, formule de l'IEPP, essai, ou conseiller inscrit avant les formules (décidé par le serveur)
+  const droit = state.acces && state.acces.statut !== "suspendu" && state.acces.conseillerImprime;
+  if (droit) $("#print").onclick = async () => { journalImpression("visite", droit, `${id}:visite`); await chargerPolicesFiche(); window.print(); };
+  else {
+    document.body.classList.add("print-locked");
+    $("#fiche").insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true">${"<span>APERÇU – FICHÉO</span>".repeat(60)}</div>`);
+    const actions = $("#print").closest(".row-actions");
+    actions.insertAdjacentHTML("beforebegin", `<div class="alert alert-warning"><b>Votre bulletin est enregistré.</b> Pour l’imprimer : l’espace conseiller, ou la formule de votre inspection si votre secteur y est rattaché.</div>`);
+    actions.innerHTML = `<a class="btn btn-accent btn-block" href="#/secteur/formule" id="debloquerVisite">${ic("print")} Débloquer l’impression</a>`;
+  }
   const fit = () => { const w = $(".fiche-wrap"), fi = $("#fiche"); if (!w || !fi) return; const s = Math.min(1, w.clientWidth / fi.offsetWidth); fi.style.transform = `scale(${s})`; w.style.height = fi.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }

@@ -188,7 +188,7 @@ const { ok, section, fin } = suite("09-ecoles");
     p = await page(nav, "telephone", D2);
     await p.goto(B + "/app/#/");
     await p.waitForSelector("#bienvenue");
-    ok((await p.$$("#bienvenue [data-profil]")).length === 3 && await p.isVisible("text=Conseiller pédagogique"), "inscription : choix entre enseignant, directeur et conseiller");
+    ok((await p.$$("#bienvenue [data-profil]")).length === 4 && await p.isVisible("text=Conseiller pédagogique") && await p.isVisible("text=Inspection (IEPP)"), "inscription : choix entre enseignant, directeur, conseiller et inspection");
     await p.click("[data-profil=conseiller]");
     await p.fill("[name=whatsapp]", "0703030303");
     await p.check("[name=cgu]");

@@ -7,6 +7,7 @@
 import { tableauEcole, anneeEnCours, MOTIF_ANNEE } from "./synthese.js";
 import { etatVerification } from "./ecoles.js";
 import { routesVisites } from "./visites.js";
+import { routesIeppConseiller, rattachementIepp, vueRattachementIepp, droitConseiller, opRetirerSecteurDeLIepp } from "./iepp.js";
 
 export const SEUIL_SECTEUR = 2;
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -81,7 +82,9 @@ async function vueSecteur(env, s) {
 }
 export async function vueMonSecteur(env, user) {
   const s = await secteurDuConseiller(env, user.id);
-  return { profil: "conseiller", secteur: s ? await vueSecteur(env, s) : null };
+  const v = s ? await vueSecteur(env, s) : null;
+  if (v) v.inspection = vueRattachementIepp(await rattachementIepp(env, s.id)) || null;
+  return { profil: "conseiller", secteur: v, impression: await droitConseiller(env, user) };
 }
 
 // Changement de profil : le conseiller ne quitte son profil que si son secteur est vide (il est alors supprimé)
@@ -91,7 +94,7 @@ export async function changementProfilConseiller(env, user, profil, ops) {
   if (!s) return null;
   const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM rattachements WHERE secteur_id = ?`).bind(s.id).first();
   if (n.n > 0) return "Votre secteur a encore des écoles ou des demandes. Retirez-les ou fermez le secteur avant de changer de profil.";
-  ops.push(env.DB.prepare(`DELETE FROM secteurs WHERE id = ?`).bind(s.id));
+  ops.push(opRetirerSecteurDeLIepp(env, s.id), env.DB.prepare(`DELETE FROM secteurs WHERE id = ?`).bind(s.id));
   return null;
 }
 // Suppression du compte : son secteur (avec ses rattachements) et le rattachement de l'école qu'il dirige
@@ -140,7 +143,7 @@ export async function routesSecteurDirecteur({ env, user, ecole, path, method, j
 }
 
 // ---------- Côté conseiller ----------
-export async function routesSecteur({ req, env, user, path, method, json, limite, tropDeTentatives }) {
+export async function routesSecteur({ req, env, user, path, method, json, limite, tropDeTentatives, paiement }) {
   if (!path.startsWith("/api/secteur")) return null;
   if (!user.cgu_at) return json({ error: "Terminez d'abord votre inscription." }, 403);
   if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
@@ -154,6 +157,10 @@ export async function routesSecteur({ req, env, user, path, method, json, limite
   const secteur = await secteurDuConseiller(env, user.id);
 
   if (path === "/api/secteur" && method === "GET") return json(await vueMonSecteur(env, user));
+  // Inspection : rattacher le secteur à l'IEPP, et formule « espace conseiller » (src/iepp.js)
+  const ri = await routesIeppConseiller({ req, env, user, secteur, path, method, json, limite, tropDeTentatives, paiement });
+  if (ri === "vue") return json(await vueMonSecteur(env, user));
+  if (ri) return ri;
 
   if (path === "/api/secteur" && (method === "POST" || method === "PUT")) {
     if (!(await limite(env, "secteur:" + user.id, 20, 600_000))) return tropDeTentatives();
@@ -223,6 +230,7 @@ export async function routesSecteur({ req, env, user, path, method, json, limite
     const b = await corps();
     if (String(b.confirmation || "").trim().toUpperCase() !== "FERMER") return json({ error: "Tapez FERMER pour confirmer." }, 400);
     await env.DB.batch([
+      opRetirerSecteurDeLIepp(env, secteur.id),
       env.DB.prepare(`DELETE FROM rattachements WHERE secteur_id = ?`).bind(secteur.id),
       env.DB.prepare(`DELETE FROM secteurs WHERE id = ?`).bind(secteur.id),
     ]);

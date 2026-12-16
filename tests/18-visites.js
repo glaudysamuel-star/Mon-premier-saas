@@ -27,6 +27,8 @@ const aujourdhui = jourLocal(Date.now()), avant = jourLocal(Date.now() - 10 * 86
     await inscrire(C2, "YAO Koffi", "0705050505", "conseiller");
     await inscrire(C, "BAMBA Issa", "0706060606", "conseiller");
     await inscrire(DB_, "DIARRA Fanta", "0707070707", "directeur");
+    // Conseillers inscrits avant le lancement des formules (17/12/2026) : impression gratuite jusqu'au 31/08/2027 (test 29 : après)
+    sql(`UPDATE users SET cgu_at = ${Date.UTC(2026, 10, 1)} WHERE id IN ('dev:5', 'dev:6')`);
     const ecole = (qui, nom) => appel(qui, "/api/ecole", "POST", { nom, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou" });
     const codeA = (await ecole(DA, "EPP Les Flamboyants")).j.ecole.code;
     await ecole(DB_, "EPP Les Cocotiers");
@@ -75,7 +77,7 @@ const aujourdhui = jourLocal(Date.now()), avant = jourLocal(Date.now() - 10 * 86
 
     section("Impression gratuite et données personnelles");
     r = await appel(C, "/api/impressions", "POST", { type: "visite", fiche: `${id}:visite` });
-    ok(r.j.peutImprimer === true && sql("SELECT pendant FROM impressions WHERE user_id = 'dev:6' ORDER BY rowid DESC LIMIT 1")[0].pendant === "conseiller", "conseiller : impression gratuite, notée « conseiller »");
+    ok(r.j.peutImprimer === true && sql("SELECT pendant FROM impressions WHERE user_id = 'dev:6' ORDER BY rowid DESC LIMIT 1")[0].pendant === "conseiller-gratuit", "conseiller inscrit avant les formules : impression gratuite, notée « conseiller-gratuit »");
     r = await appel(T0, "/api/impressions", "POST", { type: "visite", fiche: `${id}:visite` });
     ok(r.j.peutImprimer === false, "un enseignant ne peut pas « imprimer » un bulletin de visite");
     ok((await appel(T0, "/api/fiches/debloquer", "POST", { type: "visite", fiche: `${id}:visite` })).s === 403, "pas de déblocage avec le carnet");

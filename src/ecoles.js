@@ -8,9 +8,10 @@ import { prixEffectif } from "./promo.js";
 import { tableauEcole, anneeEnCours, MOTIF_ANNEE } from "./synthese.js";
 import { finAnneeScolaire, MIN_CLASSES_ECOLE, MAX_CLASSES_ECOLE } from "./carnet.js";
 import { configPaiement, creerCommande } from "./paiement.js";
+import { changementProfilInspection } from "./iepp.js";
 import { rattachementDe, vueRattachement, routesSecteurDirecteur, changementProfilConseiller, opsSuppressionSecteur, opRetirerEcoleDuSecteur } from "./secteurs.js";
 
-export const PROFILS = ["enseignant", "directeur", "conseiller"];
+export const PROFILS = ["enseignant", "directeur", "conseiller", "inspection"];
 export const SEUIL_VERIFICATION = 2;
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans 0/O, 1/I/L : se lit et se dicte sans erreur
 export const MOTIF_CODE_ECOLE = /^EC-[A-HJKMNP-Z2-9]{6}$/;
@@ -102,7 +103,9 @@ export async function changementProfil(env, user, profil, ops) {
   }
   const c = await changementProfilConseiller(env, user, profil, ops);
   if (c) return c;
-  if (profil === "directeur" || profil === "conseiller") {
+  const ci = await changementProfilInspection(env, user, profil, ops);
+  if (ci) return ci;
+  if (profil === "directeur" || profil === "conseiller" || profil === "inspection") {
     const a = await adhesionDe(env, user.id);
     if (a) return `Vous êtes membre de l'école « ${a.ecole_nom} ». Quittez d'abord cette école (Mon compte, Mon école).`;
   }

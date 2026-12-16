@@ -6,7 +6,8 @@
 const PROFILS = [
   { k: "enseignant", nom: "Enseignant tenant de classe", aide: "Votre classe, les notes et moyennes, vos fiches PNAPAS." },
   { k: "directeur", nom: "Directeur d’école", aide: "Votre école et ses enseignants. Vous gardez aussi « Mes classes » si vous tenez une classe." },
-  { k: "conseiller", nom: "Conseiller pédagogique", aide: "Les écoles de votre secteur et leurs chiffres. Gratuit." },
+  { k: "conseiller", nom: "Conseiller pédagogique", aide: "Les écoles de votre secteur et leurs chiffres, vos bulletins de visite." },
+  { k: "inspection", nom: "Inspection (IEPP)", aide: "Inspecteur, conseiller principal, intendance, conseillers extrascolaires, services : les chiffres de toute la circonscription." },
 ];
 const nomProfil = (k) => (PROFILS.find((p) => p.k === k) || PROFILS[0]).nom;
 const profilDe = (u) => (PROFILS.some((p) => p.k === u?.profil) ? u.profil : "enseignant");
@@ -37,6 +38,8 @@ function carteEspaceProfil() {
     <span class="grow"><h2>Mon secteur</h2><span class="muted" id="carteSecteurTxt">Les écoles de votre secteur et leurs chiffres</span></span>${ic("chev", "ic chev")}</a>
     <a class="card class-card espace" href="#/visites" id="carteVisitesAccueil"><span class="badge mango">${ic("clip")}</span>
     <span class="grow"><h2>Bulletins de visite et d’inspection</h2><span class="muted">Remplis au téléphone, imprimés sur le modèle de l’inspection</span></span>${ic("chev", "ic chev")}</a>`;
+  if (p === "inspection") return `<a class="card class-card espace" href="#/iepp" id="carteIeppAccueil"><span class="badge mango">${ic("school")}</span>
+    <span class="grow"><h2>Mon inspection</h2><span class="muted">Les secteurs et les écoles de la circonscription, en chiffres</span></span>${ic("chev", "ic chev")}</a>`;
   return "";
 }
 // Petit résumé de la carte « Mon école » (demandes en attente), si internet
@@ -156,6 +159,8 @@ function routeEcole(hash) {
   if (m) { choisirCtx(CTX_DIRECTEUR); renderFicheEcole(m[1]); return true; }
   // Étape 5 : le conseiller pédagogique
   if (hash === "#/secteur") { renderSecteur(); return true; }
+  if (hash === "#/secteur/formule") { renderFormuleConseiller(); return true; }
+  if (routeIepp(hash)) return true;
   if (hash === "#/rejoindre") { renderRejoindre(); return true; }
   const s = hash.match(/^#\/secteur\/ecole\/(rs_[a-f0-9]{20})\/(tableau|fiche\/([1-4]|bilan|fin|effectifs))$/);
   if (s) {
@@ -595,7 +600,8 @@ async function renderFormule() {
 
 // ---------- Version 3, étape 5 : le conseiller pédagogique ----------
 // Le conseiller crée son secteur et partage son code ; les directeurs le tapent dans « Mon école » ; le conseiller accepte.
-// Il voit les chiffres des écoles vérifiées de son secteur quand 2 écoles vérifiées l'ont rejoint. Gratuit.
+// Il voit les chiffres des écoles vérifiées de son secteur quand 2 écoles vérifiées l'ont rejoint (gratuit) ;
+// l'impression demande l'espace conseiller, la formule de son IEPP ou l'essai (public/app/iepp.js).
 const CE_QUE_VOIT_LE_CONSEILLER = "Le conseiller verra les mêmes chiffres que vous dans le tableau de bord (effectifs, moyennes de classe, admis, ASER, fin d’année). Jamais les noms ni les notes des élèves.";
 const lieuFr = (x) => esc([x.iepp && "IEPP " + x.iepp, x.drena && "DRENA " + x.drena].filter(Boolean).join(" · "));
 
@@ -721,6 +727,8 @@ function dessinerSecteur(r) {
       : `<div class="alert alert-info"><b>Secteur en attente</b> Les chiffres des écoles s’ouvriront quand ${et.seuil} écoles vérifiées auront rejoint votre secteur (<span class="num">${Math.min(et.ecoles, et.seuil)}</span> sur <span class="num">${et.seuil}</span>). Une école est vérifiée quand 2 enseignants l’ont rejointe.</div>`}
     <a class="card class-card espace" href="#/visites" id="carteVisites"><span class="badge mango">${ic("clip")}</span>
       <span class="grow"><b>Bulletins de visite et d’inspection</b><span class="muted small" style="display:block">Inspection notée sur 100 ou visite de classe, imprimées sur le modèle de l’inspection</span></span>${ic("chev", "ic chev")}</a>
+    ${carteImpressionConseiller(r.impression)}
+    ${carteIeppDuSecteur(s)}
     <div class="card"><b class="card-t">Code du secteur</b>
       <p class="muted small" style="margin:6px 0 10px">Envoyez le lien sur WhatsApp : chaque directeur l’ouvre sur son téléphone, avec son compte, et demande à rattacher son école. Il peut aussi taper le code dans Mon école, Secteur pédagogique. Vous acceptez ensuite sa demande ici.</p>
       <div class="code-ecole num" id="codeSecteur">${esc(s.code)}</div>
@@ -759,6 +767,7 @@ function dessinerSecteur(r) {
     try { dessinerSecteur(await api("/api/secteur", { method: "DELETE", body: JSON.stringify({ confirmation: $("#confFermerSect").value }) })); toast("Le secteur est fermé."); }
     catch (err) { toast(err.message || "Vérifiez votre connexion puis réessayez."); $("#confirmerFermerSect").disabled = false; }
   };
+  brancherIeppDuSecteur(s);
   if (et.reconnu) chargerSyntheseSecteur();
 }
 // Chiffres du secteur : tuiles (écoles, classes, élèves) et une ligne par école

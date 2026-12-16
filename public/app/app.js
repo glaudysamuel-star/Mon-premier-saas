@@ -518,8 +518,10 @@ function porteEcole(s, btn, fiche, wrap, imprimer) {
   const a = state.acces || {}, h = heureFiable();
   const espace = h.ok && a.statut !== "suspendu" && a.espaceJusqua && h.now < a.espaceJusqua;
   const essai = h.ok && a.statut !== "suspendu" && a.essaiFin && h.now < a.essaiFin;
-  // Conseiller pédagogique reconnu : fiches des écoles de son secteur, gratuites
-  if (a.statut !== "suspendu" && a.conseillerReconnu) { chargerPolicesFiche(); btn.onclick = () => imprimer("conseiller"); return true; }
+  // Conseiller pédagogique reconnu (fiches des écoles de son secteur) et inspection : droits décidés par le serveur
+  const p = profilDe(state.user);
+  if (a.statut !== "suspendu" && p === "conseiller" && a.conseillerReconnu && a.conseillerImprime) { chargerPolicesFiche(); btn.onclick = () => imprimer(a.conseillerImprime); return true; }
+  if (a.statut !== "suspendu" && p === "inspection" && a.ieppImprime) { chargerPolicesFiche(); btn.onclick = () => imprimer(a.ieppImprime); return true; }
   if (espace || essai) {
     if (!espace) document.head.insertAdjacentHTML("beforeend",
       `<style id="essai-page">@page { @bottom-center { content: "Imprimé avec Fichéo – essai gratuit"; font: 6pt "Fiche Sans", Arial, sans-serif; color: #555; } }</style>`);
@@ -533,10 +535,12 @@ function porteEcole(s, btn, fiche, wrap, imprimer) {
   const actions = btn.closest(".row-actions");
   actions.innerHTML = a.statut === "suspendu" || !h.ok
     ? `<a class="btn btn-ghost btn-block" href="${waLien()}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`
-    : profilDe(state.user) === "conseiller" ? `<a class="btn btn-ghost btn-block" href="#/secteur">Mon secteur</a>`
+    : p === "conseiller" ? `<a class="btn btn-accent btn-block" href="#/secteur/formule">${ic("print")} Débloquer l’impression</a>`
+    : p === "inspection" ? `<a class="btn btn-ghost btn-block" href="#/iepp">Mon inspection</a>`
     : `<a class="btn btn-accent btn-block" href="#/ecole/formule">${ic("print")} Débloquer l’impression</a>`;
-  actions.insertAdjacentHTML("beforebegin", profilDe(state.user) === "conseiller"
-    ? `<div class="alert alert-warning"><b>Fiches de l’école</b> Elles s’impriment gratuitement quand votre secteur est reconnu (2 écoles vérifiées). Connectez-vous à internet pour mettre à jour.</div>`
+  actions.insertAdjacentHTML("beforebegin", p === "conseiller"
+    ? `<div class="alert alert-warning"><b>Fiches de l’école</b> Elles s’impriment quand votre secteur est reconnu (2 écoles vérifiées), avec l’espace conseiller ou la formule de votre inspection.</div>`
+    : p === "inspection" ? `<div class="alert alert-warning"><b>Fiches de l’école</b> Elles s’impriment quand la formule de l’inspection est en cours. L’inspecteur la renouvelle dans Mon inspection.</div>`
     : `<div class="alert alert-warning"><b>Fiches de l’école</b> Pour les imprimer : la formule école (vos enseignants couverts, espace directeur inclus) ou l’espace directeur seul.</div>`);
   return false;
 }
@@ -641,9 +645,13 @@ function renderAbonnement() {
 function renderPaiement(id) {
   let essais = 0, timer = null;
   // Lien de retour : Mon école pour un directeur (formule école, espace directeur), sinon Mes classes
-  const retour = (ecole) => (ecole ? `<a href="#/ecole" class="btn btn-text back" id="retourPaiement">${ic("back")} Mon école</a>`
-    : `<a href="#/" class="btn btn-text back" id="retourPaiement">${ic("back")} Mes classes</a>`);
-  setView(`${retour(typeof profilDe === "function" && profilDe(state.user) === "directeur")}<div id="etatPaiement" class="card" style="text-align:center;padding:28px 20px"></div>`);
+  // Lien de retour selon l'espace : école (directeur), secteur (conseiller), IEPP (inspection), sinon Mes classes
+  const ESPACES = { ecole: ["#/ecole", "Mon école", "#/ecole/formule"], secteur: ["#/secteur", "Mon secteur", "#/secteur/formule"],
+    iepp: ["#/iepp", "Mon IEPP", "#/iepp/formule"], classes: ["#/", "Mes classes", "#/abonnement"] };
+  const espaceDeType = (t) => (t === "ecole" || t === "espace_directeur" ? "ecole" : t === "espace_conseiller" ? "secteur" : t === "iepp" ? "iepp" : "classes");
+  const retour = (k) => `<a href="${ESPACES[k][0]}" class="btn btn-text back" id="retourPaiement">${ic("back")} ${ESPACES[k][1]}</a>`;
+  const profil = typeof profilDe === "function" ? profilDe(state.user) : "";
+  setView(`${retour(profil === "directeur" ? "ecole" : profil === "conseiller" ? "secteur" : profil === "inspection" ? "iepp" : "classes")}<div id="etatPaiement" class="card" style="text-align:center;padding:28px 20px"></div>`);
   const box = $("#etatPaiement");
   const afficher = (html) => { if (box.isConnected) box.innerHTML = html; };
   const fini = () => localStorage.removeItem("ficheo:commande");
@@ -653,18 +661,22 @@ function renderPaiement(id) {
     essais++;
     try {
       const r = await api(`/api/paiement/commande/${encodeURIComponent(id)}`);
-      const c = r.commande, formules = c.type === "ecole" || c.type === "espace_directeur" ? "#/ecole/formule" : "#/abonnement";
-      if (formules === "#/ecole/formule" && $("#retourPaiement")) $("#retourPaiement").outerHTML = retour(true);
+      const c = r.commande, esp = espaceDeType(c.type), formules = ESPACES[esp][2];
+      if (esp !== "classes" && $("#retourPaiement")) $("#retourPaiement").outerHTML = retour(esp);
       if (r.acces) setAcces(r.acces);
       if (c.statut === "payee") {
         fini();
         afficher(`<span class="badge" style="margin:0 auto 12px;background:#E3F3EA;color:var(--color-success)">${ic("check")}</span>
           <h1>Merci, c’est payé !</h1><p style="margin-top:8px">${c.type === "ecole" || c.type === "espace_directeur"
             ? `Espace directeur actif jusqu’au <b class="num">${jourFr((r.acces.espaceJusqua || Date.now()) - 1)}</b> : vous pouvez imprimer les fiches de l’école.${c.type === "ecole" ? " Les enseignants choisis ont l’année scolaire : impression illimitée. Leur téléphone le saura à la prochaine connexion." : ""}`
+            : c.type === "espace_conseiller"
+            ? `Espace conseiller actif jusqu’au <b class="num">${jourFr((r.acces.conseillerJusqua || Date.now()) - 1)}</b> : vous pouvez imprimer les fiches de visite et les fiches des écoles de votre secteur.`
+            : c.type === "iepp"
+            ? `Formule IEPP active jusqu’au <b class="num">${jourFr((r.acces.ieppJusqua || Date.now()) - 1)}</b> : toute l’équipe de l’inspection et les conseillers des secteurs rattachés peuvent imprimer.`
             : c.type === "carnet"
             ? `Votre carnet contient <b class="num">${r.acces.fiches}</b> fiche${r.acces.fiches > 1 ? "s" : ""}, valables jusqu’au <b class="num">${jourFr(r.acces.fichesJusqua)}</b>.`
             : `Impression illimitée jusqu’au <b class="num">${jourFr(r.acces.abonneJusqua - 1)}</b>.`}</p>
-          <a class="btn btn-accent btn-block" href="${c.type === "ecole" || c.type === "espace_directeur" ? "#/ecole" : "#/"}" style="margin-top:18px">${c.type === "ecole" || c.type === "espace_directeur" ? "Retour à mon école" : "Retour à mes classes"}</a>`);
+          <a class="btn btn-accent btn-block" href="${ESPACES[esp][0]}" style="margin-top:18px">Retour à ${ESPACES[esp][1].replace("Mon ", "mon ").replace("Mes ", "mes ")}</a>`);
         fete(); return;
       }
       if (c.statut === "echouee" || c.statut === "erreur") {
@@ -688,7 +700,7 @@ function renderPaiement(id) {
         ${r.checkoutUrl ? `<a class="btn btn-accent btn-block" href="${esc(r.checkoutUrl)}" style="margin-top:18px">Reprendre le paiement</a>` : ""}
         <a class="btn btn-text btn-block" href="${formules}">Choisir une autre formule</a>`);
     } catch (e) {
-      if (e.status === 404) { fini(); afficher(`<h1>Paiement introuvable</h1><a class="btn btn-accent btn-block" href="#/abonnement" style="margin-top:18px">Voir les formules</a>`); return; }
+      if (e.status === 404) { fini(); afficher(`<h1>Paiement introuvable</h1><a class="btn btn-accent btn-block" href="${ESPACES[profil === "directeur" ? "ecole" : profil === "conseiller" ? "secteur" : profil === "inspection" ? "iepp" : "classes"][2]}" style="margin-top:18px">Voir les formules</a>`); return; }
       afficher(`<h1>Vérification impossible pour le moment</h1><p class="muted" style="margin-top:8px">Nous réessayons. Votre paiement, s’il a réussi, ne sera pas perdu.</p>`);
     }
     // On revérifie : souvent au début, puis plus calmement (3G, forfait)

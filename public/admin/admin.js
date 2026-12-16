@@ -262,7 +262,7 @@ async function vueVue() {
 }
 
 // ---------- Utilisateurs ----------
-const PROFILS = { enseignant: "Enseignant", directeur: "Directeur", conseiller: "Conseiller" };
+const PROFILS = { enseignant: "Enseignant", directeur: "Directeur", conseiller: "Conseiller", inspection: "Inspection" };
 // Étiquette du profil, montrée pour chaque utilisateur (enseignant par défaut)
 const profilBadge = (p) => { const k = PROFILS[p] ? p : "enseignant"; return ` <span class="st profil-${k}">${PROFILS[k]}</span>`; };
 async function vueUtilisateurs(params) {
@@ -521,7 +521,9 @@ const TYPES_OFFRE = { duree: "Accès illimité pendant un nombre de jours (ancie
   annee_scolaire: "Accès illimité jusqu'au 31 août qui suit (achat du 1er juin au 31 août : 31 août de l'année suivante). Date calculée par le serveur.",
   carnet: "Fiches à débloquer une par une, valables 12 mois. Une fiche débloquée se réimprime gratuitement pendant 7 jours.",
   ecole: "Payée par le directeur, depuis Mon école : PRIX PAR CLASSE (au moins 3 classes). Chaque enseignant choisi reçoit l'année scolaire ; l'espace directeur est inclus.",
-  espace_directeur: "Payé par le directeur, depuis Mon école : impression des fiches de l'école jusqu'au 31 août qui suit, sans payer pour les enseignants." };
+  espace_directeur: "Payé par le directeur, depuis Mon école : impression des fiches de l'école jusqu'au 31 août qui suit, sans payer pour les enseignants.",
+  espace_conseiller: "Payé par le conseiller pédagogique, depuis Mon secteur : impression des bulletins de visite et des fiches des écoles du secteur, pour la durée de l'offre (30 ou 365 jours). Les conseillers inscrits avant le 17/12/2026 impriment gratuitement jusqu'au 31/08/2027.",
+  iepp: "Payée par l'inspecteur, depuis Mon inspection : chiffres de toute la circonscription pour l'équipe de l'IEPP, et impression pour les conseillers des secteurs rattachés, pour la durée de l'offre (30 ou 365 jours). Prix réduit par le serveur : −1/3 si au moins 30 % des classes ont une formule, −2/3 à partir de 60 %." };
 async function vueOffres() {
   const { offres, superadmin } = await api("/api/admin/offres");
   const lecture = superadmin ? "" : "disabled";
@@ -534,10 +536,10 @@ async function vueOffres() {
         <label class="field" data-champ="nom"><span>Nom affiché</span><input class="input" name="nom" value="${esc(o.nom)}" maxlength="40" ${lecture}><small class="err" hidden></small></label>
         <label class="field" data-champ="prix_xof"><span>Prix (F CFA)</span><input class="input" name="prix_xof" type="number" inputmode="numeric" min="100" step="1" value="${o.prix_xof}" ${lecture}><small class="err" hidden></small></label>
         ${o.type === "carnet" ? `<label class="field" data-champ="fiches"><span>Nombre de fiches</span><input class="input" name="fiches" type="number" inputmode="numeric" min="1" max="100" value="${o.fiches}" ${lecture}><small class="err" hidden></small></label>`
-          : ["annee_scolaire", "ecole", "espace_directeur"].includes(o.type) ? "" : `<label class="field" data-champ="duree_jours"><span>Durée (jours)</span><input class="input" name="duree_jours" type="number" inputmode="numeric" min="1" value="${o.duree_jours}" ${lecture}><small class="err" hidden></small></label>`}
+          : ["annee_scolaire", "ecole", "espace_directeur", "espace_conseiller", "iepp"].includes(o.type) ? (["espace_conseiller", "iepp"].includes(o.type) ? `<p class="muted small">Durée : ${o.duree_jours} jours</p>` : "") : `<label class="field" data-champ="duree_jours"><span>Durée (jours)</span><input class="input" name="duree_jours" type="number" inputmode="numeric" min="1" value="${o.duree_jours}" ${lecture}><small class="err" hidden></small></label>`}
         <label class="field" data-champ="ordre"><span>Ordre d'affichage</span><input class="input" name="ordre" type="number" inputmode="numeric" min="0" max="99" value="${o.ordre}" ${lecture}><small class="err" hidden></small></label>
       </div>
-      <label class="coche" data-champ="active"><input type="checkbox" name="active" ${o.active ? "checked" : ""} ${lecture}> ${["ecole", "espace_directeur"].includes(o.type) ? "Proposée aux directeurs" : "Proposée aux enseignants"}<small class="err" hidden></small></label>
+      <label class="coche" data-champ="active"><input type="checkbox" name="active" ${o.active ? "checked" : ""} ${lecture}> ${["ecole", "espace_directeur"].includes(o.type) ? "Proposée aux directeurs" : o.type === "espace_conseiller" ? "Proposée aux conseillers" : o.type === "iepp" ? "Proposée aux inspecteurs" : "Proposée aux enseignants"}<small class="err" hidden></small></label>
       <label class="coche"><input type="checkbox" name="mise_en_avant" ${o.mise_en_avant ? "checked" : ""} ${lecture}> Mise en avant</label>
       ${superadmin ? `<button class="btn btn-accent btn-sm" style="margin-top:12px">Enregistrer</button>` : ""}</form>`).join("")}`;
   main.querySelectorAll(".offre-f").forEach((f) => (f.onsubmit = async (ev) => {
