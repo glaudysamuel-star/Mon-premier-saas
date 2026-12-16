@@ -960,6 +960,10 @@ function renderClass(id) {
       <span class="badge mango">${ic("bulb")}</span>
       <span class="grow"><h2>Fiches de réflexion</h2><span class="muted">Faites le point sur votre semaine : aspects positifs, à améliorer, suggestions.</span></span>
       ${ic("chev", "ic chev")}</a>
+    <a class="card class-card" href="#/classe/${id}/presences">
+      <span class="badge">${ic("check")}</span>
+      <span class="grow"><h2>Présences</h2><span class="muted">Faites l’appel matin et après-midi : Fichéo compte les absences et remplit le registre du mois.</span></span>
+      ${ic("chev", "ic chev")}</a>
     <a class="card class-card" href="#/classe/${id}/recap">
       <span class="badge orange">${ic("chart")}</span>
       <span class="grow"><h2>Tableau récapitulatif</h2><span class="muted">Scolarité, âges, redoublants et effectifs de la classe, prêts à imprimer.</span></span>
@@ -1151,6 +1155,7 @@ function render() {
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;
   if (routeNotes(location.hash)) return;
+  if (routePresences(location.hash)) return;
   if (routeEps(location.hash)) return;
   if (routeRecap(location.hash)) return;
   if (routeVisites(location.hash)) return;

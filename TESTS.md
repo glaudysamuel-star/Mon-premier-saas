@@ -39,6 +39,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 | `tests/22-noel.js` | Habillage de Noël : bonnet sur le logo, guirlande et bandeau du site, bonnet dans l'application ; rien hors période | ✅ 10 / 10 |
 | `tests/23-promo.js` | Promotion de Noël : année scolaire 2 000 F et formule école 1 500 F par classe jusqu'au 6 janvier (règle, retour aux prix normaux le 7), prix payé et demandé à SasPay, offres, site et application (prix barré, bandeau) | ✅ 18 / 18 |
 | `tests/24-communaute.js` | Communauté WhatsApp : liens de la chaîne et du groupe VIP réglés dans l'admin (validation, réservé au super-admin) ; chaîne verte pour tous ; groupe VIP vert pendant l'abonnement, orange avec cadenas « Réservé aux abonnés » vers les formules sinon ; verrouillé à l'expiration, rouvert au réabonnement ; lien copié depuis WhatsApp (avec « ?mode=… » ou dans le message d'invitation) accepté et nettoyé ; retrait | ✅ 23 / 23 |
+| `tests/25-presences.js` | Présences : calculs du mois (demi-journées, jours fériés, matin seulement, pourcentages classe / filles / garçons), appel au téléphone, second toucher, jours sans classe, motifs, synchronisation, fiche du mois A4 paysage (signes, colonnes grisées, bilan, 1 page pour 27 élèves), impression comptée, accès expiré | ✅ 31 / 31 |
 
 ## Ce qui passe
 
