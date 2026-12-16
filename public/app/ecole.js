@@ -37,7 +37,8 @@ function carteEspaceProfil() {
   if (p === "conseiller") return `<a class="card class-card espace" href="#/secteur" id="carteSecteurAccueil"><span class="badge mango">${ic("school")}</span>
     <span class="grow"><h2>Mon secteur</h2><span class="muted" id="carteSecteurTxt">Les écoles de votre secteur et leurs chiffres</span></span>${ic("chev", "ic chev")}</a>
     <a class="card class-card espace" href="#/visites" id="carteVisitesAccueil"><span class="badge mango">${ic("clip")}</span>
-    <span class="grow"><h2>Bulletins de visite et d’inspection</h2><span class="muted">Remplis au téléphone, imprimés sur le modèle de l’inspection</span></span>${ic("chev", "ic chev")}</a>`;
+    <span class="grow"><h2>Bulletins de visite et d’inspection</h2><span class="muted">Remplis au téléphone, imprimés sur le modèle de l’inspection</span></span>${ic("chev", "ic chev")}</a>
+    ${typeof carteImpressionConseiller === "function" ? carteImpressionConseiller(state.acces && state.acces.statut !== "suspendu" && state.acces.conseillerImprime, true) : ""}`;
   if (p === "inspection") return `<a class="card class-card espace" href="#/iepp" id="carteIeppAccueil"><span class="badge mango">${ic("school")}</span>
     <span class="grow"><h2>Mon inspection</h2><span class="muted">Les secteurs et les écoles de la circonscription, en chiffres</span></span>${ic("chev", "ic chev")}</a>`;
   return "";
@@ -709,7 +710,8 @@ function dessinerSecteur(r) {
   const tete = `<a href="#/" class="btn btn-text back">${ic("back")} Accueil</a>`;
   const s = r.secteur;
   if (!s) {
-    setView(`${tete}<div class="page-head"><div><h1>Créer mon secteur</h1><p class="muted">Les directeurs rattacheront leur école avec un code. Vous verrez les chiffres des écoles, jamais les noms ni les notes des élèves.</p></div></div>${formSecteur(null, true)}`);
+    setView(`${tete}<div class="page-head"><div><h1>Créer mon secteur</h1><p class="muted">Les directeurs rattacheront leur école avec un code. Vous verrez les chiffres des écoles, jamais les noms ni les notes des élèves.</p></div></div>${formSecteur(null, true)}
+      <p class="muted small" style="margin:18px 4px 8px">Vos bulletins de visite s’impriment déjà, même sans secteur :</p>${carteImpressionConseiller(r.impression)}`);
     brancherFormSecteur(true);
     return;
   }

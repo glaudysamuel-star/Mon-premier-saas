@@ -470,3 +470,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - SasPay ne permet pas une commande à 0 F : la gratuité est un **droit d'impression** (`noel`) donné par le serveur à tous les conseillers pendant la promotion (`promoActive`, `src/promo.js`, fin le 7 janvier à 0 h UTC = heure d'Abidjan). Il passe avant l'IEPP et l'essai ; un espace conseiller déjà payé garde son propre libellé.
 - Pendant la promotion, aucun paiement d'espace conseiller n'est possible (409, message clair) : personne ne paie pour rien. La page montre les prix qui s'appliqueront après le 6 janvier, sans bouton.
 - Rien à faire le 7 janvier : le droit disparaît tout seul. Le test 29 vérifie le comportement de la période en cours (avant le 7 janvier : « noel » ; après : essai, refus, IEPP).
+
+## Impression du conseiller : ce qui est ouvert, ce qui ne l'est pas encore (16/12/2026)
+- Question du propriétaire : l'espace conseiller est-il verrouillé tant que des écoles ne sont pas validées ? Réponse : en partie. Les bulletins de visite ne dépendent que du droit d'impression ; les chiffres et fiches des écoles demandent en plus un secteur reconnu (2 écoles vérifiées, chacune vérifiée par 2 enseignants ou par l'équipe).
+- Pour éviter qu'un conseiller paie en croyant tout ouvrir : la page Impression affiche « Ce que vous pouvez imprimer » (bulletins / fiches des écoles avec « n sur 2 ») et un avertissement avant les boutons de paiement si le secteur n'est pas reconnu. Le serveur renvoie l'état du secteur avec la formule (`secteur: { reconnu, ecoles, seuil }`).
+- La carte « Impression » est sur l'accueil du conseiller et sur la page « Créer mon secteur » : les bulletins s'impriment sans secteur.

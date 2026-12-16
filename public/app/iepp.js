@@ -25,9 +25,9 @@ async function payerFormule(url, corps, b, ouvert) {
 }
 
 // ---------- Conseiller pédagogique : impression et rattachement du secteur à l'IEPP ----------
-function carteImpressionConseiller(droit) {
-  return `<a class="card class-card espace" href="#/secteur/formule" id="carteImpressionConseiller"><span class="badge ${droit ? "" : "mango"}">${ic("print")}</span>
-    <span class="grow"><b>Impression</b><span class="muted small" style="display:block">${droit ? DROITS_CONSEILLER[droit] || "Impression ouverte." : "Pour imprimer vos bulletins et les fiches des écoles : espace conseiller, ou formule de votre inspection."}</span></span>${ic("chev", "ic chev")}</a>`;
+function carteImpressionConseiller(droit, accueil) {
+  return `<a class="card class-card espace" href="#/secteur/formule" id="${accueil ? "carteImpressionAccueil" : "carteImpressionConseiller"}"><span class="badge ${droit ? "" : "mango"}">${ic("print")}</span>
+    <span class="grow">${accueil ? "<h2>Impression</h2>" : "<b>Impression</b>"}<span class="muted small" style="display:block">${droit ? DROITS_CONSEILLER[droit] || "Impression ouverte." : "Pour imprimer vos bulletins et les fiches des écoles : espace conseiller, ou formule de votre inspection."}</span></span>${ic("chev", "ic chev")}</a>`;
 }
 function carteIeppDuSecteur(s) {
   const x = s.inspection;
@@ -84,13 +84,24 @@ async function renderFormuleConseiller() {
     : f.droit === "iepp" ? `<div class="alert alert-success"><b>Couvert par votre inspection</b> La formule IEPP de votre inspection couvre votre impression. Rien à payer.</div>`
     : f.droit === "essai" ? `<div class="alert alert-info"><b>Essai gratuit jusqu’au ${jourFr(f.essaiFin)}</b> Ensuite, choisissez une formule pour continuer à imprimer.</div>`
     : `<div class="alert alert-warning"><b>Impression fermée</b> Le tableau de bord du secteur reste gratuit. Pour imprimer, choisissez une formule.</div>`;
-  page(`${etat}
+  // Ce que le droit ouvre : les bulletins tout de suite, les fiches des écoles seulement quand le secteur est reconnu
+  const sec = f.secteur, ouvertes = !!f.droit;
+  const fichesEcoles = !sec ? `Créez d’abord votre secteur dans <a href="#/secteur">Mon secteur</a>, puis faites-y entrer 2 écoles vérifiées.`
+    : sec.reconnu ? (ouvertes ? "Ouvertes." : "Elles s’ouvriront avec votre formule.")
+    : `Elles s’ouvrent quand ${sec.seuil} écoles vérifiées ont rejoint votre secteur (<b>${sec.ecoles} sur ${sec.seuil}</b>). Une école est vérifiée quand 2 enseignants l’ont rejointe.`;
+  const ligneEtat = (ok, titre, texte) => `<div class="lst"><span class="badge ${ok ? "" : "mango"}" style="flex:none">${ic(ok ? "check" : "lock")}</span>
+    <div class="grow"><b>${titre}</b><div class="muted small">${texte}</div></div></div>`;
+  const ouvert = `<section class="card" id="etatImpression"><b class="card-t">Ce que vous pouvez imprimer</b>
+    ${ligneEtat(ouvertes, "Bulletins de visite et d’inspection", ouvertes ? "Ouverts." : "Ils s’ouvriront avec votre formule.")}
+    ${ligneEtat(ouvertes && sec && sec.reconnu, "Fiches des écoles de votre secteur", fichesEcoles)}</section>`;
+  page(`${etat}${ouvert}
     ${f.modeTest && !f.noel ? `<div class="alert alert-info">Paiement en mode test.</div>` : ""}
     <section class="card"><b class="card-t">Espace conseiller</b>
       <p class="small" style="margin:6px 0 10px">Imprimer vos bulletins de visite et d’inspection, et les fiches des écoles de votre secteur.</p>
       ${f.noel ? `<p class="small" style="margin:0 0 4px"><b>Rien à payer jusqu’au ${esc(f.noel.finTexte)}.</b> Ensuite :</p>
         ${f.offres.map((o) => `<p class="small" style="margin:4px 0">${dureeFr(o.duree)} · <b>${prixFr(o.prix)}</b></p>`).join("")}`
-      : f.offres.map((o) => `<button class="btn ${o.duree >= 365 ? "btn-accent" : "btn-ghost"} btn-block" data-offre="${esc(o.id)}" style="margin-top:8px">${dureeFr(o.duree)} · ${prixFr(o.prix)}</button>`).join("") || `<p class="muted small">Formule bientôt disponible.</p>`}</section>
+      : (!sec || !sec.reconnu ? `<div class="alert alert-warning" style="margin:4px 0 8px"><b>À savoir avant de payer</b> La formule ouvre tout de suite vos bulletins de visite. Les fiches des écoles s’ouvriront quand ${sec ? sec.seuil : 2} écoles vérifiées auront rejoint votre secteur.</div>` : "")
+      + f.offres.map((o) => `<button class="btn ${o.duree >= 365 ? "btn-accent" : "btn-ghost"} btn-block" data-offre="${esc(o.id)}" style="margin-top:8px">${dureeFr(o.duree)} · ${prixFr(o.prix)}</button>`).join("") || `<p class="muted small">Formule bientôt disponible.</p>`}</section>
     <p class="muted small" style="margin:0 4px 18px">Si votre inspection prend la formule IEPP, votre impression est comprise. Paiement par Wave, Orange Money, MTN MoMo, Moov Money ou carte. Une question ? <a href="${waLien("Bonjour Fichéo, une question sur l’espace conseiller.")}" target="_blank" rel="noopener">WhatsApp</a></p>`);
   view.querySelectorAll("[data-offre]").forEach((b) => b.onclick = () => payerFormule("/api/secteur/formule", { offre: b.dataset.offre }, b, f.ouvert));
 }

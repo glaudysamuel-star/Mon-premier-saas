@@ -170,6 +170,24 @@ function classe(niveau, nom, effectif) {
     ok(f.droit === "conseiller-gratuit" && new Date(f.gratuitJusqua).getUTCFullYear() === 2027 && [7, 8].includes(new Date(f.gratuitJusqua).getUTCMonth()),
       "inscrit avant le lancement : gratuit jusqu'à la fin de l'année scolaire 2026-2027");
     ok((await appel(C, "/api/impressions", "POST", { type: "visite", fiche: "x" })).j.peutImprimer === true, "conseiller gratuit : impression acceptée");
+    ok(f.secteur && f.secteur.reconnu === true && f.secteur.ecoles === 2 && f.secteur.seuil === 2, "page Impression : secteur reconnu (2 écoles vérifiées sur 2)");
+    sql(`UPDATE ecoles SET verif_admin = 'non' WHERE directeur_id = 'dev:6'`);
+    f = (await appel(C, "/api/secteur/formule")).j;
+    ok(f.secteur.reconnu === false && f.secteur.ecoles === 1 && (await appel(C, "/api/me")).j.acces.conseillerReconnu === false
+      && (await appel(C, "/api/impressions", "POST", { type: "visite", fiche: "x" })).j.peutImprimer === true
+      && (await appel(C, "/api/impressions", "POST", { type: "ecole", fiche: `${rsA}:ecole:1` })).j.peutImprimer === false,
+      "secteur pas encore reconnu (1 sur 2) : bulletins de visite ouverts, fiches des écoles fermées");
+    {
+      const pe = await page(nav, "telephone", C);
+      await pe.goto(B + "/app/#/secteur/formule"); await pe.waitForSelector("#etatImpression"); await capture(pe, "secteur-formule-1sur2");
+      const t = await pe.textContent("#etatImpression");
+      ok(/Bulletins de visite et d’inspection\s*Ouverts/.test(t) && /1 sur 2/.test(t) && /2 enseignants/.test(t) && await largeur(pe) <= 360 && !pe.erreurs.length,
+        "écran : « Ce que vous pouvez imprimer » (bulletins ouverts, fiches des écoles : 1 sur 2)" + (pe.erreurs.length ? " : " + pe.erreurs.join(" | ") : ""));
+      await pe.goto(B + "/app/#/"); await pe.waitForSelector("#carteImpressionAccueil");
+      ok(await pe.isVisible("#carteImpressionAccueil") && await pe.isVisible("#carteVisitesAccueil"), "accueil du conseiller : cartes « Bulletins de visite » et « Impression »");
+      await pe.context().close();
+    }
+    sql(`UPDATE ecoles SET verif_admin = 'oui' WHERE directeur_id = 'dev:6'`);
 
     section("Écrans (téléphone)");
     sql(`UPDATE users SET essai_fin = ${Date.now() + 10 * J} WHERE id = 'dev:2'`);

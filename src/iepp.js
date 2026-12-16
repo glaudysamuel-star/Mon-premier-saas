@@ -390,6 +390,8 @@ export async function routesIeppConseiller({ req, env, user, secteur, path, meth
       return json({ droit: await droitConseiller(env, user, now), conseillerJusqua: user.conseiller_jusqua || null, essaiFin: user.essai_fin || null,
         gratuitJusqua: user.cgu_at && user.cgu_at < LANCEMENT_FORMULES_INSPECTION ? FIN_GRATUITE_CONSEILLERS : null,
         noel: promoActive(now) ? { libelle: PROMO.libelle, finTexte: PROMO.finTexte, fin: PROMO.fin } : null,
+        // Fiches des écoles : seulement quand le secteur est reconnu (2 écoles vérifiées) ; les bulletins de visite, toujours
+        secteur: secteur ? { nom: secteur.nom, ...(await etatSecteur(env, secteur)) } : null,
         ouvert: cfg.pret && (cfg.mode === "live" || paiement.estAdmin(user)), modeTest: cfg.mode === "sandbox",
         offres: results.map((o) => ({ id: o.id, nom: o.nom, duree: o.duree_jours, prix: o.prix_xof })) });
     }
