@@ -111,7 +111,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
   <div class="abs titre in" style="top:220px;--d:.4s">Ouvrez<br><span class="m">« Mon secteur »</span></div>
   <div class="abs cap-tel in" style="left:60px;top:560px;--d:1s"><div class="cap-ecran"><div class="defil" style="position:relative;--y:-230px;--d:3.2s"><img src="cap-secteur.png" alt=""><i class="abs cadre" style="left:10px;top:868px;width:452px;height:150px;--d:5.4s"></i></div></div></div>
   <div class="abs doigt" style="left:264px;top:1242px;--d:6.2s"></div>
-  <div class="abs note in" style="left:600px;top:760px;--d:2.2s"><span class="nb">1</span><br>Sur l’accueil, touchez « Mon secteur »<small>Profil « Conseiller pédagogique »</small></div>
+  <div class="abs note in" style="left:600px;top:760px;--d:2.2s"><span class="nb">1</span><br>Sur l’accueil, touchez « Mon secteur »<small>Pas encore de secteur ? Créez-le : c’est la même page.</small></div>
   <div class="abs note in" style="left:600px;top:1180px;--d:4.6s"><span class="nb">2</span><br>Touchez « Impression »<small>En bas de la page du secteur</small></div>
   <div class="abs fictif in" style="left:70px;top:1570px;--d:1.4s">Exemple fictif</div>
 </div>
@@ -134,8 +134,8 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
 <div class="scene fonce" style="--t:28.1s;--f:41s">
   <div class="abs puce in" style="--d:.2s">Étape 2 · dès le 7 janvier</div>
   <div class="abs titre in" style="top:220px;--d:.4s">Choisissez<br><span class="m">1 mois ou 12 mois</span></div>
-  <div class="abs cap-tel in" style="left:60px;top:560px;--d:1s"><div class="cap-ecran"><img src="cap-formule.png" alt=""><i class="abs cadre" style="left:18px;top:588px;width:436px;height:170px;--d:3s"></i></div></div>
-  <div class="abs doigt" style="left:264px;top:1237px;--d:5s"></div>
+  <div class="abs cap-tel in" style="left:60px;top:560px;--d:1s"><div class="cap-ecran"><div class="defil" style="position:relative;--y:-280px;--d:2s"><img src="cap-formule.png" alt=""><i class="abs cadre" style="left:18px;top:872px;width:436px;height:170px;--d:4.4s"></i></div></div></div>
+  <div class="abs doigt" style="left:264px;top:1243px;--d:5.4s"></div>
   <div class="abs note in" style="left:600px;top:700px;--d:2.4s">Touchez la durée qui vous convient<small>Le prix s’affiche dans l’application.</small></div>
   <div class="abs note in" style="left:600px;top:1060px;--d:5.6s">Payez par mobile money ou par carte</div>
   <div class="abs moyens" style="top:1640px">
@@ -164,8 +164,21 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
   <div class="abs gains" style="top:1480px"><div class="gain glisse" style="--d:5.6s"><span class="ok"><svg><use href="#coche"/></svg></span>Rien à payer pour vous</div></div>
 </div>
 
-<!-- 7. Fin (61 → 68 s) -->
-<div class="scene sombre" style="--t:61s;--f:999s">
+<!-- 7. Fiches des écoles : 2 écoles vérifiées dans le secteur (61 → 71 s) -->
+<div class="fond clair" style="--t:61s;--f:70.9s"></div>
+<div class="scene fonce" style="--t:61.1s;--f:71s">
+  <div class="abs puce in" style="--d:.2s">À savoir</div>
+  <div class="abs titre in" style="top:220px;font-size:74px;--d:.4s">Les fiches de vos écoles ?<br><span class="m">2 écoles vérifiées</span><br>dans votre secteur.</div>
+  <div class="abs in" style="left:70px;top:600px;width:940px;padding:16px;background:#fff;border-radius:30px;box-shadow:0 24px 50px rgba(22,27,51,.18);--d:1.2s"><img src="cap-etat-1sur2.png" alt="" style="display:block;width:100%"></div>
+  <div class="abs gains" style="top:1420px">
+    <div class="gain glisse" style="--d:3.2s;background:#fff;color:var(--texte);border-color:var(--trait)"><span class="ok"><svg><use href="#coche"/></svg></span>Vos bulletins de visite : tout de suite</div>
+    <div class="gain glisse" style="--d:4.6s;background:#fff;color:var(--texte);border-color:var(--trait)"><span class="ok"><svg><use href="#coche"/></svg></span>Les fiches des écoles : dès que 2 écoles vérifiées ont rejoint votre secteur</div>
+  </div>
+  <div class="abs fictif in" style="left:80px;top:1350px;--d:1.4s">Exemple fictif</div>
+</div>
+
+<!-- 8. Fin (71 → 78 s) -->
+<div class="scene sombre" style="--t:71s;--f:999s">
   <div class="abs final">
     <img class="logo pop" src="../ficheo-logo-blanc.svg" alt="Fichéo" style="--d:.3s">
     <div class="chemin in" style="--d:1.1s"><span>Mon secteur</span><b>→</b><span>Impression</span></div>

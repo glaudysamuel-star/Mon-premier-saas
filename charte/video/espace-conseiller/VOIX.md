@@ -1,4 +1,4 @@
-# Voix off (facultative) — tutoriel « Débloquer votre espace conseiller » (68 s)
+# Voix off (facultative) — tutoriel « Débloquer votre espace conseiller » (78 s)
 
 Une voix posée, rythme calme. Chaque paragraphe correspond à une scène ; repères en bas. Si vous l'enregistrez, envoyez le fichier : il sera posé scène par scène comme pour les vidéos des conseillers et des directeurs.
 
@@ -6,7 +6,7 @@ Une voix posée, rythme calme. Chaque paragraphe correspond à une scène ; rep�
 
 Conseillers pédagogiques : voici comment débloquer votre espace conseiller, pour imprimer vos bulletins de visite et les fiches des écoles de votre secteur. Trois étapes, une minute.
 
-Étape un : sur l'accueil de Fichéo, touchez « Mon secteur ». En bas de la page, touchez « Impression ».
+Étape un : sur l'accueil de Fichéo, touchez « Mon secteur ». Pas encore de secteur ? Créez-le : c'est la même page. Ensuite, touchez « Impression ».
 
 Bonne nouvelle : c'est notre cadeau de Noël. Jusqu'au six janvier, l'impression est gratuite pour tous les conseillers. Rien à payer : imprimez dès maintenant.
 
@@ -16,8 +16,10 @@ Bonne nouvelle : c'est notre cadeau de Noël. Jusqu'au six janvier, l'impression
 
 Astuce : si votre inspection a la formule IEPP, tapez son code dans « Mon secteur ». L'inspecteur accepte, et votre impression est comprise : rien à payer pour vous.
 
+À savoir : vos bulletins de visite s'impriment tout de suite. Les fiches de vos écoles s'ouvrent dès que deux écoles vérifiées ont rejoint votre secteur. Une école est vérifiée quand deux enseignants l'ont rejointe. La page Impression vous montre où vous en êtes.
+
 Fichéo : Mon secteur, puis Impression. Le tableau de bord de votre secteur reste gratuit.
 
 ---
 
-Repères (secondes) : 0 titre · 6 étape 1 · 16 cadeau de Noël · 28 étape 2 · 41 étape 3 · 51 astuce · 61 fin.
+Repères (secondes) : 0 titre · 6 étape 1 · 16 cadeau de Noël · 28 étape 2 · 41 étape 3 · 51 astuce · 61 à savoir · 71 fin.

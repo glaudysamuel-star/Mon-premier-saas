@@ -36,9 +36,22 @@ const classe = (niveau, nom, n) => ({ creeLe: Date.now(), niveau, classe: nom, a
   await envoyer(T1, classe("CP1", "CP1 A", 42)); await envoyer(T2, classe("CE1", "CE1 B", 38)); await envoyer(DB_, classe("CM2", "CM2", 35));
   const code = (await appel(C, "/api/secteur", "POST", { nom: "Les Palmiers", drena: "Divo", iepp: "Divo 3" })).j.secteur.code;
   for (const D of [DA, DB_]) await appel(D, "/api/ecole/secteur", "POST", { code });
+  const nav = await chromium.launch();
+  const boites = {};
+  const boite = async (p, sel, nom) => { const b = await p.locator(sel).first().boundingBox(); boites[nom] = b && Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Math.round(v)])); };
+  // 0. Secteur pas encore reconnu (1 école vérifiée sur 2) : « Ce que vous pouvez imprimer »
+  {
+    const demandes = (await appel(C, "/api/secteur")).j.secteur.demandes;
+    await appel(C, `/api/secteur/ecoles/${demandes.find((d) => d.nom === "EPP Les Flamboyants").id}/accepter`, "POST");
+    const c0 = await nav.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 });
+    await c0.addCookies([{ name: C.split("=")[0], value: C.split("=").slice(1).join("="), url: B }]);
+    const p0 = await c0.newPage();
+    await p0.goto(B + "/app/#/secteur/formule"); await p0.waitForSelector("#etatImpression"); await p0.waitForTimeout(1300);
+    await p0.locator("#etatImpression").screenshot({ path: path.join(ICI, "cap-etat-1sur2.png") });
+    await c0.close();
+  }
   for (const d of (await appel(C, "/api/secteur")).j.secteur.demandes) await appel(C, `/api/secteur/ecoles/${d.id}/accepter`, "POST");
 
-  const nav = await chromium.launch();
   const ctx = await nav.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 });
   await ctx.addCookies([{ name: C.split("=")[0], value: C.split("=").slice(1).join("="), url: B }]);
   const p = await ctx.newPage();
@@ -48,6 +61,7 @@ const classe = (niveau, nom, n) => ({ creeLe: Date.now(), niveau, classe: nom, a
   // 1. Mon secteur (haut de l'écran, carte « Impression »)
   await p.setViewportSize({ width: 360, height: 940 });
   await p.goto(B + "/app/#/secteur"); await p.waitForSelector("text=Les Palmiers"); await pose();
+  await boite(p, "#carteImpressionConseiller", "secteur-impression");
   await cap("cap-secteur");
   await p.setViewportSize({ width: 360, height: 740 });
   await p.locator("a[href='#/secteur/formule']").screenshot({ path: path.join(ICI, "cap-carte-impression.png") });
@@ -59,6 +73,7 @@ const classe = (niveau, nom, n) => ({ creeLe: Date.now(), niveau, classe: nom, a
     document.querySelectorAll("p").forEach((x) => { if (/\d[\s\u00a0\u202f]?000[\s\u00a0\u202f]?F/.test(x.textContent)) x.remove(); });
     document.querySelectorAll("p b").forEach((b) => { if (/Rien à payer/.test(b.textContent)) b.parentNode.innerHTML = "<b>Rien à payer jusqu’au 6 janvier.</b> Ensuite : 1 mois ou 12 mois."; });
   });
+  await boite(p, ".alert-success", "noel-alerte"); await boite(p, "#etatImpression", "noel-etat");
   await cap("cap-noel");
   // 4. Après le 6 janvier : la même page avec les boutons (réponse du serveur simulée, prix retirés de l'image)
   await p.route("**/api/secteur/formule", async (r) => {
@@ -68,7 +83,8 @@ const classe = (niveau, nom, n) => ({ creeLe: Date.now(), niveau, classe: nom, a
   await p.goto(B + "/app/#/secteur"); await p.waitForTimeout(400);
   await p.goto(B + "/app/#/secteur/formule"); await p.waitForSelector("[data-offre]"); await pose();
   await p.evaluate(() => document.querySelectorAll("[data-offre]").forEach((b) => { b.textContent = b.textContent.split("·")[0].trim(); }));
-  await cap("cap-formule");
+  await boite(p, "[data-offre]", "formule-bouton1"); await boite(p, "[data-offre] >> nth=1", "formule-bouton2");
+  await cap("cap-formule", { fullPage: true });
   await p.unroute("**/api/secteur/formule");
   // 5. Retour du paiement : « Merci, c'est payé ! » (réponse simulée, aucun paiement réel)
   const acces = (await appel(C, "/api/me")).j.acces, fin = Date.UTC(2028, 0, 8); // exemple : 12 mois payés le 7 janvier 2027
@@ -77,5 +93,5 @@ const classe = (niveau, nom, n) => ({ creeLe: Date.now(), niveau, classe: nom, a
   await p.goto(B + "/app/#/paiement/cmd_" + "a".repeat(20)); await p.waitForSelector("text=Merci"); await p.waitForTimeout(2600);
   await cap("cap-paye");
   await nav.close();
-  console.log("ok : captures dans", ICI);
+  console.log("ok : captures dans", ICI, "\nPositions (px CSS de la capture 360 de large ; × 1,311 dans la vidéo) :", JSON.stringify(boites));
 })().catch((e) => { console.error(e); process.exit(1); });
