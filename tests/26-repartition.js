@@ -103,8 +103,10 @@ function module() {
     const pol = await policesImprimees(p);
     ok(pol.pages === 1, `1 page A4 (${pol.pages})`);
     const mm = (px) => Math.round(px * 25.4 / 96);
+    const sign = await p.evaluate(() => { const f = document.querySelector("#fiche").getBoundingClientRect(), s = document.querySelector(".rp-sign span").getBoundingClientRect(); const fi = document.querySelector("#fiche"); return (f.bottom - s.bottom) * fi.offsetWidth / f.width; });
+    ok(mm(sign) >= 30, `place pour les signatures et les cachets sous les intitulés (${mm(sign)} mm)`);
     const haut = await p.evaluate(() => ({ fiche: document.querySelector("#fiche").offsetHeight, table: document.querySelector(".rp-t").offsetHeight, w: document.querySelector("#fiche").offsetWidth }));
-    ok(!(await p.$("#page-paysage")) && mm(haut.w) <= 200 && mm(haut.table) >= 200, `A4 portrait : le tableau occupe la page (${mm(haut.table)} mm de haut, fiche de ${mm(haut.w)} mm de large)`);
+    ok(!(await p.$("#page-paysage")) && mm(haut.w) <= 200 && mm(haut.table) >= 180, `A4 portrait : le tableau occupe la page (${mm(haut.table)} mm de haut, fiche de ${mm(haut.w)} mm de large)`);
     await p.click("#print"); await sleep(600);
     ok(sql("SELECT type FROM impressions WHERE user_id = 'dev:2'").some((r) => r.type === "repartition"), "impression comptée (type « repartition »)");
 

@@ -838,6 +838,7 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .rp-t th .rp-du { display: block; font: 400 8pt 'Fiche Calibri', Calibri, Carlito, sans-serif; margin-top: .8mm; }
 .rp-t th.rp-mat { font-size: 9pt; text-align: left; padding-left: 1.5mm; }
 .rp-t td { font: 400 10pt/1.2 'Fiche Calibri', Calibri, Carlito, sans-serif; padding: 1mm 1.2mm; text-align: left; overflow-wrap: anywhere; }
-.rp-sign { padding-bottom: 0; margin-top: 5mm; flex: none; }
+/* Sous les intitulés : 35 mm libres pour les signatures et les cachets */
+.rp-sign { padding-bottom: 35mm; margin-top: 4mm; flex: none; }
 .rp-fiche .dv-head, .rp-fiche .dv-titre { flex: none; }
 @media print { body.print-mode .rp-fiche { height: 284mm; } }
