@@ -34,7 +34,6 @@ function ficheCertificat(d, e) {
   const drena = String(d.drena || "").trim().toUpperCase(), de = /^[AEIOUYÉH]/.test(drena) ? "D’" : "DE ";
   const val = (v, n) => (v ? `<b>${esc(v)}</b>` : pts(n));
   const nai = e.dateNaissance ? dateFrCourte(e.dateNaissance) : "";
-  const vide = `<tr><td></td><td></td><td></td><td></td><td></td></tr>`;
   return `<div class="cs-head">
       <div class="cs-min"><p>MINISTERE DE L’EDUCATION NATIONALE<br>ET DE L’ALPHABETISATION</p><p class="tiret">------------------------------</p>
         <p class="g">DIRECTION REGIONALE ${drena ? de + esc(drena) : "DE " + pts(20)}</p><p class="tiret">------------------------------</p>
@@ -52,7 +51,7 @@ function ficheCertificat(d, e) {
       <p>Sa scolarité s’établit comme suit :</p>
     </div>
     <table class="dv cs-t"><thead><tr><th>ANNEE SCOLAIRE</th><th>COURS FREQUENTE</th><th>MOYENNE ANNUELLE</th><th>CLASSEMENT</th><th>OBSERVATION</th></tr></thead>
-      <tbody>${vide}${vide}<tr><td>${esc(a.annee)}</td><td>${esc(a.cours)}</td><td>${esc(a.moyenne)}</td><td>${esc(a.rang)}</td><td>${esc(a.obs)}</td></tr></tbody></table>
+      <tbody><tr><td>${esc(a.annee)}</td><td>${esc(a.cours)}</td><td>${esc(a.moyenne)}</td><td>${esc(a.rang)}</td><td>${esc(a.obs)}</td></tr></tbody></table>
     <div class="cs-corps">
       <p>Appréciation générale : ${val(c.appreciation, 70)}</p>
       <p>Travail : ${val(c.travail, 40)}</p>

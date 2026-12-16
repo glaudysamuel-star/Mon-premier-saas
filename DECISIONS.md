@@ -443,7 +443,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Effectifs prévisionnels** : fiche de l'école (type `ecole`, mêmes droits que les autres fiches du directeur). Chiffres = élèves des classes partagées de l'année, par niveau. **Majoration de 10 % arrondie à l'élève supérieur** (`Math.ceil(n × 11 ÷ 10)`, calcul en entiers pour éviter les erreurs d'arrondi des décimaux), niveau par niveau ; le total majoré est la **somme des niveaux majorés** pour que la ligne s'additionne sur le papier. La mention « Voir codification de poste de décembre » du modèle est gardée.
 - **Certificat de scolarité imprimé par l'enseignant** (pas par le directeur) : c'est l'enseignant qui a les données de l'élève ; le directeur ne voit jamais les noms ni les notes des élèves. Le certificat porte le nom du directeur (saisi une fois par classe), il le signe et met le cachet.
   - Nouveau type d'impression `certificat` (compté par élève : `classe:certificat:idÉlève`).
-  - Seule l'année en cours est remplie automatiquement (Fichéo ne connaît pas les années précédentes) ; deux lignes vides au-dessus pour les années précédentes. Au CM2, pas de bilan annuel : la ligne reste à compléter à la main.
+  - Le tableau de scolarité ne contient que l'année en cours, remplie automatiquement (demande du propriétaire, 16/12/2026 : pas de lignes pour les années précédentes). Au CM2, pas de bilan annuel : la ligne reste à compléter à la main.
   - « Matricule DSPS » = le matricule de l'élève déjà saisi dans ses détails.
 - Le rapport de rentrée attend la version du primaire (modèle reçu : préscolaire) ; le PACC COGES viendra plus tard.
 

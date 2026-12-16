@@ -72,6 +72,7 @@ const eleves = (nom, n) => [...Array(n)].map((_, i) => ({ id: `e${nom.replace(/\
     ok(/CERTIFICAT DE SCOLARITE/.test(f) && /DIRECTION REGIONALE DE DIVO/.test(f) && /IEPP DIVO 3/.test(f) && /EPP LES FLAMBOYANTS/.test(f) && /REPUBLIQUE DE COTE D’IVOIRE/.test(f),
       "en-tête : ministère, DRENA, IEPP et école de l'enseignant");
     ok(/KOUADIO MARIE/.test(f) && /née le\s*14\/03\/2016/.test(f) && /Matricule DSPS :\s*21345678A/.test(f), "élève : nom, « née le » et date, matricule");
+    ok(await p.$$eval("#fiche .cs-t tbody tr", (trs) => trs.length) === 1, "scolarité : une seule ligne, l'année en cours (pas de lignes pour les années précédentes)");
     const ligne = await p.$$eval("#fiche .cs-t tbody tr:last-child td", (tds) => tds.map((td) => td.textContent.trim()));
     ok(ligne[0] === annee && ligne[1] === "CE2 A" && ligne[2] === "20,00 / 20" && ligne[3] === "1re sur 2" && ligne[4] === "Admis",
       "année en cours remplie : classe, moyenne annuelle, classement, décision (" + ligne.join(" | ") + ")");
