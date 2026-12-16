@@ -47,6 +47,7 @@ const IC = {
   plussq: '<path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm6 4a1 1 0 0 0-1 1v3H8a1 1 0 1 0 0 2h3v3a1 1 0 1 0 2 0v-3h3a1 1 0 1 0 0-2h-3V8a1 1 0 0 0-1-1Z"/>',
   etoile: '<path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9L12 2.8Z"/>',
   lock: '<path d="M12 2a5 5 0 0 1 5 5v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3Zm0 9a1.5 1.5 0 0 0-1 2.6V18a1 1 0 1 0 2 0v-2.4A1.5 1.5 0 0 0 12 13Z"/>',
+  download: '<path d="M11 4h2v8.6l3.3-3.3 1.4 1.4L12 16.4l-5.7-5.7 1.4-1.4 3.3 3.3V4zM5 18h14v2H5z"/>',
   chev: '<path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"/>',
 };
 const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
@@ -539,6 +540,28 @@ function porteEcole(s, btn, fiche, wrap, imprimer) {
     : `<div class="alert alert-warning"><b>Fiches de l’école</b> Pour les imprimer : la formule école (vos enseignants couverts, espace directeur inclus) ou l’espace directeur seul.</div>`);
   return false;
 }
+// Fichier « Excel » : CSV lu par Excel en français (« ; », BOM UTF-8). Une cellule qui commence par = + - @ est
+// préfixée d'une apostrophe, pour qu'Excel ne l'exécute jamais comme une formule.
+function celluleCsv(v) { let t = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }
+function telechargerCsv(lignes, nom) {
+  const csv = "\uFEFF" + lignes.map((l) => l.map(celluleCsv).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `ficheo-${String(nom).replace(/[^\wÀ-ÿ-]+/g, "-")}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("Fichier enregistré : ouvrez-le avec Excel ou Google Sheets.");
+}
+const dateFrCourte = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso.split("-").reverse().join("/") : "");
+// Liste de la classe en Excel : ce sont les données de l'enseignant, l'export est gratuit (comme « Télécharger mes données »)
+function exporterListe(id) {
+  const d = state.store.classes[id].data, eleves = (d.eleves || []).filter((e) => String(e.nom || "").trim());
+  if (!eleves.length) { toast("Ajoutez d’abord vos élèves."); return; }
+  const lignes = [["N°", "Nom et prénoms", "Sexe", "Date de naissance", "Âge", "Matricule", "Statut", "Sco-Clas", "Sco-Total"],
+    ...eleves.map((e, i) => { const s = scolarite(d, e), age = e.dateNaissance ? ageEleve(e.dateNaissance) : null;
+      return [i + 1, e.nom, e.sexe === "G" || e.sexe === "F" ? e.sexe : "", dateFrCourte(e.dateNaissance), age == null ? "" : age, e.matricule || "", s.statut, s.clas, s.total]; })];
+  telechargerCsv(lignes, `${d.classe || niveauClasse(d) || "classe"}-liste`);
+}
 // Statistique : est-ce que les maîtres impriment ? (sans bloquer l'impression si le réseau manque)
 function journalImpression(type, pendant, fiche) {
   if (!navigator.onLine) return;
@@ -945,6 +968,7 @@ function renderClass(id) {
       <div class="row-actions">
         <button id="addPupil" class="btn btn-accent">${ic("plus")} Ajouter un élève</button>
         <button id="pasteList" class="btn btn-ghost">${ic("clip")} Coller une liste</button>
+        <button id="exportList" class="btn btn-ghost">${ic("download")} Exporter la liste (Excel)</button>
       </div>
     </section>
 
@@ -999,6 +1023,7 @@ function renderClass(id) {
     drawPupils(id, true);
   };
   $("#pasteList").onclick = () => openPaste(id);
+  $("#exportList").onclick = () => exporterListe(id);
   $("#delClass").onclick = () => {
     if (!confirm(`Supprimer la classe « ${d.classe || "sans nom"} » et tous ses élèves ? Cette action est définitive.`)) return;
     c.deleted = true; c.updatedAt = Date.now(); markDirty(id); toast("Classe supprimée."); location.hash = "#/";

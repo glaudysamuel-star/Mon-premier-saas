@@ -503,7 +503,6 @@ async function exporterNotes(id, quoi) {
   const pendant = await autoriserFiche(quoi === "bilan" ? "notes-bilan" : "notes-compo", `${id}:notes:${quoi === "bilan" ? "bilan" : quoi}`);
   if (!pendant) return;
   const d = state.store.classes[id].data, niv = niveauClasse(d);
-  const cell = (v) => { let t = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   let lignes, nom;
   if (quoi === "bilan") {
     const r = bilanAnnuel(d);
@@ -517,14 +516,8 @@ async function exporterNotes(id, quoi) {
         l.complet ? noteFr(l.total) : "", l.moyenne == null ? "" : nombreFr(l.moyenne), rangTexte(l), l.absent ? "Absent" : l.appreciation])];
     nom = libelleCompo(niv, quoi).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, "-");
   }
-  const csv = "﻿" + lignes.map((l) => l.map(cell).join(";")).join("\r\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  a.download = `ficheo-${(d.classe || niv).replace(/[^\wÀ-ÿ-]+/g, "-")}-${nom}.csv`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  telechargerCsv(lignes, `${d.classe || niv}-${nom}`);
   journalImpression("notes-export", pendant, `${id}:notes:${quoi === "bilan" ? "bilan" : quoi}`);
-  toast("Fichier enregistré : ouvrez-le avec Excel ou Google Sheets.");
 }
 
 function routeNotes(hash) {

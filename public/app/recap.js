@@ -73,12 +73,14 @@ function renderRecap(id) {
     <section class="card">
       <div class="stats"><div class="stat"><b>${nG + nF}</b><span>élèves</span></div><div class="stat"><b>${r.G.red + r.F.red}</b><span>RED</span></div><div class="stat"><b>${nG + nF - r.G.red - r.F.red}</b><span>NON RED</span></div></div>
       <a class="btn btn-accent btn-block" href="#/classe/${id}/recap/fiche">${ic("print")} Tableau à imprimer</a>
+      <button type="button" class="btn btn-ghost btn-block" id="exporter" style="margin-top:8px">${ic("download")} Exporter (Excel)</button>
     </section>
     <section class="card">
       <label class="field"><span>Chants</span><textarea class="input rc-texte" data-k="chants" maxlength="${RC_TEXTE_MAX}" placeholder="Titres ou paroles des chants appris">${esc(rc.chants || "")}</textarea></label>
       <label class="field"><span>Récitations</span><textarea class="input rc-texte" data-k="recitations" maxlength="${RC_TEXTE_MAX}" placeholder="Récitations apprises">${esc(rc.recitations || "")}</textarea></label>
       <p class="muted small">Ces deux textes s’impriment sur le tableau.</p>
     </section>`);
+  $("#exporter").onclick = () => exporterRecap(id);
   view.querySelectorAll(".rc-texte").forEach((t) => t.addEventListener("input", () => update(id, (dd) => {
     if (!dd.recap || typeof dd.recap !== "object") dd.recap = {};
     dd.recap[t.dataset.k] = t.value.slice(0, RC_TEXTE_MAX);
@@ -137,6 +139,29 @@ function ficheRecap(d) {
       </div>
       <div class="rc-sign"><div><p>L’INSPECTEUR PRIMAIRE</p></div><div><p>LE DIRECTEUR DE L’ECOLE</p></div><div><p>LE MAITRE CHARGE DU COURS</p><p class="rc-nomm">${esc(d.enseignant || "")}</p></div></div>
     </div></div>`;
+}
+
+// Export Excel du tableau récapitulatif : mêmes tableaux que la fiche, un sous l'autre. Payant comme l'impression ;
+// une fiche « recap » déjà débloquée avec le carnet s'exporte sans nouvelle fiche.
+async function exporterRecap(id) {
+  const pendant = await autoriserFiche("recap", `${id}:recap`);
+  if (!pendant) return;
+  const d = state.store.classes[id].data, r = rcCalcul(d), g = r.g, L = lieux(d), rc = d.recap || {};
+  const somme = (t) => t.reduce((a, b) => a + b, 0), vide = [];
+  const groupe = (grp, titre) => [[`NOM ET PRENOM DES ${titre}`], ["N°", "Matricule", "Nom et prénoms", "Date de naissance", "Âge", "Statut", "Sco-Clas", "Sco-Total"],
+    ...grp.l.map((x, k) => [k + 1, x.e.matricule || "", x.e.nom, dateFrCourte(x.e.dateNaissance), x.age == null ? "" : x.age, x.s.statut, x.s.clas, x.s.total]),
+    [`EFFECTIF TOTAL ${titre}`, grp.l.length], vide];
+  const nG = r.G.l.length, nF = r.F.l.length, redG = r.G.red, redF = r.F.red;
+  const lignes = [["TABLEAU RECAPITULATIF"], ["Inspection primaire", L.iepp || ""], ["E.P.P.", sansEpp(d.ecole) || ""], ["Classe", d.classe || niveauClasse(d)], ["Année scolaire", d.annee || ""], vide,
+    ...groupe(r.G, "GARCONS"), ...groupe(r.F, "FILLES"),
+    ["TABLEAU ALPHABETIQUE"], ["N°", "Nom et prénoms", "Date de naissance"], ...r.alpha.map((e, k) => [k + 1, e.nom, dateFrCourte(e.dateNaissance)]), ["EFFECTIF TOTAL", r.alpha.length], vide,
+    ["TABLEAU DES AGES"], ["Désignation", ...g.ages, "Total"],
+    ["Garçons", ...r.G.ages, somme(r.G.ages)], ["Filles", ...r.F.ages, somme(r.F.ages)], ["Garçons et filles", ...r.G.ages.map((v, k) => v + r.F.ages[k]), somme(r.G.ages) + somme(r.F.ages)], vide,
+    ["TABLEAU DES EFFECTIFS"], ["Désignation", "Garçons", "Filles", "Total"],
+    ["Effectifs", nG, nF, nG + nF], ["RED", redG, redF, redG + redF], ["NON RED", nG - redG, nF - redF, nG + nF - redG - redF], vide,
+    ["CHANTS", rc.chants || ""], ["RECITATIONS", rc.recitations || ""]];
+  telechargerCsv(lignes, `${d.classe || niveauClasse(d)}-tableau-recapitulatif`);
+  journalImpression("recap-export", pendant, `${id}:recap`);
 }
 
 function renderRecapFiche(id) {

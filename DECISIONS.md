@@ -437,3 +437,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Données : seules les cases modifiées sont enregistrées (`d.repartition.cases`, une case vidée reste vide) ; une mise à jour des progressions profite donc aux cases non modifiées. Voir et corriger reste gratuit ; l'impression suit la règle habituelle (type `repartition`).
 - Fiche en **A4 portrait, page entière** (retour d'un utilisateur, 16/12/2026) : imprimée depuis un téléphone, la fiche paysage sortait en portrait, rétrécie dans le haut de la page. Le portrait est le sens par défaut des téléphones ; le tableau s'étire maintenant sur toute la hauteur (lignes de même hauteur), en 10 pt. Une seule page même avec 6 semaines au CM2.
 - Sous les intitulés « Le Maître » et « Le Directeur », 35 mm restent libres en bas de la feuille pour les signatures et les cachets (demande du propriétaire, 16/12/2026) ; le tableau garde le reste de la hauteur.
+
+## Exports Excel : liste de la classe et tableau récapitulatif (16/12/2026)
+- Manques relevés face à HDM (export de la liste, export du récapitulatif). Même format que l'export des notes : CSV pour Excel en français, pas de vrai fichier .xlsx (aucune bibliothèque à charger sur un téléphone en 3G ; Excel et Google Sheets l'ouvrent directement).
+- **Liste : gratuite**, même après l'essai : ce sont les données de l'enseignant (comme « Télécharger mes données »). Rien n'est compté comme impression.
+- **Récapitulatif : payant comme son impression**. Avec le carnet, l'export utilise la même fiche que l'impression (`classe:recap`) : une fiche déjà débloquée s'exporte sans nouvelle fiche. Nouveau type `recap-export` pour les statistiques (onglet admin : ajouté aux « Exports »).
+- Contenu du récapitulatif en tableaux simples, un sous l'autre, plus faciles à retravailler que la mise en page du modèle papier : par élève l'âge (au jour de l'inscription, comme la fiche), le statut, Sco-Clas et Sco-Total ; puis les tableaux des âges et des effectifs.

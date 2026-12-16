@@ -101,6 +101,8 @@
   - [ ] Plus tard : taux de présence de l'école dans l'espace directeur
 - [x] Répartition mensuelle : progressions officielles DPFC du CP1 au CM2, semaines de chaque mois réglables, cases modifiables, fiche du mois A4 paysage (16/12/2026)
   - [ ] Côté propriétaire : faire relire un mois par un enseignant de chaque cycle (CP, CE, CM) ; EPS du CE1 absente du guide reçu (si une progression existe, l'envoyer)
+- [x] Exports Excel : liste de la classe (gratuite) et tableau récapitulatif (16/12/2026)
+- [ ] Plus tard (face à HDM) : bilan des présences par trimestre et sur l'année ; répartition mensuelle de la maternelle (PS, MS, GS) quand les progressions DPFC du préscolaire seront reçues
 - [ ] Suite des modules vus chez le concurrent : bulletin individuel (modèle reçu : bulletin d'une école privée ; un modèle d'école publique est-il différent ?)
 
 ## Bloqué / à faire de votre côté
