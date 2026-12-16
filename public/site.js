@@ -32,7 +32,7 @@ function fete() {
     document.body.appendChild(d); setTimeout(() => d.remove(), 3000);
   }
 }
-["go", "go2"].forEach((id) => { const b = document.getElementById(id); if (b) b.addEventListener("click", fete); });
+["go", "go2", "go3"].forEach((id) => { const b = document.getElementById(id); if (b) b.addEventListener("click", fete); });
 
 // Source de la visite (publicité, lien partagé) : gardée sur l'appareil, rattachée au compte à l'inscription
 try {
@@ -89,18 +89,35 @@ if (partager) {
   partager.target = "_blank"; partager.rel = "noopener"; partager.hidden = false;
 }
 
-// Avis publiés (page d'accueil) : affichés comme du texte, jamais comme du HTML ; section cachée s'il n'y en a aucun
+// Avis publiés (page d'accueil) : bande qui défile. Affichés comme du texte, jamais comme du HTML ; section cachée s'il n'y en a aucun.
+// Les cartes sont répétées une fois (copie cachée aux lecteurs d'écran) pour une boucle sans saut. Toucher une carte arrête la bande
+// et ouvre l'avis en entier ; toucher ailleurs relance. Sans animation (réglage du téléphone) : bande à faire glisser au doigt.
 const avisListe = document.getElementById("avisListe");
 if (avisListe) fetch("/api/avis/publics").then((r) => (r.ok ? r.json() : { avis: [] })).then(({ avis }) => {
   if (!avis || !avis.length) return;
-  avis.forEach((a) => {
-    const carte = document.createElement("figure"); carte.className = "card avis-carte";
+  const carteDe = (a) => {
+    const carte = document.createElement("figure"); carte.className = "card avis-carte"; carte.setAttribute("role", "listitem");
     const et = document.createElement("div"); et.className = "avis-etoiles"; et.setAttribute("aria-label", a.note + " étoiles sur 5");
     et.textContent = "★".repeat(a.note) + "☆".repeat(5 - a.note);
     const q = document.createElement("blockquote"); q.textContent = "« " + a.texte + " »";
     const c = document.createElement("figcaption"); const b = document.createElement("b"); b.textContent = a.nom; c.appendChild(b);
     if (a.lieu) { const l = document.createElement("span"); l.textContent = a.lieu; c.appendChild(l); }
-    carte.append(et, q, c); avisListe.appendChild(carte);
-  });
+    carte.append(et, q, c); return carte;
+  };
+  avis.forEach((a) => avisListe.appendChild(carteDe(a)));
+  const bande = document.getElementById("avisBande");
+  const bouger = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (bouger) {
+    avis.forEach((a) => { const c = carteDe(a); c.setAttribute("aria-hidden", "true"); c.removeAttribute("role"); avisListe.appendChild(c); });
+    avisListe.style.animationDuration = Math.max(20, avis.length * 9) + "s";
+    bande.classList.add("defile");
+    avisListe.addEventListener("click", (e) => {
+      const c = e.target.closest(".avis-carte"); if (!c) return;
+      const ouverte = c.classList.contains("ouvert");
+      avisListe.querySelectorAll(".ouvert").forEach((x) => x.classList.remove("ouvert"));
+      c.classList.toggle("ouvert", !ouverte); bande.classList.toggle("arret", !ouverte);
+    });
+    document.addEventListener("click", (e) => { if (!e.target.closest("#avisListe")) { bande.classList.remove("arret"); avisListe.querySelectorAll(".ouvert").forEach((x) => x.classList.remove("ouvert")); } });
+  }
   document.getElementById("avis").hidden = false;
 }).catch(() => {});

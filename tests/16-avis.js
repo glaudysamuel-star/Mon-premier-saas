@@ -129,7 +129,23 @@ const { ok, section, fin } = suite("16-avis");
     await ph.goto(`${B}/`); await ph.waitForSelector("#avis:not([hidden]) .avis-carte", { timeout: 8000 }).catch(() => {});
     ok(await ph.isVisible("#avis .avis-carte") && /Koffi Y\./.test(await ph.textContent("#avis")) && /IEPP Divo 3/.test(await ph.textContent("#avis")), "la section « Ils utilisent Fichéo » apparaît avec l'avis publié");
     ok(await ph.$("#avis img") === null && /onerror/.test(await ph.textContent("#avis blockquote")) && /★★★★☆/.test(await ph.textContent("#avis .avis-etoiles")), "page d'accueil : texte affiché tel quel (aucune balise exécutée), 4 étoiles");
+    ok(await ph.evaluate(() => document.getElementById("avis").previousElementSibling.classList.contains("hero")), "bande des avis placée juste sous le haut de la page");
+    const bd = await ph.evaluate(() => ({ cartes: document.querySelectorAll("#avisListe .avis-carte").length, cachees: document.querySelectorAll('#avisListe .avis-carte[aria-hidden="true"]').length,
+      anim: getComputedStyle(document.getElementById("avisListe")).animationName, cta: !!document.querySelector("#avis #go3[href='/app/']") }));
+    const x1 = await ph.evaluate(() => new DOMMatrix(getComputedStyle(document.getElementById("avisListe")).transform).m41); await sleep(700);
+    const x2 = await ph.evaluate(() => new DOMMatrix(getComputedStyle(document.getElementById("avisListe")).transform).m41);
+    ok(bd.cartes === 2 && bd.cachees === 1 && bd.anim === "avis-defile" && x2 < x1, "la bande défile (copie cachée aux lecteurs d'écran pour la boucle)");
+    ok(bd.cta, "bouton d'inscription sous la bande");
+    await ph.click("#avisListe .avis-carte:not([aria-hidden])", { force: true });
+    ok(await ph.evaluate(() => document.getElementById("avisBande").classList.contains("arret") && getComputedStyle(document.getElementById("avisListe")).animationPlayState === "paused"
+      && document.querySelector("#avisListe .avis-carte.ouvert") !== null), "toucher un avis arrête la bande et l'ouvre en entier");
+    await ph.click("#avisTitre");
+    ok(await ph.evaluate(() => !document.getElementById("avisBande").classList.contains("arret")), "toucher ailleurs relance la bande");
     ok(await largeur(ph) <= 360 && ph.erreurs.length === 0, "page d'accueil : sans débordement ni erreur");
+    const pm = await page(nav, "telephone"); await pm.emulateMedia({ reducedMotion: "reduce" });
+    await pm.goto(`${B}/`); await pm.waitForSelector("#avis:not([hidden]) .avis-carte", { timeout: 8000 }).catch(() => {});
+    ok(await pm.evaluate(() => document.querySelectorAll("#avisListe .avis-carte").length === 1 && !document.getElementById("avisBande").classList.contains("defile")),
+      "téléphone réglé sans animation : la bande reste immobile (à faire glisser au doigt)");
 
     section("Modification, masquage, retrait");
     await appel(E, "/api/avis", "POST", { note: 3, texte: "Avis modifié après publication.", publication: true, nom: "Koffi Y.", lieu: "" });
