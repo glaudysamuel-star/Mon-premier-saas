@@ -607,10 +607,10 @@ async function vueReglages() {
         <small>Affiché sur les pages Contact et légales.${r.emailDepuisCloudflare ? " Valeur actuelle venue de Cloudflare (CONTACT_EMAIL)." : ""}</small><small class="err" hidden></small></label>
       <label class="field" data-champ="chaine"><span>Lien de la chaîne WhatsApp Fichéo (ouverte à tous)</span>
         <input class="input" name="chaine" type="url" inputmode="url" placeholder="https://whatsapp.com/channel/…" value="${esc(r.chaine || "")}" ${lecture}>
-        <small>Bouton « Suivre la chaîne Fichéo » sur l'accueil de tous les inscrits. Vide : pas de bouton.</small><small class="err" hidden></small></label>
-      <label class="field" data-champ="communaute"><span>Lien du groupe WhatsApp des abonnés</span>
+        <small>Bouton vert « Chaîne WhatsApp Fichéo » sur l'accueil de tous les inscrits. Vide : pas de bouton.</small><small class="err" hidden></small></label>
+      <label class="field" data-champ="communaute"><span>Lien du groupe VIP WhatsApp (abonnés)</span>
         <input class="input" name="communaute" type="url" inputmode="url" placeholder="https://chat.whatsapp.com/…" value="${esc(r.communaute || "")}" ${lecture}>
-        <small>Bouton « Groupe des abonnés » sur l'accueil de tous les inscrits : il ouvre le groupe pour ceux qui ont payé, la page des formules pour les autres (le lien ne leur est jamais envoyé). Vide : pas de bouton.</small><small class="err" hidden></small></label>
+        <small>Bouton « Groupe VIP WhatsApp » sur l'accueil de tous les inscrits : vert, il ouvre le groupe pendant l'abonnement ; orange avec cadenas, il mène aux formules pour les autres (le lien ne leur est jamais envoyé). Vide : pas de bouton.</small><small class="err" hidden></small></label>
       ${r.superadmin ? `<button class="btn btn-accent btn-sm">Enregistrer</button>` : ""}</form>
     ${r.superadmin ? `<div class="card"><h2>Sauvegarde</h2>
       <p class="small">Cloudflare garde automatiquement l'historique de la base pendant 7 jours. Une fois par mois, téléchargez aussi une sauvegarde complète et gardez-la en lieu sûr (Google Drive personnel, clé USB).</p>

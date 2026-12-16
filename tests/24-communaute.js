@@ -5,7 +5,7 @@
 const { chromium } = require("playwright");
 const { B, sql, suite, session, appel, page } = require("./outils");
 const { ok, section, fin } = suite("24-communaute");
-const LIEN = "https://chat.whatsapp.com/AbCdEf123456", CHAINE = "https://whatsapp.com/channel/0029VaXyZ123";
+const LIEN = "https://chat.whatsapp.com/AbCdEf123456", CHAINE = "https://whatsapp.com/channel/0029VaXyZ123abcDEF";
 const v = (x) => x == null ? "NULL" : typeof x === "number" ? String(x) : `'${String(x).replace(/'/g, "''")}'`;
 let avant = [];
 
@@ -29,6 +29,12 @@ let avant = [];
     ok(r.s === 400, "un lien dangereux est refusé");
     r = await appel(A, "/api/admin/reglages", "POST", { communaute: LIEN });
     ok(r.s === 200 && (await appel(A, "/api/admin/reglages")).j.communaute === LIEN, "un lien de groupe WhatsApp est enregistré");
+    r = await appel(A, "/api/admin/reglages", "POST", { communaute: "Rejoignez mon groupe WhatsApp : https://chat.whatsapp.com/K9EAzyWDzwXYZ123abc?mode=ems_copy_t" });
+    ok(r.s === 200 && (await appel(A, "/api/admin/reglages")).j.communaute === "https://chat.whatsapp.com/K9EAzyWDzwXYZ123abc",
+      "lien copié depuis WhatsApp (avec « ?mode=… », dans le message d'invitation) : accepté et nettoyé");
+    r = await appel(A, "/api/admin/reglages", "POST", { communaute: "https://chat.whatsapp.com.exemple.com/K9EAzyWDzwXYZ123abc" });
+    ok(r.s === 400, "un faux domaine qui imite WhatsApp est refusé");
+    r = await appel(A, "/api/admin/reglages", "POST", { communaute: LIEN });
     r = await appel(A, "/api/admin/reglages", "POST", { chaine: CHAINE });
     ok(r.s === 200 && (await appel(A, "/api/admin/reglages")).j.chaine === CHAINE, "un lien de chaîne WhatsApp est enregistré");
     ok((await appel(P, "/api/admin/reglages", "POST", { communaute: LIEN })).s === 403, "un enseignant ne peut pas changer le lien");

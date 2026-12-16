@@ -104,7 +104,7 @@ Le bouton se verrouille, mais WhatsApp ne retire personne du groupe : si vous vo
 
 Pour les régler :
 1. Dans WhatsApp, créez la chaîne et le groupe, puis copiez leurs liens (`https://whatsapp.com/channel/…` pour la chaîne, `https://chat.whatsapp.com/…` pour le groupe).
-2. Dans l'admin : **Réglages** → collez les deux liens → **Enregistrer**.
+2. Dans l'admin : **Réglages** → collez les deux liens → **Enregistrer**. Le lien peut être collé tel que WhatsApp le donne (même avec « ?mode=… » à la fin, ou le message d'invitation entier) : Fichéo garde seulement le lien propre.
 
 Un champ vide = pas de bouton. Si le lien du groupe a circulé hors des abonnés, réinitialisez-le dans WhatsApp et collez le nouveau ici : l'ancien ne marche plus.
 

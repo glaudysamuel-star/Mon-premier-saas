@@ -441,13 +441,19 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       if (e.length > 120 || !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(e)) erreurs.email = "Adresse email invalide."; else ecrits.push(["general.email", e]);
     }
     // Liens WhatsApp : chaîne ouverte à tous (general.chaine) et groupe des abonnés (general.communaute) ; vide = pas de lien
-    const LIEN_WA = /^https:\/\/(chat\.whatsapp\.com\/[A-Za-z0-9]+|(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9]+)\/?$/;
+    // On accepte le lien tel que WhatsApp le donne (avec « ?mode=… » à la fin, ou dans le message d'invitation entier)
+    // et on garde seulement le lien propre : https://chat.whatsapp.com/CODE ou https://whatsapp.com/channel/CODE
+    const lienWhatsapp = (texte) => {
+      const m = String(texte).match(/https:\/\/(chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{10,40})|(?:www\.)?whatsapp\.com\/channel\/([A-Za-z0-9]{10,40}))(?=$|[\/?#\s.,;!)])/);
+      return !m ? null : m[2] ? "https://chat.whatsapp.com/" + m[2] : "https://whatsapp.com/channel/" + m[3];
+    };
     const effaces = [];
     for (const [champ, cle] of [["communaute", "general.communaute"], ["chaine", "general.chaine"]]) {
       if (b[champ] === "") effaces.push(cle);
       else if (b[champ] != null) {
-        const c = String(b[champ]).trim();
-        if (c.length > 200 || !LIEN_WA.test(c)) erreurs[champ] = "Lien WhatsApp invalide (il commence par https://chat.whatsapp.com/ ou https://whatsapp.com/channel/).";
+        const c = String(b[champ]).length > 1000 ? null : lienWhatsapp(b[champ]);
+        if (!c) erreurs[champ] = champ === "chaine" ? "Lien introuvable. Dans WhatsApp : ouvrez la chaîne, touchez son nom, puis Partager → Copier le lien."
+          : "Lien introuvable. Dans WhatsApp : ouvrez le groupe, touchez son nom, puis Inviter via un lien → Copier le lien.";
         else ecrits.push([cle, c]);
       }
     }
