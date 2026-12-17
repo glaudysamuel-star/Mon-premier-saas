@@ -23,3 +23,5 @@ Fichéo : Ma classe, puis Plans de session.
 ---
 
 Repères (secondes) : 0 titre · 7 étape 1 · 15 étape 2 · 23 étape 3 · 33 étape 4 · 44 étape 5 · 55 astuces · 63 fin.
+
+Voix off reçue le 17/12/2026 (`voix-off.mp3`, 66,6 s) : scènes recalées sur ses paragraphes (0 · 11,5 · 15 · 19,6 · 28,9 · 41,8 · 51,2 · 63,4 s).

@@ -81,21 +81,22 @@ poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord fi
 
 # ---------- Effets (temps de video.html) ----------
 effets = vide()
-for tc in (7.0, 15.0, 23.0, 33.0, 44.0, 55.0, 63.0):
+# Temps calés sur la voix off (voix-off.mp3, débuts de paragraphe : 1,2 · 11,7 · 15,2 · 19,8 · 29,1 · 42,0 · 51,4 · 63,6 s)
+for tc in (11.5, 15.0, 19.6, 28.9, 41.8, 51.2, 63.4):
     poser(effets, souffle(), tc - 0.35, 0.22)
 for tp in (1.6, 2.3): poser(effets, pop(), tp, 0.18)                       # titre : les deux avantages
 poser(effets, cloche(1046.5), 3.5, 0.16)                                  # « 5 étapes »
-poser(effets, pop(), 9.3, 0.2); poser(effets, pop(900, 500, 0.08), 11.5, 0.3)   # étape 1 : note, doigt
-for tp in (16.8, 18.0): poser(effets, pop(), tp, 0.2)                       # étape 2 : notes
-poser(effets, pop(900, 500, 0.08), 19.6, 0.3)                             # doigt sur « Lecture »
-poser(effets, pop(), 25.1, 0.2); poser(effets, souffle(2.0), 27.3, 0.08); poser(effets, pop(), 28.7, 0.2)  # étape 3
-for tp in (35.0, 37.8, 40.0): poser(effets, pop(), tp, 0.2)                 # étape 4 : notes
-poser(effets, souffle(2.0), 37.6, 0.08)                                   # l'écran défile
-for tp in (41.2, 41.5, 41.8, 42.1): poser(effets, pop(800, 1200, 0.06), tp, 0.18)  # jours
-for tp in (46.7, 48.3): poser(effets, pop(), tp, 0.2)                       # étape 5
-poser(effets, cloche(1046.5), 50.1, 0.2)                                  # A4 paysage
-for tp in (56.4, 58.6, 60.4): poser(effets, pop(), tp, 0.2)                 # astuces
-poser(effets, cloche(784), 63.3, 0.25); poser(effets, cloche(1174.7), 65.8, 0.2)   # fin
+poser(effets, pop(), 12.6, 0.2); poser(effets, pop(900, 500, 0.08), 13.9, 0.3)   # étape 1 : note, doigt
+for tp in (16.1, 17.1): poser(effets, pop(), tp, 0.2)                       # étape 2 : notes
+poser(effets, pop(900, 500, 0.08), 18.3, 0.3)                             # doigt sur « Lecture »
+poser(effets, pop(), 21.0, 0.2); poser(effets, souffle(2.0), 24.7, 0.08); poser(effets, pop(), 26.4, 0.2)  # étape 3
+for tp in (31.1, 31.5, 31.9, 32.3): poser(effets, pop(800, 1200, 0.06), tp, 0.18)  # jours
+for tp in (34.2, 36.6, 38.6): poser(effets, pop(), tp, 0.2)                 # étape 4 : notes
+poser(effets, souffle(2.0), 36.0, 0.08)                                   # l'écran défile
+for tp in (43.3, 45.1): poser(effets, pop(), tp, 0.2)                       # étape 5
+poser(effets, cloche(1046.5), 48.5, 0.2)                                  # A4 paysage
+for tp in (52.6, 58.2, 60.3): poser(effets, pop(), tp, 0.2)                 # astuces
+poser(effets, cloche(784), 63.7, 0.25); poser(effets, cloche(1174.7), 66.2, 0.2)   # fin
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]
