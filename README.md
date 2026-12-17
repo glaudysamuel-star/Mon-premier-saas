@@ -104,6 +104,8 @@ Module de l'application : `public/app/eps.js`. Depuis *Ma classe → Groupes d�
 - Tout est décidé par le serveur : `src/carnet.js` (date de fin, fiches restantes, retrait d'une fiche en une seule transaction), `src/paiement.js` (droits accordés après `verify` SUCCESS), route `POST /api/fiches/debloquer`. L'admin peut ajouter des fiches (motif obligatoire) ; un carnet remboursé perd ses fiches non utilisées.
 
 ## Police des fiches imprimées
+**Plans de session** (`public/app/plans.js`) : au choix, le plan hebdomadaire (lundi à vendredi, 2 séances par jour, A4 portrait) ou le plan **par groupes de niveau** en Lecture ou en Mathématiques (lundi, mardi, jeudi, vendredi ; chaque jour « Les 2 groupes de niveaux » 15 min puis chaque groupe 30 min ; objectifs du mois et de la semaine par groupe ; fiche A4 paysage sur 2 pages, IEP, école et année repris de la classe). Plusieurs plans peuvent couvrir la même semaine.
+
 Les fiches (ASER, plan de session, réflexion) utilisent des polices fournies par Fichéo, dans `public/app/polices/` : « Fiche Sans » (Arimo, mêmes dimensions qu'Arial) et « Fiche Serif » (Tinos, mêmes dimensions que Times New Roman), licence Apache 2.0. Ainsi le PDF garde l'aspect des fiches officielles, même sur un téléphone réglé avec une police fantaisie. Le bouton Imprimer attend leur chargement ; elles restent disponibles hors connexion.
 Les fiches de notes suivent les modèles papier des IEPP et ajoutent « Fiche Calibri » (Carlito, mêmes dimensions que Calibri) et « Fiche Etroite » (Saira Condensed, proche d'Agency FB des titres de colonnes), licence SIL OFL 1.1 (texte dans `LICENCE.txt`).
 

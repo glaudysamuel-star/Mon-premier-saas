@@ -38,22 +38,65 @@ function lundiProchain() {
   return t.toISOString().slice(0, 10);
 }
 
-function nouveauPlan(id, copier) {
+// Modèle « par groupes de niveau » (Lecture ou Mathématiques) : 4 jours, 3 lignes par jour
+const PLAN_G = {
+  jours: [{ k: "lundi", label: "Lundi", n: 0 }, { k: "mardi", label: "Mardi", n: 1 }, { k: "jeudi", label: "Jeudi", n: 3 }, { k: "vendredi", label: "Vendredi", n: 4 }],
+  champs: [{ k: "obj", label: "Objectifs" }, { k: "act", label: "Activités menées" }, { k: "strat", label: "Stratégies" }, { k: "mat", label: "Matériel" }, { k: "duree", label: "Durée", court: true }],
+  disciplines: {
+    lecture: { nom: "Lecture", titre: "LECTURE", groupes: ["Débutant-Lettre-Mot", "Paragraphe-Histoire-Compréhension"] },
+    maths: { nom: "Mathématiques", titre: "MATHEMATIQUES", groupes: ["Débutant-1 chiffre-2 chiffres", "Soustraction/Division"] },
+  },
+};
+const typePlan = (p) => (p.modele === "groupes" ? `groupes:${p.discipline}` : "classique");
+const nomPlan = (p) => (p.modele === "groupes" ? (PLAN_G.disciplines[p.discipline] || PLAN_G.disciplines.lecture).nom : "Plan hebdomadaire");
+const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+const moisDe = (iso) => (iso ? MOIS[+iso.slice(5, 7) - 1] || "" : "");
+const joursGVides = () => Object.fromEntries(PLAN_G.jours.map((j) => [j.k, [0, 1, 2].map((i) => ({ obj: "", act: "", strat: "", mat: "", duree: i ? "30 min" : "15 min" }))]));
+
+function nouveauPlan(id, copier, type) {
   const d = state.store.classes[id].data, plans = plansDe(d);
-  const prec = plans.slice().sort((a, b) => (b.du || "").localeCompare(a.du || "") || b.creeLe - a.creeLe)[0];
-  const du = prec?.du ? ajouterJours(prec.du, 7) : lundiProchain();
-  const p = {
-    id: uid(), creeLe: Date.now(),
-    semaine: prec?.semaine && /^\d+$/.test(prec.semaine) ? String(+prec.semaine + 1) : "",
-    du, au: ajouterJours(du, 4),
-    niveau: niveauPlan(niveauClasse(d)),
-    objMensuel: prec?.objMensuel || "",
-    objSemaine: copier && prec ? prec.objSemaine : "",
-    jours: copier && prec ? JSON.parse(JSON.stringify(prec.jours)) : joursVides(),
-  };
-  if (copier && prec) for (const j of PLAN.jours) for (const s of p.jours[j.k]) s.com = ""; // les observations ne se recopient pas
+  const tri = (l) => l.slice().sort((a, b) => (b.du || "").localeCompare(a.du || "") || b.creeLe - a.creeLe)[0];
+  const dernier = tri(plans);
+  type = type || (dernier ? typePlan(dernier) : "classique");
+  const prec = tri(plans.filter((x) => typePlan(x) === type));
+  // Même modèle déjà fait : semaine suivante. Sinon, même semaine que le dernier plan (ex. Mathématiques après Lecture).
+  const du = prec?.du ? ajouterJours(prec.du, 7) : dernier?.du || lundiProchain();
+  const base = prec || dernier;
+  const semaine = base?.semaine && /^\d+$/.test(base.semaine) ? String(+base.semaine + (prec ? 1 : 0)) : "";
+  let p;
+  if (type === "classique") {
+    p = {
+      id: uid(), creeLe: Date.now(), semaine, du, au: ajouterJours(du, 4),
+      niveau: niveauPlan(niveauClasse(d)),
+      objMensuel: prec?.objMensuel || "",
+      objSemaine: copier && prec ? prec.objSemaine : "",
+      jours: copier && prec ? JSON.parse(JSON.stringify(prec.jours)) : joursVides(),
+    };
+    if (copier && prec) for (const j of PLAN.jours) for (const s of p.jours[j.k]) s.com = ""; // les observations ne se recopient pas
+  } else {
+    const discipline = type.split(":")[1] === "maths" ? "maths" : "lecture", def = PLAN_G.disciplines[discipline];
+    p = {
+      id: uid(), creeLe: Date.now(), modele: "groupes", discipline, semaine, du, au: ajouterJours(du, 4), mois: moisDe(du),
+      groupes: def.groupes.map((nom, i) => ({ nom: prec?.groupes?.[i]?.nom || nom, objMois: prec?.groupes?.[i]?.objMois || "", objSem: copier && prec ? prec.groupes[i].objSem : "" })),
+      jours: copier && prec ? JSON.parse(JSON.stringify(prec.jours)) : joursGVides(),
+    };
+  }
   update(id, (d) => plansDe(d).push(p));
   location.hash = `#/classe/${id}/plan/${p.id}`;
+}
+// Choix du modèle pour un nouveau plan
+function choisirModelePlan(id) {
+  const bg = document.createElement("div");
+  bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mpTitle"><h2 id="mpTitle">Quel plan de session ?</h2>
+    <p>Choisissez le modèle. Vous pourrez en faire un de chaque pour la même semaine.</p>
+    <button class="card class-card choix-plan" data-type="groupes:lecture"><span class="badge">${ic("book")}</span><span class="grow"><h2>Lecture, par groupes de niveau</h2><span class="muted">Lundi, mardi, jeudi, vendredi : les 2 groupes ensemble, puis chaque groupe</span></span></button>
+    <button class="card class-card choix-plan" data-type="groupes:maths"><span class="badge">${ic("cal")}</span><span class="grow"><h2>Mathématiques, par groupes de niveau</h2><span class="muted">Même modèle, pour les mathématiques</span></span></button>
+    <button class="card class-card choix-plan" data-type="classique"><span class="badge mango">${ic("cal")}</span><span class="grow"><h2>Plan hebdomadaire</h2><span class="muted">Du lundi au vendredi, 2 séances par jour</span></span></button>
+  </div>`;
+  document.body.appendChild(bg);
+  bg.addEventListener("click", (e) => { if (e.target === bg) bg.remove(); });
+  bg.querySelectorAll(".choix-plan").forEach((b) => (b.onclick = () => { bg.remove(); nouveauPlan(id, false, b.dataset.type); }));
 }
 
 // ---------- Écran : liste des plans ----------
@@ -61,18 +104,19 @@ function renderPlans(id) {
   const c = state.store.classes[id];
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data, plans = plansDe(d).slice().sort((a, b) => (b.du || "").localeCompare(a.du || "") || b.creeLe - a.creeLe);
-  const remplis = (p) => PLAN.jours.reduce((n, j) => n + p.jours[j.k].filter((s) => s.obj || s.act).length, 0);
+  const remplis = (p) => (p.modele === "groupes" ? PLAN_G : PLAN).jours.reduce((n, j) => n + (p.jours[j.k] || []).filter((s) => s.obj || s.act).length, 0);
+  const total = (p) => (p.modele === "groupes" ? 12 : 10);
   setView(`<a href="#/classe/${id}" class="btn btn-text back">${ic("back")} ${esc(d.classe || "Ma classe")}</a>
-    <div class="page-head"><div><h1>Plans de session</h1><p class="muted">Un plan par semaine, prêt à imprimer.</p></div></div>
+    <div class="page-head"><div><h1>Plans de session</h1><p class="muted">Plan hebdomadaire, ou Lecture et Mathématiques par groupes de niveau, prêts à imprimer.</p></div></div>
     ${plans.map((p) => `<a class="card class-card" href="#/classe/${id}/plan/${p.id}">
         <span class="badge">${ic("cal")}</span>
-        <span class="grow"><h2>Semaine ${esc(p.semaine || "?")}</h2><span class="muted">${p.du ? `du ${dateCourte(p.du)} au ${dateCourte(p.au)}` : "Dates à préciser"} · <span class="num">${remplis(p)}</span>/10 séances</span></span>
+        <span class="grow"><h2>Semaine ${esc(p.semaine || "?")} · ${nomPlan(p)}</h2><span class="muted">${p.du ? `du ${dateCourte(p.du)} au ${dateCourte(p.au)}` : "Dates à préciser"} · <span class="num">${remplis(p)}</span>/${total(p)} séances</span></span>
         ${ic("chev", "ic chev")}</a>`).join("") || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("cal")}</span><h2>Aucun plan pour l’instant</h2><p style="margin-top:6px">Créez le plan de votre semaine. La semaine suivante, vous pourrez repartir de celui-ci.</p></div>`}
     <div class="row-actions">
       <button id="newPlan" class="btn btn-accent">${ic("plus")} Nouveau plan</button>
       ${plans.length ? `<button id="copyPlan" class="btn btn-ghost">${ic("copy")} Repartir de la semaine précédente</button>` : ""}
     </div>`);
-  $("#newPlan").onclick = () => nouveauPlan(id, false);
+  $("#newPlan").onclick = () => choisirModelePlan(id);
   if ($("#copyPlan")) $("#copyPlan").onclick = () => nouveauPlan(id, true);
 }
 
@@ -81,6 +125,7 @@ function renderPlan(id, pid) {
   const c = state.store.classes[id];
   const p = c && !c.deleted && plansDe(c.data).find((x) => x.id === pid);
   if (!p) { location.hash = c ? `#/classe/${id}/plans` : "#/"; return; }
+  if (p.modele === "groupes") return renderPlanGroupes(id, pid, c, p);
   const ouvert = renderPlan.ouvert?.[pid] ?? "lundi";
 
   const jour = (j) => {
@@ -142,6 +187,7 @@ function renderPlanFiche(id, pid) {
   const c = state.store.classes[id];
   const p = c && !c.deleted && plansDe(c.data).find((x) => x.id === pid);
   if (!p) { location.hash = "#/"; return; }
+  if (p.modele === "groupes") return renderPlanGroupesFiche(id, pid, c, p);
   document.body.classList.add("print-mode");
   const cell = (t) => esc(t).replace(/\n/g, "<br>");
   const lignes = PLAN.jours.map((j) => p.jours[j.k].map((s, si) => `<tr class="ps-row">${si === 0 ? `<td class="pj" rowspan="${PLAN.seances}">${j.label}</td>` : ""}${PLAN.champs.map((f) => `<td>${cell(s[f.k])}</td>`).join("")}</tr>`).join("")).join("");
@@ -166,6 +212,119 @@ function renderPlanFiche(id, pid) {
         <tr class="ps-cols"><th>Date</th>${PLAN.champs.map((f) => `<th>${f.label}</th>`).join("")}</tr>
         ${lignes}
       </table>
+    </div></div>`);
+  porteImpression("plan", `${id}:plan:${pid}`);
+  const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
+  fit(); window.onresize = fit;
+}
+
+// ---------- Modèle par groupes de niveau : saisie ----------
+function renderPlanGroupes(id, pid, c, p) {
+  const def = PLAN_G.disciplines[p.discipline] || PLAN_G.disciplines.lecture;
+  const ouvert = renderPlan.ouvert?.[pid] ?? "lundi";
+  const nomLigne = (i) => (i === 0 ? "Les 2 groupes de niveaux" : p.groupes[i - 1].nom || `Groupe ${i}`);
+  const jour = (j) => {
+    const ss = p.jours[j.k], nb = ss.filter((s) => s.obj || s.act).length;
+    return `<details class="card day" data-j="${j.k}" ${ouvert === j.k ? "open" : ""}>
+      <summary><span class="badge ${nb === 3 ? "" : "mango"}">${j.label.slice(0, 2)}</span><span class="grow"><h2>${j.label}</h2><span class="muted small">${p.du ? dateCourte(ajouterJours(p.du, j.n)) + " · " : ""}<span class="num">${nb}</span>/3 séances</span></span>${ic("chev", "ic chev day-chev")}</summary>
+      ${ss.map((s, si) => `<div class="seance"><h3>${esc(nomLigne(si))}</h3>
+        ${PLAN_G.champs.map((f) => `<label class="field"><span>${f.label}</span>${f.court
+          ? `<input class="input" data-j="${j.k}" data-s="${si}" data-f="${f.k}" placeholder="Ex. ${si ? 30 : 15} min" value="${esc(s[f.k])}">`
+          : `<textarea class="input short" rows="2" data-j="${j.k}" data-s="${si}" data-f="${f.k}"${f.k === "strat" ? ' placeholder="Ex. travail collectif, en petits groupes, individuel"' : ""}>${esc(s[f.k])}</textarea>`}</label>`).join("")}
+      </div>`).join("")}
+    </details>`;
+  };
+  setView(`<a href="#/classe/${id}/plans" class="btn btn-text back">${ic("back")} Plans de session</a>
+    <div class="page-head"><div><h1 id="ptitle">Semaine ${esc(p.semaine || "?")}</h1><p class="muted">Plan de session en ${def.nom.toLowerCase()}, par groupes de niveau</p></div></div>
+    <section class="card">
+      <div class="card-head"><span class="badge">${ic("cal")}</span><h2>En-tête</h2></div>
+      <div class="grid2">
+        <label class="field"><span>Semaine n°</span><input class="input num" data-h="semaine" inputmode="numeric" value="${esc(p.semaine)}"></label>
+        <label class="field"><span>Mois</span><input class="input" data-h="mois" value="${esc(p.mois)}"></label>
+        <label class="field"><span>Du (lundi)</span><input class="input" type="date" data-h="du" value="${esc(p.du)}"></label>
+        <label class="field"><span>Au</span><input class="input" type="date" data-h="au" value="${esc(p.au)}"></label>
+      </div>
+      <p class="muted small">L’IEP et l’école sont repris de votre classe.</p>
+    </section>
+    ${p.groupes.map((g, gi) => `<section class="card">
+      <div class="card-head"><span class="badge ${gi ? "mango" : ""}">${gi + 1}</span><h2>Groupe ${gi + 1}</h2></div>
+      <label class="field"><span>Nom du groupe de niveau</span><input class="input" data-g="${gi}" data-gf="nom" value="${esc(g.nom)}"></label>
+      <label class="field"><span>Objectif du mois</span><textarea class="input short" rows="2" data-g="${gi}" data-gf="objMois">${esc(g.objMois)}</textarea></label>
+      <label class="field"><span>Objectif de la semaine</span><textarea class="input short" rows="2" data-g="${gi}" data-gf="objSem">${esc(g.objSem)}</textarea></label>
+    </section>`).join("")}
+    ${PLAN_G.jours.map(jour).join("")}
+    <div class="pass-nav"><a class="btn btn-accent" href="#/classe/${id}/plan/${pid}/fiche">${ic("print")} Fiche à imprimer</a></div>
+    <button id="delPlan" class="btn btn-text danger">${ic("trash")} Supprimer ce plan</button>`);
+
+  const save = (fn) => update(id, (d) => fn(plansDe(d).find((x) => x.id === pid)));
+  view.querySelectorAll("[data-h]").forEach((el) => el.addEventListener("input", () => {
+    const k = el.dataset.h;
+    save((x) => {
+      x[k] = el.value;
+      if (k === "du" && el.value) { x.au = ajouterJours(el.value, 4); $('[data-h="au"]').value = x.au; }
+    });
+    if (k === "semaine") $("#ptitle").textContent = `Semaine ${el.value || "?"}`;
+  }));
+  view.querySelectorAll("[data-g]").forEach((el) => el.addEventListener("input", () => {
+    save((x) => { x.groupes[+el.dataset.g][el.dataset.gf] = el.value; });
+    if (el.dataset.gf === "nom") view.querySelectorAll(`.day .seance:nth-of-type(${+el.dataset.g + 2}) h3`).forEach((h) => (h.textContent = el.value || `Groupe ${+el.dataset.g + 1}`));
+  }));
+  view.querySelectorAll("[data-f]").forEach((el) => el.addEventListener("input", () => {
+    save((x) => { x.jours[el.dataset.j][+el.dataset.s][el.dataset.f] = el.value; });
+  }));
+  view.querySelectorAll("details.day").forEach((det) => det.addEventListener("toggle", () => {
+    if (det.open) { renderPlan.ouvert = { ...(renderPlan.ouvert || {}), [pid]: det.dataset.j }; view.querySelectorAll("details.day").forEach((o) => { if (o !== det) o.open = false; }); }
+  }));
+  $("#delPlan").onclick = () => {
+    if (!confirm(`Supprimer le plan de la semaine ${p.semaine || ""} ? Cette action est définitive.`)) return;
+    update(id, (d) => { d.plans = plansDe(d).filter((x) => x.id !== pid); });
+    toast("Plan supprimé."); location.hash = `#/classe/${id}/plans`;
+  };
+}
+
+// ---------- Modèle par groupes de niveau : fiche A4 paysage, 2 pages (lundi-mardi, jeudi-vendredi) ----------
+function renderPlanGroupesFiche(id, pid, c, p) {
+  const d = c.data, def = PLAN_G.disciplines[p.discipline] || PLAN_G.disciplines.lecture;
+  document.body.classList.add("print-mode");
+  document.head.insertAdjacentHTML("beforeend", `<style id="page-paysage">@page { size: A4 landscape; }</style>`);
+  const cell = (t) => esc(t).replace(/\n/g, "<br>");
+  const nomLigne = (i) => (i === 0 ? "Les 2 groupes de niveaux" : p.groupes[i - 1].nom);
+  const jourLignes = (j, k) => {
+    const ss = p.jours[j.k], fusion = (ss[1].duree || "").trim() === (ss[2].duree || "").trim();
+    return ss.map((s, si) => `<tr class="pg-l${k % 2 ? "" : " pg-teinte"}">
+      ${si === 0 ? `<td class="pg-j" rowspan="3"><b>${j.label.toUpperCase()}</b><br>${p.du ? dateFr(ajouterJours(p.du, j.n)) : "…../…../……."}</td>` : ""}
+      <td class="pg-gr">${esc(nomLigne(si))}</td>
+      ${["obj", "act", "strat", "mat"].map((f) => `<td>${cell(s[f])}</td>`).join("")}
+      ${si === 2 && fusion ? "" : `<td class="pg-du"${si === 1 && fusion ? ' rowspan="2"' : ""}>${esc(s.duree)}</td>`}
+    </tr>`).join("");
+  };
+  const entetes = `<colgroup><col style="width:8.5%"><col style="width:15%"><col style="width:17.5%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16%"><col style="width:10%"></colgroup>
+    <tr class="pg-cols"><th>DATE</th><th>GROUPE DE NIVEAU</th><th>OBJECTIFS</th><th>ACTIVITÉS MENÉES</th><th>STRATÉGIES</th><th>MATÉRIEL</th><th>DURÉE</th></tr>`;
+  const rappel = p.groupes.map((g) => `${esc(g.nom)} : OBJECTIF DU MOIS : ${esc(g.objMois)} ; OBJECTIF DE LA SEMAINE : ${esc(g.objSem)}`).join("<br>");
+  setView(`<div class="no-print">
+      <a href="#/classe/${id}/plan/${pid}" class="btn btn-text back">${ic("back")} Semaine ${esc(p.semaine || "?")}</a>
+      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">Plan de session en ${def.nom.toLowerCase()}, A4 paysage, 2 pages.</p></div></div>
+      <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
+      <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>. Format A4, orientation paysage.</p>
+    </div>
+    <div class="fiche-wrap"><div class="fiche plan-g" id="fiche">
+      <div class="pg-page">
+        <div class="pg-haut">
+          <div class="pg-rep"><b>RÉPUBLIQUE DE CÔTE D’IVOIRE</b><i>Union – Discipline – Travail</i><span>MINISTÈRE DE L’ÉDUCATION NATIONALE<br>ET DE L’ALPHABÉTISATION</span></div>
+          <div class="pg-annee">ANNÉE SCOLAIRE<br><b>${esc(d.annee || "………-………")}</b></div>
+        </div>
+        <h1 class="pg-titre">PLAN DE SESSION EN ${def.titre}</h1>
+        <div class="pg-tete">
+          <div class="pg-infos"><p><b>MOIS :</b> ${esc(p.mois)}</p><p><b>SEMAINE ${esc(p.semaine || "…")} :</b> Du ${dateFr(p.du) || "……………"} Au ${dateFr(p.au) || "……………"}</p><p><b>IEP :</b> ${esc(d.iepp || "")}</p><p><b>ÉCOLE :</b> ${esc(d.ecole || "")}</p></div>
+          <table class="pg-obj"><tr><th>GROUPE DE NIVEAU</th><th>OBJECTIFS DU MOIS</th><th>OBJECTIF DE LA SEMAINE</th></tr>
+            ${p.groupes.map((g) => `<tr><td class="pg-gr">${esc(g.nom)}</td><td>${cell(g.objMois)}</td><td>${cell(g.objSem)}</td></tr>`).join("")}</table>
+        </div>
+        <table class="pg">${entetes}${PLAN_G.jours.slice(0, 2).map(jourLignes).join("")}</table>
+      </div>
+      <div class="pg-page">
+        <p class="pg-rappel">${rappel}</p>
+        <table class="pg">${entetes}${PLAN_G.jours.slice(2).map(jourLignes).join("")}</table>
+      </div>
     </div></div>`);
   porteImpression("plan", `${id}:plan:${pid}`);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
