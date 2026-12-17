@@ -32,12 +32,13 @@ function compo(N, d, c, notes) {
   ok(b("CP1", 1).matieres.length === 5 && b("CP1", 1).diviseur === 5 && !b("CP1", 1).matieres.some((m) => m.id === "discr_visuelle") && b("CP1", 2).matieres.length === 9 && b("CP1", 2).diviseur === 9,
     "CP1 : 5 matières sur 10 à l’évaluation 1, sans discrimination visuelle (÷ 5), puis 9 (÷ 9)");
   ok(b("CP2", 1).matieres.length === 9 && b("CP2", 1).sur === 10, "CP2 : 9 matières sur 10");
-  ok(b("CE1").totalMax === 110 && b("CE1").diviseur === 11 && b("CE1").sur === 10, "CE1 : total sur 110, moyenne sur 10 (÷ 11)");
-  ok(b("CE2").totalMax === 170 && b("CE2").diviseur === 8.5 && b("CM1").diviseur === 8.5 && b("CE2").sur === 20, "CE2 et CM1 : total sur 170, moyenne sur 20 (÷ 8,5)");
+  ok(["CE1", "CE2"].every((n) => b(n).totalMax === 120 && b(n).diviseur === 12 && b(n).sur === 10 && b(n).matieres.map((m) => `${m.id}:${m.max}`).join(",") === "exp_texte:30,eveil_milieu:30,dictee:10,maths:30,lecture:10,poes_chant:10"),
+    "CE1 et CE2 : texte, éveil, maths sur 30, dictée, lecture, poésie-chant sur 10 ; total 120, moyenne sur 10 (÷ 12)");
+  ok(b("CM1").totalMax === 170 && b("CM1").diviseur === 8.5 && b("CM1").sur === 20, "CM1 : total sur 170, moyenne sur 20 (÷ 8,5)");
   ok(b("CM2", 2).matieres.length === 4 && b("CM2", 3).matieres.length === 5 && b("CM2", 3).diviseur === 9, "CM2 : EPS ajoutée aux examens blancs (÷ 9)");
   ok(N.libelleCompo("CM2", 3) === "Examen blanc 1" && N.libelleCompo("CM2", 2) === "Évaluation 2" && N.libelleCompo("CE1", 4) === "Évaluation 4",
     "évaluations 1 à 4 ; au CM2, les 3e et 4e sont « Examen blanc 1 et 2 »");
-  ok(b("CE2", 1, { exp_texte: 40, dictee: 20, eveil_milieu: 40, maths: 40 }).diviseur === 7, "maximums réglés par l'enseignant : le diviseur suit (140 ÷ 20 = 7)");
+  ok(b("CM1", 1, { exp_texte: 40, dictee: 20, eveil_milieu: 40, maths: 40 }).diviseur === 7, "maximums réglés par l'enseignant : le diviseur suit (140 ÷ 20 = 7)");
   ok(b("CP1", 1, { maths: 40 }).matieres.every((m) => m.max === 10), "CP : barème fixe, réglage ignoré");
 
   section("Moyennes, rangs, appréciations");
@@ -47,11 +48,11 @@ function compo(N, d, c, notes) {
   ok(N.lireNote("7,5", 10) === 7.5 && N.lireNote(" 12.25 ", 20) === 12.25 && N.lireNote("", 10) === "", "notes lues avec virgule ou point");
   ok([N.lireNote("11", 10), N.lireNote("-1", 10), N.lireNote("7,555", 10), N.lireNote("abc", 10), N.lireNote("1e1", 20)].every((x) => x === null),
     "notes refusées : au-dessus du maximum, négatives, 3 décimales, lettres");
-  const d = { niveau: "CE2", eleves: eleves(5) };
+  const d = { niveau: "CM1", eleves: eleves(5) };
   compo(N, d, 1, [[40, 40, 15, 45], [30, 25, 10, 20], [40, 40, 15, 45], [10, 10, 5, 10], [30, 10]]); // ordre des fiches : texte, éveil, dictée, maths
   d.notes.compositions[1].absents = [];
   let r = N.resultatsCompo(d, 1);
-  ok(r.lignes[0].total === 140 && r.lignes[0].moyenne === 16.47 && r.lignes[0].appreciation === "Bien", "CE2 : 140 points ÷ 8,5 = 16,47, « Bien »");
+  ok(r.lignes[0].total === 140 && r.lignes[0].moyenne === 16.47 && r.lignes[0].appreciation === "Bien", "CM1 : 140 points ÷ 8,5 = 16,47, « Bien »");
   ok(r.lignes[0].rang === 1 && r.lignes[2].rang === 1 && r.lignes[0].exaequo && r.lignes[1].rang === 3 && r.lignes[3].rang === 4,
     "ex aequo : deux élèves 1ers, le suivant est 3e");
   ok(N.rangTexte(r.lignes[0]) === "1er ex" && N.rangTexte(r.lignes[1]) === "3e", "rang écrit « 1er ex », « 3e » (1re pour une fille)");
@@ -64,12 +65,12 @@ function compo(N, d, c, notes) {
 
   section("Bilan annuel");
   const a = { niveau: "CE1", eleves: eleves(2), notes: {} };
-  const tous = (x) => [[x * 3, x * 2, x * 3, x * 3]];
+  const tous = (x) => [[x * 3, x * 3, x, x * 3, x, x]];
   [[5, 6, 7, 8], [4, 4, 4, 4]].forEach((moys, i) => moys.forEach((m, k) => {
     compo(N, a, k + 1, i === 0 ? tous(m).concat([null]) : [null, ...tous(m)]);
   }));
   // Les deux élèves ont été remplis séparément : on refusionne
-  [1, 2, 3, 4].forEach((c) => { const m = {}; N.bareme(a, c).matieres.forEach((mat, k) => { m[mat.id] = { e1: [5, 6, 7, 8][c - 1] * [3, 3, 2, 3][k], e2: 4 * [3, 3, 2, 3][k] }; }); a.notes.compositions[c] = { m }; });
+  [1, 2, 3, 4].forEach((c) => { const m = {}; N.bareme(a, c).matieres.forEach((mat, k) => { m[mat.id] = { e1: [5, 6, 7, 8][c - 1] * [3, 3, 1, 3, 1, 1][k], e2: 4 * [3, 3, 1, 3, 1, 1][k] }; }); a.notes.compositions[c] = { m }; });
   let bi = N.bilanAnnuel(a);
   ok(bi.lignes[0].moys.join() === "5,6,7,8" && bi.lignes[0].annuelle === 7.33 && bi.lignes[0].decision === "Admis",
     "formule officielle : (moyenne de 5, 6, 7 + 8 × 2) ÷ 3 = 7,33, admis");
@@ -91,7 +92,7 @@ function compo(N, d, c, notes) {
     // Classes de test précédentes effacées, sauf la classe complète de 01-parcours (utilisée par 08-carnet)
     for (const c of (await appel(E, "/api/classes")).j.classes.filter((c) => !c.deleted && !(c.data.plans?.length && c.data.reflexions?.length)))
       await appel(E, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
-    const classe = { classe: "CE2 A", niveau: "CE2", ecole: "EPP Les Flamboyants", iepp: "Cocody 1", drena: "Abidjan 1", enseignant: "KOUADIO Marie", annee: "2026-2027",
+    const classe = { classe: "CM1 A", niveau: "CM1", ecole: "EPP Les Flamboyants", iepp: "Cocody 1", drena: "Abidjan 1", enseignant: "KOUADIO Marie", annee: "2026-2027",
       eleves: [["KONAN Ange", "G"], ["KOUADIO Marie", "F"], ["TRAORÉ Awa", "F"], ["YAO Paul", "G"]].map(([nom, sexe], i) => ({ id: "el" + i, nom, sexe, ajouteLe: Date.now() })) };
     await appel(E, `/api/classes/${id}`, "PUT", { data: classe, updatedAt: Date.now() });
 
@@ -102,7 +103,7 @@ function compo(N, d, c, notes) {
     await p.click(`a[href="#/classe/${id}"]`); await p.waitForSelector("#niveau");
     ok(await p.isVisible(`a[href="#/classe/${id}/notes"]`), "Ma classe : carte « Notes et moyennes »");
     await p.click(`a[href="#/classe/${id}/notes"]`); await p.waitForSelector(".compo-carte");
-    ok((await p.$$(".compo-carte")).length === 4 && /sur 20/.test(await p.textContent(".page-head")), "4 évaluations, notes sur 20 (CE2)");
+    ok((await p.$$(".compo-carte")).length === 4 && /sur 20/.test(await p.textContent(".page-head")), "4 évaluations, notes sur 20 (CM1)");
     ok(/÷ 8,5/.test(await p.textContent("body")), "barème affiché : moyenne = total ÷ 8,5");
     await p.click(`a[href="#/classe/${id}/notes/1"]`); await p.waitForSelector(".saisie .note");
     ok((await p.$$(".mat-choix .chip")).length === 4, "4 matières à choisir");
@@ -137,7 +138,7 @@ function compo(N, d, c, notes) {
     await p.goto(`${B}/app/#/classe/${id}/notes/1/fiche`); await p.waitForSelector("#fiche"); await sleep(400);
     ok(await p.isVisible("#print") && !(await p.$(".filigrane")), "pendant l'essai : impression possible, sans filigrane");
     const texte = await texteImprime(p);
-    ok(/EVALUATION N° 1 DU 10\/12\/2026/.test(texte) && /EPP : Les Flamboyants/.test(texte) && /COURS : CE2 A/.test(texte) && /KONAN Ange/.test(texte) && /16,47/.test(texte) && /1er ex/.test(texte),
+    ok(/EVALUATION N° 1 DU 10\/12\/2026/.test(texte) && /EPP : Les Flamboyants/.test(texte) && /COURS : CM1 A/.test(texte) && /KONAN Ange/.test(texte) && /16,47/.test(texte) && /1er ex/.test(texte),
       "fiche imprimée (modèle DRENA / IEPP / EPP) : en-tête, élèves, moyennes et rangs");
     ok(JSON.stringify(await p.$$eval("#fiche .dv td.nom", (t) => t.map((x) => x.textContent))) === JSON.stringify(["KONAN Ange", "KOUADIO Marie", "TRAORÉ Awa", "YAO Paul"])
       && await p.$eval("#fiche .dv th", (t) => t.textContent) === "Rang", "élèves par ordre alphabétique, colonne Rang en premier");
@@ -155,7 +156,7 @@ function compo(N, d, c, notes) {
     await p.goto(`${B}/app/#/classe/${id}/notes/1/resultats`); await p.waitForSelector("#exporter");
     const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#exporter")]);
     const csv = fs.readFileSync(await dl.path(), "utf8");
-    ok(dl.suggestedFilename() === "ficheo-CE2-A-evaluation-1.csv" && csv.charCodeAt(0) === 0xfeff, "fichier « ficheo-CE2-A-evaluation-1.csv » lisible par Excel");
+    ok(dl.suggestedFilename() === "ficheo-CM1-A-evaluation-1.csv" && csv.charCodeAt(0) === 0xfeff, "fichier « ficheo-CM1-A-evaluation-1.csv » lisible par Excel");
     ok(/^N°;Nom et prénoms;Sexe;Exploitation de texte \/50;Éveil au milieu \/50;Dictée \/20;/.test(csv.slice(1)) && /KOUADIO Marie;F;30,5;25;10;20;85,5;10,06;3e;Passable/.test(csv),
       "contenu : séparateur « ; », virgule décimale, total, moyenne, rang");
 

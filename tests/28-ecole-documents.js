@@ -59,7 +59,7 @@ const eleves = (nom, n) => [...Array(n)].map((_, i) => ({ id: `e${nom.replace(/\
     section("Certificat de scolarité");
     const compo = (notes) => ({ m: { exp_texte: notes(50), eveil_milieu: notes(50), dictee: notes(20), maths: notes(50) }, absents: [], date: "2026-12-01" });
     const nt = (max) => ({ a: max, b: max / 2 });
-    const idc = await envoyer(T1, { niveau: "CE2", classe: "CE2 A", drena: "Divo", iepp: "Divo 3",
+    const idc = await envoyer(T1, { niveau: "CM1", classe: "CM1 A", drena: "Divo", iepp: "Divo 3",
       eleves: [{ id: "a", nom: "KOUADIO Marie", sexe: "F", dateNaissance: "2016-03-14", matricule: "21345678A", ajouteLe: Date.now() }, { id: "b", nom: "YAO Koffi", sexe: "G", ajouteLe: Date.now() }],
       notes: { compositions: { 1: compo(nt), 2: compo(nt), 3: compo(nt), 4: compo(nt) } } });
     p = await page(nav, "telephone", T1);
@@ -74,7 +74,7 @@ const eleves = (nom, n) => [...Array(n)].map((_, i) => ({ id: `e${nom.replace(/\
     ok(/KOUADIO MARIE/.test(f) && /née le\s*14\/03\/2016/.test(f) && /Matricule DSPS :\s*21345678A/.test(f), "élève : nom, « née le » et date, matricule");
     ok(await p.$$eval("#fiche .cs-t tbody tr", (trs) => trs.length) === 1, "scolarité : une seule ligne, l'année en cours (pas de lignes pour les années précédentes)");
     const ligne = await p.$$eval("#fiche .cs-t tbody tr:last-child td", (tds) => tds.map((td) => td.textContent.trim()));
-    ok(ligne[0] === annee && ligne[1] === "CE2 A" && ligne[2] === "20,00 / 20" && ligne[3] === "1re sur 2" && ligne[4] === "Admis",
+    ok(ligne[0] === annee && ligne[1] === "CM1 A" && ligne[2] === "20,00 / 20" && ligne[3] === "1re sur 2" && ligne[4] === "Admis",
       "année en cours remplie : classe, moyenne annuelle, classement, décision (" + ligne.join(" | ") + ")");
     await p.fill('[data-cert="lieu"]', "Divo"); await p.fill('[data-cert="acte"]', "1234 du 20/03/2016");
     await p.fill('[data-cert="travail"]', "Très bien"); await p.fill('[data-cert="conduite"]', "Bonne"); await p.fill('[data-cert="motif"]', "Affectation des parents");

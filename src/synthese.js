@@ -11,11 +11,12 @@ export const niveauClasse = (d) => (NIVEAUX.includes(d.niveau) ? d.niveau : nive
 const CP_DEBUT = ["graphisme", "dessin", "edhc", "maths", "poes_chant"];
 const CP_SUITE = ["dictee", "ecriture", "copie", "exp_ecrite", "dessin", "edhc", "maths", "lecture", "poes_chant"];
 const QUATRE = ["exp_texte", "eveil_milieu", "dictee", "maths"];
+const CE = [...QUATRE, "lecture", "poes_chant"]; // CE1 et CE2 : les quatre matières + lecture et poésie-chant
 export const BAREMES = {
   CP1: { sur: 10, matieres: (c) => (c === 1 ? CP_DEBUT : CP_SUITE), max: {}, reglable: false },
   CP2: { sur: 10, matieres: () => CP_SUITE, max: {}, reglable: false },
-  CE1: { sur: 10, matieres: () => QUATRE, max: { exp_texte: 30, dictee: 20, eveil_milieu: 30, maths: 30 }, reglable: true },
-  CE2: { sur: 20, matieres: () => QUATRE, max: { exp_texte: 50, dictee: 20, eveil_milieu: 50, maths: 50 }, reglable: true },
+  CE1: { sur: 10, matieres: () => CE, max: { exp_texte: 30, eveil_milieu: 30, dictee: 10, maths: 30, lecture: 10, poes_chant: 10 }, reglable: true },
+  CE2: { sur: 10, matieres: () => CE, max: { exp_texte: 30, eveil_milieu: 30, dictee: 10, maths: 30, lecture: 10, poes_chant: 10 }, reglable: true },
   CM1: { sur: 20, matieres: () => QUATRE, max: { exp_texte: 50, dictee: 20, eveil_milieu: 50, maths: 50 }, reglable: true },
   CM2: { sur: 20, matieres: (c) => (c >= 3 ? [...QUATRE, "eps"] : QUATRE), max: { exp_texte: 50, dictee: 20, eveil_milieu: 50, maths: 50, eps: 10 }, reglable: true, sansBilan: true },
 };

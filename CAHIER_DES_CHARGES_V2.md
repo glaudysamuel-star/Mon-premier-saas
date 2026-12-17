@@ -78,8 +78,8 @@ Tout reste en place :
 |---|---|---|---|---|
 | CP1 | 10 | 5 | Composition 1 : Graphisme, Discrimination visuelle, Maths, EDHC, Dessin, Poésie-chant. Compositions 2 à 4 : Écriture, Copie, Expression écrite, Dictée, EDHC, Maths, Dessin, Poésie-chant, Lecture | 6, puis 9 |
 | CP2 | 10 | 5 | Écriture, Copie, Expression écrite, Dictée, EDHC, Maths, Dessin, Poésie-chant, Lecture | 9 |
-| CE1 | 10 | 5 | Exploitation de texte (/30), Dictée (/20), Éveil au milieu (/30), Maths (/30) | 11 |
-| CE2, CM1 | 20 | 10 | Exploitation de texte, Dictée, Éveil au milieu, Maths | 8,5 |
+| CE1, CE2 | 10 | 5 | Exploitation de texte (/30), Éveil au milieu (/30), Dictée (/10), Maths (/30), Lecture (/10), Poésie-chant (/10) — corrigé le 17/12/2026 | 12 |
+| CM1 | 20 | 10 | Exploitation de texte, Dictée, Éveil au milieu, Maths | 8,5 |
 | CM2 | 20 | 10 | Mêmes matières ; EPS en plus aux examens blancs | 8,5, puis 9 |
 
 Les barèmes sont écrits **dans un seul fichier**, avec un test automatique par classe. Les corriger ne demande qu'une petite modification.

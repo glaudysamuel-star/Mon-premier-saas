@@ -13,7 +13,7 @@ let n = 0;
 // Une petite classe : 6 élèves, une évaluation
 function classe(niveau, nom) {
   const eleves = Array.from({ length: 6 }, (_, i) => ({ id: `e${nom.replace(/\W/g, "")}${i}`, nom: `ÉLÈVE SECRET ${nom} ${i}`, sexe: i % 2 ? "F" : "G" }));
-  const matieres = niveau === "CP1" ? ["graphisme", "dessin", "edhc", "maths", "poes_chant"] : ["exp_texte", "eveil_milieu", "dictee", "maths"];
+  const matieres = niveau === "CP1" ? ["graphisme", "dessin", "edhc", "maths", "poes_chant"] : niveau.startsWith("CE") ? ["exp_texte", "eveil_milieu", "dictee", "maths", "lecture", "poes_chant"] : ["exp_texte", "eveil_milieu", "dictee", "maths"];
   const m = Object.fromEntries(matieres.map((x) => [x, {}]));
   eleves.forEach((e, i) => matieres.forEach((x) => { m[x][e.id] = 2 + (i % 4); }));
   return { creeLe: Date.now(), niveau, classe: nom, annee, ecole: "EPP", eleves, tests: {}, notes: { compositions: { 1: { m, absents: [] } } } };

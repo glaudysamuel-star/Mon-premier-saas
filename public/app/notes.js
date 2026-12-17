@@ -12,13 +12,14 @@ const MATIERES = { // [nom à l'écran, colonne des fiches, colonne du modèle o
 };
 const CP_DEBUT = ["graphisme", "dessin", "edhc", "maths", "poes_chant"]; // CP1, évaluation 1 (sans discrimination visuelle)
 const CP_SUITE = ["dictee", "ecriture", "copie", "exp_ecrite", "dessin", "edhc", "maths", "lecture", "poes_chant"]; // ordre des fiches CP
-const QUATRE = ["exp_texte", "eveil_milieu", "dictee", "maths"]; // ordre des fiches CE, CM1 et du modèle officiel CM2
+const QUATRE = ["exp_texte", "eveil_milieu", "dictee", "maths"];
+const CE = [...QUATRE, "lecture", "poes_chant"]; // CE1 et CE2 : les quatre matières + lecture et poésie-chant // ordre des fiches CE, CM1 et du modèle officiel CM2
 // sur : note de référence de la moyenne ; matieres(c) : matières de la composition c ; max : maximum par défaut de chaque matière
 const BAREMES = {
   CP1: { sur: 10, matieres: (c) => (c === 1 ? CP_DEBUT : CP_SUITE), max: {}, reglable: false },
   CP2: { sur: 10, matieres: () => CP_SUITE, max: {}, reglable: false },
-  CE1: { sur: 10, matieres: () => QUATRE, max: { exp_texte: 30, dictee: 20, eveil_milieu: 30, maths: 30 }, reglable: true },
-  CE2: { sur: 20, matieres: () => QUATRE, max: { exp_texte: 50, dictee: 20, eveil_milieu: 50, maths: 50 }, reglable: true },
+  CE1: { sur: 10, matieres: () => CE, max: { exp_texte: 30, eveil_milieu: 30, dictee: 10, maths: 30, lecture: 10, poes_chant: 10 }, reglable: true },
+  CE2: { sur: 10, matieres: () => CE, max: { exp_texte: 30, eveil_milieu: 30, dictee: 10, maths: 30, lecture: 10, poes_chant: 10 }, reglable: true },
   CM1: { sur: 20, matieres: () => QUATRE, max: { exp_texte: 50, dictee: 20, eveil_milieu: 50, maths: 50 }, reglable: true },
   CM2: { sur: 20, matieres: (c) => (c >= 3 ? [...QUATRE, "eps"] : QUATRE), max: { exp_texte: 50, dictee: 20, eveil_milieu: 50, maths: 50, eps: 10 }, reglable: true, sansBilan: true },
 };
@@ -204,7 +205,7 @@ function reglerBareme(id) {
     <div class="row-actions"><button class="btn btn-text" id="barDefaut">Valeurs de départ</button><button class="btn btn-accent" id="barOk">Enregistrer</button></div></div>`;
   document.body.appendChild(bg);
   const lire = () => Object.fromEntries([...bg.querySelectorAll("[data-mat]")].map((i) => [i.dataset.mat, Number(i.value)]));
-  const maj = () => { const v = lire(), t = QUATRE.reduce((s, k) => s + (v[k] || 0), 0); $("#barDiv", bg).textContent = `Diviseur : ${nombreFr(arrondi(t / b.sur))}`; };
+  const maj = () => { const v = lire(), t = ids.reduce((s, k) => s + (v[k] || 0), 0); $("#barDiv", bg).textContent = `Diviseur : ${nombreFr(arrondi(t / b.sur))}`; };
   bg.querySelectorAll("[data-mat]").forEach((i) => i.addEventListener("input", maj)); maj();
   bg.addEventListener("click", (e) => { if (e.target === bg) bg.remove(); });
   $("#barDefaut", bg).onclick = () => { bg.querySelectorAll("[data-mat]").forEach((i) => { i.value = b.max[i.dataset.mat]; }); maj(); };
