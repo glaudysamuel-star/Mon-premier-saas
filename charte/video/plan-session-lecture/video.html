@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Tutoriel « Plan de session en lecture » (enseignants). Rendu : node rendu.js (voir LISEZMOI.md).
+     Chaque scène a son début --t et sa fin --f (secondes) ; ses éléments apparaissent à --t + --d.
+     Captures réelles de l'application (captures.js, données fictives) ; aucun prix (règle des vidéos). -->
+<style>
+@font-face { font-family: PJS; src: url(../pjs.ttf); font-weight: 200 800; }
+@font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Ky461EN.ttf); font-weight: 400; }
+@font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
+@font-face { font-family: DMM; src: url(../aFTR7PB1QTsUX8KYvumzIYQ.ttf); }
+:root { --encre: #243B7A; --ciel: #8FA8F0; --mangue: #F4A621; --fond: #F7F8FC; --texte: #161B33; --muted: #545B75; --trait: #D6DAE8; --vert: #1E7A4C; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--encre); font-family: SS3, sans-serif; color: var(--texte); }
+.abs { position: absolute; }
+* { animation-fill-mode: both, forwards, forwards !important; }
+
+.scene { position: absolute; inset: 0; animation: sceneIn .5s var(--t), sceneOut .45s calc(var(--f) - .45s); }
+@keyframes sceneIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sceneOut { from { opacity: 1; } to { opacity: 0; transform: translateY(-40px); } }
+.fond { position: absolute; inset: 0; }
+.fond.clair { background: var(--fond); animation: ouvre .7s var(--t), fadeOut .4s var(--f); }
+@keyframes ouvre { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(150% at 50% 50%); } }
+.bulle { position: absolute; border-radius: 50%; background: var(--ciel); opacity: .12; animation: flotte 14s 0s ease-in-out infinite alternate; }
+@keyframes flotte { from { transform: translate(0, 0); } to { transform: translate(var(--x), var(--y)); } }
+
+.titre { left: 80px; right: 80px; top: 230px; font-family: PJS; font-weight: 800; font-size: 80px; line-height: 1.06; letter-spacing: -1.5px; color: #fff; }
+.fonce .titre { color: var(--encre); }
+.m { color: var(--mangue); }
+.puce { left: 80px; top: 120px; font-family: DMM; font-size: 30px; letter-spacing: 3px; text-transform: uppercase; color: var(--encre); background: #fff; border: 3px solid var(--encre); border-radius: 40px; padding: 10px 26px; }
+.sombre .puce { background: var(--mangue); border-color: var(--mangue); color: var(--texte); }
+.in { animation: monte .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.pop { animation: pop .6s calc(var(--t) + var(--d, 0s)); }
+.glisse { animation: glisse .55s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+@keyframes monte { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes glisse { from { opacity: 0; transform: translateX(-100px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* Téléphone avec capture */
+.cap-tel { width: 500px; height: 980px; padding: 14px; border-radius: 56px; background: var(--texte); box-shadow: 0 30px 60px rgba(22,27,51,.35); }
+.cap-ecran { position: relative; width: 472px; height: 952px; border-radius: 44px; overflow: hidden; background: #F7F8FC; }
+.cap-ecran img { display: block; width: 472px; }
+.defil { animation: defil 2.4s calc(var(--t) + var(--d)) ease-in-out; }
+@keyframes defil { from { transform: translateY(0); } to { transform: translateY(var(--y)); } }
+/* Doigt qui touche */
+.doigt { width: 92px; height: 92px; border-radius: 50%; background: rgba(244,166,33,.55); border: 6px solid var(--mangue); animation: touche 1.1s calc(var(--t) + var(--d)) ease-out; }
+@keyframes touche { 0% { opacity: 0; transform: scale(1.8); } 35% { opacity: 1; transform: scale(1); } 60% { transform: scale(.82); } 100% { opacity: 1; transform: scale(1); } }
+.cadre { border: 7px solid var(--mangue); border-radius: 30px; animation: pop .5s calc(var(--t) + var(--d)); }
+
+/* Bulles de texte à côté du téléphone */
+.note { width: 420px; font-family: SS3; font-weight: 600; font-size: 40px; line-height: 1.18; color: var(--texte); background: #fff; border-radius: 28px; padding: 26px 30px; box-shadow: 0 10px 0 rgba(36,59,122,.08); }
+.sombre .note { background: rgba(255,255,255,.1); color: #fff; box-shadow: none; border: 2px solid rgba(143,168,240,.4); }
+.note small { display: block; font-weight: 400; font-size: 30px; color: var(--muted); margin-top: 8px; }
+.sombre .note small { color: var(--ciel); }
+.note .nb { display: inline-grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--encre); color: #fff; font-family: PJS; font-weight: 800; font-size: 32px; margin-bottom: 12px; }
+.sombre .note .nb { background: var(--mangue); color: var(--texte); }
+
+/* Liste */
+.gains { left: 80px; right: 80px; display: flex; flex-direction: column; gap: 22px; }
+.gain { display: flex; align-items: center; gap: 26px; background: rgba(255,255,255,.08); border: 2px solid rgba(143,168,240,.35); border-radius: 28px; padding: 24px 30px; font-weight: 600; font-size: 40px; line-height: 1.15; color: #fff; }
+.gain .ok { flex: none; width: 62px; height: 62px; border-radius: 50%; background: var(--mangue); display: grid; place-items: center; }
+.gain .ok svg { width: 36px; height: 36px; }
+
+/* Moyens de paiement */
+.moyens { left: 80px; right: 80px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+.moyens i { font-style: normal; font-family: PJS; font-weight: 800; font-size: 34px; color: var(--encre); background: #fff; border: 3px solid var(--encre); border-radius: 40px; padding: 12px 28px; animation: pop .45s calc(var(--t) + var(--d)); }
+
+/* Noël */
+.sapin { font-size: 150px; line-height: 1; animation: pop .7s calc(var(--t) + var(--d)); }
+.neige { position: absolute; top: -40px; width: 14px; height: 14px; border-radius: 50%; background: #fff; opacity: .7; animation: tombe 7s calc(var(--t) + var(--d)) linear infinite; }
+@keyframes tombe { from { transform: translateY(0); } to { transform: translateY(2000px); } }
+.badge { font-family: PJS; font-weight: 800; font-size: 46px; color: var(--texte); background: var(--mangue); border-radius: 50px; padding: 20px 44px; text-align: center; line-height: 1.15; }
+
+.fictif { font-family: DMM; font-size: 22px; color: var(--muted); }
+.sombre .fictif { color: var(--ciel); }
+
+/* Fin */
+.final { inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 470px; }
+.final .logo { width: 680px; }
+.chemin { margin-top: 80px; display: flex; align-items: center; gap: 22px; font-family: PJS; font-weight: 800; font-size: 54px; color: #fff; }
+.chemin span { background: rgba(255,255,255,.1); border: 3px solid var(--ciel); border-radius: 26px; padding: 14px 28px; }
+.chemin b { color: var(--mangue); font-size: 60px; }
+.final .sous { margin-top: 40px; font-size: 40px; color: var(--ciel); text-align: center; line-height: 1.25; }
+.final .badge { margin-top: 70px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="coche" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#161B33" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="bulle" style="width:520px;height:520px;left:-180px;top:1300px;--x:120px;--y:-160px"></div>
+<div class="bulle" style="width:380px;height:380px;left:820px;top:80px;--x:-140px;--y:120px"></div>
+
+<!-- 1. Titre (0 → 7 s) -->
+<div class="scene sombre" style="--t:0s;--f:7s">
+  <div class="abs puce in" style="--d:.2s">Tutoriel · Enseignants</div>
+  <div class="abs titre in" style="top:330px;font-size:96px;--d:.5s">Votre plan de session<br><span class="m">en lecture</span></div>
+  <div class="abs gains" style="top:820px">
+    <div class="gain glisse" style="--d:1.6s"><span class="ok"><svg><use href="#coche"/></svg></span>Le modèle par groupes de niveau</div>
+    <div class="gain glisse" style="--d:2.3s"><span class="ok"><svg><use href="#coche"/></svg></span>Une fiche prête à imprimer</div>
+  </div>
+  <div class="abs badge pop" style="left:50%;top:1420px;transform:translateX(-50%);--d:3.4s;white-space:nowrap">5 étapes simples</div>
+</div>
+
+<!-- 2. Étape 1 : Ma classe → Plans de session (7 → 15 s) -->
+<div class="fond clair" style="--t:7s;--f:14.9s"></div>
+<div class="scene fonce" style="--t:7.1s;--f:15s">
+  <div class="abs puce in" style="--d:.2s">Étape 1</div>
+  <div class="abs titre in" style="top:220px;--d:.4s">Ouvrez<br><span class="m">« Plans de session »</span></div>
+  <div class="abs cap-tel in" style="left:60px;top:560px;--d:1s"><div class="cap-ecran"><img src="cap-classe.png" alt=""><i class="abs cadre" style="left:12px;top:389px;width:448px;height:180px;--d:3s"></i></div></div>
+  <div class="abs doigt" style="left:264px;top:1007px;--d:4.2s"></div>
+  <div class="abs note in" style="left:600px;top:820px;--d:2.2s">Ouvrez votre classe, puis touchez « Plans de session »</div>
+  <div class="abs fictif in" style="left:70px;top:1570px;--d:1.4s">Exemple fictif</div>
+</div>
+
+<!-- 3. Étape 2 : Nouveau plan → Lecture (15 → 23 s) -->
+<div class="scene sombre" style="--t:15s;--f:23s">
+  <div class="abs puce in" style="--d:.2s">Étape 2</div>
+  <div class="abs titre in" style="top:220px;--d:.4s">Choisissez<br><span class="m">« Lecture »</span></div>
+  <div class="abs cap-tel in" style="left:540px;top:560px;--d:1s"><div class="cap-ecran"><img src="cap-choix.png" alt=""><i class="abs cadre" style="left:20px;top:341px;width:432px;height:226px;--d:3.4s"></i></div></div>
+  <div class="abs doigt" style="left:744px;top:982px;--d:4.4s"></div>
+  <div class="abs note in" style="left:60px;top:740px;width:440px;--d:1.8s"><span class="nb">1</span><br>Touchez « Nouveau plan »</div>
+  <div class="abs note in" style="left:60px;top:1060px;width:440px;--d:3s"><span class="nb">2</span><br>Choisissez « Lecture, par groupes de niveau »</div>
+  <div class="abs fictif in" style="left:550px;top:1570px;--d:1.4s">Exemple fictif</div>
+</div>
+
+<!-- 4. Étape 3 : en-tête et objectifs (23 → 33 s) -->
+<div class="fond clair" style="--t:23s;--f:32.9s"></div>
+<div class="scene fonce" style="--t:23.1s;--f:33s">
+  <div class="abs puce in" style="--d:.2s">Étape 3</div>
+  <div class="abs titre in" style="top:220px;font-size:74px;--d:.4s">L’en-tête et<br><span class="m">les objectifs</span></div>
+  <div class="abs cap-tel in" style="left:60px;top:560px;--d:1s"><div class="cap-ecran"><div class="defil" style="position:relative;--y:-640px;--d:4.2s"><img src="cap-entete.png" alt=""><i class="abs cadre" style="left:22px;top:1160px;width:428px;height:330px;--d:6.6s"></i></div></div></div>
+  <div class="abs note in" style="left:600px;top:700px;--d:2s"><span class="nb">1</span><br>La semaine, le mois et les dates<small>L’IEP et l’école viennent de votre classe.</small></div>
+  <div class="abs note in" style="left:600px;top:1150px;--d:5.6s"><span class="nb">2</span><br>Pour chaque groupe : objectif du mois et de la semaine</div>
+  <div class="abs fictif in" style="left:70px;top:1570px;--d:1.4s">Exemple fictif</div>
+</div>
+
+<!-- 5. Étape 4 : chaque jour (33 → 44 s) -->
+<div class="scene sombre" style="--t:33s;--f:44s">
+  <div class="abs puce in" style="--d:.2s">Étape 4</div>
+  <div class="abs titre in" style="top:220px;font-size:74px;--d:.4s">Remplissez<br><span class="m">chaque jour</span></div>
+  <div class="abs cap-tel in" style="left:540px;top:560px;--d:1s"><div class="cap-ecran"><div class="defil" style="position:relative;--y:-1500px;--d:4.6s"><img src="cap-lundi.png" alt="" style="margin-top:-60px"></div></div></div>
+  <div class="abs note in" style="left:60px;top:640px;width:440px;--d:2s">Les 2 groupes ensemble<small>15 minutes</small></div>
+  <div class="abs note in" style="left:60px;top:900px;width:440px;--d:4.8s">Puis chaque groupe<small>30 minutes</small></div>
+  <div class="abs note in" style="left:60px;top:1160px;width:440px;--d:7s">Objectifs, activités, stratégies, matériel</div>
+  <div class="abs moyens" style="top:1640px">
+    <i style="--d:8.2s">Lundi</i><i style="--d:8.5s">Mardi</i><i style="--d:8.8s">Jeudi</i><i style="--d:9.1s">Vendredi</i>
+  </div>
+</div>
+
+<!-- 6. Étape 5 : la fiche à imprimer (44 → 55 s) -->
+<div class="fond clair" style="--t:44s;--f:54.9s"></div>
+<div class="scene fonce" style="--t:44.1s;--f:55s">
+  <div class="abs puce in" style="--d:.2s">Étape 5</div>
+  <div class="abs titre in" style="top:220px;font-size:74px;--d:.4s">Imprimez<br><span class="m">votre fiche</span></div>
+  <div class="abs in" style="left:40px;top:560px;width:1000px;padding:14px;background:#fff;border-radius:26px;box-shadow:0 24px 50px rgba(22,27,51,.18);--d:1s"><img src="cap-fiche-p1.png" alt="" style="display:block;width:100%"></div>
+  <div class="abs note in" style="left:60px;top:1240px;width:440px;--d:2.6s"><span class="nb">1</span><br>Touchez « Fiche à imprimer »</div>
+  <div class="abs note in" style="left:560px;top:1240px;width:460px;--d:4.2s"><span class="nb">2</span><br>Imprimez ou « Enregistrer au format PDF »</div>
+  <div class="abs gains" style="top:1660px"><div class="gain glisse" style="--d:6s;background:#fff;color:var(--texte);border-color:var(--trait)"><span class="ok"><svg><use href="#coche"/></svg></span>A4 paysage, 2 pages</div></div>
+  <div class="abs fictif in" style="left:60px;top:1180px;--d:1.4s">Exemple fictif</div>
+</div>
+
+<!-- 7. Astuces (55 → 63 s) -->
+<div class="scene sombre" style="--t:55s;--f:63s">
+  <div class="abs puce in" style="--d:.2s">Astuces</div>
+  <div class="abs titre in" style="top:220px;font-size:76px;--d:.4s">Gagnez du temps<br><span class="m">chaque semaine</span></div>
+  <div class="abs gains" style="top:640px">
+    <div class="gain glisse" style="--d:1.4s"><span class="ok"><svg><use href="#coche"/></svg></span>« Repartir de la semaine précédente » : le plan est recopié, vous changez ce qu’il faut</div>
+    <div class="gain glisse" style="--d:3.6s"><span class="ok"><svg><use href="#coche"/></svg></span>Le même modèle existe en mathématiques</div>
+    <div class="gain glisse" style="--d:5.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Sans connexion : tout est enregistré sur le téléphone</div>
+  </div>
+</div>
+
+<!-- 8. Fin (63 → 70 s) -->
+<div class="scene sombre" style="--t:63s;--f:999s">
+  <div class="abs final">
+    <img class="logo pop" src="../ficheo-logo-blanc.svg" alt="Fichéo" style="--d:.3s">
+    <div class="chemin in" style="--d:1.1s;font-size:48px"><span>Ma classe</span><b>→</b><span>Plans de session</span></div>
+    <div class="sous in" style="--d:1.9s">Lecture et mathématiques,<br>par groupes de niveau.</div>
+  </div>
+</div>
+</body></html>

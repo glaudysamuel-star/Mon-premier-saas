@@ -13,3 +13,6 @@ Ajouter la bande son à la vidéo : `ffmpeg -i ficheo-tiktok.mp4 -i bande-son.wa
 
 ## Refaire la version avec voix off
 `DUREE=26.5 python3 sons.py && python3 voix.py VOCAL.m4a`, puis `node rendu.js 26.5 image.mp4` et ajouter `bande-son-voix.wav` avec la commande ffmpeg du haut. Les blocs de parole sont repérés dans `voix.py` (`PLACEMENT`) : à refaire pour un nouveau vocal.
+
+## Autres tutoriels
+- `plan-session-lecture/` : « Plan de session en lecture » pour les enseignants (70 s, voir son `LISEZMOI.md`).

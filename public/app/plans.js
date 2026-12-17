@@ -90,8 +90,8 @@ function choisirModelePlan(id) {
   bg.className = "sheet-bg";
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mpTitle"><h2 id="mpTitle">Quel plan de session ?</h2>
     <p>Choisissez le modèle. Vous pourrez en faire un de chaque pour la même semaine.</p>
-    <button class="card class-card choix-plan" data-type="groupes:lecture"><span class="badge">${ic("book")}</span><span class="grow"><h2>Lecture, par groupes de niveau</h2><span class="muted">Lundi, mardi, jeudi, vendredi : les 2 groupes ensemble, puis chaque groupe</span></span></button>
-    <button class="card class-card choix-plan" data-type="groupes:maths"><span class="badge">${ic("cal")}</span><span class="grow"><h2>Mathématiques, par groupes de niveau</h2><span class="muted">Même modèle, pour les mathématiques</span></span></button>
+    <button class="card class-card choix-plan" data-type="groupes:lecture"><span class="badge">${ic("edit")}</span><span class="grow"><h2>Lecture, par groupes de niveau</h2><span class="muted">Lundi, mardi, jeudi, vendredi : les 2 groupes ensemble, puis chaque groupe</span></span></button>
+    <button class="card class-card choix-plan" data-type="groupes:maths"><span class="badge">${ic("plussq")}</span><span class="grow"><h2>Mathématiques, par groupes de niveau</h2><span class="muted">Même modèle, pour les mathématiques</span></span></button>
     <button class="card class-card choix-plan" data-type="classique"><span class="badge mango">${ic("cal")}</span><span class="grow"><h2>Plan hebdomadaire</h2><span class="muted">Du lundi au vendredi, 2 séances par jour</span></span></button>
   </div>`;
   document.body.appendChild(bg);
