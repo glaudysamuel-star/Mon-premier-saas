@@ -893,6 +893,15 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .cs-min { width: 95mm; } .cs-rep { width: 70mm; }
 .cs-titre { margin: 12mm auto 10mm; padding: 2mm 8mm; border: 1.5pt solid #000; font: 700 18pt 'Fiche Serif', 'Times New Roman', serif; letter-spacing: .04em; }
 .cs-corps { font-size: 12pt; }
+.lc-fiche { font-family: 'Fiche Serif', 'Times New Roman', serif; color: #000; }
+.lc-titre { width: max-content; margin: 5mm auto 4mm; }
+.lc-info, .lc-eff, .lc-fait { font-size: 11pt; margin: 0 0 3mm; }
+.lc-info span, .lc-eff span { margin-left: 12mm; }
+.lc-bas { display: flex; justify-content: space-between; align-items: baseline; margin-top: 3mm; break-inside: avoid; }
+.lc-bas p { margin: 0; }
+.lc-t td { height: 6.2mm; }
+.lc-t td { font-size: 10pt; }
+.lc-t td.nom { padding-left: 2mm; }
 .cs-corps p { margin: 0 0 4mm !important; line-height: 1.4; }
 .cs-corps .cs-nom { text-align: center; font-size: 14pt; margin: 1mm 0 5mm !important; }
 .cs-corps .cs-exact { text-align: right; margin-top: 6mm !important; }

@@ -120,6 +120,11 @@ const { ok, section, fin } = suite("01-parcours");
       ok(/essai gratuit/i.test(await texteImprime(p)), "essai : la mention « essai gratuit » est imprimée en bas de page");
       ok(sql("SELECT COUNT(*) n FROM impressions WHERE user_id = 'dev:2' AND pendant = 'essai'")[0].n >= 1, "impression comptée dans les statistiques");
 
+      // Liste de classe
+      await p.goto(`${B}/app/#/classe/${idClasse}/liste`); await p.waitForSelector("#fiche .lc-t"); await sleep(300);
+      const lc = await p.textContent("#fiche");
+      ok(/LISTE DE CLASSE/.test(lc) && (await p.$$("#fiche .lc-t tbody tr")).length === (await p.evaluate((id) => state.store.classes[id].data.eleves.length, idClasse)) && /Effectif/.test(lc),
+        "liste de classe : un élève par ligne, effectif, prête à imprimer");
       // Plan de session
       await p.goto(`${B}/app/#/classe/${idClasse}/plans`); await p.waitForSelector("#newPlan"); await p.click("#newPlan");
       await p.waitForSelector(".choix-plan"); ok((await p.$$(".choix-plan")).length === 3, "nouveau plan : choix entre Lecture, Mathématiques (groupes de niveau) et plan hebdomadaire");

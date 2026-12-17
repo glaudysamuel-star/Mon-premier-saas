@@ -15,7 +15,7 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 
 | Fichier | Ce qu'il teste | Résultat |
 |---|---|---|
-| `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 101 / 101 (17/12/2026 : plan de session Lecture par groupes de niveau) |
+| `tests/01-parcours.js` | Parcours enseignant complet, téléphone puis ordinateur, et site public | ✅ 103 / 103 (17/12/2026 : liste de classe imprimable) |
 | `tests/02-paiement.js` | Tous les scénarios de paiement en mode test, avec l'année scolaire (fin au 31 août, rachat) et le carnet | ✅ 52 / 52 |
 | `tests/03-protection.js` | Pas de fiche imprimable sans droit, un paiement = un seul droit | ✅ 34 / 34 |
 | `tests/04-securite.js` | Admin sans droits, données des autres, entrées invalides, attaques courantes | ✅ 45 / 45 |

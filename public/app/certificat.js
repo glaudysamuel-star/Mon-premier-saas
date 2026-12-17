@@ -96,7 +96,53 @@ function renderCertificat(id, eid) {
   fit(); window.onresize = fit;
 }
 
+// ---------- Liste de classe (A4 vertical) : tous les élèves, imprimée dès qu'ils sont saisis ----------
+function ficheListe(d, alpha) {
+  d = lieux(d);
+  const el = (d.eleves || []).filter((e) => e && typeof e === "object").slice();
+  if (alpha) el.sort((a, b) => String(a.nom || "").localeCompare(String(b.nom || ""), "fr"));
+  const g = el.filter((e) => e.sexe === "G").length, f = el.filter((e) => e.sexe === "F").length;
+  const drena = String(d.drena || "").trim().toUpperCase(), de = /^[AEIOUYÉH]/.test(drena) ? "D’" : "DE ";
+  return `<div class="cs-head">
+      <div class="cs-min"><p>MINISTERE DE L’EDUCATION NATIONALE<br>ET DE L’ALPHABETISATION</p><p class="tiret">------------------------------</p>
+        <p class="g">DIRECTION REGIONALE ${drena ? de + esc(drena) : "DE " + pts(20)}</p><p class="tiret">------------------------------</p>
+        <p class="g">IEPP ${esc(String(sansIeppCert(d.iepp)).toUpperCase()) || pts(20)}</p><p class="tiret">------------------------------</p>
+        <p class="g">EPP ${esc(String(sansEpp(d.ecole)).toUpperCase()) || pts(24)}</p></div>
+      <div class="cs-rep"><p class="g">REPUBLIQUE DE COTE D’IVOIRE</p><p class="i">Union – Discipline – Travail</p><p class="tiret">---------------------------</p>
+        <p style="margin-top:3mm">Année scolaire : <b>${esc(d.annee || "")}</b></p></div>
+    </div>
+    <div class="cs-titre lc-titre">LISTE DE CLASSE</div>
+    <p class="lc-info">Classe : <b>${esc(d.classe || niveauClasse(d) || "")}</b><span>Enseignant(e) : <b>${esc(d.enseignant || (typeof nomFichesActuel === "function" && nomFichesActuel()) || state.user?.name || "")}</b></span></p>
+    <table class="dv lc-t"><colgroup><col style="width:10mm"><col style="width:28mm"><col><col style="width:12mm"><col style="width:26mm"><col style="width:36mm"></colgroup>
+      <thead><tr><th>N°</th><th>MATRICULE</th><th>NOM ET PRENOMS</th><th>SEXE</th><th>DATE DE NAISSANCE</th><th>OBSERVATIONS</th></tr></thead>
+      <tbody>${el.map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.matricule || "")}</td><td class="nom">${esc(String(e.nom || "").toUpperCase())}</td><td>${e.sexe === "G" ? "G" : e.sexe === "F" ? "F" : ""}</td><td>${esc(dateFrCourte(e.dateNaissance))}</td><td></td></tr>`).join("")}</tbody></table>
+    <div class="lc-bas"><p class="lc-eff">Effectif : <b>${el.length}</b><span>Garçons : <b>${g}</b></span><span>Filles : <b>${f}</b></span></p>
+    <p class="lc-fait">Fait à ${pts(30)}, le ${pts(24)}</p></div>`;
+}
+function renderListeClasse(id) {
+  const cl = state.store.classes[id];
+  if (!cl || cl.deleted) { location.hash = "#/"; return; }
+  const d = cl.data, n = (d.eleves || []).length;
+  if (!n) { toast("Ajoutez d’abord les élèves de votre classe."); location.hash = `#/classe/${id}`; return; }
+  const alpha = localStorage.getItem("ficheo:liste:alpha") === "1";
+  document.body.classList.add("print-mode");
+  setView(`<div class="no-print">
+      <a href="#/classe/${id}" class="btn btn-text back">${ic("back")} Ma classe</a>
+      <div class="page-head"><div><h1>Liste de classe</h1><p class="muted">${esc(d.classe || "Ma classe")} · <span class="num">${n}</span> élève${n > 1 ? "s" : ""} · A4 vertical.</p></div></div>
+      <label class="check" style="margin-bottom:14px"><input type="checkbox" id="lcAlpha" ${alpha ? "checked" : ""}><span>Ranger par ordre alphabétique</span></label>
+      <p class="muted small" style="margin-bottom:12px">Le matricule et la date de naissance se remplissent dans les détails de chaque élève (Ma classe).</p>
+      <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
+    </div>
+    <div class="fiche-wrap"><div class="fiche nf-fiche lc-fiche" id="fiche">${ficheListe(d, alpha)}</div></div>`);
+  const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
+  $("#lcAlpha").onchange = (ev) => { localStorage.setItem("ficheo:liste:alpha", ev.target.checked ? "1" : "0"); const f = $("#fiche"), fl = f.querySelector(".filigrane"); f.innerHTML = ficheListe(state.store.classes[id].data, ev.target.checked); if (fl) f.appendChild(fl); fit(); };
+  porteImpression("liste", `${id}:liste`);
+  fit(); window.onresize = fit;
+}
+
 function routeCertificat(hash) {
+  const l = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/liste$/);
+  if (l) { renderListeClasse(l[1]); return true; }
   const m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/certificat\/([A-Za-z0-9_-]{1,64})$/);
   if (m) { renderCertificat(m[1], m[2]); return true; }
   return false;

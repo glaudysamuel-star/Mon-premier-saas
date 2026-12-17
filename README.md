@@ -68,6 +68,9 @@ Fichiers CSV lus par Excel ou Google Sheets en français (« ; », UTF-8 avec BO
 - **Tableau récapitulatif** (*Tableau récapitulatif → Exporter (Excel)*) : en-tête, garçons, filles, tableau alphabétique, âges, effectifs, chants et récitations. Payant comme son impression (essai, année scolaire, ou fiche « recap » débloquée avec le carnet) ; compté `recap-export`.
 - **Notes** : évaluations et bilan annuel (déjà existant, compté `notes-export`).
 
+## Liste de classe
+Dans *Ma classe → Imprimer la liste de classe* : liste A4 portrait (en-tête du ministère, DRENA, IEPP, école ; classe, enseignant ; N°, matricule, nom et prénoms, sexe, date de naissance, observations ; effectif, garçons, filles ; « Fait à … le … »). Case « Ranger par ordre alphabétique ». Impression de type `liste`, mêmes droits que les autres fiches.
+
 ## Certificat de scolarité
 Dans *Ma classe → détails d'un élève (⋯) → Certificat de scolarité* : l'enseignant imprime le certificat sur le modèle du primaire (en-tête du ministère, DRENA, IEPP et école de l'enseignant ; identité de l'élève ; tableau « Sa scolarité s'établit comme suit » ; appréciation générale, travail, conduite, motif du départ ; cadre du directeur : nom, cachet, signature). A4 portrait. La ligne de l'année en cours se remplit seule (classe, moyenne annuelle, classement, décision de fin d'année) quand le bilan annuel est calculé (CP1 à CM1) ; le tableau ne contient que l'année en cours. Compléments facultatifs rangés dans l'élève (`e.cert` : lieu de naissance, acte de naissance, appréciation, travail, conduite, motif) et nom du directeur dans la classe (`d.directeurNom`). Code : `public/app/certificat.js` ; impression de type `certificat`, mêmes droits que les autres fiches.
 

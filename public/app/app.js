@@ -988,6 +988,7 @@ function renderClass(id) {
       <div class="row-actions">
         <button id="addPupil" class="btn btn-accent">${ic("plus")} Ajouter un élève</button>
         <button id="pasteList" class="btn btn-ghost">${ic("clip")} Coller une liste</button>
+        <a id="printList" class="btn btn-ghost" href="#/classe/${id}/liste">${ic("print")} Imprimer la liste de classe</a>
         <button id="exportList" class="btn btn-ghost">${ic("download")} Exporter la liste (Excel)</button>
       </div>
     </section>
