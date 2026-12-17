@@ -16,3 +16,4 @@ Ajouter la bande son à la vidéo : `ffmpeg -i ficheo-tiktok.mp4 -i bande-son.wa
 
 ## Autres tutoriels
 - `plan-session-lecture/` : « Plan de session en lecture » pour les enseignants (70 s, voir son `LISEZMOI.md`).
+- `abonnement/` : « S’abonner et payer » pour les enseignants (63 s, voir son `LISEZMOI.md`).
