@@ -5,7 +5,7 @@
 
 const PROFILS = [
   { k: "enseignant", nom: "Enseignant tenant de classe", aide: "Votre classe, les notes et moyennes, vos fiches PNAPAS." },
-  { k: "directeur", nom: "Directeur d’école", aide: "Votre école et ses enseignants. Vous gardez aussi « Mes classes » si vous tenez une classe." },
+  { k: "directeur", nom: "Directeur d’école", aide: "Votre école et ses enseignants, le code de l’école à partager." },
   { k: "conseiller", nom: "Conseiller pédagogique", aide: "Les écoles de votre secteur et leurs chiffres, vos bulletins de visite." },
   { k: "inspection", nom: "Inspection (IEPP)", aide: "Inspecteur, conseiller principal, intendance, conseillers extrascolaires, services : les chiffres de toute la circonscription." },
 ];
@@ -16,18 +16,26 @@ const CE_QUE_VOIT_LE_DIRECTEUR = "Le directeur verra seulement des chiffres de v
 const MSG_HORS_LIGNE_ECOLE = "Connectez-vous à internet pour voir votre école.";
 
 // Choix du profil (inscription et Mon compte) : grandes cartes à toucher, une seule choisie
-function choixProfil(actuel) {
+// Directeur : case « Je tiens aussi une classe » (cochée = « Mes classes » ; vide = seulement l'école)
+function choixProfil(actuel, tient = state.user?.profil === "directeur" ? state.user.tientClasse !== false : false) {
   return `<div class="profils" role="radiogroup" aria-label="Votre profil">${PROFILS.map((p) => `<button type="button" class="offre profil ${p.k === actuel ? "on" : ""}" data-profil="${p.k}" role="radio" aria-checked="${p.k === actuel}">
-    <span class="radio" aria-hidden="true"></span><span class="grow"><b>${p.nom}</b><span class="muted small">${p.aide}</span></span></button>`).join("")}</div>`;
+    <span class="radio" aria-hidden="true"></span><span class="grow"><b>${p.nom}</b><span class="muted small">${p.aide}</span></span></button>`).join("")}</div>
+    <label class="check tient-classe" ${actuel === "directeur" ? "" : "hidden"}><input type="checkbox" name="tientClasse" ${tient ? "checked" : ""}>
+      <span><b>Je tiens aussi une classe</b><br><span class="muted small">Cochez si vous enseignez dans une classe : vous aurez « Mes classes ». Sinon, laissez vide.</span></span></label>`;
 }
 function brancherChoixProfil(racine, onChange) {
   const boutons = racine.querySelectorAll("[data-profil]");
   boutons.forEach((b) => b.onclick = () => {
     boutons.forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); });
+    const t = racine.querySelector(".tient-classe"); if (t) t.hidden = b.dataset.profil !== "directeur";
     onChange && onChange(b.dataset.profil);
   });
 }
 const profilChoisi = (racine) => racine.querySelector("[data-profil].on")?.dataset.profil || "enseignant";
+// À envoyer au serveur seulement pour un directeur
+const tientClasseChoisi = (racine) => (profilChoisi(racine) === "directeur" ? !!racine.querySelector("[name=tientClasse]")?.checked : undefined);
+// Directeur sans classe : l'accueil ne propose pas « Mes classes » (sauf s'il en a déjà)
+const sansMesClasses = () => profilDe(state.user) === "directeur" && state.user?.tientClasse === false;
 
 // Accueil : carte d'entrée vers l'espace du profil (au-dessus de « Mes classes »)
 function carteEspaceProfil() {
@@ -75,7 +83,7 @@ function brancherProfilCompte() {
     const b = $("#enregProfil"), err = $("#profilErr"); b.disabled = true; err.hidden = true;
     const u = state.user;
     try {
-      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: u.name, whatsapp: u.whatsapp, profil: profilChoisi(box) }) });
+      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: u.name, whatsapp: u.whatsapp, profil: profilChoisi(box), tientClasse: tientClasseChoisi(box) }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       $("#profilActuel").textContent = nomProfil(profilDe(r.user)); $("details", box).open = false;
       toast("Profil enregistré."); chargerMonEcole();

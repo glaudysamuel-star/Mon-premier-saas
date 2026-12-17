@@ -290,6 +290,14 @@ function renderHome() {
       <span class="muted">${esc(d.ecole || "École non renseignée")} · <span class="num">${n}</span> élève${n > 1 ? "s" : ""}</span></span>
       ${ic("chev", "ic chev")}</a>`;
   }).join("");
+  if (!list.length && sansMesClasses()) {
+    // Directeur qui ne tient pas de classe : son école d'abord, sans « Mes classes »
+    setView(`${bandeauPaiement()}${banniereAcces()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mon école</h1></div></div>${carteEspaceProfil()}
+      <p class="muted small" id="sansClasse" style="margin:4px 4px 16px">Vous tenez aussi une classe ? Cochez « Je tiens aussi une classe » dans <a href="#/compte">Mon compte</a>.</p>
+      <span id="newClass" hidden></span>${carteInstaller()}`);
+    majCommunaute(); brancherInstaller(); majCarteEcole();
+    return;
+  }
   setView(`${bandeauPaiement()}${banniereAcces()}${carteEspaceProfil()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
     ${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches.</p></div>`}
     <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>
@@ -908,7 +916,7 @@ function renderBienvenue() {
     const b = $("button[type=submit]", f); b.disabled = true;
     let source = null; try { source = JSON.parse(localStorage.getItem("ficheo:source")); } catch {}
     try {
-      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, profil: profilChoisi(f), cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
+      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, profil: profilChoisi(f), tientClasse: tientClasseChoisi(f), cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       // le nom choisi devient le nom du maître des classes qui n'en ont pas
       liveClasses().forEach((c) => { if (!c.data.enseignant) update(c.id, (d) => { d.enseignant = r.user.name; }); });

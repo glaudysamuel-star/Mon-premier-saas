@@ -110,7 +110,7 @@ async function ensureSchema(db) {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
-      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER" },
+      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -217,6 +217,8 @@ const vueUser = (u) => ({
   drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", onboarded: !!(u.whatsapp && u.cgu_at), role: u.role || "user",
   profil: PROFILS.includes(u.profil) ? u.profil : "enseignant",
   nomFiches: u.nom_fiches || null, classesMax: classesMax(u),
+  // Directeur : tient-il aussi une classe ? (inconnu pour les comptes d'avant la case : oui, rien ne change pour eux)
+  tientClasse: u.tient_classe !== 0,
 });
 // Anti-partage d'un compte entre collègues : au plus CLASSES_MAX classes par année scolaire (l'admin peut en accorder plus ;
 // les classes des années passées ne comptent pas),
@@ -307,7 +309,9 @@ function validerProfil(b) {
   // Profil : enseignant, directeur ou conseiller (absent = inchangé)
   const profil = b.profil === undefined ? null : String(b.profil);
   if (profil !== null && !PROFILS.includes(profil)) erreurs.profil = "Choisissez votre profil.";
-  return { nom, whatsapp, drena, iepp, secteur, profil, erreurs };
+  // Case « Je tiens aussi une classe » du directeur (absente = inchangée)
+  const tientClasse = typeof b.tientClasse === "boolean" ? (b.tientClasse ? 1 : 0) : null;
+  return { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, erreurs };
 }
 // Source de la visite (publicité, lien) : seulement des champs connus, courts
 function nettoyerSource(src) {
@@ -459,7 +463,7 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/inscription" && method === "POST") {
     if (!(await limite(env, "insc:" + user.id, 10, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, secteur, profil, erreurs } = validerProfil(b);
+    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, erreurs } = validerProfil(b);
     if (b.cgu !== true) erreurs.cgu = "Cochez la case pour accepter les conditions d'utilisation.";
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     const opsProfil = [];
@@ -475,6 +479,7 @@ async function handleApi(req, env, ctx) {
          essai_fin = COALESCE(essai_fin, ?4), source = COALESCE(source, ?5), drena = ?7, iepp = ?8, secteur = ?9 WHERE id = ?6`
     ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS + bonus * 86400_000, nettoyerSource(b.source), user.id, drena, iepp, secteur).run();
     if (profil) await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET profil = ? WHERE id = ?`).bind(profil, user.id)]);
+    if (tientClasse !== null) await env.DB.prepare(`UPDATE users SET tient_classe = ? WHERE id = ?`).bind(tientClasse, user.id).run();
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u, now) });
   }
@@ -526,7 +531,7 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/profil" && method === "POST") {
     if (!(await limite(env, "profil:" + user.id, 20, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, secteur, profil, erreurs } = validerProfil(b);
+    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, erreurs } = validerProfil(b);
     // Comptes inscrits avant ces champs : facultatifs tant qu'ils ne sont pas envoyés ; un champ laissé vide garde l'ancienne valeur
     for (const k of ["drena", "iepp", "secteur"]) if (b[k] === undefined || (String(b[k]).trim() === "" && !user[k])) delete erreurs[k];
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
@@ -534,8 +539,8 @@ async function handleApi(req, env, ctx) {
     const refus = profil ? await changementProfil(env, user, profil, opsProfil) : null;
     if (refus) return json({ error: refus, erreurs: { profil: refus } }, 409);
     const garde = (k, v) => (erreurs[k] === undefined && v.length >= 2 ? v : null);
-    await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp), secteur = COALESCE(?, secteur), profil = COALESCE(?, profil) WHERE id = ?`)
-      .bind(nom, whatsapp, garde("drena", drena), garde("iepp", iepp), garde("secteur", secteur), profil, user.id)]);
+    await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp), secteur = COALESCE(?, secteur), profil = COALESCE(?, profil), tient_classe = COALESCE(?, tient_classe) WHERE id = ?`)
+      .bind(nom, whatsapp, garde("drena", drena), garde("iepp", iepp), garde("secteur", secteur), profil, tientClasse, user.id)]);
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u) });
   }

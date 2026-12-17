@@ -382,6 +382,8 @@ textarea.input.short { min-height: 64px; }
 .check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 15px; line-height: 1.5; }
 .check input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--color-primary); }
 .check a { color: var(--color-info); font-weight: 600; }
+.tient-classe { margin: 4px 0 6px; padding: 14px 16px; border: 2px solid var(--color-accent, #F4A621); border-radius: 18px; background: #FFF8EC; }
+.tient-classe[hidden] { display: none; }
 /* Impression verrouillée, filigrane, offres (Phase 5.3–5.4) */
 .fiche { position: relative; }
 .filigrane { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 46px 34px; padding: 20px; z-index: 5; }
