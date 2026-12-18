@@ -5,7 +5,7 @@
 import numpy as np, wave, os
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "91"))
+DUREE = float(os.environ.get("DUREE", "88.5"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -79,22 +79,24 @@ while debut < fin_musique:
     m += 1; debut += MESURE
 poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord final tenu
 
-# ---------- Effets (temps de video.html) ----------
+# ---------- Effets (temps de video.html, calés sur la voix off) ----------
 effets = vide()
-for tc in (7.0, 15.0, 23.0, 30.0, 37.0, 45.0, 52.0, 60.0, 67.0, 75.0, 83.0):
+for tc in (10.3, 18.1, 26.0, 31.1, 35.6, 44.5, 50.9, 59.6, 66.7, 73.6, 79.8):
     poser(effets, souffle(), tc - 0.35, 0.22)
-for tp in (1.4, 2.4, 3.4): poser(effets, pop(), tp, 0.18)                  # titre
-for tp in (8.7, 9.1, 10.7): poser(effets, pop(), tp, 0.2)                   # public ou privé
-for tp in (16.4, 17.2, 17.6): poser(effets, pop(), tp, 0.2); poser(effets, pop(900, 500, 0.08), 19.8, 0.3)   # rejoindre
-for tp in (24.9, 25.1, 26.5): poser(effets, pop(), tp, 0.2)                 # l'inspecteur accepte
-poser(effets, pop(), 32.0, 0.2); poser(effets, pop(900, 500, 0.08), 33.4, 0.3)    # ouvrir l'espace
-for tp in (38.7, 39.1, 40.7): poser(effets, pop(), tp, 0.2)                 # tableau de bord
-for tp in (46.6, 48.8): poser(effets, pop(), tp, 0.2); poser(effets, pop(900, 500, 0.08), 50.4, 0.3)        # effectifs
-for tp in (52.8, 54.2, 54.6, 55.0, 55.4, 55.8): poser(effets, pop(), tp, 0.15)   # la fiche
-for tp in (61.7, 62.1, 63.5): poser(effets, pop(), tp, 0.2)                 # évaluations
-for tp in (68.6, 69.0, 70.6): poser(effets, pop(), tp, 0.2)                 # CEPE
-for tp in (76.7, 77.1, 78.7, 79.1): poser(effets, pop(), tp, 0.2)           # écoles saisies
-poser(effets, cloche(784), 83.3, 0.25); poser(effets, cloche(1174.7), 86.6, 0.2)   # fin
+for tp in (4.9, 7.2, 9.0): poser(effets, pop(), tp, 0.18)                   # titre
+for tp in (12.0, 12.4, 16.0): poser(effets, pop(), tp, 0.2)                 # public ou privé
+for tp in (19.5, 22.7): poser(effets, pop(), tp, 0.2)
+poser(effets, pop(900, 500, 0.08), 24.4, 0.3)                               # rejoindre
+for tp in (27.7, 28.1, 29.4): poser(effets, pop(), tp, 0.2)                 # l'inspecteur accepte
+poser(effets, pop(), 32.4, 0.2); poser(effets, pop(900, 500, 0.08), 33.2, 0.3)    # ouvrir l'espace
+for tp in (37.2, 37.6, 40.8): poser(effets, pop(), tp, 0.2)                 # tableau de bord
+for tp in (46.1, 49.4): poser(effets, pop(), tp, 0.2)
+poser(effets, pop(900, 500, 0.08), 50.1, 0.3)                               # effectifs
+for tp in (51.7, 53.5, 54.6, 55.8, 56.7, 57.9): poser(effets, pop(), tp, 0.15)   # la fiche
+for tp in (61.3, 61.7, 65.1): poser(effets, pop(), tp, 0.2)                 # évaluations
+for tp in (68.3, 68.7, 70.3): poser(effets, pop(), tp, 0.2)                 # CEPE
+for tp in (75.2, 75.6, 77.2, 78.0): poser(effets, pop(), tp, 0.2)           # écoles saisies
+poser(effets, cloche(784), 80.1, 0.25); poser(effets, cloche(1174.7), 84.7, 0.2)   # fin
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]

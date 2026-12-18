@@ -3,7 +3,8 @@
 <head><meta charset="utf-8">
 <!-- Tutoriel « L’espace examens et concours ». Rendu : node rendu.js (voir LISEZMOI.md).
      Chaque scène a son début --t et sa fin --f (secondes) ; ses éléments apparaissent à --t + --d.
-     Captures réelles de l'application (captures.js, données fictives) ; aucun prix (règle des vidéos). -->
+     Captures réelles de l'application (captures.js, données fictives) ; aucun prix (règle des vidéos).
+     Scènes calées sur les paragraphes de voix-off.mp3 (pauses : 0 · 10,6 · 18,4 · 26,3 · 31,4 · 35,9 · 44,9 · 51,2 · 60,0 · 67,0 · 73,9 · 80,1 s). -->
 <style>
 @font-face { font-family: PJS; src: url(../pjs.ttf); font-weight: 200 800; }
 @font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Ky461EN.ttf); font-weight: 400; }
@@ -106,42 +107,42 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
 <div class="bulle" style="width:520px;height:520px;left:-180px;top:1300px;--x:120px;--y:-160px"></div>
 <div class="bulle" style="width:380px;height:380px;left:820px;top:80px;--x:-140px;--y:120px"></div>
 
-<!-- 1. Titre (0 → 7 s) -->
-<div class="scene sombre" style="--t:0s;--f:7s">
+<!-- 1. Titre (0,0 → 10,3 s) -->
+<div class="scene sombre" style="--t:0.0s;--f:10.3s">
   <div class="abs puce in" style="--d:.2s">Tutoriel · Inspection</div>
   <div class="abs titre in" style="top:330px;font-size:86px;--d:.5s">L’espace<br><span class="m">examens et concours</span></div>
   <div class="abs gains" style="top:820px">
-    <div class="gain glisse" style="--d:1.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Effectifs par classe et par école</div>
-    <div class="gain glisse" style="--d:2.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Résultats des évaluations</div>
-    <div class="gain glisse" style="--d:3.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Résultats du CEPE</div>
+    <div class="gain glisse" style="--d:4.9s"><span class="ok"><svg><use href="#coche"/></svg></span>Effectifs par classe et par école</div>
+    <div class="gain glisse" style="--d:7.2s"><span class="ok"><svg><use href="#coche"/></svg></span>Résultats des évaluations</div>
+    <div class="gain glisse" style="--d:9s"><span class="ok"><svg><use href="#coche"/></svg></span>Résultats du CEPE</div>
   </div>
 </div>
 
-<!-- 2. À savoir : école publique ou privée (7 → 15 s) -->
-<div class="fond clair" style="--t:7s;--f:14.9s"></div>
-<div class="scene fonce" style="--t:7.1s;--f:15s">
+<!-- 2. À savoir : école publique ou privée (10,3 → 18,1 s) -->
+<div class="fond clair" style="--t:10.3s;--f:18.0s"></div>
+<div class="scene fonce" style="--t:10.4s;--f:18.1s">
   <div class="abs puce in" style="--d:.2s">À savoir</div>
   <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">École publique<br><span class="m">ou privée ?</span></div>
   <div class="abs cap-tel in" style="left:60px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-type.png" alt=""><i class="abs cadre" style="left:26px;top:606px;width:420px;height:138px;--d:2s"></i></div></div>
   <div class="abs note in" style="left:600px;top:700px;--d:1.6s">Directeurs et enseignants l’indiquent à l’inscription</div>
-  <div class="abs note in" style="left:600px;top:1060px;--d:3.6s">Déjà inscrit ?<small>Mon compte → « Votre école est »</small></div>
+  <div class="abs note in" style="left:600px;top:1060px;--d:5.6s">Déjà inscrit ?<small>Mon compte → « Votre école est »</small></div>
   <div class="abs fictif in" style="left:70px;top:1570px;--d:1.2s">Exemple fictif</div>
 </div>
 
-<!-- 3. Étape 1 : rejoindre l'inspection (15 → 23 s) -->
-<div class="scene sombre" style="--t:15s;--f:23s">
+<!-- 3. Étape 1 : rejoindre l'inspection (18,1 → 26,0 s) -->
+<div class="scene sombre" style="--t:18.1s;--f:26.0s">
   <div class="abs puce in" style="--d:.2s">Étape 1</div>
   <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">Rejoignez<br><span class="m">votre inspection</span></div>
-  <div class="abs cap-tel in" style="left:540px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-rejoindre.png" alt=""><i class="abs cadre" style="left:12px;top:332px;width:448px;height:122px;--d:2.2s"></i></div></div>
-  <div class="abs doigt" style="left:744px;top:1024px;--d:4.6s"></div>
+  <div class="abs cap-tel in" style="left:540px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-rejoindre.png" alt=""><i class="abs cadre" style="left:12px;top:332px;width:448px;height:122px;--d:4.6s"></i></div></div>
+  <div class="abs doigt" style="left:744px;top:1024px;--d:6s"></div>
   <div class="abs note in" style="left:60px;top:640px;width:440px;--d:1.4s">Mon inspection : tapez le code de l’inspection</div>
-  <div class="abs note in" style="left:60px;top:990px;width:440px;--d:2.6s">Ma fonction :<small>« Service : examens et concours »</small></div>
+  <div class="abs note in" style="left:60px;top:990px;width:440px;--d:4.6s">Ma fonction :<small>« Service : examens et concours »</small></div>
   <div class="abs fictif in" style="left:550px;top:1570px;--d:1.2s">Exemple fictif</div>
 </div>
 
-<!-- 4. Étape 2 : l'inspecteur accepte (23 → 30 s) -->
-<div class="fond clair" style="--t:23s;--f:29.9s"></div>
-<div class="scene fonce" style="--t:23.1s;--f:30s">
+<!-- 4. Étape 2 : l'inspecteur accepte (26,0 → 31,1 s) -->
+<div class="fond clair" style="--t:26.0s;--f:31.0s"></div>
+<div class="scene fonce" style="--t:26.1s;--f:31.1s">
   <div class="abs puce in" style="--d:.2s">Étape 2</div>
   <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">L’inspecteur<br><span class="m">accepte</span></div>
   <div class="abs cap-tel in" style="left:60px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-accepter.png" alt=""><i class="abs cadre" style="left:12px;top:186px;width:448px;height:396px;--d:2s"></i></div></div>
@@ -150,64 +151,64 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
   <div class="abs fictif in" style="left:70px;top:1570px;--d:1.2s">Exemple fictif</div>
 </div>
 
-<!-- 5. Étape 3 : ouvrir l'espace (30 → 37 s) -->
-<div class="scene sombre" style="--t:30s;--f:37s">
+<!-- 5. Étape 3 : ouvrir l'espace (31,1 → 35,6 s) -->
+<div class="scene sombre" style="--t:31.1s;--f:35.6s">
   <div class="abs puce in" style="--d:.2s">Étape 3</div>
   <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">Touchez<br><span class="m">« Examens et concours »</span></div>
-  <div class="abs cap-tel in" style="left:540px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-iepp.png" alt=""><i class="abs cadre" style="left:12px;top:424px;width:448px;height:188px;--d:2s"></i></div></div>
-  <div class="abs doigt" style="left:744px;top:1052px;--d:3.2s"></div>
+  <div class="abs cap-tel in" style="left:540px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-iepp.png" alt=""><i class="abs cadre" style="left:12px;top:424px;width:448px;height:188px;--d:1.3s"></i></div></div>
+  <div class="abs doigt" style="left:744px;top:1052px;--d:1.8s"></div>
   <div class="abs note in" style="left:60px;top:700px;width:440px;--d:1.4s">Dans « Mon inspection »</div>
-  <div class="abs note in" style="left:60px;top:1000px;width:440px;--d:2.6s">L’inspecteur y a accès aussi</div>
+  <div class="abs note in" style="left:60px;top:1000px;width:440px;--d:3.1s">L’inspecteur y a accès aussi</div>
   <div class="abs fictif in" style="left:550px;top:1570px;--d:1.2s">Exemple fictif</div>
 </div>
 
-<!-- 6. Les chiffres se remplissent tout seuls (37 → 45 s) -->
-<div class="fond clair" style="--t:37s;--f:44.9s"></div>
-<div class="scene fonce" style="--t:37.1s;--f:45s">
+<!-- 6. Les chiffres se remplissent tout seuls (35,6 → 44,5 s) -->
+<div class="fond clair" style="--t:35.6s;--f:44.4s"></div>
+<div class="scene fonce" style="--t:35.7s;--f:44.5s">
   <div class="abs puce in" style="--d:.2s">Tableau de bord</div>
   <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">Les chiffres<br><span class="m">arrivent tout seuls</span></div>
   <div class="abs cap-tel in" style="left:60px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-accueil.png" alt=""><i class="abs cadre" style="left:12px;top:356px;width:448px;height:254px;--d:2s"></i></div></div>
   <div class="abs note in" style="left:600px;top:660px;--d:1.6s">Au fur et à mesure que directeurs et enseignants travaillent dans Fichéo</div>
-  <div class="abs note in" style="left:600px;top:1120px;--d:3.6s">Public, privé, préscolaire<small>Aucun nom d’élève</small></div>
+  <div class="abs note in" style="left:600px;top:1120px;--d:5.2s">Public, privé, préscolaire<small>Aucun nom d’élève</small></div>
   <div class="abs fictif in" style="left:70px;top:1570px;--d:1.2s">Exemple fictif</div>
 </div>
 
-<!-- 7. Effectifs (45 → 52 s) -->
-<div class="scene sombre" style="--t:45s;--f:52s">
+<!-- 7. Effectifs (44,5 → 50,9 s) -->
+<div class="scene sombre" style="--t:44.5s;--f:50.9s">
   <div class="abs puce in" style="--d:.2s">Situation 1</div>
   <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">Effectifs par classe<br><span class="m">et par école</span></div>
   <div class="abs cap-tel in" style="left:540px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-effectifs.png" alt="">
     <i class="abs cadre" style="left:12px;top:398px;width:448px;height:378px;--d:1.8s"></i>
-    <i class="abs cadre" style="left:12px;top:832px;width:448px;height:80px;--d:4.4s"></i></div></div>
-  <div class="abs doigt" style="left:744px;top:1420px;--d:5.2s"></div>
+    <i class="abs cadre" style="left:12px;top:832px;width:448px;height:80px;--d:4.9s"></i></div></div>
+  <div class="abs doigt" style="left:744px;top:1420px;--d:5.5s"></div>
   <div class="abs note in" style="left:60px;top:680px;width:440px;--d:1.6s">Chaque école, chaque niveau, garçons et filles</div>
-  <div class="abs note in" style="left:60px;top:1100px;width:440px;--d:3.8s">Puis touchez « Fiche »</div>
+  <div class="abs note in" style="left:60px;top:1100px;width:440px;--d:4.9s">Puis touchez « Fiche »</div>
   <div class="abs fictif in" style="left:550px;top:1570px;--d:1.2s">Exemple fictif</div>
 </div>
 
-<!-- 8. La fiche prête à imprimer (52 → 60 s) -->
-<div class="scene sombre" style="--t:52s;--f:60s">
+<!-- 8. La fiche prête à imprimer (50,9 → 59,6 s) -->
+<div class="scene sombre" style="--t:50.9s;--f:59.6s">
   <div class="abs puce in" style="--d:.2s">Prête à imprimer</div>
   <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">Le modèle<br><span class="m">de l’inspection</span></div>
   <div class="abs a4 pop" style="left:70px;top:520px;width:940px;--d:.8s"><img src="cap-fiche-effectifs.png" alt="" style="width:940px"></div>
   <div class="abs chips" style="left:70px;top:1380px;width:940px;justify-content:center">
-    <i style="--d:2.2s">Primaire public</i><i style="--d:2.6s">Primaire privé</i><i style="--d:3s">Préscolaire</i><i style="--d:3.4s">Récapitulatif</i><i style="--d:3.8s">N° de situation</i></div>
+    <i style="--d:2.6s">Primaire public</i><i style="--d:3.7s">Primaire privé</i><i style="--d:4.9s">Préscolaire</i><i style="--d:5.8s">Récapitulatif</i><i style="--d:7s">N° de situation</i></div>
   <div class="abs fictif in" style="left:70px;top:1340px;--d:1.2s">Exemple fictif · format A4 paysage</div>
 </div>
 
-<!-- 9. Évaluations (60 → 67 s) -->
-<div class="fond clair" style="--t:60s;--f:66.9s"></div>
-<div class="scene fonce" style="--t:60.1s;--f:67s">
+<!-- 9. Évaluations (59,6 → 66,7 s) -->
+<div class="fond clair" style="--t:59.6s;--f:66.6s"></div>
+<div class="scene fonce" style="--t:59.7s;--f:66.7s">
   <div class="abs puce in" style="--d:.2s">Situation 2</div>
   <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">Résultats<br><span class="m">des évaluations</span></div>
   <div class="abs cap-tel in" style="left:60px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-evaluations.png" alt=""><i class="abs cadre" style="left:12px;top:330px;width:448px;height:210px;--d:2s"></i></div></div>
   <div class="abs note in" style="left:600px;top:680px;--d:1.6s">Évaluations 1 à 4<small>Présents, admis et taux</small></div>
-  <div class="abs note in" style="left:600px;top:1060px;--d:3.4s">Par niveau et par école, garçons et filles</div>
+  <div class="abs note in" style="left:600px;top:1060px;--d:5.5s">Par niveau et par école, garçons et filles</div>
   <div class="abs fictif in" style="left:70px;top:1570px;--d:1.2s">Exemple fictif</div>
 </div>
 
-<!-- 10. CEPE (67 → 75 s) -->
-<div class="scene sombre" style="--t:67s;--f:75s">
+<!-- 10. CEPE (66,7 → 73,6 s) -->
+<div class="scene sombre" style="--t:66.7s;--f:73.6s">
   <div class="abs puce in" style="--d:.2s">Situation 3</div>
   <div class="abs titre in" style="top:220px;font-size:80px;--d:.4s">Le <span class="m">CEPE</span></div>
   <div class="abs" style="left:540px;top:430px;transform:scale(.85);transform-origin:100% 0"><div class="cap-tel in" style="--d:.8s"><div class="cap-ecran"><img src="cap-cepe.png" alt=""><i class="abs cadre" style="left:12px;top:256px;width:448px;height:218px;--d:2s"></i></div></div></div>
@@ -216,27 +217,27 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
   <div class="abs fictif in" style="left:70px;top:1300px;--d:1.2s">Exemple fictif</div>
 </div>
 
-<!-- 11. Écoles saisies à la main (75 → 83 s) -->
-<div class="fond clair" style="--t:75s;--f:82.9s"></div>
-<div class="scene fonce" style="--t:75.1s;--f:83s">
+<!-- 11. Écoles saisies à la main (73,6 → 79,8 s) -->
+<div class="fond clair" style="--t:73.6s;--f:79.7s"></div>
+<div class="scene fonce" style="--t:73.7s;--f:79.8s">
   <div class="abs puce in" style="--d:.2s">Et si…</div>
   <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">Une école n’a pas<br><span class="m">encore Fichéo ?</span></div>
   <div class="abs cap-tel in" style="left:540px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-saisie.png" alt="">
     <i class="abs cadre" style="left:12px;top:356px;width:448px;height:84px;--d:2s"></i>
     <i class="abs cadre" style="left:12px;top:810px;width:448px;height:174px;--d:3.6s"></i></div></div>
   <div class="abs note in" style="left:60px;top:680px;width:440px;--d:1.6s">« Écoles saisies à la main » : tapez ses effectifs et son CEPE</div>
-  <div class="abs note in" style="left:60px;top:1100px;width:440px;--d:4s">Elle entre dans les situations</div>
+  <div class="abs note in" style="left:60px;top:1100px;width:440px;--d:4.4s">Elle entre dans les situations</div>
   <div class="abs fictif in" style="left:550px;top:1570px;--d:1.2s">Exemple fictif</div>
 </div>
 
-<!-- 12. Fin (83 → 91 s) -->
-<div class="scene sombre" style="--t:83s;--f:999s">
+<!-- 12. Fin (79,8 → 88,5 s) -->
+<div class="scene sombre" style="--t:79.8s;--f:999s">
   <div class="abs final">
     <img class="logo pop" src="../ficheo-logo-blanc.svg" alt="Fichéo" style="--d:.3s">
     <div class="slogan in" style="--d:.8s">Toute l’école<br>dans un seul outil</div>
     <div class="badge in" style="--d:1.6s">Mon inspection → Examens et concours</div>
-    <div class="sous in" style="--d:2.4s">Une question ?<br>Écrivez-nous sur WhatsApp.</div>
-    <div class="abonne pop" style="--d:3.6s">🔔 Abonnez-vous !</div>
+    <div class="sous in" style="--d:2.8s">Une question ?<br>Écrivez-nous sur WhatsApp.</div>
+    <div class="abonne pop" style="--d:4.9s">🔔 Abonnez-vous !</div>
   </div>
 </div>
 </body></html>

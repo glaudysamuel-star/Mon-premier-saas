@@ -1,4 +1,4 @@
-# Voix off — tutoriel « L’espace examens et concours » (91 s)
+# Voix off — tutoriel « L’espace examens et concours » (88,5 s, enregistrée : voix-off.mp3)
 
 Une voix posée, rythme calme. Chaque paragraphe correspond à une scène ; repères en bas. Laissez une courte pause entre les paragraphes : la vidéo sera calée dessus.
 
@@ -30,4 +30,4 @@ Fichéo, toute l'école dans un seul outil. Une question ? Écrivez-nous sur Wha
 
 ---
 
-Repères (secondes) : 0 titre · 7 public ou privé · 15 étape 1 (rejoindre) · 23 étape 2 (l'inspecteur accepte) · 30 étape 3 (ouvrir l'espace) · 37 tableau de bord · 45 effectifs · 52 la fiche · 60 évaluations · 67 CEPE · 75 écoles saisies à la main · 83 fin.
+Repères (secondes, calés sur voix-off.mp3) : 0 titre · 10,3 public ou privé · 18,1 étape 1 (rejoindre) · 26 étape 2 (l'inspecteur accepte) · 31,1 étape 3 (ouvrir l'espace) · 35,6 tableau de bord · 44,5 effectifs · 50,9 la fiche · 59,6 évaluations · 66,7 CEPE · 73,6 écoles saisies à la main · 79,8 fin.
