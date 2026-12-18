@@ -507,3 +507,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## Colonnes ajoutées deux fois en même temps (18/12/2026)
 - Constat : juste après la mise en ligne du 18/12, une requête (`/api/avis/publics`) a échoué avec « duplicate column name » : deux copies du serveur ajoutaient en même temps la nouvelle colonne `type_ecole`.
 - Choix : chaque colonne manquante est ajoutée seule ; « duplicate column name » veut dire que l'autre copie l'a déjà ajoutée, l'erreur est ignorée. Toute autre erreur reste signalée.
+
+## Nom du ministère et mercredi sans classe (18/12/2026)
+- En-têtes des fiches (bulletins, certificats, cahier de notes, bulletins de visite, plans de session en groupes) : « MINISTERE DE L'EDUCATION NATIONALE, DE L'ALPHABETISATION ET DE L'ENSEIGNEMENT TECHNIQUE » (demande du propriétaire). Les mentions légales reprennent ce nom.
+- Pas de classe le mercredi en Côte d'Ivoire : le plan de session hebdomadaire n'a plus que lundi, mardi, jeudi et vendredi (un mercredi déjà saisi dans un ancien plan reste dans les données, mais n'est plus affiché ni imprimé).
+- Registre d'appel : le mercredi est « pas de classe » par défaut, donc grisé et hors des présences possibles. Les anciens réglages (enregistrés avant ce changement) sont lus sans le mercredi (`semaineV: 2` marque un réglage revu) ; l'enseignant peut toujours remettre le mercredi dans « Jours de classe habituels ».

@@ -5,13 +5,15 @@
 // Tout est rangé dans le document de la classe (d.presences), synchronisé et disponible hors ligne :
 // d.presences = {
 //   semaine: { 1: "j", …, 6: "" }   jours de classe habituels (1 = lundi … 6 = samedi) : "j" journée, "m" matin seul, "" pas de classe
+//   semaineV: 2                      réglage revu depuis le 18/12/2026 (mercredi sans classe par défaut) ; sans lui, le mercredi
+//                                    d'un ancien réglage est lu « pas de classe » (l'enseignant peut toujours le remettre)
 //   mois: { "2026-11": { jours: { "11": "" },          exceptions du mois (jour férié, congé, matin seul)
 //                         abs: { idElève: { "5": "m" } },  absences : "m" matin, "a" après-midi, "j" journée
 //                         motifs: { idElève: "Maladie" } } }
 // }
 // Abidjan est à l'heure UTC : les dates sont calculées en UTC.
 
-const PR_SEMAINE_DEFAUT = { 1: "j", 2: "j", 3: "j", 4: "j", 5: "j", 6: "" };
+const PR_SEMAINE_DEFAUT = { 1: "j", 2: "j", 3: "", 4: "j", 5: "j", 6: "" }; // pas de classe le mercredi en Côte d'Ivoire
 const PR_JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const PR_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const PR_TYPES = { j: "Journée", m: "Matin seulement", "": "Pas de classe" };
@@ -21,6 +23,7 @@ function presencesDe(d) {
   if (!d.presences || typeof d.presences !== "object") d.presences = {};
   const p = d.presences;
   if (!p.semaine || typeof p.semaine !== "object") p.semaine = { ...PR_SEMAINE_DEFAUT };
+  if (p.semaineV !== 2) { p.semaine[3] = ""; p.semaineV = 2; }
   if (!p.mois || typeof p.mois !== "object") p.mois = {};
   return p;
 }
@@ -33,7 +36,11 @@ function prMois(p, ym) {
 }
 // Lecture seule (n'ajoute rien au document)
 const prMoisLu = (d, ym) => (d.presences && d.presences.mois && d.presences.mois[ym]) || { jours: {}, abs: {}, motifs: {} };
-const prSemaine = (d) => (d.presences && d.presences.semaine) || PR_SEMAINE_DEFAUT;
+function prSemaine(d) {
+  const s = d.presences && d.presences.semaine;
+  if (!s || typeof s !== "object") return PR_SEMAINE_DEFAUT;
+  return d.presences.semaineV === 2 ? s : { ...s, 3: "" };
+}
 
 const prYm = (y, m) => `${y}-${String(m + 1).padStart(2, "0")}`;
 const prJoursDansMois = (ym) => { const [y, m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };

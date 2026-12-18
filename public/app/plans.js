@@ -4,11 +4,11 @@
 
 const PLAN = {
   jours: [
-    { k: "lundi", label: "Lundi" },
-    { k: "mardi", label: "Mardi" },
-    { k: "mercredi", label: "Mercredi" },
-    { k: "jeudi", label: "Jeudi" },
-    { k: "vendredi", label: "Vendredi" },
+    // Pas de classe le mercredi en Côte d'Ivoire. n : écart avec le lundi (pour la date du jour)
+    { k: "lundi", label: "Lundi", n: 0 },
+    { k: "mardi", label: "Mardi", n: 1 },
+    { k: "jeudi", label: "Jeudi", n: 3 },
+    { k: "vendredi", label: "Vendredi", n: 4 },
   ],
   champs: [
     { k: "obj", label: "Objectifs" },
@@ -72,7 +72,7 @@ function nouveauPlan(id, copier, type) {
       objSemaine: copier && prec ? prec.objSemaine : "",
       jours: copier && prec ? JSON.parse(JSON.stringify(prec.jours)) : joursVides(),
     };
-    if (copier && prec) for (const j of PLAN.jours) for (const s of p.jours[j.k]) s.com = ""; // les observations ne se recopient pas
+    if (copier && prec) for (const j of PLAN.jours) for (const s of p.jours[j.k] || []) s.com = ""; // les observations ne se recopient pas
   } else {
     const discipline = type.split(":")[1] === "maths" ? "maths" : "lecture", def = PLAN_G.disciplines[discipline];
     p = {
@@ -132,7 +132,7 @@ function renderPlan(id, pid) {
     const ss = p.jours[j.k];
     const nb = ss.filter((s) => s.obj || s.act).length;
     return `<details class="card day" data-j="${j.k}" ${ouvert === j.k ? "open" : ""}>
-      <summary><span class="badge ${nb === PLAN.seances ? "" : "mango"}">${j.label.slice(0, 2)}</span><span class="grow"><h2>${j.label}</h2><span class="muted small">${p.du ? dateCourte(ajouterJours(p.du, PLAN.jours.indexOf(j))) + " · " : ""}<span class="num">${nb}</span>/${PLAN.seances} séances</span></span>${ic("chev", "ic chev day-chev")}</summary>
+      <summary><span class="badge ${nb === PLAN.seances ? "" : "mango"}">${j.label.slice(0, 2)}</span><span class="grow"><h2>${j.label}</h2><span class="muted small">${p.du ? dateCourte(ajouterJours(p.du, j.n)) + " · " : ""}<span class="num">${nb}</span>/${PLAN.seances} séances</span></span>${ic("chev", "ic chev day-chev")}</summary>
       ${ss.map((s, si) => `<div class="seance"><h3>Séance ${si + 1}</h3>
         ${PLAN.champs.map((f) => `<label class="field"><span>${f.label}</span>${f.court
           ? `<input class="input" data-j="${j.k}" data-s="${si}" data-f="${f.k}" placeholder="Ex. 30 min" value="${esc(s[f.k])}">`
@@ -310,7 +310,7 @@ function renderPlanGroupesFiche(id, pid, c, p) {
     <div class="fiche-wrap"><div class="fiche plan-g" id="fiche">
       <div class="pg-page">
         <div class="pg-haut">
-          <div class="pg-rep"><b>RÉPUBLIQUE DE CÔTE D’IVOIRE</b><i>Union – Discipline – Travail</i><span>MINISTÈRE DE L’ÉDUCATION NATIONALE<br>ET DE L’ALPHABÉTISATION</span></div>
+          <div class="pg-rep"><b>RÉPUBLIQUE DE CÔTE D’IVOIRE</b><i>Union – Discipline – Travail</i><span>MINISTÈRE DE L’ÉDUCATION NATIONALE,<br>DE L’ALPHABÉTISATION ET DE L’ENSEIGNEMENT TECHNIQUE</span></div>
           <div class="pg-annee">ANNÉE SCOLAIRE<br><b>${esc(d.annee || "………-………")}</b></div>
         </div>
         <h1 class="pg-titre">PLAN DE SESSION EN ${def.titre}</h1>

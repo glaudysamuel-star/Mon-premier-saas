@@ -20,9 +20,10 @@ const eleves = () => [...NOMS_F.map((nom, i) => ({ id: "f" + i, nom, sexe: "F" }
 (async () => {
   const P = calculs();
   section("Calculs du mois (novembre 2026)");
-  // Novembre 2026 : 21 jours du lundi au vendredi. Le 11 est férié (pas de classe), le 18 : matin seulement.
+  // Novembre 2026 : 21 jours du lundi au vendredi. Ici l'enseignant a choisi d'avoir classe le mercredi (réglage revu : semaineV 2).
+  // Le 11 est férié (pas de classe), le 18 : matin seulement.
   const d = { eleves: [{ id: "a", nom: "KOUADIO Marie", sexe: "F" }, { id: "b", nom: "KONAN Paul", sexe: "G" }],
-    presences: { semaine: { 1: "j", 2: "j", 3: "j", 4: "j", 5: "j", 6: "" }, mois: { "2026-11": { jours: { 11: "", 18: "m" },
+    presences: { semaineV: 2, semaine: { 1: "j", 2: "j", 3: "j", 4: "j", 5: "j", 6: "" }, mois: { "2026-11": { jours: { 11: "", 18: "m" },
       abs: { a: { 2: "m", 3: "j", 11: "j", 7: "j", 18: "j" }, b: { 4: "a", 18: "a" } }, motifs: { a: "Maladie" } } } } };
   ok(P.prJoursDansMois("2026-11") === 30 && P.prJoursDansMois("2027-02") === 28 && P.prJoursDansMois("2028-02") === 29, "nombre de jours du mois (années bissextiles comprises)");
   ok(P.prTypeJour(d, "2026-11", 2) === "j" && P.prTypeJour(d, "2026-11", 7) === "" && P.prTypeJour(d, "2026-11", 11) === "" && P.prTypeJour(d, "2026-11", 18) === "m",
@@ -37,7 +38,9 @@ const eleves = () => [...NOMS_F.map((nom, i) => ({ id: "f" + i, nom, sexe: "F" }
     "signes du registre : « – » matin, « | » après-midi, « + » journée ; rien un jour sans classe");
   ok(P.prDecaler("2026-11-30", 1) === "2026-12-01" && P.prDecaler("2027-01-01", -1) === "2026-12-31", "jour suivant et précédent, d'un mois et d'une année à l'autre");
   const vide = P.prCalcul({ eleves: [{ id: "a", nom: "X", sexe: "F" }] }, "2026-12");
-  ok(vide.demiMois === 46 && vide.T.absences === 0 && vide.T.pctPresences === 100, "sans réglage : du lundi au vendredi, journée entière, aucune absence = 100 %");
+  ok(vide.demiMois === 36 && vide.T.absences === 0 && vide.T.pctPresences === 100, `sans réglage : lundi, mardi, jeudi, vendredi en journée entière (pas de classe le mercredi), aucune absence = 100 % (${vide.demiMois})`);
+  const ancien = { eleves: [], presences: { semaine: { 1: "j", 2: "j", 3: "j", 4: "j", 5: "j", 6: "" }, mois: {} } };
+  ok(P.prTypeJour(ancien, "2026-12", 2) === "" && P.prTypeJour(ancien, "2026-12", 3) === "j", "ancien réglage enregistré avec le mercredi : le mercredi est lu « pas de classe »");
 
   const nav = await chromium.launch();
   try {
@@ -71,8 +74,11 @@ const eleves = () => [...NOMS_F.map((nom, i) => ({ id: "f" + i, nom, sexe: "F" }
     await p.click(bouton("BAMBA Issa", "m")); await p.waitForSelector(`${bouton("BAMBA Issa", "m")}.abs`);
     await p.click(bouton("BAMBA Issa", "m")); await p.waitForSelector(`${bouton("BAMBA Issa", "m")}:not(.abs)`);
     ok(true, "un second toucher remet l'élève présent");
-    // Mercredi 11 novembre : pas de classe ce jour (férié)
+    // Mercredi 11 novembre : pas de classe le mercredi en Côte d'Ivoire
     await p.goto(`${B}/app/#/classe/${id}/presences/2026-11-11`); await p.waitForSelector("#prType");
+    ok(await p.$eval("#prType", (s) => s.value) === "" && !(await p.$(".pr-liste")), "mercredi : pas de classe par défaut, pas d'appel");
+    // Jeudi 12 novembre : marqué férié
+    await p.goto(`${B}/app/#/classe/${id}/presences/2026-11-12`); await p.waitForSelector("#prType");
     await p.selectOption("#prType", ""); await p.waitForFunction(() => /Pas de classe ce jour/.test(document.body.textContent));
     ok(!(await p.$(".pr-liste")), "jour marqué « Pas de classe » : pas d'appel ce jour-là");
     await p.goto(`${B}/app/#/classe/${id}/presences/2026-11-07`); await p.waitForSelector("#prType");
@@ -82,12 +88,12 @@ const eleves = () => [...NOMS_F.map((nom, i) => ({ id: "f" + i, nom, sexe: "F" }
     ok((await p.$$("[data-motif]")).length === 3, "motifs demandés pour les 3 élèves absents ce mois");
     await p.fill(`[data-motif="g1"]`, "Maladie"); await sleep(200);
     const stats = await p.$$eval(".stats .stat b", (t) => t.map((x) => x.textContent));
-    // Novembre : 20 jours de classe (le 11 férié) = 40 demi-journées × 27 élèves = 1080 ; absences : 1 + 1 + 2 = 4
-    ok(stats.join(",") === "27,1080,4", `bilan du mois à l'écran : 27 inscrits, 1080 présences possibles, 4 absences (${stats})`);
+    // Novembre : 21 jours du lundi au vendredi, moins 4 mercredis, moins le 12 férié = 16 jours = 32 demi-journées × 27 élèves = 864 ; absences : 1 + 1 + 2 = 4
+    ok(stats.join(",") === "27,864,4", `bilan du mois à l'écran : 27 inscrits, 864 présences possibles, 4 absences (${stats})`);
     await p.waitForFunction(() => /Enregistré/.test(document.querySelector("#sync")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
     const serveur = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === id);
     const mo = serveur && serveur.data.presences && serveur.data.presences.mois["2026-11"];
-    ok(mo && mo.abs.f0[2] === "m" && mo.abs.g0[2] === "a" && mo.abs.g1[2] === "j" && !mo.abs.g2 && mo.jours[11] === "" && mo.motifs.g1 === "Maladie",
+    ok(mo && mo.abs.f0[2] === "m" && mo.abs.g0[2] === "a" && mo.abs.g1[2] === "j" && !mo.abs.g2 && mo.jours[12] === "" && mo.motifs.g1 === "Maladie",
       "appel, jour férié et motif enregistrés sur le serveur");
 
     section("Fiche du mois");
@@ -100,8 +106,8 @@ const eleves = () => [...NOMS_F.map((nom, i) => ({ id: "f" + i, nom, sexe: "F" }
     const ligne = (nom) => cellules.find((c) => c[0] === nom);
     ok(ligne("KOUADIO Marie")[1] === "–" && ligne("KONAN Paul")[1] === "|" && ligne("YAO Koffi")[1] === "+" && ligne("KOUADIO Marie")[2] === 2 + 30 + 2,
       "signes dans la colonne du 2 : « – », « | », « + » ; 30 colonnes de jours");
-    ok(await p.$$eval(".pr-t thead th.ferme", (t) => t.map((x) => x.textContent).join(",")) === "1,7,8,11,14,15,21,22,28,29", "colonnes grisées : week-ends et 11 novembre");
-    ok(/1080/.test(texte) && /99,6 %/.test(texte) && /0,4 %/.test(texte), "bilan rempli : 1080 présences possibles, 99,6 % de présences, 0,4 % d'absences");
+    ok(await p.$$eval(".pr-t thead th.ferme", (t) => t.map((x) => x.textContent).join(",")) === "1,4,7,8,11,12,14,15,18,21,22,25,28,29", "colonnes grisées : week-ends, mercredis et 12 novembre");
+    ok(/864/.test(texte) && /99,5 %/.test(texte) && /0,5 %/.test(texte), "bilan rempli : 864 présences possibles, 99,5 % de présences, 0,5 % d'absences");
     const pol = await policesImprimees(p);
     ok(pol.pages === 1, `27 élèves : 1 page A4 paysage (${pol.pages})`);
         await p.click("#print"); await sleep(600);

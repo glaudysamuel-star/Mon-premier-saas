@@ -140,8 +140,11 @@ const { ok, section, fin } = suite("01-parcours");
       await p.fill("[data-h=semaine]", "12"); await p.fill("[data-h=du]", "2026-12-14");
       await p.fill("[data-h=objSemaine]", "Identifier le son [ou]");
       await p.fill('[data-j=lundi][data-s="0"][data-f=obj]', "Lire le son [ou]");
+      ok((await p.$$("details.day")).length === 4 && !(await p.$("[data-j=mercredi]")) && /Jeudi/.test(await p.textContent("#view")), "plan hebdomadaire : lundi, mardi, jeudi, vendredi (pas de classe le mercredi)");
       await p.click('a[href$="/fiche"]'); await p.waitForSelector("#fiche"); await sleep(400);
-      ok((await p.textContent("#fiche")).includes("Identifier le son [ou]"), "plan de session : saisi et prêt à imprimer");
+      const fp = await p.textContent("#fiche");
+      ok(fp.includes("Identifier le son [ou]") && /Jeudi/.test(fp) && !/Mercredi/.test(fp),
+        "plan de session : saisi et prêt à imprimer, sans mercredi");
 
       // Plan de session en lecture, par groupes de niveau
       await p.goto(`${B}/app/#/classe/${idClasse}/plans`); await p.waitForSelector("#newPlan"); await p.click("#newPlan");
@@ -153,7 +156,7 @@ const { ok, section, fin } = suite("01-parcours");
       await p.fill('[data-j=lundi][data-s="1"][data-f=act]', "Lecture du tableau syllabique");
       await p.click('a[href$="/fiche"]'); await p.waitForSelector("#fiche .pg"); await sleep(400);
       const fl = await p.textContent("#fiche");
-      ok(/PLAN DE SESSION EN LECTURE/.test(fl) && fl.includes("Lire les voyelles du tableau") && fl.includes("Lecture du tableau syllabique") && fl.includes("Débutant-Lettre-Mot")
+      ok(/PLAN DE SESSION EN LECTURE/.test(fl) && fl.includes("Lire les voyelles du tableau") && fl.includes("Lecture du tableau syllabique") && fl.includes("Débutant-Lettre-Mot") && /ALPHABÉTISATION ET DE L’ENSEIGNEMENT TECHNIQUE/.test(fl)
         && (await p.$$("#fiche .pg-page")).length === 2 && (await p.$$("#fiche .pg-j")).length === 4, "plan Lecture : fiche A4 paysage sur 2 pages, avec les objectifs des groupes");
       if (process.env.CAPTURES) { await p.setViewportSize({ width: 1200, height: 900 }); await p.reload(); await p.waitForSelector("#fiche .pg"); await sleep(500); await p.screenshot({ path: process.env.CAPTURES + "/plan-lecture.png", fullPage: true }); await p.setViewportSize({ width: 360, height: 780 }); }
 

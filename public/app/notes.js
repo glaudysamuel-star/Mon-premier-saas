@@ -414,7 +414,7 @@ function enTeteOfficiel(d, titre) {
   d = lieux(d);
   const drena = String(d.drena || "").trim().toUpperCase(), de = /^[AEIOUYÉH]/.test(drena) ? "D’" : "DE ";
   return `<div class="cm-head">
-      <div class="cm-min"><p>MINISTERE DE L’EDUCATION NATIONALE<br>ET DE L’ALPHABETISATION</p><p class="tiret">-----------------------------------</p>
+      <div class="cm-min"><p>MINISTERE DE L’EDUCATION NATIONALE,<br>DE L’ALPHABETISATION ET DE L’ENSEIGNEMENT TECHNIQUE</p><p class="tiret">-----------------------------------</p>
         <p class="g">DIRECTION REGIONALE ${drena ? de + esc(drena) : "DE " + pts(20)}</p><p class="tiret">-----------------------------------</p>
         <p>INSPECTION DE L’ENSEIGNEMENT<br>PRESCOLAIRE ET PRIMAIRE</p><p class="g">${esc(String(d.iepp || "").toUpperCase()) || pts(20)}</p>
         <p>CELLULE DES EVALUATIONS</p><p class="g">CEL : ${esc(d.celluleTel) || pts(20)}</p><p class="g">E-mail : ${esc(d.celluleEmail)}</p></div>

@@ -347,7 +347,7 @@ function ficheVisite(v) {
   const profil = (k, t) => `<span class="${v.ecole.profil === k ? "bv-entoure" : ""}">${t}</span>`;
   const rangees = viGrilleDe(v).map((r) => r.elements.map(([k, lib], i) => `<tr>${i === 0 ? `<td class="bv-rub" rowspan="${r.elements.length}">${esc(r.nom)}</td>` : ""}<td class="bv-elt">${esc(lib)}</td>
     ${VI_NOTES.map((n) => `<td class="bv-n">${v.grille[k] === n ? "X" : ""}</td>`).join("")}</tr>`).join("")).join("");
-  return `<div class="bv-head"><div class="bv-g"><p>MINISTERE DE L’EDUCATION NATIONALE<br>DE L’ENSEIGNEMENT TECHNIQUE<br>ET DE LA FORMATION PROFESSIONNELLE</p><p class="bv-tr">------------------------------</p>
+  return `<div class="bv-head"><div class="bv-g"><p>MINISTERE DE L’EDUCATION NATIONALE,<br>DE L’ALPHABETISATION ET DE L’ENSEIGNEMENT TECHNIQUE</p><p class="bv-tr">------------------------------</p>
       <p class="bv-al">DIRECTION REGIONALE DE : ${p(v.drena, 30)}</p><p class="bv-tr">------------------------------</p>
       <p class="bv-al">INSPECTION DE L’ENSEIGNEMENT PRESCOLAIRE ET PRIMAIRE DE : ${p(v.iepp, 24)}</p></div>
     <div class="bv-d"><p>REPUBLIQUE DE COTE D’IVOIRE<br>Union Discipline Travail</p><p class="bv-tr">----------------------</p></div></div>
@@ -440,7 +440,7 @@ function ficheCompetences(v) {
   const cols = `<colgroup><col style="width:15%"><col style="width:11%"><col>${notes.map((n) => `<col style="width:${n === "INEX" ? 11 : 9}mm">`).join("")}</colgroup>`;
   const prof = (k, t) => `${t} ${case_(v.ecole.profil === k)}`;
   const b = v.bilan || {};
-  return `<div class="bc-head"><div class="bc-g"><p>MINISTÈRE DE L’ÉDUCATION NATIONALE<br>ET DE L’ALPHABÉTISATION</p><p class="bv-tr">---------------------</p>
+  return `<div class="bc-head"><div class="bc-g"><p>MINISTÈRE DE L’ÉDUCATION NATIONALE,<br>DE L’ALPHABÉTISATION ET DE L’ENSEIGNEMENT TECHNIQUE</p><p class="bv-tr">---------------------</p>
       <p class="bc-gras">DRENA ${p(v.drena ? v.drena.toUpperCase() : "", 20)}</p><p class="bc-gras">IEPP ${p(v.iepp ? v.iepp.toUpperCase() : "", 20)}</p></div>
     <div class="bc-d"><p>RÉPUBLIQUE DE CÔTE D’IVOIRE<br>Union – Discipline – Travail</p><p class="bc-num">N° ${p(v.numero, 8)} &nbsp;&nbsp; ${v.annee ? esc(v.annee.replace("-", "/")) : "20……/20……"}</p></div></div>
     <div class="bc-titre">BULLETIN DE VISITE DE CLASSE : DÉVELOPPEMENT DE COMPÉTENCES</div>
