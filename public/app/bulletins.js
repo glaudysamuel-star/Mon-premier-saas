@@ -16,6 +16,9 @@ const BN_OBS_AUTO = {
   Insuffisant: "Résultats insuffisants. Beaucoup d’efforts à fournir.",
 };
 const bnRang = (l, n) => (l && l.rang != null ? `${rangTexte(l)} sur ${n}` : "—");
+// Couleur des mentions importantes : vert (admis), rouge (sous la moyenne) ; appréciation : vert, orange ou rouge
+const bnAdmis = (moy, b) => (moy == null ? "" : moy >= b.seuil ? " ok" : " ko");
+const bnTon = (app) => (/Excellent|^Bien/.test(app) ? " ton-bon" : /Assez bien|Passable/.test(app) ? " ton-moyen" : app ? " ton-faible" : "");
 const bnNe = (e) => (e.sexe === "F" ? "Née" : e.sexe === "G" ? "Né" : "Né(e)");
 
 function bnEntete(d) {
@@ -59,8 +62,8 @@ function bulletinCompo(d, k, r, l) {
       <tbody>${lignesM}<tr class="bn-total"><td class="g">TOTAL</td><td>${l.absent || l.total == null ? "" : noteFr(l.total)}</td><td>${b.totalMax}</td><td></td></tr></tbody></table>
     ${l.absent ? `<p class="bn-absent">${l.e.sexe === "F" ? "Absente" : l.e.sexe === "G" ? "Absent" : "Absent(e)"} à cette évaluation.</p>` : ""}
     <table class="dv bn-res"><tbody>
-      <tr><th>MOYENNE</th><td class="bn-moy">${l.moyenne == null ? "" : `${nombreFr(l.moyenne)} / ${sur}`}</td><th>RANG</th><td class="bn-moy">${l.moyenne == null ? "" : bnRang(l, n)}</td></tr>
-      <tr><th>APPRECIATION</th><td colspan="3">${esc(l.moyenne == null ? "" : l.appreciation)}</td></tr>
+      <tr><th>MOYENNE</th><td class="bn-moy${bnAdmis(l.moyenne, b)}">${l.moyenne == null ? "" : `${nombreFr(l.moyenne)} / ${sur}`}</td><th>RANG</th><td class="bn-moy bn-rang">${l.moyenne == null ? "" : bnRang(l, n)}</td></tr>
+      <tr><th>APPRECIATION</th><td colspan="3" class="bn-app${l.moyenne == null ? "" : bnTon(l.appreciation)}">${esc(l.moyenne == null ? "" : l.appreciation)}</td></tr>
       <tr><th>Moyenne de la classe</th><td>${r.stats.moyenne == null ? "" : nombreFr(r.stats.moyenne)}</td><th>Plus forte / plus faible</th><td>${r.stats.forte == null ? "" : `${nombreFr(r.stats.forte)} / ${nombreFr(r.stats.faible)}`}</td></tr>
     </tbody></table>
     ${bnBas(obs)}</div>`;
@@ -84,11 +87,11 @@ function bulletinAnnuel(d, ctx, i) {
     ${bnIdentite(d, e, bil.lignes.length)}
     <table class="dv bn-t"><colgroup><col><col style="width:30mm"><col style="width:30mm"><col style="width:36mm"></colgroup>
       <thead><tr><th>EVALUATIONS</th><th>MOYENNE / ${sur}</th><th>RANG</th><th>APPRECIATION</th></tr></thead>
-      <tbody>${lignesC}<tr class="bn-total"><td class="g">MOYENNE ANNUELLE</td><td>${l.annuelle == null ? "" : nombreFr(l.annuelle)}</td><td>${l.annuelle == null ? "" : bnRang(l, nAnnuel)}</td><td>${l.annuelle == null ? "" : appreciation(l.annuelle, sur)}</td></tr></tbody></table>
+      <tbody>${lignesC}<tr class="bn-total bn-annuelle"><td class="g">MOYENNE ANNUELLE</td><td class="bn-moy${bnAdmis(l.annuelle, b)}">${l.annuelle == null ? "" : nombreFr(l.annuelle)}</td><td class="bn-rang">${l.annuelle == null ? "" : bnRang(l, nAnnuel)}</td><td class="bn-app${l.annuelle == null ? "" : bnTon(appreciation(l.annuelle, sur))}">${l.annuelle == null ? "" : appreciation(l.annuelle, sur)}</td></tr></tbody></table>
     <p class="bn-formule">Moyenne annuelle = ${formule}. Admis à partir de ${nombreFr(b.seuil, 0)} / ${sur}.
       ${bil.stats.moyenne != null ? ` Moyenne annuelle de la classe : <b>${nombreFr(bil.stats.moyenne)}</b> (plus forte ${nombreFr(bil.stats.forte)}, plus faible ${nombreFr(bil.stats.faible)}).` : ""}</p>
     <div class="bn-dec"><b>DECISION DU MAÎTRE</b>
-      <div class="bn-choix">${choix.map(([k, t]) => `<span><i class="bn-case">${f.decision === k ? "X" : ""}</i>${esc(t)}</span>`).join("")}</div></div>
+      <div class="bn-choix">${choix.map(([k, t]) => `<span class="${f.decision === k ? "bn-choisi" : ""}"><i class="bn-case">${f.decision === k ? "X" : ""}</i>${esc(t)}</span>`).join("")}</div></div>
     ${bnBas(obs)}</div>`;
 }
 

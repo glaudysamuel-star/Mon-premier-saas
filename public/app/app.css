@@ -927,16 +927,27 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .bn-fiche { padding: 0; font-family: 'Fiche Serif', 'Times New Roman', serif; color: #000; }
 .bn-page { display: flex; flex-direction: column; min-height: 281mm; padding: 8mm; }
 .bn-page + .bn-page { border-top: 1px dashed #BBBBBB; }
-.bn-titre { margin: 7mm auto 1mm; font-size: 17pt; }
+.bn-titre { margin: 7mm auto 1mm; font-size: 17pt; color: #243B7A; border-color: #243B7A; background: #EEF2FC; }
 .bn-sous { text-align: center; font-size: 12pt; font-style: italic; margin: 0 0 5mm !important; }
 .bn-id { width: 100%; border-collapse: collapse; font-size: 11pt; margin-bottom: 5mm; border: 1pt solid #000; }
 .bn-id td { padding: 1.6mm 2.5mm; vertical-align: top; }
 .bn-t th { font-size: 9.5pt; } .bn-t td { height: 8mm; font-size: 11pt; text-align: center; }
 .bn-t td.g { text-align: left; padding-left: 3mm; } .bn-t small { font-size: 8.5pt; }
-.bn-t .bn-total td { font-weight: 700; background: #EEE; }
+.bn-t .bn-total td { font-weight: 700; background: #FFF1D6; color: #243B7A; font-size: 12pt; }
 .bn-absent { text-align: center; font-weight: 700; margin: 3mm 0 0 !important; }
 .bn-res { margin-top: 5mm; } .bn-res th { font-size: 9.5pt; text-align: left; padding: 2mm 3mm; width: 26%; } .bn-res td { font-size: 11pt; text-align: center; height: 8mm; }
 .bn-res .bn-moy { font-size: 13pt; font-weight: 700; }
+/* Mentions importantes en couleur (imprimées en couleur ; en noir et blanc, elles restent en gras) */
+.bn-fiche .ok { background: #E3F3EA; color: #1E7A4C; } .bn-fiche .ko { background: #FDE8E6; color: #B3261E; }
+.bn-fiche .bn-app { font-weight: 700; font-size: 12pt; }
+.bn-fiche .bn-rang { color: #243B7A; background: #FFF1D6; font-weight: 700; }
+.bn-fiche .ton-bon { color: #1E7A4C; background: #E3F3EA; } .bn-fiche .ton-moyen { color: #A55A00; background: #FFF1D6; } .bn-fiche .ton-faible { color: #B3261E; background: #FDE8E6; }
+.bn-fiche .bn-annuelle td.ok, .bn-fiche .bn-annuelle td.ko, .bn-fiche .bn-annuelle td.bn-app { font-size: 13pt; }
+.bn-t .bn-total td.ok { background: #E3F3EA; color: #1E7A4C; } .bn-t .bn-total td.ko { background: #FDE8E6; color: #B3261E; }
+.bn-t .bn-total td.ton-bon { background: #E3F3EA; color: #1E7A4C; } .bn-t .bn-total td.ton-moyen { background: #FFF1D6; color: #A55A00; } .bn-t .bn-total td.ton-faible { background: #FDE8E6; color: #B3261E; }
+.bn-dec { border-color: #243B7A !important; } .bn-dec > b { color: #243B7A; }
+.bn-choisi { font-weight: 700; color: #243B7A; } .bn-choisi .bn-case { border-color: #243B7A; background: #243B7A; color: #fff; }
+.bn-fiche, .bn-fiche * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .bn-formule { font-size: 10pt; margin: 3mm 0 0 !important; line-height: 1.4; }
 .bn-dec { margin-top: 5mm; border: 1.5pt solid #000; padding: 3mm 4mm; font-size: 12pt; }
 .bn-choix { display: flex; flex-wrap: wrap; gap: 3mm 10mm; margin-top: 3mm; }
