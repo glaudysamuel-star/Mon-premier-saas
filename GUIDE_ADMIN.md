@@ -90,6 +90,9 @@ Chaque compte a droit à 2 classes par année scolaire (les classes des années 
 ### Suspendre un compte (fraude, abus)
 Fiche de l'utilisateur → **Suspendre le compte** → motif obligatoire. La personne peut encore se connecter et récupérer ses données, mais elle ne peut plus imprimer ni payer. Pour annuler : **Réactiver le compte**. Le super-admin ne peut pas être suspendu, et personne ne peut suspendre son propre compte.
 
+### Type d'école et service examens et concours
+Onglet **Utilisateurs** : à côté du profil, « public » ou « privé » pour les enseignants et directeurs qui l'ont indiqué. Un directeur qui ne l'a pas indiqué voit un rappel ; tant qu'il n'a pas répondu, son école n'entre pas dans les situations du service examens et concours de son inspection. L'espace examens est compris dans la formule IEPP : rien à régler.
+
 ### Espace conseiller et formule IEPP
 Onglet **Offres** : « Espace conseiller » (1 000 F le mois, 10 000 F l'année) et « Formule IEPP » (15 000 F le mois, 150 000 F l'année). La durée (30 ou 365 jours) ne se change pas. Le prix de la formule IEPP affiché à l'inspecteur est réduit automatiquement d'un tiers ou de deux tiers selon la part des classes de sa circonscription qui ont une formule. Les conseillers inscrits avant le 17/12/2026 impriment gratuitement jusqu'au 31/08/2027 : rien à faire. **Cadeau de Noël** : jusqu'au 6 janvier 2027 inclus, tous les conseillers impriment gratuitement (le paiement de l'espace conseiller est fermé) ; le 7 janvier, tout revient seul.
 

@@ -20,7 +20,7 @@ const finAnnee = (t) => { const d = new Date(t); return Date.UTC(d.getUTCMonth()
     const A = await session(1), D = await session(3), T1 = await session(4), T2 = await session(5);
     sansLimite();
     ok((await appel(A, "/api/admin/paiement", "POST", { sandboxCle: "sk_test_imitation_ABCD1234wxyz", sandboxWebhook: SECRET, mode: "sandbox" })).s === 200, "paiement en mode test (imitation locale)");
-    const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, profil });
+    const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, typeEcole: "public", profil });
     await inscrire(D, "KONAN Paul", "0701010101", "directeur");
     await inscrire(T1, "KOUADIO Marie", "0702020202", "enseignant");
     await inscrire(T2, "TRAORÉ Awa", "0703030303", "enseignant");

@@ -16,7 +16,7 @@ const { ok, section, fin } = suite("16-avis");
     const X = await session(8);
     sql("UPDATE users SET avis_jamais = 0, avis_reporte_le = NULL WHERE id IN ('dev:1', 'dev:2')");
     // dev:8 : inscrit, essai terminé, ni abonnement ni carnet → impression refusée
-    await appel(X, "/api/me/inscription", "POST", { nom: "TRAORÉ Awa", whatsapp: "0708080808", drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, profil: "enseignant" });
+    await appel(X, "/api/me/inscription", "POST", { nom: "TRAORÉ Awa", whatsapp: "0708080808", drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, typeEcole: "public", profil: "enseignant" });
     sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:8'`);
     const imprimer = (qui) => appel(qui, "/api/impressions", "POST", { type: "aser" });
 

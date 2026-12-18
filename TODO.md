@@ -124,3 +124,5 @@
 
 - [x] Bulletins de notes des élèves : un par évaluation et bulletin de fin d’année avec décision du maître (18/12/2026)
 - [ ] Côté propriétaire : faire vérifier les bulletins par un enseignant et un directeur (forme attendue localement, mentions à ajouter)
+- [x] Service examens et concours de l'IEPP (2 personnes), type d'école public / privé, niveaux du préscolaire (18/12/2026)
+- [ ] Côté propriétaire : faire vérifier par le service examens et concours les fiches « Effectif par classe et par école », évaluations et CEPE ; envoyer le modèle officiel des résultats du CEPE s'il existe

@@ -28,7 +28,7 @@ function classe(niveau, nom) {
     sql(`DELETE FROM sessions WHERE user_id IN (${ids})`); sql(`DELETE FROM classes WHERE user_id IN (${ids})`); sql(`DELETE FROM users WHERE id IN (${ids})`);
     const T0 = await session(2), DA = await session(3), T1 = await session(4), T2 = await session(5), C = await session(6), DB_ = await session(7), DC = await session(8);
     sansLimite();
-    const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, profil });
+    const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, typeEcole: "public", profil });
     await inscrire(DA, "KONAN Paul", "0701010101", "directeur");
     await inscrire(T1, "KOUADIO Marie", "0702020202", "enseignant");
     await inscrire(T2, "TRAORÉ Awa", "0703030303", "enseignant");

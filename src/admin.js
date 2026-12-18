@@ -125,7 +125,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     const limite = export_ ? 5000 : 50;
     const { results } = await db.prepare(
       `SELECT u.id, u.email, COALESCE(u.nom, u.name) AS nom, u.whatsapp, u.role, u.created_at, u.last_login, u.cgu_at,
-              u.essai_fin, u.abonne_jusqua, u.suspendu, COALESCE(u.profil, 'enseignant') AS profil,
+              u.essai_fin, u.abonne_jusqua, u.suspendu, COALESCE(u.profil, 'enseignant') AS profil, u.type_ecole,
               (SELECT COUNT(*) FROM commandes c WHERE c.user_id = u.id AND c.statut = 'payee' AND c.mode = 'live') AS achats,
               (SELECT COALESCE(SUM(montant_xof), 0) FROM commandes c WHERE c.user_id = u.id AND c.statut = 'payee' AND c.mode = 'live') AS total
        FROM users u ${sqlWhere} ORDER BY u.created_at DESC LIMIT ${limite + 1} OFFSET ${export_ ? 0 : page * limite}`

@@ -12,6 +12,8 @@ import { changementProfilInspection } from "./iepp.js";
 import { rattachementDe, vueRattachement, routesSecteurDirecteur, changementProfilConseiller, opsSuppressionSecteur, opRetirerEcoleDuSecteur } from "./secteurs.js";
 
 export const PROFILS = ["enseignant", "directeur", "conseiller", "inspection"];
+// Type d'école de l'enseignant et du directeur ; celui d'une école est celui de son directeur
+export const TYPES_ECOLE = ["public", "prive"];
 export const SEUIL_VERIFICATION = 2;
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans 0/O, 1/I/L : se lit et se dicte sans erreur
 export const MOTIF_CODE_ECOLE = /^EC-[A-HJKMNP-Z2-9]{6}$/;

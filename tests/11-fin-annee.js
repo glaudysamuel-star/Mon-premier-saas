@@ -43,7 +43,7 @@ const comptesAppli = (d) => JSON.parse(JSON.stringify(N.comptesFin(N.decisionsFi
     sql("DELETE FROM users WHERE id IN ('dev:3', 'dev:4', 'dev:5')");
     const D = await session(3), T1 = await session(4), T2 = await session(5);
     sansLimite();
-    const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, profil });
+    const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, typeEcole: "public", profil });
     await inscrire(D, "KONAN Paul", "0701010101", "directeur");
     await inscrire(T1, "KOUADIO Marie", "0702020202", "enseignant");
     await inscrire(T2, "TRAORÉ Awa", "0703030303", "enseignant");

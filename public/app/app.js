@@ -9,6 +9,11 @@ const NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
 // Niveau de la classe : choisi dans la liste, sinon déduit du nom (« CE2 B » → CE2). Il fixe matières et barème des moyennes.
 const niveauDuTexte = (t) => (String(t || "").toUpperCase().replace(/\s+/g, "").match(/CP1|CP2|CE1|CE2|CM1|CM2/) || [""])[0];
 const niveauClasse = (d) => (NIVEAUX.includes(d.niveau) ? d.niveau : niveauDuTexte(d.classe));
+// Préscolaire (petite, moyenne, grande section) : choisi dans la liste seulement. Pas de notes, d'ASER ni de bulletins :
+// la classe sert à l'appel, à la liste de classe et aux effectifs vus par l'école et l'inspection.
+const PRESCO = { PS: "Petite section", MS: "Moyenne section", GS: "Grande section" };
+const estPresco = (d) => Object.prototype.hasOwnProperty.call(PRESCO, d?.niveau);
+const nivPresco = (n) => Object.prototype.hasOwnProperty.call(PRESCO, n);
 // Âge en années révolues à une date donnée (par défaut aujourd'hui) ; null si la date de naissance est absente ou invalide
 function ageEleve(dateNaissance, le = new Date()) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateNaissance || "");
@@ -916,7 +921,7 @@ function renderBienvenue() {
     const b = $("button[type=submit]", f); b.disabled = true;
     let source = null; try { source = JSON.parse(localStorage.getItem("ficheo:source")); } catch {}
     try {
-      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, profil: profilChoisi(f), tientClasse: tientClasseChoisi(f), cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
+      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, profil: profilChoisi(f), tientClasse: tientClasseChoisi(f), typeEcole: typeEcoleChoisi(f), cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       // le nom choisi devient le nom du maître des classes qui n'en ont pas
       liveClasses().forEach((c) => { if (!c.data.enseignant) update(c.id, (d) => { d.enseignant = r.user.name; }); });
@@ -926,7 +931,7 @@ function renderBienvenue() {
       fete(); toast(jours > 0 ? `Votre essai gratuit de ${jours} jours commence !` : "Bienvenue sur Fichéo !");
       location.hash = profilDe(r.user) === "directeur" ? "#/ecole" : "#/"; render();
     } catch (e) {
-      montrer(e.erreurs || {}); toast(e.message || "Vérifiez votre connexion puis réessayez.");
+      montrer(e.erreurs || {}); montrerErreurTypeEcole(f, e.erreurs?.typeEcole); toast(e.message || "Vérifiez votre connexion puis réessayez.");
       b.disabled = false;
     }
   };
@@ -969,7 +974,7 @@ function renderClass(id) {
         ${nomFixe(id) ? `<label class="field"><span>Nom de l’enseignant</span><input class="input" id="nomFixe" readonly aria-readonly="true" value="${esc(nomFixe(id))}"><small>Le même sur toutes vos fiches. Une erreur ? <a href="${waLien("Bonjour Fichéo, je dois corriger mon nom sur mes fiches.")}" target="_blank" rel="noopener">Écrivez-nous sur WhatsApp</a>.</small></label>`
           : `<label class="field"><span>Nom de l’enseignant</span><input class="input" data-k="enseignant" autocomplete="name" value="${esc(d.enseignant)}"><small>Vérifiez-le bien : dès la première impression, il sera fixé pour toutes vos fiches.</small></label>`}
         <label class="field"><span>Classe</span><input class="input" data-k="classe" list="niveaux" placeholder="Ex. CE2 B" value="${esc(d.classe)}"></label>
-        <label class="field"><span>Niveau</span><select class="input" id="niveau"><option value="">Choisir…</option>${NIVEAUX.map((n) => `<option value="${n}" ${niveauClasse(d) === n ? "selected" : ""}>${n}</option>`).join("")}</select><small>Fixe les matières et le barème des moyennes.</small></label>
+        <label class="field"><span>Niveau</span><select class="input" id="niveau"><option value="">Choisir…</option><optgroup label="Primaire">${NIVEAUX.map((n) => `<option value="${n}" ${!estPresco(d) && niveauClasse(d) === n ? "selected" : ""}>${n}</option>`).join("")}</optgroup><optgroup label="Préscolaire">${Object.entries(PRESCO).map(([k, nom]) => `<option value="${k}" ${d.niveau === k ? "selected" : ""}>${nom}</option>`).join("")}</optgroup></select><small>${estPresco(d) ? "Préscolaire : appel, liste de classe et effectifs." : "Fixe les matières et le barème des moyennes."}</small></label>
         <label class="field"><span>École</span><input class="input" data-k="ecole" placeholder="Ex. EPP Yopougon 3" value="${esc(d.ecole)}"></label>
         <label class="field"><span>Inspection (IEPP)</span><input class="input" data-k="iepp" placeholder="Ex. Yopougon Nord" value="${esc(d.iepp)}"></label>
         <label class="field"><span>Secteur pédagogique</span><input class="input" data-k="secteur" placeholder="Ex. Boudoukou" value="${esc(d.secteur)}"><small>Pour la fiche officielle du CM2.</small></label>
@@ -993,6 +998,11 @@ function renderClass(id) {
       </div>
     </section>
 
+    ${estPresco(d) ? `<a class="card class-card" href="#/classe/${id}/presences">
+      <span class="badge">${ic("check")}</span>
+      <span class="grow"><h2>Présences</h2><span class="muted">Faites l’appel matin et après-midi : Fichéo compte les absences et remplit le registre du mois.</span></span>
+      ${ic("chev", "ic chev")}</a>
+    <p class="muted small" style="margin:4px 4px 16px" id="notePresco">Classe du préscolaire : notes, test ASER et fiches PNAPAS ne s’appliquent pas. Les effectifs comptent dans le tableau de l’école et de l’inspection.</p>` : `
     <a class="card class-card" href="#/classe/${id}/notes">
       <span class="badge mango">${ic("edit")}</span>
       <span class="grow"><h2>Notes et moyennes</h2><span class="muted">Saisissez les notes des compositions : moyennes, rangs et fiches de résultats sont calculés pour vous.</span></span>
@@ -1025,6 +1035,7 @@ function renderClass(id) {
       <span class="badge orange">${ic("chart")}</span>
       <span class="grow"><h2>Test ASER</h2><span class="muted">Faites passer le test élève par élève, Fichéo calcule les totaux et prépare la fiche officielle.</span></span>
       ${ic("chev", "ic chev")}</a>
+    `}
 
     <button id="delClass" class="btn btn-text danger">${ic("trash")} Supprimer cette classe</button>`);
 
@@ -1038,7 +1049,12 @@ function renderClass(id) {
       }
     });
   });
-  $("#niveau").onchange = (ev) => { update(id, (d) => { d.niveau = ev.target.value; }); drawPupils(id); }; // le matricule n'existe qu'au CM2
+  $("#niveau").onchange = (ev) => {
+    const avant = estPresco(c.data);
+    update(id, (d) => { d.niveau = ev.target.value; });
+    if (avant !== estPresco(c.data)) { const y = scrollY; renderClass(id); scrollTo(0, y); return; } // les cartes changent (préscolaire)
+    drawPupils(id);
+  }; // le matricule n'existe qu'au CM2
   $("#addPupil").onclick = () => {
     update(id, (d) => d.eleves.push({ id: uid(), nom: "", sexe: "", ajouteLe: Date.now() }));
     drawPupils(id, true);

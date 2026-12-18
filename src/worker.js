@@ -12,8 +12,9 @@ import { routesIepp, droitConseiller, droitInspection, opsSuppressionIepp, ieppD
 import { anneePassee, classesDeLAnnee } from "./synthese.js";
 import { visitesPourExport, opsSuppressionVisites } from "./visites.js";
 import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPourExport } from "./avis.js";
-import { PROFILS, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
+import { PROFILS, TYPES_ECOLE, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { PROMO, prixEffectif, promoActive } from "./promo.js";
+import { tableExamens } from "./examens.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -104,13 +105,15 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS iepp_secteurs (id TEXT PRIMARY KEY, secteur_id TEXT NOT NULL UNIQUE, iepp_id TEXT NOT NULL,
       statut TEXT NOT NULL, demande_le INTEGER NOT NULL, accepte_le INTEGER)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS iepp_secteurs_iepp ON iepp_secteurs(iepp_id, statut)`),
+    // Service examens et concours : écoles saisies à la main (absentes de Fichéo)
+    ...tableExamens(db),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
-      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER" },
+      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER", type_ecole: "TEXT" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -219,7 +222,11 @@ const vueUser = (u) => ({
   nomFiches: u.nom_fiches || null, classesMax: classesMax(u),
   // Directeur : tient-il aussi une classe ? (inconnu pour les comptes d'avant la case : oui, rien ne change pour eux)
   tientClasse: u.tient_classe !== 0,
+  // École primaire publique ou privée (enseignant et directeur) : sert aux situations du service examens et concours
+  typeEcole: TYPES_ECOLE.includes(u.type_ecole) ? u.type_ecole : "",
 });
+// Profils qui exercent dans une école : ils indiquent si elle est publique ou privée
+const exerceEnEcole = (profil) => profil === "enseignant" || profil === "directeur";
 // Anti-partage d'un compte entre collègues : au plus CLASSES_MAX classes par année scolaire (l'admin peut en accorder plus ;
 // les classes des années passées ne comptent pas),
 // et le nom de l'enseignant imprimé sur les fiches est celui de la première classe, le même partout, non modifiable.
@@ -311,7 +318,10 @@ function validerProfil(b) {
   if (profil !== null && !PROFILS.includes(profil)) erreurs.profil = "Choisissez votre profil.";
   // Case « Je tiens aussi une classe » du directeur (absente = inchangée)
   const tientClasse = typeof b.tientClasse === "boolean" ? (b.tientClasse ? 1 : 0) : null;
-  return { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, erreurs };
+  // Type d'école (absent = inchangé)
+  const typeEcole = b.typeEcole === undefined || b.typeEcole === null ? null : String(b.typeEcole);
+  if (typeEcole !== null && !TYPES_ECOLE.includes(typeEcole)) erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
+  return { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs };
 }
 // Source de la visite (publicité, lien) : seulement des champs connus, courts
 function nettoyerSource(src) {
@@ -463,7 +473,9 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/inscription" && method === "POST") {
     if (!(await limite(env, "insc:" + user.id, 10, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, erreurs } = validerProfil(b);
+    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b);
+    if (exerceEnEcole(profil || user.profil || "enseignant") && !typeEcole && !TYPES_ECOLE.includes(user.type_ecole) && !erreurs.typeEcole)
+      erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
     if (b.cgu !== true) erreurs.cgu = "Cochez la case pour accepter les conditions d'utilisation.";
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     const opsProfil = [];
@@ -480,6 +492,7 @@ async function handleApi(req, env, ctx) {
     ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS + bonus * 86400_000, nettoyerSource(b.source), user.id, drena, iepp, secteur).run();
     if (profil) await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET profil = ? WHERE id = ?`).bind(profil, user.id)]);
     if (tientClasse !== null) await env.DB.prepare(`UPDATE users SET tient_classe = ? WHERE id = ?`).bind(tientClasse, user.id).run();
+    if (typeEcole) await env.DB.prepare(`UPDATE users SET type_ecole = ? WHERE id = ?`).bind(typeEcole, user.id).run();
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u, now) });
   }
@@ -531,7 +544,10 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/profil" && method === "POST") {
     if (!(await limite(env, "profil:" + user.id, 20, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, erreurs } = validerProfil(b);
+    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b);
+    // Passer à un profil qui exerce dans une école : le type d'école est demandé s'il manque
+    if (profil && profil !== user.profil && exerceEnEcole(profil) && !typeEcole && !TYPES_ECOLE.includes(user.type_ecole) && !erreurs.typeEcole)
+      erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
     // Comptes inscrits avant ces champs : facultatifs tant qu'ils ne sont pas envoyés ; un champ laissé vide garde l'ancienne valeur
     for (const k of ["drena", "iepp", "secteur"]) if (b[k] === undefined || (String(b[k]).trim() === "" && !user[k])) delete erreurs[k];
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
@@ -539,8 +555,8 @@ async function handleApi(req, env, ctx) {
     const refus = profil ? await changementProfil(env, user, profil, opsProfil) : null;
     if (refus) return json({ error: refus, erreurs: { profil: refus } }, 409);
     const garde = (k, v) => (erreurs[k] === undefined && v.length >= 2 ? v : null);
-    await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp), secteur = COALESCE(?, secteur), profil = COALESCE(?, profil), tient_classe = COALESCE(?, tient_classe) WHERE id = ?`)
-      .bind(nom, whatsapp, garde("drena", drena), garde("iepp", iepp), garde("secteur", secteur), profil, tientClasse, user.id)]);
+    await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp), secteur = COALESCE(?, secteur), profil = COALESCE(?, profil), tient_classe = COALESCE(?, tient_classe), type_ecole = COALESCE(?, type_ecole) WHERE id = ?`)
+      .bind(nom, whatsapp, garde("drena", drena), garde("iepp", iepp), garde("secteur", secteur), profil, tientClasse, typeEcole, user.id)]);
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u) });
   }

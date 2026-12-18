@@ -109,6 +109,7 @@ async function renderFormuleConseiller() {
 // ---------- Mon inspection ----------
 function routeIepp(hash) {
   if (hash === "#/iepp") { renderIepp(); return true; }
+  if (hash.startsWith("#/iepp/examens")) return routeExamens(hash);
   if (hash === "#/iepp/tableau") { renderIeppTableau(); return true; }
   if (hash === "#/iepp/formule") { renderFormuleIepp(); return true; }
   const s = hash.match(/^#\/iepp\/secteur\/(is_[a-f0-9]{20})$/);
@@ -121,6 +122,8 @@ function routeIepp(hash) {
   }
   return false;
 }
+const carteExamensIepp = () => `<a class="card class-card espace" href="#/iepp/examens" id="carteExamens" style="margin-top:14px"><span class="badge orange">${ic("clip")}</span>
+  <span class="grow"><b>Examens et concours</b><span class="muted small" style="display:block">Effectifs par classe et par école, évaluations, CEPE : les situations du service.</span></span>${ic("chev", "ic chev")}</a>`;
 const teteIepp = (href = "#/", nom = "Accueil") => `<a href="${href}" class="btn btn-text back">${ic("back")} ${nom}</a>`;
 async function renderIepp() {
   const page = (h, corps) => setView(`${teteIepp()}<div class="page-head"><div><h1>${h}</h1></div></div>${corps}`);
@@ -188,6 +191,7 @@ function dessinerIepp(r) {
     setView(`${titre(`Inspection ${esc(a.iepp.nom)}`, `<p class="muted small">${esc(a.roleNom)}${a.iepp.inspecteur ? ` · Inspecteur : ${esc(a.iepp.inspecteur)}` : ""}</p>`)}
       ${a.statut !== "accepte" ? `<div class="alert alert-info"><b>Demande envoyée</b> En attente de l’accord de l’inspecteur.</div>`
         : `${etatOuverture(i, false)}${i.ouverte ? `<a class="btn btn-accent btn-block" href="#/iepp/tableau" id="ouvrirTableauIepp">${ic("chart")} Tableau de la circonscription</a>` : ""}
+          ${i.ouverte && r.examens ? carteExamensIepp() : ""}
           <div class="card" style="margin-top:14px"><b class="card-t">Secteurs (<span class="num">${i.secteurs.length}</span>)</b>${i.secteurs.map((x) => `<p class="small" style="margin-top:6px">Secteur ${esc(x.nom)}${x.conseiller ? ` · ${esc(x.conseiller)}` : ""}</p>`).join("") || `<p class="muted small" style="margin-top:6px">Aucun secteur rattaché pour l’instant.</p>`}</div>`}
       <div class="card"><button class="btn btn-text btn-sm danger" id="quitterIeppMembre" style="padding:0">${a.statut === "accepte" ? "Quitter l’inspection" : "Annuler la demande"}</button></div>`);
     $("#quitterIeppMembre").onclick = async () => {
@@ -206,7 +210,7 @@ function dessinerIepp(r) {
       : `<button class="btn btn-text btn-sm danger" data-i-act="membres/${esc(x.id)}/retirer" data-conf="Retirer ${esc(x.nom)} de l’équipe ?">Retirer</button>`}</div>`;
   setView(`${titre(`Inspection ${esc(i.nom)}`, `<p class="muted small">${i.drena ? "DRENA " + esc(i.drena) + " · " : ""}Chef de circonscription</p>`)}
     ${etatOuverture(i, true)}
-    ${i.ouverte ? `<a class="btn btn-accent btn-block" href="#/iepp/tableau" id="ouvrirTableauIepp">${ic("chart")} Tableau de la circonscription</a>` : ""}
+    ${i.ouverte ? `<a class="btn btn-accent btn-block" href="#/iepp/tableau" id="ouvrirTableauIepp">${ic("chart")} Tableau de la circonscription</a>${carteExamensIepp()}` : ""}
     <a class="card class-card espace" href="#/iepp/formule" id="carteFormuleIepp" style="margin-top:14px"><span class="badge mango">${ic("print")}</span>
       <span class="grow"><b>Formule IEPP</b><span class="muted small" style="display:block">Au mois ou à l’année. Moins chère quand vos classes sont couvertes.</span></span>${ic("chev", "ic chev")}</a>
     <div class="card"><b class="card-t">Code de l’inspection</b>
@@ -218,7 +222,7 @@ function dessinerIepp(r) {
     <div class="card"><b class="card-t">Secteurs (<span class="num">${i.secteurs.length}</span>)</b>${i.secteurs.map((x) => ligneSect(x, false)).join("") || `<p class="muted small" style="margin-top:6px">Aucun secteur pour l’instant. Envoyez le code à vos conseillers pédagogiques.</p>`}</div>
     ${i.demandes.length ? `<div class="card"><b class="card-t">Équipe : demandes (<span class="num">${i.demandes.length}</span>)</b><p class="muted small" style="margin:6px 0">N’acceptez que les membres de votre inspection.</p>${i.demandes.map((x) => ligneMembre(x, true)).join("")}</div>` : ""}
     <div class="card"><b class="card-t">Équipe de l’inspection (<span class="num">${i.membres.length}</span>)</b>${i.membres.map((x) => ligneMembre(x, false)).join("") || `<p class="muted small" style="margin-top:6px">Personne pour l’instant. Envoyez le code à votre équipe.</p>`}
-      <p class="muted small" style="margin-top:8px">Chaque membre voit les mêmes chiffres que vous, sans nom ni note d’élève.</p></div>
+      <p class="muted small" style="margin-top:8px">Chaque membre voit les mêmes chiffres que vous, sans nom ni note d’élève. Le service examens et concours (${r.maxExamens} personnes au plus) a en plus son espace : effectifs par école, évaluations et CEPE.</p></div>
     ${formIepp(i)}
     <div class="card"><b class="card-t">Fermer l’inspection</b>
       <p class="muted small" style="margin:6px 0 10px">L’équipe et les secteurs sont retirés et le code ne marche plus. Les secteurs, les écoles et leurs classes ne sont pas touchés.</p>

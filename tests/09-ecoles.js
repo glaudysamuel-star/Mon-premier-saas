@@ -14,7 +14,7 @@ const { ok, section, fin } = suite("09-ecoles");
     const A = await session(1), T2 = await session(2), D = await session(3), T1 = await session(4), D2 = await session(5);
     sansLimite();
     const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST",
-      { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, ...(profil ? { profil } : {}) });
+      { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, typeEcole: "public", ...(profil ? { profil } : {}) });
     const ecole = (qui) => appel(qui, "/api/ecole");
 
     section("Profils");
@@ -24,7 +24,7 @@ const { ok, section, fin } = suite("09-ecoles");
     r = await inscrire(D, "KONAN Paul", "0701010101", "directeur");
     ok(r.s === 200 && r.j.user.profil === "directeur", "inscription comme directeur d'école");
     ok(r.j.user.tientClasse === true, "directeur sans réponse à la case : garde « Mes classes » (comptes d'avant la case)");
-    r = await appel(D, "/api/me/inscription", "POST", { nom: "KONAN Paul", whatsapp: "0701010101", drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, profil: "directeur", tientClasse: false });
+    r = await appel(D, "/api/me/inscription", "POST", { nom: "KONAN Paul", whatsapp: "0701010101", drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, typeEcole: "public", profil: "directeur", tientClasse: false });
     ok(r.s === 200 && r.j.user.tientClasse === false, "case « Je tiens aussi une classe » laissée vide : enregistrée");
     r = await appel(D, "/api/me/profil", "POST", { nom: "KONAN Paul", whatsapp: "0701010101", tientClasse: "oui" });
     ok(r.s === 200 && r.j.user.tientClasse === false, "valeur invalide pour la case : ignorée");
@@ -201,8 +201,9 @@ const { ok, section, fin } = suite("09-ecoles");
     ok(await p.isHidden(".tient-classe"), "enseignant choisi : pas de case « Je tiens aussi une classe »");
     await p.click("[data-profil=directeur]");
     ok(await p.isVisible(".tient-classe"), "directeur choisi : la case « Je tiens aussi une classe » apparaît");
+    ok(await p.isVisible(".type-ecole"), "directeur : le type d'école (publique ou privée) est demandé");
     await p.click("[data-profil=conseiller]");
-    ok(await p.isHidden(".tient-classe"), "autre profil : la case disparaît");
+    ok(await p.isHidden(".tient-classe") && await p.isHidden(".type-ecole"), "autre profil : la case et le type d'école disparaissent");
     await p.fill("[name=whatsapp]", "0703030303");
     await p.check("[name=cgu]");
     await p.click("#bienvenue button[type=submit]");

@@ -12,6 +12,7 @@ import { etatVerification } from "./ecoles.js";
 import { etatSecteur, secteurDuConseiller } from "./secteurs.js";
 import { configPaiement, creerCommande } from "./paiement.js";
 import { finAnneeScolaire } from "./carnet.js";
+import { routesExamens, voitExamens, nbServiceExamens, ROLE_EXAMENS, MAX_SERVICE_EXAMENS } from "./examens.js";
 
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const MOTIF_CODE_IEPP = /^IP-[A-HJKMNP-Z2-9]{6}$/;
@@ -136,13 +137,13 @@ async function vueIepp(env, iepp, inspecteur, now = Date.now()) {
 export async function vueMonIepp(env, user) {
   const roles = Object.entries(ROLES_IEPP).map(([k, nom]) => ({ k, nom }));
   const propre = await ieppDeLInspecteur(env, user.id);
-  if (propre) return { profil: "inspection", inspecteur: true, iepp: await vueIepp(env, propre, true), adhesion: null, roles };
+  if (propre) return { profil: "inspection", inspecteur: true, iepp: await vueIepp(env, propre, true), adhesion: null, roles, examens: true, maxExamens: MAX_SERVICE_EXAMENS };
   const a = await adhesionIepp(env, user.id);
   const adhesion = a && { statut: a.statut, role: a.role, roleNom: ROLES_IEPP[a.role] || "Membre", demandeLe: a.demande_le, accepteLe: a.accepte_le,
     iepp: { nom: a.iepp_nom, drena: a.iepp_drena, inspecteur: a.inspecteur_nom || "" } };
   let iepp = null;
   if (a && a.statut === "accepte") iepp = await vueIepp(env, await env.DB.prepare(`SELECT * FROM iepps WHERE id = ?`).bind(a.iepp_id).first(), false);
-  return { profil: "inspection", inspecteur: false, iepp, adhesion, roles };
+  return { profil: "inspection", inspecteur: false, iepp, adhesion, roles, examens: !!iepp && a.role === ROLE_EXAMENS, maxExamens: MAX_SERVICE_EXAMENS };
 }
 
 // ---------- Changement de profil, suppression du compte ----------
@@ -152,6 +153,7 @@ export async function changementProfilInspection(env, user, profil, ops) {
   if (i) {
     const n = await env.DB.prepare(`SELECT (SELECT COUNT(*) FROM iepp_membres WHERE iepp_id = ?1) + (SELECT COUNT(*) FROM iepp_secteurs WHERE iepp_id = ?1) AS n`).bind(i.id).first();
     if (n.n > 0) return "Votre inspection a encore des membres ou des secteurs. Retirez-les ou fermez l'inspection avant de changer de profil.";
+    ops.push(env.DB.prepare(`DELETE FROM examens_ecoles WHERE iepp_id = ?`).bind(i.id));
     ops.push(env.DB.prepare(`DELETE FROM iepps WHERE id = ?`).bind(i.id));
   }
   ops.push(env.DB.prepare(`DELETE FROM iepp_membres WHERE user_id = ?`).bind(user.id));
@@ -161,6 +163,7 @@ export function opsSuppressionIepp(env, userId) {
   return [
     env.DB.prepare(`DELETE FROM iepp_membres WHERE iepp_id IN (SELECT id FROM iepps WHERE inspecteur_id = ?)`).bind(userId),
     env.DB.prepare(`DELETE FROM iepp_secteurs WHERE iepp_id IN (SELECT id FROM iepps WHERE inspecteur_id = ?)`).bind(userId),
+    env.DB.prepare(`DELETE FROM examens_ecoles WHERE iepp_id IN (SELECT id FROM iepps WHERE inspecteur_id = ?)`).bind(userId),
     env.DB.prepare(`DELETE FROM iepps WHERE inspecteur_id = ?`).bind(userId),
     env.DB.prepare(`DELETE FROM iepp_membres WHERE user_id = ?`).bind(userId),
     // Le secteur du conseiller supprimé quitte l'IEPP
@@ -288,6 +291,12 @@ export async function routesIepp({ req, env, user, path, method, json, limite, t
     return json(await vueMonIepp(env, user));
   }
 
+  // Espace du service examens et concours (src/examens.js)
+  if (path.startsWith("/api/iepp/examens")) {
+    const x = await ieppDuCompte(env, user);
+    return routesExamens({ req, env, user, x, path, method, json, limite, tropDeTentatives, annee: annee(), ouverte: x && await ouvertureIepp(env, x.iepp, now) });
+  }
+
   // Chiffres : inspecteur et membres acceptés, quand l'IEPP est ouverte
   if (path === "/api/iepp/tableau" || path.startsWith("/api/iepp/secteurs/") && path.endsWith("/synthese") || path.startsWith("/api/iepp/ecoles/")) {
     if (method !== "GET") return json({ error: "Introuvable." }, 404);
@@ -359,6 +368,7 @@ export async function routesIepp({ req, env, user, path, method, json, limite, t
     await env.DB.batch([
       env.DB.prepare(`DELETE FROM iepp_membres WHERE iepp_id = ?`).bind(propre.id),
       env.DB.prepare(`DELETE FROM iepp_secteurs WHERE iepp_id = ?`).bind(propre.id),
+      env.DB.prepare(`DELETE FROM examens_ecoles WHERE iepp_id = ?`).bind(propre.id),
       env.DB.prepare(`DELETE FROM iepps WHERE id = ?`).bind(propre.id),
     ]);
     return json(await vueMonIepp(env, user));
@@ -369,6 +379,12 @@ export async function routesIepp({ req, env, user, path, method, json, limite, t
     const [, quoi, id, action] = mm;
     const table = quoi === "membres" ? "iepp_membres" : "iepp_secteurs";
     if (!MOTIF_ID(quoi === "membres" ? "im" : "is").test(id)) return json({ error: "Introuvable." }, 404);
+    // Service examens et concours : 2 personnes au plus
+    if (quoi === "membres" && action === "accepter") {
+      const d = await env.DB.prepare(`SELECT role FROM iepp_membres WHERE id = ? AND iepp_id = ?`).bind(id, propre.id).first();
+      if (d && d.role === ROLE_EXAMENS && (await nbServiceExamens(env, propre.id)) >= MAX_SERVICE_EXAMENS)
+        return json({ error: `Le service examens et concours a déjà ${MAX_SERVICE_EXAMENS} membres. Retirez-en un avant d'accepter cette demande.` }, 409);
+    }
     const r = action === "accepter"
       ? await env.DB.prepare(`UPDATE ${table} SET statut = 'accepte', accepte_le = ? WHERE id = ? AND iepp_id = ? AND statut = 'en_attente'`).bind(now, id, propre.id).run()
       : await env.DB.prepare(`DELETE FROM ${table} WHERE id = ? AND iepp_id = ? AND statut = ?`).bind(id, propre.id, action === "refuser" ? "en_attente" : "accepte").run();

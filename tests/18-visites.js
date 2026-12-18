@@ -21,7 +21,7 @@ const aujourdhui = jourLocal(Date.now()), avant = jourLocal(Date.now() - 10 * 86
     const T0 = await session(2), DA = await session(3), T1 = await session(4), C2 = await session(5), C = await session(6), DB_ = await session(7);
     sansLimite();
     sql("DELETE FROM visites");
-    const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, profil });
+    const inscrire = (qui, nom, wa, profil) => appel(qui, "/api/me/inscription", "POST", { nom, whatsapp: wa, drena: "Divo", iepp: "Divo 3", secteur: "Boudoukou", cgu: true, typeEcole: "public", profil });
     await inscrire(DA, "KONAN Paul", "0701010101", "directeur");
     await inscrire(T1, "KOUADIO Marie", "0702020202", "enseignant");
     await inscrire(C2, "YAO Koffi", "0705050505", "conseiller");

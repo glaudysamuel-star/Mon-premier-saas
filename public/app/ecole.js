@@ -9,6 +9,11 @@ const PROFILS = [
   { k: "conseiller", nom: "Conseiller pédagogique", aide: "Les écoles de votre secteur et leurs chiffres, vos bulletins de visite." },
   { k: "inspection", nom: "Inspection (IEPP)", aide: "Inspecteur, conseiller principal, intendance, conseillers extrascolaires, services : les chiffres de toute la circonscription." },
 ];
+// Type d'école (enseignant et directeur) : public ou privé, pour les situations du service examens et concours
+const TYPES_ECOLE = [{ k: "public", nom: "École primaire publique" }, { k: "prive", nom: "École primaire privée" }];
+const nomTypeEcole = (k) => TYPES_ECOLE.find((t) => t.k === k)?.nom || "";
+const exerceEnEcole = (p) => p === "enseignant" || p === "directeur";
+const typeEcoleManquant = () => !!state.user?.onboarded && exerceEnEcole(profilDe(state.user)) && !state.user.typeEcole;
 const nomProfil = (k) => (PROFILS.find((p) => p.k === k) || PROFILS[0]).nom;
 const profilDe = (u) => (PROFILS.some((p) => p.k === u?.profil) ? u.profil : "enseignant");
 // Ce que le directeur voit d'un enseignant qui rejoint l'école (rappelé à chaque étape)
@@ -21,15 +26,27 @@ function choixProfil(actuel, tient = state.user?.profil === "directeur" ? state.
   return `<div class="profils" role="radiogroup" aria-label="Votre profil">${PROFILS.map((p) => `<button type="button" class="offre profil ${p.k === actuel ? "on" : ""}" data-profil="${p.k}" role="radio" aria-checked="${p.k === actuel}">
     <span class="radio" aria-hidden="true"></span><span class="grow"><b>${p.nom}</b><span class="muted small">${p.aide}</span></span></button>`).join("")}</div>
     <label class="check tient-classe" ${actuel === "directeur" ? "" : "hidden"}><input type="checkbox" name="tientClasse" ${tient ? "checked" : ""}>
-      <span><b>Je tiens aussi une classe</b><br><span class="muted small">Cochez si vous enseignez dans une classe : vous aurez « Mes classes ». Sinon, laissez vide.</span></span></label>`;
+      <span><b>Je tiens aussi une classe</b><br><span class="muted small">Cochez si vous enseignez dans une classe : vous aurez « Mes classes ». Sinon, laissez vide.</span></span></label>
+    <div class="type-ecole" ${exerceEnEcole(actuel) ? "" : "hidden"}><span class="lbl">Votre école est</span>
+      <div class="seg" role="radiogroup" aria-label="Type d’école">${TYPES_ECOLE.map((t) => `<button type="button" data-type-ecole="${t.k}" role="radio" class="${state.user?.typeEcole === t.k ? "on" : ""}" aria-checked="${state.user?.typeEcole === t.k}">${t.nom}</button>`).join("")}</div>
+      <small class="err" id="typeEcoleErr" hidden></small></div>`;
 }
 function brancherChoixProfil(racine, onChange) {
   const boutons = racine.querySelectorAll("[data-profil]");
   boutons.forEach((b) => b.onclick = () => {
     boutons.forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); });
     const t = racine.querySelector(".tient-classe"); if (t) t.hidden = b.dataset.profil !== "directeur";
+    const te = racine.querySelector(".type-ecole"); if (te) te.hidden = !exerceEnEcole(b.dataset.profil);
     onChange && onChange(b.dataset.profil);
   });
+  const types = racine.querySelectorAll("[data-type-ecole]");
+  types.forEach((b) => b.onclick = () => types.forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); }));
+}
+// Type d'école choisi (envoyé seulement pour un enseignant ou un directeur)
+const typeEcoleChoisi = (racine) => (exerceEnEcole(profilChoisi(racine)) ? racine.querySelector("[data-type-ecole].on")?.dataset.typeEcole || null : undefined);
+function montrerErreurTypeEcole(racine, msg) {
+  const e = racine.querySelector("#typeEcoleErr"); if (!e) return;
+  e.textContent = msg || ""; e.hidden = !msg; racine.querySelector(".type-ecole")?.classList.toggle("field-err", !!msg);
 }
 const profilChoisi = (racine) => racine.querySelector("[data-profil].on")?.dataset.profil || "enseignant";
 // À envoyer au serveur seulement pour un directeur
@@ -39,6 +56,9 @@ const sansMesClasses = () => profilDe(state.user) === "directeur" && state.user?
 
 // Accueil : carte d'entrée vers l'espace du profil (au-dessus de « Mes classes »)
 function carteEspaceProfil() {
+  return (typeEcoleManquant() ? `<a class="alert alert-warning" href="#/compte" id="rappelTypeEcole" style="display:block;text-decoration:none"><b>Votre école est-elle publique ou privée ?</b> Touchez ici pour l’indiquer dans Mon compte.</a>` : "") + carteEspaceDuProfil();
+}
+function carteEspaceDuProfil() {
   const p = profilDe(state.user);
   if (p === "directeur") return `<a class="card class-card espace" href="#/ecole" id="carteEcole"><span class="badge mango">${ic("school")}</span>
     <span class="grow"><h2>Mon école</h2><span class="muted" id="carteEcoleTxt">Vos enseignants, le code de l’école</span></span>${ic("chev", "ic chev")}</a>`;
@@ -68,8 +88,9 @@ async function majCarteEcole() {
 // ---------- Mon compte : profil et école ----------
 function carteProfilCompte() {
   return `<div class="card" id="carteProfil"><b class="card-t">Mon profil</b>
-    <p class="muted small" style="margin:6px 0 12px">Vous êtes : <b id="profilActuel">${nomProfil(profilDe(state.user))}</b></p>
-    <details><summary class="btn btn-ghost btn-sm">Changer de profil</summary><div style="margin-top:12px">${choixProfil(profilDe(state.user))}
+    <p class="muted small" style="margin:6px 0 12px">Vous êtes : <b id="profilActuel">${nomProfil(profilDe(state.user))}${state.user?.typeEcole && exerceEnEcole(profilDe(state.user)) ? " · " + nomTypeEcole(state.user.typeEcole) : ""}</b></p>
+    ${typeEcoleManquant() ? `<div class="alert alert-warning" id="typeEcoleAlerte"><b>Votre école est-elle publique ou privée ?</b> Touchez « Changer de profil », choisissez, puis enregistrez.</div>` : ""}
+    <details ${typeEcoleManquant() ? "open" : ""}><summary class="btn btn-ghost btn-sm">Changer de profil</summary><div style="margin-top:12px">${choixProfil(profilDe(state.user))}
       <small class="err" id="profilErr" hidden></small>
       <button class="btn btn-primary btn-sm" id="enregProfil" type="button">Enregistrer le profil</button></div></details></div>
     <div class="card" id="monEcole"><b class="card-t">Mon école</b><div id="monEcoleCorps"><p class="muted small" style="margin-top:8px">Chargement…</p></div></div>`;
@@ -83,11 +104,13 @@ function brancherProfilCompte() {
     const b = $("#enregProfil"), err = $("#profilErr"); b.disabled = true; err.hidden = true;
     const u = state.user;
     try {
-      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: u.name, whatsapp: u.whatsapp, profil: profilChoisi(box), tientClasse: tientClasseChoisi(box) }) });
+      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: u.name, whatsapp: u.whatsapp, profil: profilChoisi(box), tientClasse: tientClasseChoisi(box), typeEcole: typeEcoleChoisi(box) }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
-      $("#profilActuel").textContent = nomProfil(profilDe(r.user)); $("details", box).open = false;
+      montrerErreurTypeEcole(box, "");
+      $("#profilActuel").textContent = nomProfil(profilDe(r.user)) + (r.user.typeEcole && exerceEnEcole(profilDe(r.user)) ? " · " + nomTypeEcole(r.user.typeEcole) : "");
+      $("#typeEcoleAlerte")?.remove(); $("details", box).open = false;
       toast("Profil enregistré."); chargerMonEcole();
-    } catch (e) { err.textContent = e.message || "Vérifiez votre connexion puis réessayez."; err.hidden = false; }
+    } catch (e) { montrerErreurTypeEcole(box, e.erreurs?.typeEcole); err.textContent = e.message || "Vérifiez votre connexion puis réessayez."; err.hidden = false; }
     b.disabled = false;
   };
   chargerMonEcole();
@@ -379,6 +402,7 @@ function vueResultats(t, k) {
       ${ligneSexe(tot)}${k >= 3 && t.classes.some((c) => c.niveau === "CM2") ? `<p class="muted small" style="margin-top:4px">Au CM2, l’évaluation ${k} est l’examen blanc ${k - 2}.</p>` : ""}</div>` : "";
   for (const n of t.niveaux) {
     const r = deNiveau(n), cl = t.classes.filter((c) => (c.niveau || "Autre") === n.niveau);
+    if (nivPresco(n.niveau)) continue; // préscolaire : pas de notes
     if (bilan && n.niveau === "CM2") continue; // pas de bilan annuel au CM2
     html += `<div class="card tb-niveau"><div class="tb-niv-tete"><h2>${esc(n.niveau)}</h2><span class="muted small">${pluriel(n.effectif.T, "élève")}</span></div>
       ${r ? `<p class="small"><b>Moyenne ${moyFr(r.T.moyenne, r.sur)}</b> · admis ${r.T.admis}/${r.T.presents} (<b>${tauxFr(r.T.admis, r.T.presents)}</b>)</p>${ligneSexe(r)}` : `<p class="muted small">${bilan ? "Bilan annuel pas encore calculé." : "Pas encore saisie."}</p>`}
@@ -463,13 +487,13 @@ async function renderFicheEcole(k) {
       : `<td colspan="6" class="abs">${bilan ? "pas de bilan" : "non saisie"}</td>`}</tr>`;
   let corps = "";
   for (const n of t.niveaux) {
-    if (bilan && n.niveau === "CM2") continue;
+    if ((bilan && n.niveau === "CM2") || nivPresco(n.niveau)) continue;
     const cl = t.classes.filter((c) => (c.niveau || "Autre") === n.niveau);
     corps += cl.map((c) => cellules(esc(c.classe), esc(c.enseignant), c.effectif, deClasse(c))).join("");
     if (cl.length > 1) corps += cellules(`Total ${esc(n.niveau)}`, "", n.effectif, deNiveau(n), "st");
   }
   const tot = bilan ? null : t.ecole.evaluations.find((e) => e.k === num);
-  const effTot = bilan ? t.niveaux.filter((n) => n.niveau !== "CM2").reduce((s, n) => ({ G: s.G + n.effectif.G, F: s.F + n.effectif.F, T: s.T + n.effectif.T }), { G: 0, F: 0, T: 0 }) : t.ecole.effectif;
+  const effTot = t.niveaux.filter((n) => !nivPresco(n.niveau) && !(bilan && n.niveau === "CM2")).reduce((s, n) => ({ G: s.G + n.effectif.G, F: s.F + n.effectif.F, T: s.T + n.effectif.T }), { G: 0, F: 0, T: 0 });
   const totBilan = bilan ? (() => { const l = t.niveaux.map((n) => n.bilan).filter(Boolean); if (!l.length) return null;
     const s = (sx, c) => l.reduce((a, b) => a + b[sx][c], 0); return { T: { presents: s("T", "presents"), classes: s("T", "classes"), admis: s("T", "admis") }, G: { admis: s("G", "admis") }, F: { admis: s("F", "admis") } }; })() : tot;
   corps += cellules("TOTAL ÉCOLE", "", effTot, totBilan && { ...totBilan, T: { ...totBilan.T, moyenne: null } }, "tot");

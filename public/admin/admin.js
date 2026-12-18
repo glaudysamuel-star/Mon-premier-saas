@@ -285,7 +285,7 @@ async function vueUtilisateurs(params) {
       <button class="btn btn-primary btn-sm">Chercher</button>
       <a class="btn btn-ghost btn-sm" href="/api/admin/utilisateurs?${qs}&format=csv">Exporter (CSV)</a></form>
     <div class="defile"><table class="liste"><thead><tr><th>Utilisateur</th><th>Statut</th><th>Inscrit le</th><th>Achats</th><th></th></tr></thead><tbody>
-    ${r.utilisateurs.length ? r.utilisateurs.map((u) => `<tr><td><b>${esc(u.nom || "—")}</b>${u.role !== "user" ? ` <span class="st creation">${esc(u.role)}</span>` : ""}${profilBadge(u.profil)}<br><span class="muted small">${esc(u.email || "")}</span>${u.whatsapp ? `<br><span class="muted small">${esc(u.whatsapp)}</span>` : ""}</td>
+    ${r.utilisateurs.length ? r.utilisateurs.map((u) => `<tr><td><b>${esc(u.nom || "—")}</b>${u.role !== "user" ? ` <span class="st creation">${esc(u.role)}</span>` : ""}${profilBadge(u.profil)}${u.type_ecole ? ` <span class="muted small">${u.type_ecole === "prive" ? "privé" : "public"}</span>` : ""}<br><span class="muted small">${esc(u.email || "")}</span>${u.whatsapp ? `<br><span class="muted small">${esc(u.whatsapp)}</span>` : ""}</td>
       <td><span class="st ${CLASSE_USER[u.statut]}">${STATUTS_USER[u.statut] || esc(u.statut)}</span>${u.statut === "abonne" ? `<br><span class="muted small">jusqu'au ${jour(u.abonne_jusqua)}</span>` : u.statut === "essai" ? `<br><span class="muted small">fin ${dateHeure(u.essai_fin)}</span>` : ""}</td>
       <td>${jour(u.cgu_at || u.created_at)}</td><td>${u.achats ? `${u.achats} · ${prix(u.total)}` : "—"}</td>
       <td><a class="btn btn-ghost btn-sm" href="#/utilisateurs/${encodeURIComponent(u.id)}">Ouvrir</a></td></tr>`).join("")

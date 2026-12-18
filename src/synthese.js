@@ -5,7 +5,9 @@
 
 export const NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
 const niveauDuTexte = (t) => (String(t || "").toUpperCase().replace(/\s+/g, "").match(/CP1|CP2|CE1|CE2|CM1|CM2/) || [""])[0];
-export const niveauClasse = (d) => (NIVEAUX.includes(d.niveau) ? d.niveau : niveauDuTexte(d.classe));
+// Préscolaire (petite, moyenne, grande section) : choisi dans la liste seulement ; pas de notes, seulement les effectifs
+export const PRESCO = ["PS", "MS", "GS"];
+export const niveauClasse = (d) => (NIVEAUX.includes(d.niveau) || PRESCO.includes(d.niveau) ? d.niveau : niveauDuTexte(d.classe));
 
 // ---------- Barèmes (copie de BAREMES dans public/app/notes.js : à modifier aux deux endroits) ----------
 const CP_DEBUT = ["graphisme", "dessin", "edhc", "maths", "poes_chant"];
@@ -204,11 +206,11 @@ export async function tableauEcole(env, ecole, annee) {
   const membres = (await env.DB.prepare(`SELECT m.user_id, COALESCE(u.nom, u.name) AS nom FROM membres m JOIN users u ON u.id = m.user_id
     WHERE m.ecole_id = ? AND m.statut = 'accepte' ORDER BY nom COLLATE NOCASE`).bind(ecole.id).all()).results;
   const enseignants = membres.map((m) => ({ nom: m.nom || "Enseignant", classes: parCompte.get(m.user_id) || 0 }));
-  const ordre = (c) => (NIVEAUX.indexOf(c.niveau) + 1 || 99);
+  const ordre = (c) => (PRESCO.indexOf(c.niveau) + 1 || NIVEAUX.indexOf(c.niveau) + 4 || 99);
   classes.sort((a, b) => ordre(a) - ordre(b) || a.classe.localeCompare(b.classe, "fr", { numeric: true }) || a.enseignant.localeCompare(b.enseignant, "fr"));
   // Par niveau : effectifs, chaque évaluation (même numéro), bilan annuel, ASER
   const niveaux = [];
-  for (const niv of [...NIVEAUX, ""]) {
+  for (const niv of [...PRESCO, ...NIVEAUX, ""]) {
     const cl = classes.filter((c) => c.niveau === niv);
     if (!cl.length) continue;
     const eff = { G: 0, F: 0, T: 0 };
