@@ -36,7 +36,7 @@ Fichéo, toute l'école dans un seul outil. Et abonnez-vous !
 
 ---
 
-Repères prévus (secondes, à recaler sur la voix) : 0 dimanche soir · 5 tout recommencer · 12 presque toutes seules · 16 la liste des élèves, les fiches PNAPAS · 26 notes et bulletins · 34 prêtes à imprimer · 41 sans réseau · 49 essai gratuit · 54 WhatsApp · 64 fin.
+Repères (secondes, dans la vidéo sans voix ; à recaler sur la voix) : 0 dimanche soir · 5,2 les trois fiches · 12 et si… · 16 la liste des élèves · 19,6 les fiches PNAPAS · 26 notes et bulletins · 30,6 l’appel · 34 prêtes à imprimer · 41 sans réseau · 49 essai gratuit · 54 WhatsApp · 64 fin.
 
 ## Écrans prévus (captures réelles, données fictives)
 - Attention : l'enseignante dessinée, une pile de feuilles, l'heure « 22:47 » ; puis les 3 fiches qui tournent (ASER, plan de session, fiche de réflexion).
