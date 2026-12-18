@@ -25,5 +25,3 @@ Fichéo. Moins de paperasse, plus de temps pour vos élèves.
 ---
 
 Repères (secondes) : 0 le cadeau · 7,5 votre lien · 15 WhatsApp · 22 l'essai du collègue · 30 vous gagnez · 43 exemple · 53 Mon compte · 60 trois étapes · 67 fin.
-
-**Fin à dire (depuis le 18/12/2026)** : « Fichéo, toute l’école dans un seul outil. Abonnez-vous ! » La voix enregistrée avant cette date ne le dit pas ; l’écran de fin l’affiche. Pour un nouvel enregistrement, terminer par cette phrase.

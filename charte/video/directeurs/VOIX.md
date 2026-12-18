@@ -33,5 +33,3 @@ Fichéo. Moins de paperasse, plus de temps pour vos élèves. Ouvrez « Mon éco
 Repères (secondes) : 0 la course · 9,5 « Et si… » · 14,5 toute l'école · 21,5 enseignants · 36 vous · 48 dans l'application · 57 un seul lien · 67 formule école · 82 conseiller · 97,5 seulement des chiffres · 103 trois étapes · 111 fin.
 
 Voix off reçue le 15/12/2026 (`voix-off.mp3`, 104 s) : les scènes ont été allongées pour suivre la voix.
-
-**Fin à dire (depuis le 18/12/2026)** : « Fichéo, toute l’école dans un seul outil. Abonnez-vous ! » La voix enregistrée avant cette date ne le dit pas ; l’écran de fin l’affiche. Pour un nouvel enregistrement, terminer par cette phrase.

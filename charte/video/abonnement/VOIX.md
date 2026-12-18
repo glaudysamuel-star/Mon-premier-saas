@@ -21,5 +21,3 @@ Fichéo : Voir les formules, puis Payer.
 ---
 
 Repères (secondes) : 0 titre · 7 étape 1 · 15 étape 2 · 25 étape 3 · 36 étape 4 · 45 à savoir · 56 fin.
-
-**Fin à dire (depuis le 18/12/2026)** : « Fichéo, toute l’école dans un seul outil. Abonnez-vous ! » La voix enregistrée avant cette date ne le dit pas ; l’écran de fin l’affiche. Pour un nouvel enregistrement, terminer par cette phrase.

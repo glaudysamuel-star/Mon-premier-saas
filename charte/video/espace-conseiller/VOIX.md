@@ -25,5 +25,3 @@ Fichéo : Mon secteur, puis Impression. Le tableau de bord de votre secteur rest
 Repères (secondes) : 0 titre · 14 étape 1 · 23,3 cadeau de Noël · 31,2 étape 2 · 40,6 étape 3 · 47,8 astuce · 57,6 à savoir · 71,5 fin.
 
 Voix off reçue le 16/12/2026 (`voix-off.mp3`, 78 s) : les scènes ont été calées sur ses paragraphes.
-
-**Fin à dire (depuis le 18/12/2026)** : « Fichéo, toute l’école dans un seul outil. Abonnez-vous ! » La voix enregistrée avant cette date ne le dit pas ; l’écran de fin l’affiche. Pour un nouvel enregistrement, terminer par cette phrase.

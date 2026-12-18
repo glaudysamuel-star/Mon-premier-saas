@@ -31,5 +31,3 @@ Fichéo est totalement gratuit pour les conseillers pédagogiques. Fichéo. Moin
 ---
 
 Repères (secondes) : 0 la course · 7,5 « Et si… » · 12,5 la chaîne · 19,5 enseignants · 31,5 directeurs · 43,5 vous · 57,5 bulletins de visite et d'inspection · 69,5 le bulletin dans l'application · 78,5 années passées · 90,5 seulement des chiffres · 96 trois étapes · 104 fin.
-
-**Fin à dire (depuis le 18/12/2026)** : « Fichéo, toute l’école dans un seul outil. Abonnez-vous ! » La voix enregistrée avant cette date ne le dit pas ; l’écran de fin l’affiche. Pour un nouvel enregistrement, terminer par cette phrase.
