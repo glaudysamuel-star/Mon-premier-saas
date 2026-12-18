@@ -1,4 +1,4 @@
-# Voix off — vidéo de vente « Une seule saisie pour toutes les compositions » (méthode AIDA, environ 59 s, à enregistrer : voix-off.mp3)
+# Voix off — vidéo de vente « Une seule saisie pour toutes les compositions » (méthode AIDA, 55,5 s, enregistrée : voix-off.mp3)
 
 Même modèle que `../aida/` : sous-titres animés mot à mot (mot clé surligné en mangue), enseignante dessinée, écrans réels de Fichéo (données fictives).
 Une voix posée et chaleureuse. Chaque paragraphe = une scène ; laissez une courte pause entre les paragraphes : la vidéo sera calée dessus.
@@ -42,8 +42,7 @@ Fichéo, toute l'école dans un seul outil. Et abonnez-vous !
 
 ---
 
-Repères actuels (secondes, estimés avant la voix) : 0 nouvelle composition · 3,6 les 32 noms · 8,6 tout recopier · 11,8 une seule fois · 15,3 évaluations 1 à 4 · 21,4 totaux, moyennes, rang · 25,4 fiche de résultats · 30,6 bilan annuel · 36 une seule saisie · 39,2 plus de temps · 42,4 essai gratuit · 45 WhatsApp · 53,4 fin.
-À la réception de la voix : relever les pauses, puis caler `SOUS` et les `--t` / `--f` de `video.html` et les temps des effets de `sons.py`.
+Repères (secondes, calés sur voix-off.mp3) : 0 nouvelle composition · 3,2 les 32 noms · 8,45 tout recopier · 11,5 une seule fois · 15,25 évaluations 1 à 4 · 22 totaux, moyennes, rang · 25,25 fiche de résultats et zoom sur les statistiques · 29,3 bilan annuel · 34,7 une seule saisie · 37,1 plus de temps · 40,25 essai gratuit · 43,6 WhatsApp · 50,8 fin.
 
 ## Écrans (captures réelles, données fictives)
 - Attention : l'enseignante dessinée, « Éval. 2 · Nouvelle composition », une fiche de résultats vide ; une feuille où les noms s'écrivent un par un, « 32 noms à recopier » ; quatre feuilles Éval. 1 à 4 et ↻.

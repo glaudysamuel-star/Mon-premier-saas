@@ -5,7 +5,7 @@
 import numpy as np, wave, os
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "59.5"))
+DUREE = float(os.environ.get("DUREE", "55.5"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -81,25 +81,25 @@ poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord fi
 
 # ---------- Effets (temps de video.html, calés sur la voix off) ----------
 effets = vide()
-for tc in (3.6, 8.6, 11.8, 15.3, 21.4, 25.4, 30.6, 36.0, 39.2, 42.4, 45.0, 53.4):
+for tc in (3.2, 8.45, 11.5, 15.25, 22.0, 25.25, 29.3, 34.7, 37.1, 40.25, 43.6, 50.8):
     poser(effets, souffle(), tc - 0.35, 0.2)
-for tp in (0.3, 1.2, 1.9): poser(effets, pop(), tp, 0.16)                       # nouvelle composition
-for k in range(8): poser(effets, pop(700, 760, 0.05), 4.7 + 0.4 * k, 0.12)     # les noms recopiés un par un
-poser(effets, pop(), 6.0, 0.22)                                              # 32 noms
-for tp in (8.7, 9.0, 9.3, 9.6): poser(effets, pop(), tp, 0.18)                 # éval. 1 à 4
-poser(effets, pop(900, 300, 0.25), 10.0, 0.3)                                # tout recopier
-poser(effets, pop(), 13.7, 0.2); poser(effets, cloche(1318.5, 1.2), 13.75, 0.1)  # une seule fois
-for tp in (17.9, 18.6, 19.8): poser(effets, pop(), tp, 0.2)                    # noms déjà là
-for tp in (22.1, 22.7, 23.3): poser(effets, pop(), tp, 0.2)                    # totaux, moyennes, rang
-for tp in (25.9, 26.6, 27.4, 28.5, 29.0, 29.4): poser(effets, pop(), tp, 0.2)  # fiche de résultats, zooms sur les statistiques
-for tp in (31.6, 31.9, 32.2): poser(effets, pop(300, 200, 0.12), tp, 0.25)    # imprimante
-for tp in (33.2, 33.6): poser(effets, pop(), tp, 0.2)                          # admis, refusé
-poser(effets, cloche(1046.5, 1.2), 36.1, 0.18)                               # une seule saisie
-for tp in (37.4, 37.6, 37.8, 38.0, 38.3): poser(effets, pop(), tp, 0.16)
-for tp in (40.1, 40.6, 41.1): poser(effets, pop(), tp, 0.18)                   # cœurs
-poser(effets, cloche(1046.5), 42.58, 0.22)                                   # 14 jours gratuits
-poser(effets, pop(), 45.31, 0.2); poser(effets, pop(900, 500, 0.08), 47.04, 0.3)    # WhatsApp
-poser(effets, cloche(784), 53.57, 0.25); poser(effets, cloche(1174.7), 57.2, 0.2)  # fin
+for tp in (0.27, 1.07, 1.69): poser(effets, pop(), tp, 0.16)                       # nouvelle composition
+for k in range(8): poser(effets, pop(700, 760, 0.05), 4.36 + 0.42 * k, 0.12)     # les noms recopiés un par un
+poser(effets, pop(), 5.72, 0.22)                                              # 32 noms
+for tp in (8.55, 8.83, 9.12, 9.4): poser(effets, pop(), tp, 0.18)                 # éval. 1 à 4
+poser(effets, pop(900, 300, 0.25), 9.78, 0.3)                                # tout recopier
+poser(effets, pop(), 13.54, 0.2); poser(effets, cloche(1318.5, 1.2), 13.59, 0.1)  # une seule fois
+for tp in (18.13, 18.9, 20.23): poser(effets, pop(), tp, 0.2)                    # noms déjà là
+for tp in (22.57, 23.06, 23.54): poser(effets, pop(), tp, 0.2)                    # totaux, moyennes, rang
+for tp in (25.35, 25.85, 26.45, 26.95, 27.45, 27.75): poser(effets, pop(), tp, 0.2)  # fiche de résultats, zooms sur les statistiques
+for tp in (30.3, 30.6, 30.9): poser(effets, pop(300, 200, 0.12), tp, 0.25)    # imprimante
+for tp in (31.9, 32.3): poser(effets, pop(), tp, 0.2)                          # admis, refusé
+poser(effets, cloche(1046.5, 1.2), 34.78, 0.18)                               # une seule saisie
+for tp in (35.75, 35.9, 36.05, 36.2, 36.42): poser(effets, pop(), tp, 0.16)
+for tp in (37.99, 38.48, 38.97): poser(effets, pop(), tp, 0.18)                   # cœurs
+poser(effets, cloche(1046.5), 40.48, 0.22)                                   # 14 jours gratuits
+poser(effets, pop(), 43.87, 0.2); poser(effets, pop(900, 500, 0.08), 45.35, 0.3)    # WhatsApp
+poser(effets, cloche(784), 50.93, 0.25); poser(effets, cloche(1174.7), 53.73, 0.2)  # fin
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]

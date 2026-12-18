@@ -3,7 +3,7 @@
 <!-- Vidéo de vente « Une seule saisie pour toutes les compositions » (méthode AIDA). Rendu : node rendu.js (voir LISEZMOI.md).
      Style : fond clair quadrillé, sous-titres animés mot à mot (mot clé surligné en mangue), enseignante dessinée (dessin original),
      captures réelles de l'application (captures.js, données fictives). Aucun prix (règle des vidéos).
-     Calée sur voix-off.mp3 (pauses relevées avec silencedetect). Sous-titres : tableau SOUS (début, fin, texte ; *mot* = surligné) ; scènes : --t début, --f fin, --d apparition (secondes). -->
+     Calée sur voix-off.mp3 (reçue le 18/12/2026) (pauses relevées avec silencedetect). Sous-titres : tableau SOUS (début, fin, texte ; *mot* = surligné) ; scènes : --t début, --f fin, --d apparition (secondes). -->
 <style>
 @font-face { font-family: PJS; src: url(../pjs.ttf); font-weight: 200 800; }
 @font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Ky461EN.ttf); font-weight: 400; }
@@ -129,73 +129,73 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 <div id="sous"></div>
 
 <!-- A1. Nouvelle composition, feuille blanche (0.0 → 3.6) -->
-<div class="scene" style="--t:0.0s;--f:3.6s">
-  <div class="abs perso" style="left:130px;top:900px;--d:0.1s"><svg><use href="#perso"/></svg></div>
-  <div class="abs bulle-perso pop" style="left:370px;top:860px;font-size:64px;--d:1.2s">😩</div>
-  <div class="abs horloge pop" style="left:560px;top:620px;--d:0.3s">Éval. 2<small>Nouvelle composition</small></div>
-  <div class="abs feuille gd" style="left:640px;top:1000px;transform:rotate(5deg);--d:1.9s"><b>Fiche de résultats</b></div>
+<div class="scene" style="--t:0s;--f:3.2s">
+  <div class="abs perso" style="left:130px;top:900px;--d:0.09s"><svg><use href="#perso"/></svg></div>
+  <div class="abs bulle-perso pop" style="left:370px;top:860px;font-size:64px;--d:1.07s">😩</div>
+  <div class="abs horloge pop" style="left:560px;top:620px;--d:0.27s">Éval. 2<small>Nouvelle composition</small></div>
+  <div class="abs feuille gd" style="left:640px;top:1000px;transform:rotate(5deg);--d:1.69s"><b>Fiche de résultats</b></div>
 </div>
 
-<!-- A2. L'école, la classe et les 32 noms, un par un (3.6 → 8.6) -->
-<div class="scene" style="--t:3.6s;--f:8.6s">
+<!-- A2. L'école, la classe et les 32 noms, un par un (0 → 3.2) -->
+<div class="scene" style="--t:3.2s;--f:8.45s">
   <div class="abs liste in" style="left:150px;top:600px;--d:0.1s">
     <div class="ent"><span>EPP : ……</span><span>Classe : ……</span></div>
-    <p style="--d:1.1s">1. KOUADIO Paul</p><p style="--d:1.5s">2. KONAN Awa</p><p style="--d:1.9s">3. TRAORÉ Paul</p><p style="--d:2.3s">4. YAO Awa</p>
-    <p style="--d:2.7s">5. BAMBA Paul</p><p style="--d:3.1s">6. DIARRA Awa</p><p style="--d:3.5s">7. KONE Paul</p><p style="--d:3.9s" class="pts">…</p>
+    <p style="--d:1.15s">1. KOUADIO Paul</p><p style="--d:1.57s">2. KONAN Awa</p><p style="--d:1.99s">3. TRAORÉ Paul</p><p style="--d:2.41s">4. YAO Awa</p>
+    <p style="--d:2.83s">5. BAMBA Paul</p><p style="--d:3.25s">6. DIARRA Awa</p><p style="--d:3.67s">7. KONE Paul</p><p style="--d:4.09s" class="pts">…</p>
   </div>
-  <div class="abs compteur pop" style="left:700px;top:1250px;--d:2.4s">32<small>noms à recopier</small></div>
+  <div class="abs compteur pop" style="left:700px;top:1250px;--d:2.52s">32<small>noms à recopier</small></div>
 </div>
 
-<!-- A3. Et à la prochaine : tout recommencer (8.6 → 11.8) -->
-<div class="scene" style="--t:8.6s;--f:11.8s">
+<!-- A3. Et à la prochaine : tout recommencer (3.2 → 8.45) -->
+<div class="scene" style="--t:8.45s;--f:11.5s">
   <div class="abs feuille pop" style="left:60px;top:700px;width:220px;height:300px;transform:rotate(-6deg);--d:0.1s"><b>Éval. 1</b><i></i><i></i><i></i></div>
-  <div class="abs feuille pop" style="left:300px;top:680px;width:220px;height:300px;--d:0.4s"><b>Éval. 2</b><i></i><i></i><i></i></div>
-  <div class="abs feuille pop" style="left:540px;top:700px;width:220px;height:300px;transform:rotate(4deg);--d:0.7s"><b>Éval. 3</b><i></i><i></i><i></i></div>
-  <div class="abs feuille pop" style="left:780px;top:680px;width:220px;height:300px;transform:rotate(-3deg);--d:1.0s"><b>Éval. 4</b><i></i><i></i><i></i></div>
-  <div class="abs tourne" style="left:420px;top:1080px;--d:1.4s">↻</div>
-  <div class="abs chip in" style="left:180px;top:1380px;border-color:var(--rouge);--d:1.9s">À chaque composition : on recopie</div>
+  <div class="abs feuille pop" style="left:300px;top:680px;width:220px;height:300px;--d:0.38s"><b>Éval. 2</b><i></i><i></i><i></i></div>
+  <div class="abs feuille pop" style="left:540px;top:700px;width:220px;height:300px;transform:rotate(4deg);--d:0.67s"><b>Éval. 3</b><i></i><i></i><i></i></div>
+  <div class="abs feuille pop" style="left:780px;top:680px;width:220px;height:300px;transform:rotate(-3deg);--d:0.95s"><b>Éval. 4</b><i></i><i></i><i></i></div>
+  <div class="abs tourne" style="left:420px;top:1080px;--d:1.33s">↻</div>
+  <div class="abs chip in" style="left:180px;top:1380px;border-color:var(--rouge);--d:1.81s">À chaque composition : on recopie</div>
 </div>
 
-<!-- I1. La classe saisie une seule fois (11.8 → 15.3) -->
-<div class="scene" style="--t:11.8s;--f:15.3s">
-  <div class="abs tel in" style="left:320px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-eleves.png" alt=""></div></div>
-  <div class="abs chip plein pop" style="left:600px;top:1300px;--d:1.9s">Une seule fois</div>
-  <div class="abs fictif in" style="left:330px;top:1480px;--d:0.6s">Exemple fictif</div>
+<!-- I1. La classe saisie une seule fois (8.45 → 11.5) -->
+<div class="scene" style="--t:11.5s;--f:15.25s">
+  <div class="abs tel in" style="left:320px;top:600px;--d:0.11s"><div class="ecran"><img src="cap-eleves.png" alt=""></div></div>
+  <div class="abs chip plein pop" style="left:600px;top:1300px;--d:2.04s">Une seule fois</div>
+  <div class="abs fictif in" style="left:330px;top:1480px;--d:0.64s">Exemple fictif</div>
 </div>
 
-<!-- I2. Évaluations 1 à 4 : les noms déjà là (15.3 → 21.4) -->
-<div class="scene" style="--t:15.3s;--f:21.4s">
-  <div class="abs tel gg" style="left:50px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-notes.png" alt=""></div></div>
-  <div class="abs tel gd" style="left:590px;top:600px;--d:2.6s"><div class="ecran"><img src="cap-saisie.png" alt=""></div></div>
-  <div class="abs chip plein pop" style="left:600px;top:1330px;--d:3.3s">Noms déjà là ✓</div>
-  <div class="abs chip pop" style="left:600px;top:1450px;--d:4.5s">Tapez les notes</div>
-  <div class="abs fictif in" style="left:60px;top:1480px;--d:0.6s">Exemple fictif</div>
+<!-- I2. Évaluations 1 à 4 : les noms déjà là (11.5 → 15.25) -->
+<div class="scene" style="--t:15.25s;--f:22.0s">
+  <div class="abs tel gg" style="left:50px;top:600px;--d:0.11s"><div class="ecran"><img src="cap-notes.png" alt=""></div></div>
+  <div class="abs tel gd" style="left:590px;top:600px;--d:2.88s"><div class="ecran"><img src="cap-saisie.png" alt=""></div></div>
+  <div class="abs chip plein pop" style="left:600px;top:1330px;--d:3.65s">Noms déjà là ✓</div>
+  <div class="abs chip pop" style="left:600px;top:1450px;--d:4.98s">Tapez les notes</div>
+  <div class="abs fictif in" style="left:60px;top:1480px;--d:0.66s">Exemple fictif</div>
 </div>
 
-<!-- I3. Totaux, moyennes, rang (21.4 → 25.4) -->
-<div class="scene" style="--t:21.4s;--f:25.4s">
-  <div class="abs tel in" style="left:90px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-resultats.png" alt=""></div></div>
-  <div class="abs chip pop" style="left:600px;top:760px;--d:0.7s">Totaux</div>
-  <div class="abs chip pop" style="left:600px;top:880px;--d:1.3s">Moyennes</div>
-  <div class="abs chip plein pop" style="left:600px;top:1000px;--d:1.9s">Rang</div>
-  <div class="abs fictif in" style="left:100px;top:1480px;--d:0.6s">Exemple fictif</div>
+<!-- I3. Totaux, moyennes, rang (15.25 → 22.0) -->
+<div class="scene" style="--t:22.0s;--f:25.25s">
+  <div class="abs tel in" style="left:90px;top:600px;--d:0.08s"><div class="ecran"><img src="cap-resultats.png" alt=""></div></div>
+  <div class="abs chip pop" style="left:600px;top:760px;--d:0.57s">Totaux</div>
+  <div class="abs chip pop" style="left:600px;top:880px;--d:1.06s">Moyennes</div>
+  <div class="abs chip plein pop" style="left:600px;top:1000px;--d:1.54s">Rang</div>
+  <div class="abs fictif in" style="left:100px;top:1480px;--d:0.49s">Exemple fictif</div>
 </div>
 
-<!-- I4. La fiche de résultats (25.4 → 30.6) -->
-<div class="scene" style="--t:25.4s;--f:30.6s">
+<!-- I4. La fiche de résultats (22.0 → 25.25) -->
+<div class="scene" style="--t:25.25s;--f:29.3s">
   <div class="abs a4 gg" style="left:40px;top:640px;width:500px;transform:rotate(-3deg);--d:0.1s"><img src="cap-fiche-1.png" alt=""></div>
-  <div class="abs a4 gd" style="left:540px;top:660px;width:500px;transform:rotate(3deg);--d:1.2s"><img src="cap-fiche-4.png" alt=""></div>
-  <div class="abs chip plein pop" style="left:230px;top:560px;--d:0.5s">Fiche de résultats</div>
-  <div class="abs veil" style="--d:2.3s"></div>
-  <div class="abs cadre" style="left:570px;top:1238px;width:440px;height:122px;--d:2.0s"></div>
-  <div class="abs zoom" style="left:40px;top:860px;--d:2.4s"><img src="cap-stats.png" alt="">
-    <div class="abs cadre pct" style="left:683px;top:46px;width:170px;height:206px;--d:3.1s"></div></div>
-  <div class="abs zoom2" style="left:460px;top:1190px;--d:3.6s"><img src="cap-pct.png" alt=""></div>
-  <div class="abs chip plein pop" style="left:50px;top:1330px;--d:4.0s">% de réussite<br>garçons · filles</div>
+  <div class="abs a4 gd" style="left:540px;top:660px;width:500px;transform:rotate(3deg);--d:0.6s"><img src="cap-fiche-4.png" alt=""></div>
+  <div class="abs chip plein pop" style="left:230px;top:560px;--d:0.3s">Fiche de résultats</div>
+  <div class="abs veil" style="--d:1.6s"></div>
+  <div class="abs cadre" style="left:570px;top:1238px;width:440px;height:122px;--d:1.2s"></div>
+  <div class="abs zoom" style="left:40px;top:860px;--d:1.7s"><img src="cap-stats.png" alt="">
+    <div class="abs cadre pct" style="left:683px;top:46px;width:170px;height:206px;--d:2.2s"></div></div>
+  <div class="abs zoom2" style="left:460px;top:1190px;--d:2.5s"><img src="cap-pct.png" alt=""></div>
+  <div class="abs chip plein pop" style="left:50px;top:1330px;--d:2.8s">% de réussite<br>garçons · filles</div>
 </div>
 
-<!-- D1. Le bilan annuel (30.6 → 36.0) -->
-<div class="scene" style="--t:30.6s;--f:36.0s">
+<!-- D1. Le bilan annuel (25.25 → 29.3) -->
+<div class="scene" style="--t:29.3s;--f:34.7s">
   <div class="abs tel gg" style="left:50px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-bilan.png" alt=""></div></div>
   <svg class="abs pop" style="left:550px;top:560px;width:470px;height:190px;--d:0.6s" viewBox="0 0 600 240"><rect x="20" y="60" width="560" height="170" rx="36" fill="#243B7A"/><rect x="90" y="10" width="420" height="80" rx="14" fill="#8FA8F0"/><rect x="110" y="150" width="380" height="22" rx="11" fill="#161B33"/><circle cx="520" cy="110" r="14" fill="#F4A621"/></svg>
   <div class="abs a4 imprime" style="left:580px;top:700px;width:410px;--d:1.0s"><img src="cap-fiche-bilan.png" alt=""></div>
@@ -204,72 +204,72 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
   <div class="abs fictif in" style="left:60px;top:1480px;--d:0.6s">Exemple fictif</div>
 </div>
 
-<!-- D2. Une seule saisie, toute l'année (36.0 → 39.2) -->
-<div class="scene" style="--t:36.0s;--f:39.2s">
-  <div class="abs rond pop" style="left:280px;top:600px;--d:0.1s"><div><b>1</b><span>seule saisie</span></div></div>
-  <div class="abs chip pop" style="left:70px;top:1200px;--d:1.4s">Éval. 1</div>
-  <div class="abs chip pop" style="left:290px;top:1200px;--d:1.6s">Éval. 2</div>
-  <div class="abs chip pop" style="left:510px;top:1200px;--d:1.8s">Éval. 3</div>
-  <div class="abs chip pop" style="left:730px;top:1200px;--d:2.0s">Éval. 4</div>
-  <div class="abs chip plein pop" style="left:300px;top:1340px;--d:2.3s">Bilan de l’année</div>
+<!-- D2. Une seule saisie, toute l'année (29.3 → 34.7) -->
+<div class="scene" style="--t:34.7s;--f:37.1s">
+  <div class="abs rond pop" style="left:280px;top:600px;--d:0.07s"><div><b>1</b><span>seule saisie</span></div></div>
+  <div class="abs chip pop" style="left:70px;top:1200px;--d:1.05s">Éval. 1</div>
+  <div class="abs chip pop" style="left:290px;top:1200px;--d:1.2s">Éval. 2</div>
+  <div class="abs chip pop" style="left:510px;top:1200px;--d:1.35s">Éval. 3</div>
+  <div class="abs chip pop" style="left:730px;top:1200px;--d:1.5s">Éval. 4</div>
+  <div class="abs chip plein pop" style="left:300px;top:1340px;--d:1.72s">Bilan de l’année</div>
 </div>
 
-<!-- D3. Plus de temps (39.2 → 42.4) -->
-<div class="scene" style="--t:39.2s;--f:42.4s">
+<!-- D3. Plus de temps (34.7 → 37.1) -->
+<div class="scene" style="--t:37.1s;--f:40.25s">
   <div class="abs perso" style="left:390px;top:860px;--d:0.1s"><svg><use href="#perso"/></svg></div>
-  <div class="abs coeur" style="left:250px;top:900px;--d:0.9s">❤️</div>
-  <div class="abs coeur" style="left:720px;top:1000px;--d:1.4s">❤️</div>
-  <div class="abs coeur" style="left:300px;top:1200px;--d:1.9s">❤️</div>
+  <div class="abs coeur" style="left:250px;top:900px;--d:0.89s">❤️</div>
+  <div class="abs coeur" style="left:720px;top:1000px;--d:1.38s">❤️</div>
+  <div class="abs coeur" style="left:300px;top:1200px;--d:1.87s">❤️</div>
 </div>
 
-<!-- A1. Essai gratuit (42.4 → 45.0) -->
-<div class="scene" style="--t:42.4s;--f:45.0s">
-  <div class="abs rond pop" style="left:280px;top:620px;--d:0.18s"><div><b>14</b><span>jours gratuits</span></div></div>
-  <div class="abs perso" style="left:60px;top:1000px;width:260px;height:494px;--d:0.55s"><svg><use href="#perso"/></svg></div>
-  <div class="abs coeur" style="left:820px;top:1150px;--d:0.83s">🎉</div>
+<!-- A1. Essai gratuit (37.1 → 40.25) -->
+<div class="scene" style="--t:40.25s;--f:43.6s">
+  <div class="abs rond pop" style="left:280px;top:620px;--d:0.23s"><div><b>14</b><span>jours gratuits</span></div></div>
+  <div class="abs perso" style="left:60px;top:1000px;width:260px;height:494px;--d:0.71s"><svg><use href="#perso"/></svg></div>
+  <div class="abs coeur" style="left:820px;top:1150px;--d:1.07s">🎉</div>
 </div>
 
-<!-- A2. WhatsApp (45.0 → 53.4) -->
-<div class="scene" style="--t:45.0s;--f:53.4s">
-  <div class="abs wa pop" style="left:130px;top:620px;--d:0.31s">
+<!-- A2. WhatsApp (40.25 → 43.6) -->
+<div class="scene" style="--t:43.6s;--f:50.8s">
+  <div class="abs wa pop" style="left:130px;top:620px;--d:0.27s">
     <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
     <div class="t">Écrivez <span>FICHÉO</span> sur WhatsApp</div>
     <div class="num">+225 05 65 10 71 55</div>
     <small>pour recevoir le lien</small>
   </div>
-  <div class="abs perso" style="left:390px;top:1090px;width:260px;height:494px;--d:2.04s"><svg><use href="#perso"/></svg></div>
+  <div class="abs perso" style="left:390px;top:1090px;width:260px;height:494px;--d:1.75s"><svg><use href="#perso"/></svg></div>
 </div>
 
-<!-- Fin (53.4 → 59.5) -->
-<div class="scene" style="--t:53.4s;--f:999s">
+<!-- Fin (43.6 → 50.8) -->
+<div class="scene" style="--t:50.8s;--f:999s">
   <div class="abs final">
-    <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.17s">
-    <div class="slogan in" style="--d:0.51s">Toute l’école<br>dans un seul outil</div>
-    <div class="sous-fin in" style="--d:1.53s">Essai gratuit · « FICHÉO » sur WhatsApp</div>
-    <div class="abonne pop" style="--d:3.06s">🔔 Abonnez-vous !</div>
+    <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
+    <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
+    <div class="sous-fin in" style="--d:1.18s">Essai gratuit · « FICHÉO » sur WhatsApp</div>
+    <div class="abonne pop" style="--d:2.36s">🔔 Abonnez-vous !</div>
   </div>
 </div>
 
 <script>
 // Sous-titres : [début, fin, texte] ; *mots* = surlignés en mangue. Les mots s'allument l'un après l'autre entre début et fin.
 const SOUS = [
-  [0.0, 3.5, "Nouvelle composition. Vous reprenez une *feuille blanche.*"],
-  [3.6, 8.5, "Le nom de l’école, la classe… et les *32 noms* d’élèves, un par un."],
-  [8.6, 11.7, "Et à chaque nouvelle composition, *tout recopier.*"],
-  [11.8, 15.2, "Avec *Fichéo,* vous saisissez votre classe *une seule fois.*"],
-  [15.3, 21.3, "Évaluation 1, 2, 3, 4 : les noms sont *déjà là.* Vous tapez seulement les notes."],
-  [21.4, 25.3, "Les totaux, les moyennes et le *rang* se calculent tout seuls."],
-  [25.4, 30.5, "La *fiche de résultats* est prête, avec les statistiques garçons et filles."],
-  [30.6, 35.9, "En fin d’année, le *bilan annuel* : admis ou refusé, sans rien recopier."],
-  [36.0, 39.1, "Une seule saisie… pour *toute l’année.*"],
-  [39.2, 42.3, "Et plus de temps pour vos élèves… et pour *vous.*"],
-  [42.4, 44.9, "Essayez Fichéo *gratuitement* pendant 14 jours."],
-  [45.0, 51.4, "Écrivez « *FICHÉO* » sur WhatsApp au +225 05 65 10 71 55 :"],
-  [51.4, 53.3, "on vous envoie le lien."],
-  [53.4, 57.0, "Fichéo, toute l’école dans un *seul outil.*"],
-  [57.1, 59.0, "Et *abonnez-vous !*"],
+  [0.0, 2.96, "Nouvelle composition. Vous reprenez une *feuille blanche.*"],
+  [3.34, 8.21, "Le nom de l’école, la classe… et les *32 noms* d’élèves, un par un."],
+  [8.66, 11.37, "Et à chaque nouvelle composition, *tout recopier.*"],
+  [11.72, 15.05, "Avec *Fichéo,* vous saisissez votre classe *une seule fois.*"],
+  [15.51, 21.79, "Évaluation 1, 2, 3, 4 : les noms sont *déjà là.* Vous tapez seulement les notes."],
+  [22.27, 25.04, "Les totaux, les moyennes et le *rang* se calculent tout seuls."],
+  [25.49, 28.93, "La *fiche de résultats* est prête, avec les statistiques garçons et filles."],
+  [29.38, 34.46, "En fin d’année, le *bilan annuel* : admis ou refusé, sans rien recopier."],
+  [34.94, 36.86, "Une seule saisie… pour *toute l’année.*"],
+  [37.34, 40.02, "Et plus de temps pour vos élèves… et pour *vous.*"],
+  [40.47, 43.4, "Essayez Fichéo *gratuitement* pendant 14 jours."],
+  [43.87, 49.0, "Écrivez « *FICHÉO* » sur WhatsApp au +225 05 65 10 71 55 :"],
+  [49.0, 50.54, "on vous envoie le lien."],
+  [50.99, 53.51, "Fichéo, toute l’école dans un *seul outil.*"],
+  [53.89, 55.0, "Et *abonnez-vous !*"],
 ];
-const FIN = 59.5;
+const FIN = 55.5;
 const racine = document.getElementById("sous");
 for (const [t, f, texte] of SOUS) {
   const d = document.createElement("div");
