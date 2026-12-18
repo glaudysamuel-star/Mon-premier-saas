@@ -487,5 +487,5 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## Bulletins de notes des élèves (18/12/2026)
 - Demande du propriétaire : un bulletin pour chaque élève et chaque évaluation, selon le niveau de la classe, et un bulletin de fin d'année avec la synthèse et la décision du maître.
 - Aucun modèle officiel unique de bulletin du primaire ivoirien trouvé en ligne : mise en page sur la forme courante (en-tête du ministère, DRENA, IEPP, école ; identité de l'élève ; tableau des matières ; moyenne, rang, moyennes de la classe ; observation du maître ; signatures du maître, du directeur et des parents).
-- Rien n'est recalculé à part : barème, moyennes, rangs, moyenne annuelle et décision viennent de Notes et moyennes (`resultatsCompo`, `bilanAnnuel`, `decisionsFin`). Au CM2, pas de moyenne annuelle (la décision suit le CEPE).
+- Rien n'est recalculé à part : barème, moyennes, rangs, moyenne annuelle et décision viennent de Notes et moyennes (`resultatsCompo`, `bilanAnnuel`, `decisionsFin`). Pas de bulletin de fin d'année au CM2 (demande du propriétaire, 18/12/2026) : le passage en 6e dépend du CEPE ; seuls les bulletins des évaluations et examens blancs s'impriment.
 - Impression de type `bulletin`, identifiant `classe:bulletin:1…4|annuel` : une fiche du carnet débloque les bulletins de toute la classe pour cette évaluation (comme une fiche de résultats).

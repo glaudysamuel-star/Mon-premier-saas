@@ -4,6 +4,7 @@
 // barème, moyennes, rangs, bilanAnnuel et decisionsFin. Seule l'observation du maître est rangée en plus :
 // d.notes.obs = { "1": { idÉlève: "texte" }, …, "annuel": { … } } (160 caractères au plus ; vide = observation proposée).
 // Pas de modèle officiel unique trouvé en ligne : mise en page sur la forme courante des bulletins du primaire
+// Pas de bulletin de fin d'année au CM2 : le passage en 6e dépend du CEPE.
 // (en-tête du ministère, identité de l'élève, tableau des matières, résultats, observation, signatures).
 const BN_OBS_MAX = 160;
 const BN_SUIVANTE = { CP1: "CP2", CP2: "CE1", CE1: "CE2", CE2: "CM1", CM1: "CM2", CM2: "6e" };
@@ -70,9 +71,9 @@ function bulletinAnnuel(d, ctx, i) {
   const { bil, parCompo, dec } = ctx, b = bil.b, sur = b.sur, l = bil.lignes[i], e = l.e, niv = b.niveau;
   const f = dec[i] || {}, fille = e.sexe === "F", g = (m, fem) => (fille ? fem : e.sexe === "G" ? m : `${m}(e)`);
   const nAnnuel = bil.lignes.filter((x) => x.annuelle != null).length;
-  const obs = bnObsDe(d, "annuel")[e.id] || (l.annuelle != null && !b.sansBilan ? BN_OBS_AUTO[appreciation(l.annuelle, sur)] || "" : "");
+  const obs = bnObsDe(d, "annuel")[e.id] || (l.annuelle != null ? BN_OBS_AUTO[appreciation(l.annuelle, sur)] || "" : "");
   const lignesC = COMPOS.map((c, k) => {
-    const lc = parCompo[k].lignes[i], coef = !b.sansBilan && c === 4 ? " <small>(compte double)</small>" : "";
+    const lc = parCompo[k].lignes[i], coef = c === 4 ? " <small>(compte double)</small>" : "";
     return `<tr><td class="g">${esc(libelleCompo(niv, c))}${coef}</td><td>${lc.absent ? "abs" : lc.moyenne == null ? "" : nombreFr(lc.moyenne)}</td><td>${lc.moyenne == null ? "" : bnRang(lc, parCompo[k].stats.classes)}</td><td>${lc.moyenne == null ? "" : lc.appreciation}</td></tr>`;
   }).join("");
   const suiv = BN_SUIVANTE[niv] || "la classe supérieure";
@@ -82,10 +83,10 @@ function bulletinAnnuel(d, ctx, i) {
     <div class="cs-titre bn-titre">BULLETIN DE FIN D’ANNEE</div><p class="bn-sous">Synthèse des évaluations de l’année</p>
     ${bnIdentite(d, e, bil.lignes.length)}
     <table class="dv bn-t"><colgroup><col><col style="width:30mm"><col style="width:30mm"><col style="width:36mm"></colgroup>
-      <thead><tr><th>${niv === "CM2" ? "EVALUATIONS ET EXAMENS BLANCS" : "EVALUATIONS"}</th><th>MOYENNE / ${sur}</th><th>RANG</th><th>APPRECIATION</th></tr></thead>
-      <tbody>${lignesC}${b.sansBilan ? "" : `<tr class="bn-total"><td class="g">MOYENNE ANNUELLE</td><td>${l.annuelle == null ? "" : nombreFr(l.annuelle)}</td><td>${l.annuelle == null ? "" : bnRang(l, nAnnuel)}</td><td>${l.annuelle == null ? "" : appreciation(l.annuelle, sur)}</td></tr>`}</tbody></table>
-    <p class="bn-formule">${b.sansBilan ? "Au CM2, la décision tient compte du CEPE." : `Moyenne annuelle = ${formule}. Admis à partir de ${nombreFr(b.seuil, 0)} / ${sur}.`}
-      ${bil.stats.moyenne != null && !b.sansBilan ? ` Moyenne annuelle de la classe : <b>${nombreFr(bil.stats.moyenne)}</b> (plus forte ${nombreFr(bil.stats.forte)}, plus faible ${nombreFr(bil.stats.faible)}).` : ""}</p>
+      <thead><tr><th>EVALUATIONS</th><th>MOYENNE / ${sur}</th><th>RANG</th><th>APPRECIATION</th></tr></thead>
+      <tbody>${lignesC}<tr class="bn-total"><td class="g">MOYENNE ANNUELLE</td><td>${l.annuelle == null ? "" : nombreFr(l.annuelle)}</td><td>${l.annuelle == null ? "" : bnRang(l, nAnnuel)}</td><td>${l.annuelle == null ? "" : appreciation(l.annuelle, sur)}</td></tr></tbody></table>
+    <p class="bn-formule">Moyenne annuelle = ${formule}. Admis à partir de ${nombreFr(b.seuil, 0)} / ${sur}.
+      ${bil.stats.moyenne != null ? ` Moyenne annuelle de la classe : <b>${nombreFr(bil.stats.moyenne)}</b> (plus forte ${nombreFr(bil.stats.forte)}, plus faible ${nombreFr(bil.stats.faible)}).` : ""}</p>
     <div class="bn-dec"><b>DECISION DU MAÎTRE</b>
       <div class="bn-choix">${choix.map(([k, t]) => `<span><i class="bn-case">${f.decision === k ? "X" : ""}</i>${esc(t)}</span>`).join("")}</div></div>
     ${bnBas(obs)}</div>`;
@@ -117,7 +118,7 @@ function renderBulletinsHome(id) {
     <div class="page-head"><div><h1>Bulletins de notes</h1><p class="muted">${esc(d.classe || niv)} · un bulletin par élève, prêt à imprimer et à remettre aux parents.</p></div></div>
     ${(d.eleves || []).length ? "" : `<div class="alert alert-info">Ajoutez d’abord vos élèves dans <a href="#/classe/${id}">Ma classe</a>.</div>`}
     ${cartes}
-    ${carte(`#/classe/${id}/bulletins/annuel`, `<span class="badge orange">${ic("check")}</span>`, "Bulletin de fin d’année",
+    ${BAREMES[niv].sansBilan ? `<p class="muted small" style="margin:4px 4px 16px">Au CM2, pas de bulletin de fin d’année : le passage en 6e dépend du CEPE.</p>` : carte(`#/classe/${id}/bulletins/annuel`, `<span class="badge orange">${ic("check")}</span>`, "Bulletin de fin d’année",
       f.effectif && !f.nonDecides ? "Moyennes de l’année, moyenne annuelle, rang et décision du maître." : "Moyennes de l’année et décision du maître (à choisir dans « Fin d’année »).")}`);
 }
 
@@ -127,6 +128,8 @@ function renderBulletins(id, p) {
   const d = cl.data, niv = niveauClasse(d), eleves = d.eleves || [];
   if (!BAREMES[niv]) { location.hash = `#/classe/${id}/notes`; return; }
   if (!eleves.length) { toast("Ajoutez d’abord les élèves de votre classe."); location.hash = `#/classe/${id}`; return; }
+  // CM2 : pas de bulletin de fin d'année, le passage en 6e dépend du CEPE
+  if (p === "annuel" && BAREMES[niv].sansBilan) { location.hash = `#/classe/${id}/bulletins`; return; }
   const annuel = p === "annuel", titre = annuel ? "Bulletin de fin d’année" : `Bulletins · ${libelleCompo(niv, Number(p))}`;
   let eid = sessionStorage.getItem(`ficheo:bulletin:${id}`) || "";
   if (eid && !eleves.some((e) => e.id === eid)) eid = "";

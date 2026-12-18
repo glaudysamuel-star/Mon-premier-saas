@@ -215,6 +215,10 @@ function compo(N, d, c, notes) {
     await p.goto(`${B}/app/#/classe/${id2}/notes/2/fiche`); await p.waitForSelector("#fiche .cm"); await sleep(400);
     ok(/2 élèves n’ont pas de matricule/.test(await p.textContent("body")), "fiche CM2 : rappel des matricules manquants");
     ok(await p.$("#page-paysage") && await p.$eval("#fiche", (f) => f.classList.contains("nf-paysage")), "CM2 : fiche en A4 paysage");
+    await p.goto(`${B}/app/#/classe/${id2}/bulletins`); await p.waitForSelector(`a[href="#/classe/${id2}/bulletins/2"]`);
+    ok(!(await p.$(`a[href="#/classe/${id2}/bulletins/annuel"]`)) && /CEPE/.test(await p.textContent("body")), "CM2 : bulletins des évaluations, pas de bulletin de fin d'année (le CEPE décide)");
+    await p.goto(`${B}/app/#/classe/${id2}/bulletins/annuel`); await p.waitForFunction((i) => location.hash === `#/classe/${i}/bulletins`, id2);
+    await p.goto(`${B}/app/#/classe/${id2}/notes/2/fiche`); await p.waitForSelector("#fiche");
     const t2 = await texteImprime(p);
     ok(/EVALUATION N°2\.CM2/.test(t2) && /DIRECTION REGIONALE DE DIVO/.test(t2) && /DIVO 3/.test(t2) && /SECTEUR PEDAGOGIQUE: BOUDOUKOU/.test(t2) && /REPUBLIQUE DE COTE D’IVOIRE/.test(t2),
       "CM2 : en-tête officiel ; DRENA, inspection et secteur repris de l’inscription quand la classe ne les a pas");
