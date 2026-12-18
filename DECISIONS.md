@@ -503,3 +503,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - CEPE : inscrits = élèves des classes de CM2 ; présents = inscrits moins les abandons ; admis = décision « admis » du maître. Une école sans aucune décision n'a pas encore de CEPE. Il n'existe pas de saisie séparée des résultats officiels du CEPE : à revoir si le service a un modèle officiel à suivre.
 - Numéro de la situation : tapé par le service au moment d'imprimer (gardé sur son téléphone), pas enregistré sur le serveur.
 - Préscolaire : niveau choisi dans la liste seulement (jamais déduit du nom de la classe, pour ne pas confondre « GS » avec un autre nom). Les écrans de notes, d'ASER et les fiches PNAPAS sont masqués pour ces classes ; les fiches de résultats de l'école ne comptent pas leurs élèves.
+
+## Colonnes ajoutées deux fois en même temps (18/12/2026)
+- Constat : juste après la mise en ligne du 18/12, une requête (`/api/avis/publics`) a échoué avec « duplicate column name » : deux copies du serveur ajoutaient en même temps la nouvelle colonne `type_ecole`.
+- Choix : chaque colonne manquante est ajoutée seule ; « duplicate column name » veut dire que l'autre copie l'a déjà ajoutée, l'erreur est ignorée. Toute autre erreur reste signalée.

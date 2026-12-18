@@ -123,7 +123,12 @@ async function ensureSchema(db) {
   for (const [table, colonnes] of Object.entries(ajouts)) {
     const cols = new Set((await db.prepare(`PRAGMA table_info(${table})`).all()).results.map((c) => c.name));
     const manquants = Object.entries(colonnes).filter(([c]) => !cols.has(c));
-    if (manquants.length) await db.batch(manquants.map(([c, t]) => db.prepare(`ALTER TABLE ${table} ADD COLUMN ${c} ${t}`)));
+    // Juste après une mise en ligne, deux copies du serveur peuvent ajouter la même colonne en même temps :
+    // « duplicate column name » veut dire que l'autre l'a déjà ajoutée, ce n'est pas une erreur.
+    for (const [c, t] of manquants) {
+      try { await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${c} ${t}`).run(); }
+      catch (e) { if (!/duplicate column name/i.test(String(e?.message || e))) throw e; }
+    }
   }
   await db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS users_code_parrain ON users(code_parrain)`).run();
   // Offres de la version 2 : année scolaire (fin au 31 août) et carnet de 10 fiches
