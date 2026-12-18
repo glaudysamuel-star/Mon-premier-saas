@@ -10,7 +10,7 @@ const ASER = {
   ],
   fr: ["Débutant", "Lettre", "Mot", "Paragraphe", "Histoire", "Compréhension"],
   ma: ["Débutant", "1 chiffre", "2 chiffres", "Soustraction", "Division"],
-  outils: 4,
+  outils: 6,
 };
 
 // Numéro d'outil proposé : différent pour deux élèves qui se suivent

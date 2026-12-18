@@ -489,3 +489,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Aucun modèle officiel unique de bulletin du primaire ivoirien trouvé en ligne : mise en page sur la forme courante (en-tête du ministère, DRENA, IEPP, école ; identité de l'élève ; tableau des matières ; moyenne, rang, moyennes de la classe ; observation du maître ; signatures du maître, du directeur et des parents).
 - Rien n'est recalculé à part : barème, moyennes, rangs, moyenne annuelle et décision viennent de Notes et moyennes (`resultatsCompo`, `bilanAnnuel`, `decisionsFin`). Pas de bulletin de fin d'année au CM2 (demande du propriétaire, 18/12/2026) : le passage en 6e dépend du CEPE ; seuls les bulletins des évaluations et examens blancs s'impriment.
 - Impression de type `bulletin`, identifiant `classe:bulletin:1…4|annuel` : une fiche du carnet débloque les bulletins de toute la classe pour cette évaluation (comme une fiche de résultats).
+
+## Test ASER : 6 outils au lieu de 4 (18/12/2026)
+- Demande du propriétaire : le test ASER compte désormais 6 outils. L'écran du test propose les numéros 1 à 6 (`ASER.outils` dans `public/app/aser.js`) ; le numéro proposé change toujours d'un élève à l'autre et d'un test à l'autre, en tournant sur les 6.
+- Les résultats déjà saisis gardent leur numéro d'outil (1 à 4). La fiche imprimée recopie le numéro choisi : rien d'autre ne change.

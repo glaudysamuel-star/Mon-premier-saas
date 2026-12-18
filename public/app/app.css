@@ -198,7 +198,7 @@ textarea.input { min-height: 180px; resize: vertical; line-height: 1.5; }
 .pass-head { margin-bottom: 16px; }
 .pass-head .pick { display: block; margin: 12px 0; }
 .pupil-name { font-size: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.subject-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.subject-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .outil { display: inline-flex; background: var(--color-bg); border-radius: var(--radius-pill); padding: 3px; }
 .outil button { width: 38px; height: 36px; border: 0; border-radius: var(--radius-pill); background: none; font: 500 15px var(--font-accent); color: var(--color-text-muted); cursor: pointer; }
 .outil button[aria-pressed="true"] { background: var(--color-primary); color: #fff; }

@@ -103,6 +103,10 @@ const { ok, section, fin } = suite("01-parcours");
       await p.click('.btn-accent[href*="/aser/debut/"]');
       for (let i = 0; i < 3; i++) {
         await p.waitForSelector(".level");
+        if (i === 0) {
+          ok((await p.$$eval(".outil", (g) => g.map((x) => x.children.length))).join() === "6,6", "ASER : 6 outils proposés en français et en mathématiques");
+          ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "ASER : les numéros d'outil tiennent dans l'écran");
+        }
         await p.click(`.level[data-m=fr][data-n="${i + 1}"]`); await p.click(`.level[data-m=ma][data-n="${i}"]`);
         await p.click("#next");
       }
