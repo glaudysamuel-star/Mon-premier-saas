@@ -22,3 +22,4 @@ Ajouter la bande son à la vidéo : `ffmpeg -i ficheo-tiktok.mp4 -i bande-son.wa
 
 ## Règle pour les tutoriels (depuis le 18/12/2026)
 Les vidéos tutoriels sont publiées d'abord sur TikTok, puis sur les autres réseaux : la voix off (`VOIX.md`) se termine par « Abonnez-vous » et l'écran de fin affiche « Abonnez-vous ! ».
+Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l'école dans un seul outil. » Il est dit dans la voix off et affiché sous le logo, avant « Abonnez-vous ».

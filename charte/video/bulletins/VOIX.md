@@ -20,7 +20,7 @@ En fin d'année, vérifiez la décision de chaque élève dans « Fin d'année �
 
 Le bulletin de fin d'année reprend les quatre évaluations, la moyenne annuelle et le rang, et la décision du maître, cochée. Au CM2, pas de bulletin de fin d'année : c'est le CEPE qui décide.
 
-Fichéo : essai gratuit de quatorze jours. Une question ? Écrivez-nous sur WhatsApp. Et abonnez-vous !
+Fichéo, toute l'école dans un seul outil. Essai gratuit de quatorze jours. Une question ? Écrivez-nous sur WhatsApp. Et abonnez-vous !
 
 ---
 
