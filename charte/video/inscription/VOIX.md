@@ -29,3 +29,5 @@ Fichéo : votre essai gratuit de quatorze jours. Une question ? Écrivez-nous su
 ---
 
 Repères (secondes, calés sur la voix enregistrée) : 0 titre · 10,4 étape 1 · 16,3 étape 2 · 22,5 étape 3 · 33,4 étape 4 · 45,0 enseignants (élèves) · 66,5 liste de classe · 71,4 directeurs (case) · 82,2 code de l'école · 90,8 conseillers · 99,0 fin.
+
+**Fin à dire (depuis le 18/12/2026)** : « Fichéo, toute l’école dans un seul outil. Abonnez-vous ! » La voix enregistrée avant cette date ne le dit pas ; l’écran de fin l’affiche. Pour un nouvel enregistrement, terminer par cette phrase.
