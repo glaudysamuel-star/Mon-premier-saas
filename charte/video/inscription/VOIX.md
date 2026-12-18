@@ -1,4 +1,4 @@
-# Voix off — tutoriel « Commencer l’essai gratuit : choisir son profil » (94 s)
+# Voix off — tutoriel « Commencer l’essai gratuit : choisir son profil » (107 s, voix posée le 17/12/2026)
 
 Une voix posée, rythme calme. Chaque paragraphe correspond à une scène ; repères en bas. Si vous l'enregistrez, envoyez le fichier : il sera posé scène par scène comme pour les autres tutoriels.
 
@@ -28,4 +28,4 @@ Fichéo : votre essai gratuit de quatorze jours. Une question ? Écrivez-nous su
 
 ---
 
-Repères (secondes) : 0 titre · 7 étape 1 · 14 étape 2 · 21 étape 3 · 31 étape 4 · 39 enseignants (élèves) · 52 liste de classe · 59 directeurs (case) · 69 code de l'école · 78 conseillers · 87 fin.
+Repères (secondes, calés sur la voix enregistrée) : 0 titre · 10,4 étape 1 · 16,3 étape 2 · 22,5 étape 3 · 33,4 étape 4 · 45,0 enseignants (élèves) · 66,5 liste de classe · 71,4 directeurs (case) · 82,2 code de l'école · 90,8 conseillers · 99,0 fin.

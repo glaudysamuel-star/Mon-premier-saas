@@ -5,7 +5,7 @@
 import numpy as np, wave, os
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "94"))
+DUREE = float(os.environ.get("DUREE", "107"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -81,20 +81,20 @@ poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord fi
 
 # ---------- Effets (temps de video.html) ----------
 effets = vide()
-for tc in (7.0, 14.0, 21.0, 31.0, 39.0, 52.0, 59.0, 69.0, 78.0, 87.0):
+for tc in (10.44, 16.26, 22.46, 33.43, 45.0, 66.51, 71.43, 82.24, 90.81, 98.95):
     poser(effets, souffle(), tc - 0.35, 0.22)
-for tp in (1.6, 2.3): poser(effets, pop(), tp, 0.18)                       # titre
-poser(effets, pop(), 8.7, 0.2); poser(effets, pop(900, 500, 0.08), 10.6, 0.3)     # étape 1
-for tp in (15.2, 16.4, 17.6): poser(effets, pop(), tp, 0.2)                 # étape 2
-for tp in (22.9, 25.5, 28.1): poser(effets, pop(), tp, 0.2)                 # étape 3 : profils
-for tp in (32.6, 34.4): poser(effets, pop(), tp, 0.2)                       # étape 4
-poser(effets, pop(900, 500, 0.08), 36.2, 0.3); poser(effets, cloche(1046.5), 36.6, 0.2)
-for tp in (41.5, 44.5, 47.5): poser(effets, pop(), tp, 0.2)                 # enseignants : élèves
-poser(effets, pop(), 53.6, 0.2); poser(effets, pop(900, 500, 0.08), 55.2, 0.3)    # liste de classe
-for tp in (61.7, 64.5): poser(effets, pop(), tp, 0.2)                       # directeurs : case
-for tp in (72.0, 74.0): poser(effets, pop(), tp, 0.2)                       # code de l'école
-poser(effets, pop(), 81.0, 0.2)                                           # code du secteur
-poser(effets, cloche(784), 87.3, 0.25); poser(effets, cloche(1174.7), 89.8, 0.2)   # fin
+for tp in (5.0, 8.7): poser(effets, pop(), tp, 0.18)                       # titre
+poser(effets, pop(), 12.4, 0.2); poser(effets, pop(900, 500, 0.08), 13.4, 0.3)    # étape 1
+for tp in (17.3, 18.9, 20.8): poser(effets, pop(), tp, 0.2)                 # étape 2
+for tp in (24.6, 28.0, 30.7): poser(effets, pop(), tp, 0.2)                 # étape 3 : profils
+for tp in (35.7, 40.8): poser(effets, pop(), tp, 0.2)                       # étape 4
+poser(effets, pop(900, 500, 0.08), 42.4, 0.3); poser(effets, cloche(1046.5), 42.8, 0.2)
+for tp in (50.5, 55.7, 60.6): poser(effets, pop(), tp, 0.2)                 # enseignants : élèves
+poser(effets, pop(), 68.1, 0.2); poser(effets, pop(900, 500, 0.08), 68.8, 0.3)    # liste de classe
+for tp in (77.1, 79.5): poser(effets, pop(), tp, 0.2)                       # directeurs : case
+for tp in (85.4, 87.7): poser(effets, pop(), tp, 0.2)                       # code de l'école
+poser(effets, pop(), 94.8, 0.2)                                           # code du secteur
+poser(effets, cloche(784), 99.25, 0.25); poser(effets, cloche(1174.7), 101.8, 0.2)  # fin
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]
