@@ -166,6 +166,40 @@ function compo(N, d, c, notes) {
     await p.goto(`${B}/app/#/classe/${id}/notes/bilan/fiche`); await p.waitForSelector("#fiche");
     ok(/BILAN ANNUEL/i.test(await p.textContent("#fiche")), "fiche du bilan annuel");
 
+    section("Bulletins de notes");
+    await p.goto(`${B}/app/#/classe/${id}/notes`); await p.waitForSelector("#bulletins");
+    await p.click("#bulletins"); await p.waitForSelector(`a[href="#/classe/${id}/bulletins/annuel"]`);
+    ok((await p.$$(`a[href^="#/classe/${id}/bulletins/"]`)).length === 5, "bulletins : 4 évaluations et le bulletin de fin d'année");
+    await p.evaluate((i) => sessionStorage.removeItem("ficheo:bulletin:" + i), id);
+    await p.click(`a[href="#/classe/${id}/bulletins/1"]`); await p.waitForSelector("#fiche .bn-page"); await sleep(300);
+    const bn = await p.textContent("#fiche");
+    ok((await p.$$("#fiche .bn-page")).length === 4 && /BULLETIN DE NOTES/.test(bn) && /Évaluation 1/.test(bn) && /KONAN ANGE/.test(bn) && /16,47 \/ 20/.test(bn) && /1er ex sur 4/.test(bn) && /1re ex sur 4/.test(bn)
+      && /Moyenne de la classe/.test(bn) && /LE MAÎTRE/.test(bn) && /LES PARENTS/.test(bn), "bulletins de l'évaluation 1 : un par élève, notes, moyenne, rang, moyenne de la classe, signatures");
+    ok(/Bon travail/.test(bn) && /Résultats insuffisants/.test(bn), "observation du maître proposée selon la moyenne");
+    ok(await largeur(p) <= 360, "bulletins : rien ne dépasse de l'écran du téléphone");
+    await p.selectOption("#bnEleve", "el0"); await p.waitForFunction(() => document.querySelectorAll("#fiche .bn-page").length === 1);
+    await p.fill("#bnObs", "Très bon trimestre, bravo Ange."); await sleep(300);
+    ok(/Très bon trimestre, bravo Ange\./.test(await p.textContent("#fiche")) && await p.evaluate((i) => state.store.classes[i].data.notes.obs["1"].el0, id) === "Très bon trimestre, bravo Ange.",
+      "un seul élève : observation du maître changée et enregistrée");
+    {
+      const pol = await policesImprimees(p);
+      ok(pol.pages === 1, `bulletin d'un élève sur 1 page A4 (${pol.pages})`);
+    }
+    await p.selectOption("#bnEleve", ""); await p.waitForFunction(() => document.querySelectorAll("#fiche .bn-page").length === 4);
+    {
+      const pol = await policesImprimees(p);
+      ok(pol.pages === 4, `tous les élèves : une page A4 par élève (${pol.pages})`);
+    }
+    await p.evaluate(() => document.querySelector("#print").click()); await sleep(800);
+    ok(sql("SELECT type FROM impressions WHERE user_id = 'dev:2'").some((i) => i.type === "bulletin"), "impression notée (type bulletin)");
+    await p.goto(`${B}/app/#/classe/${id}/bulletins/annuel`); await p.waitForSelector("#fiche .bn-page"); await sleep(300);
+    const ba = await p.textContent("#fiche");
+    ok(/BULLETIN DE FIN D’ANNEE/.test(ba) && /DECISION DU MAÎTRE/.test(ba) && /Admis en CM2/.test(ba) && /Admise en CM2/.test(ba) && /Redouble le CM1/.test(ba) && /compte double/.test(ba)
+      && /sans décision/.test(await p.textContent(".alert-warning")), "bulletin de fin d'année : évaluations, moyenne annuelle, décision du maître à cocher, rappel des décisions manquantes");
+    await p.evaluate((i) => update(i, (d) => { d.notes.finAnnee = { el0: "admis", el1: "redouble" }; }), id);
+    await p.goto(`${B}/app/#/classe/${id}/bulletins`); await p.goto(`${B}/app/#/classe/${id}/bulletins/annuel`); await p.waitForSelector("#fiche .bn-page");
+    ok(await p.$eval("#fiche .bn-page .bn-case", (c) => c.textContent) === "X", "décision du maître cochée sur le bulletin (Admis)");
+
     section("Modèle officiel du CM2");
     const cm2 = { ...classe, classe: "CM2 B", niveau: "CM2", secteur: "", drena: "", iepp: "", eleves: classe.eleves.map((e, i) => ({ ...e, matricule: i === 0 ? "24128209A" : "" })),
       notes: { compositions: { 2: { date: "2027-01-27", m: { exp_texte: { el0: 40, el1: 20 }, eveil_milieu: { el0: 48, el1: 20 }, dictee: { el0: 15, el1: 5 }, maths: { el0: 48, el1: 20 } }, absents: ["el3"] } } } };

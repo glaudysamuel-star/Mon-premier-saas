@@ -1210,6 +1210,7 @@ function render() {
   if (routePresences(location.hash)) return;
   if (routeRepartition(location.hash)) return;
   if (routeCertificat(location.hash)) return;
+  if (routeBulletins(location.hash)) return;
   if (routeEps(location.hash)) return;
   if (routeRecap(location.hash)) return;
   if (routeVisites(location.hash)) return;

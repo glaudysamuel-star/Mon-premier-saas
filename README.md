@@ -68,6 +68,9 @@ Fichiers CSV lus par Excel ou Google Sheets en français (« ; », UTF-8 avec BO
 - **Tableau récapitulatif** (*Tableau récapitulatif → Exporter (Excel)*) : en-tête, garçons, filles, tableau alphabétique, âges, effectifs, chants et récitations. Payant comme son impression (essai, année scolaire, ou fiche « recap » débloquée avec le carnet) ; compté `recap-export`.
 - **Notes** : évaluations et bilan annuel (déjà existant, compté `notes-export`).
 
+## Bulletins de notes
+Dans *Notes et moyennes → Bulletins de notes* : un bulletin par élève (A4 portrait, une page par élève) pour chaque évaluation — notes par matière avec le maximum et une appréciation, total, moyenne, rang, moyenne de la classe, plus forte et plus faible moyenne — et un **bulletin de fin d'année** : moyennes et rangs des 4 évaluations, moyenne annuelle (même formule que le bilan annuel), rang, et **décision du maître** cochée (admis en classe supérieure, redouble, exclu, abandon : celle de *Fin d'année*). Observation du maître proposée selon la moyenne, modifiable élève par élève (`d.notes.obs`). On imprime toute la classe d'un coup ou un seul élève. Code : `public/app/bulletins.js` ; impression de type `bulletin` (une fiche par évaluation pour toute la classe), mêmes droits que les autres fiches.
+
 ## Liste de classe
 Dans *Ma classe → Imprimer la liste de classe* : liste A4 portrait (en-tête du ministère, DRENA, IEPP, école ; classe, enseignant ; N°, matricule, nom et prénoms, sexe, date de naissance, observations ; effectif, garçons, filles ; « Fait à … le … »). Case « Ranger par ordre alphabétique ». Impression de type `liste`, mêmes droits que les autres fiches.
 

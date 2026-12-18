@@ -483,3 +483,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## Liste de classe imprimable (17/12/2026)
 - Demande du propriétaire : après l'inscription, la première chose utile est de renseigner les élèves puis d'imprimer la liste de classe. Le message « Aide au démarrage » y renvoie.
 - Fiche A4 portrait sur une page jusqu'à environ 40 élèves (lignes de 6,2 mm), ordre de saisie ou ordre alphabétique (choix gardé sur le téléphone). Type d'impression `liste` ajouté à `TYPES_FICHE` : mêmes droits que les autres fiches, compté dans l'admin.
+
+## Bulletins de notes des élèves (18/12/2026)
+- Demande du propriétaire : un bulletin pour chaque élève et chaque évaluation, selon le niveau de la classe, et un bulletin de fin d'année avec la synthèse et la décision du maître.
+- Aucun modèle officiel unique de bulletin du primaire ivoirien trouvé en ligne : mise en page sur la forme courante (en-tête du ministère, DRENA, IEPP, école ; identité de l'élève ; tableau des matières ; moyenne, rang, moyennes de la classe ; observation du maître ; signatures du maître, du directeur et des parents).
+- Rien n'est recalculé à part : barème, moyennes, rangs, moyenne annuelle et décision viennent de Notes et moyennes (`resultatsCompo`, `bilanAnnuel`, `decisionsFin`). Au CM2, pas de moyenne annuelle (la décision suit le CEPE).
+- Impression de type `bulletin`, identifiant `classe:bulletin:1…4|annuel` : une fiche du carnet débloque les bulletins de toute la classe pour cette évaluation (comme une fiche de résultats).

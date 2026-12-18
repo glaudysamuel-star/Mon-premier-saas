@@ -121,3 +121,6 @@
 - [ ] Informations légales pour les mentions légales et les CGV (nom ou raison sociale, adresse, RCCM s'il existe).
 - [ ] Photos des parties 2 officielles de la fiche de réflexion (autres niveaux et matières).
 - [ ] Plus tard : nom de domaine (ficheo.com), puis activation des emails.
+
+- [x] Bulletins de notes des élèves : un par évaluation et bulletin de fin d’année avec décision du maître (18/12/2026)
+- [ ] Côté propriétaire : faire vérifier les bulletins par un enseignant et un directeur (forme attendue localement, mentions à ajouter)

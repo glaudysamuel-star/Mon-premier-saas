@@ -175,6 +175,8 @@ function renderNotesHome(id) {
     ${b1.sansBilan ? `<p class="muted small" style="margin:4px 4px 16px">Au CM2, pas de bilan annuel : les examens blancs préparent le CEPE.</p>`
       : `<a class="card class-card" href="#/classe/${id}/notes/bilan"><span class="badge orange">${ic("chart")}</span>
         <span class="grow"><h2>Bilan annuel</h2><span class="muted">Moyenne annuelle, rang et décision : admis ou refusé.</span></span>${ic("chev", "ic chev")}</a>`}
+    <a class="card class-card" href="#/classe/${id}/bulletins" id="bulletins"><span class="badge">${ic("print")}</span>
+        <span class="grow"><h2>Bulletins de notes</h2><span class="muted">Un bulletin par élève pour chaque évaluation, et le bulletin de fin d’année.</span></span>${ic("chev", "ic chev")}</a>
     ${(() => { const f = comptesFin(decisionsFin(d)).T; return `<a class="card class-card" href="#/classe/${id}/notes/fin"><span class="badge mango">${ic("check")}</span>
         <span class="grow"><h2>Fin d’année</h2><span class="muted">${f.effectif && !f.nonDecides ? `${f.admis} admis · ${f.redoublants} redoublant${f.redoublants > 1 ? "s" : ""} · ${f.abandons} abandon${f.abandons > 1 ? "s" : ""}` : "Admis, redoublants, abandons et exclus : pour le bilan de l’école."}</span></span>${ic("chev", "ic chev")}</a>`; })()}
     <section class="card"><div class="card-head"><span class="badge">${ic("edit")}</span><h2>Barème</h2></div>
