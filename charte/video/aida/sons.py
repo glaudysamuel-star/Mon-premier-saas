@@ -5,7 +5,7 @@
 import numpy as np, wave, os
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "72"))
+DUREE = float(os.environ.get("DUREE", "61.5"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -79,24 +79,24 @@ while debut < fin_musique:
     m += 1; debut += MESURE
 poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord final tenu
 
-# ---------- Effets (temps de video.html) ----------
+# ---------- Effets (temps de video.html, calés sur la voix off) ----------
 effets = vide()
-for tc in (5.2, 12.0, 16.0, 19.6, 26.0, 30.6, 34.0, 41.0, 49.0, 54.0, 64.0):
+for tc in (3.5, 10.6, 13.3, 16.0, 21.9, 27.0, 29.2, 35.2, 42.2, 44.5, 54.7):
     poser(effets, souffle(), tc - 0.35, 0.2)
-for tp in (0.5, 1.4, 2.4, 2.6, 2.8): poser(effets, pop(), tp, 0.16)          # dimanche soir
-for tp in (5.8, 6.8, 7.8): poser(effets, pop(), tp, 0.2)                    # les trois fiches
-poser(effets, pop(900, 300, 0.25), 9.4, 0.3)                                # tout recommencer
-poser(effets, pop(), 12.6, 0.2); poser(effets, cloche(1318.5, 1.2), 13.6, 0.12)   # et si…
-poser(effets, pop(), 17.8, 0.2)                                             # une seule fois
-for tp in (20.8, 22.0, 23.2, 24.4): poser(effets, pop(), tp, 0.2)           # fiches PNAPAS
-poser(effets, pop(), 28.4, 0.2)                                             # bulletin
-poser(effets, pop(), 31.2, 0.2)                                             # présences
-for tp in (34.8, 35.4, 36.0): poser(effets, pop(300, 200, 0.12), tp, 0.25)  # imprimante
-for tp in (37.6, 38.2, 39.2): poser(effets, pop(), tp, 0.2)
-for tp in (42.6, 43.4, 45.6, 46.2, 46.8): poser(effets, pop(), tp, 0.18)    # sans réseau, cœurs
-poser(effets, cloche(1046.5), 49.4, 0.22)                                   # 14 jours gratuits
-poser(effets, pop(), 54.3, 0.2); poser(effets, pop(900, 500, 0.08), 56.0, 0.3)    # WhatsApp
-poser(effets, cloche(784), 64.2, 0.25); poser(effets, cloche(1174.7), 67.6, 0.2)  # fin
+for tp in (0.34, 0.94, 1.62, 1.75, 1.88): poser(effets, pop(), tp, 0.16)          # dimanche soir
+for tp in (4.13, 5.17, 6.21): poser(effets, pop(), tp, 0.2)                    # les trois fiches
+poser(effets, pop(900, 300, 0.25), 7.89, 0.3)                                # tout recommencer
+poser(effets, pop(), 11.0, 0.2); poser(effets, cloche(1318.5, 1.2), 11.68, 0.12)   # et si…
+poser(effets, pop(), 14.65, 0.2)                                             # une seule fois
+for tp in (17.11, 18.21, 19.32, 20.42): poser(effets, pop(), tp, 0.2)           # fiches PNAPAS
+poser(effets, pop(), 24.56, 0.2)                                             # bulletin
+poser(effets, pop(), 27.39, 0.2)                                             # présences
+for tp in (29.89, 30.4, 30.91): poser(effets, pop(300, 200, 0.12), tp, 0.25)  # imprimante
+for tp in (32.29, 32.8, 33.66): poser(effets, pop(), tp, 0.2)
+for tp in (36.6, 37.3, 39.23, 39.75, 40.27): poser(effets, pop(), tp, 0.18)    # sans réseau, cœurs
+poser(effets, cloche(1046.5), 42.38, 0.22)                                   # 14 jours gratuits
+poser(effets, pop(), 44.81, 0.2); poser(effets, pop(900, 500, 0.08), 46.54, 0.3)    # WhatsApp
+poser(effets, cloche(784), 54.87, 0.25); poser(effets, cloche(1174.7), 59.2, 0.2)  # fin
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]

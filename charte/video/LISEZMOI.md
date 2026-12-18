@@ -22,7 +22,7 @@ Ajouter la bande son à la vidéo : `ffmpeg -i ficheo-tiktok.mp4 -i bande-son.wa
 - `espace-directeur/` : « Débloquer votre espace directeur » (Mon école → Formule école, ou espace directeur seul ; 71 s, voir son `LISEZMOI.md`).
 - `examens/` : « L’espace examens et concours » pour le service examens et concours de l'inspection (effectifs, évaluations, CEPE, écoles saisies à la main ; 88,5 s avec voix off, voir son `LISEZMOI.md`).
 - `groupe-vip/` : « Rejoindre le groupe VIP WhatsApp » pour les abonnés (bouton sur l'accueil ; rappel : d'abord le nom de tous les élèves, puis imprimer la liste de classe ; 79 s avec voix off, voir son `LISEZMOI.md`).
-- `aida/` : vidéo de vente « Vos fiches prêtes en quelques minutes » (méthode AIDA, sous-titres mot à mot, enseignante dessinée ; 72 s, voir son `LISEZMOI.md`).
+- `aida/` : vidéo de vente « Vos fiches prêtes en quelques minutes » (méthode AIDA, sous-titres mot à mot, enseignante dessinée ; 61,5 s avec voix off, voir son `LISEZMOI.md`).
 
 ## Règle pour les tutoriels (depuis le 18/12/2026)
 Les vidéos tutoriels sont publiées d'abord sur TikTok, puis sur les autres réseaux : la voix off (`VOIX.md`) se termine par « Abonnez-vous » et l'écran de fin affiche « Abonnez-vous ! ».
