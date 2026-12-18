@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Tutoriel « Débloquer votre espace directeur ». Rendu : node rendu.js (voir LISEZMOI.md).
+     Chaque scène a son début --t et sa fin --f (secondes) ; ses éléments apparaissent à --t + --d.
+     Captures réelles de l'application (captures.js, données fictives) ; aucun prix (règle des vidéos). -->
+<style>
+@font-face { font-family: PJS; src: url(../pjs.ttf); font-weight: 200 800; }
+@font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Ky461EN.ttf); font-weight: 400; }
+@font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
+@font-face { font-family: DMM; src: url(../aFTR7PB1QTsUX8KYvumzIYQ.ttf); }
+:root { --encre: #243B7A; --ciel: #8FA8F0; --mangue: #F4A621; --fond: #F7F8FC; --texte: #161B33; --muted: #545B75; --trait: #D6DAE8; --vert: #1E7A4C; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--encre); font-family: SS3, sans-serif; color: var(--texte); }
+.abs { position: absolute; }
+* { animation-fill-mode: both, forwards, forwards !important; }
+
+.scene { position: absolute; inset: 0; animation: sceneIn .5s var(--t), sceneOut .45s calc(var(--f) - .45s); }
+@keyframes sceneIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sceneOut { from { opacity: 1; } to { opacity: 0; transform: translateY(-40px); } }
+.fond { position: absolute; inset: 0; }
+.fond.clair { background: var(--fond); animation: ouvre .7s var(--t), fadeOut .4s var(--f); }
+@keyframes ouvre { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(150% at 50% 50%); } }
+.bulle { position: absolute; border-radius: 50%; background: var(--ciel); opacity: .12; animation: flotte 14s 0s ease-in-out infinite alternate; }
+@keyframes flotte { from { transform: translate(0, 0); } to { transform: translate(var(--x), var(--y)); } }
+
+.titre { left: 80px; right: 80px; top: 230px; font-family: PJS; font-weight: 800; font-size: 80px; line-height: 1.06; letter-spacing: -1.5px; color: #fff; }
+.fonce .titre { color: var(--encre); }
+.m { color: var(--mangue); }
+.puce { left: 80px; top: 120px; font-family: DMM; font-size: 30px; letter-spacing: 3px; text-transform: uppercase; color: var(--encre); background: #fff; border: 3px solid var(--encre); border-radius: 40px; padding: 10px 26px; }
+.sombre .puce { background: var(--mangue); border-color: var(--mangue); color: var(--texte); }
+.in { animation: monte .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.pop { animation: pop .6s calc(var(--t) + var(--d, 0s)); }
+.glisse { animation: glisse .55s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+@keyframes monte { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes glisse { from { opacity: 0; transform: translateX(-100px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* Téléphone avec capture */
+.cap-tel { width: 500px; height: 980px; padding: 14px; border-radius: 56px; background: var(--texte); box-shadow: 0 30px 60px rgba(22,27,51,.35); }
+.cap-ecran { position: relative; width: 472px; height: 952px; border-radius: 44px; overflow: hidden; background: #F7F8FC; }
+.cap-ecran img { display: block; width: 472px; }
+.defil { animation: defil 2.4s calc(var(--t) + var(--d)) ease-in-out; }
+@keyframes defil { from { transform: translateY(0); } to { transform: translateY(var(--y)); } }
+/* Doigt qui touche */
+.doigt { width: 92px; height: 92px; border-radius: 50%; background: rgba(244,166,33,.55); border: 6px solid var(--mangue); animation: touche 1.1s calc(var(--t) + var(--d)) ease-out; }
+@keyframes touche { 0% { opacity: 0; transform: scale(1.8); } 35% { opacity: 1; transform: scale(1); } 60% { transform: scale(.82); } 100% { opacity: 1; transform: scale(1); } }
+.cadre { border: 7px solid var(--mangue); border-radius: 30px; animation: pop .5s calc(var(--t) + var(--d)); }
+
+/* Bulles de texte à côté du téléphone */
+.note { width: 420px; font-family: SS3; font-weight: 600; font-size: 40px; line-height: 1.18; color: var(--texte); background: #fff; border-radius: 28px; padding: 26px 30px; box-shadow: 0 10px 0 rgba(36,59,122,.08); }
+.sombre .note { background: rgba(255,255,255,.1); color: #fff; box-shadow: none; border: 2px solid rgba(143,168,240,.4); }
+.note small { display: block; font-weight: 400; font-size: 30px; color: var(--muted); margin-top: 8px; }
+.sombre .note small { color: var(--ciel); }
+.note .nb { display: inline-grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--encre); color: #fff; font-family: PJS; font-weight: 800; font-size: 32px; margin-bottom: 12px; }
+.sombre .note .nb { background: var(--mangue); color: var(--texte); }
+
+/* Liste */
+.gains { left: 80px; right: 80px; display: flex; flex-direction: column; gap: 22px; }
+.gain { display: flex; align-items: center; gap: 26px; background: rgba(255,255,255,.08); border: 2px solid rgba(143,168,240,.35); border-radius: 28px; padding: 24px 30px; font-weight: 600; font-size: 40px; line-height: 1.15; color: #fff; }
+.gain .ok { flex: none; width: 62px; height: 62px; border-radius: 50%; background: var(--mangue); display: grid; place-items: center; }
+.gain .ok svg { width: 36px; height: 36px; }
+
+/* Moyens de paiement */
+.moyens { left: 80px; right: 80px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+.moyens i { font-style: normal; font-family: PJS; font-weight: 800; font-size: 34px; color: var(--encre); background: #fff; border: 3px solid var(--encre); border-radius: 40px; padding: 12px 28px; animation: pop .45s calc(var(--t) + var(--d)); }
+
+/* Noël */
+.sapin { font-size: 150px; line-height: 1; animation: pop .7s calc(var(--t) + var(--d)); }
+.neige { position: absolute; top: -40px; width: 14px; height: 14px; border-radius: 50%; background: #fff; opacity: .7; animation: tombe 7s calc(var(--t) + var(--d)) linear infinite; }
+@keyframes tombe { from { transform: translateY(0); } to { transform: translateY(2000px); } }
+.badge { font-family: PJS; font-weight: 800; font-size: 46px; color: var(--texte); background: var(--mangue); border-radius: 50px; padding: 20px 44px; text-align: center; line-height: 1.15; }
+
+.a4 { width: 680px; background: #fff; border-radius: 10px; box-shadow: 0 30px 60px rgba(0,0,0,.35); overflow: hidden; }
+.a4 img { display: block; width: 680px; }
+.a4 .cadre { border-radius: 14px; border-width: 6px; }
+.slogan { margin-top: 36px; font-family: PJS; font-weight: 800; font-size: 60px; line-height: 1.1; color: #fff; text-align: center; }
+.final .slogan + .badge { margin-top: 50px; }
+.abonne { margin-top: 70px; font-family: PJS; font-weight: 800; font-size: 64px; color: var(--encre); background: #fff; border: 6px solid var(--mangue); border-radius: 60px; padding: 22px 56px; }
+.carte { background: #fff; border-radius: 30px; box-shadow: 0 24px 50px rgba(22,27,51,.18); padding: 16px; }
+.carte img { display: block; width: 100%; border-radius: 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 14px; }
+.chips i { font-style: normal; font-family: PJS; font-weight: 800; font-size: 32px; color: var(--encre); background: #fff; border: 3px solid var(--mangue); border-radius: 30px; padding: 10px 22px; animation: pop .45s calc(var(--t) + var(--d)); }
+.pied { left: 80px; right: 80px; text-align: center; font-family: PJS; font-weight: 800; font-size: 36px; color: var(--texte); background: var(--mangue); border-radius: 30px; padding: 18px 30px; }
+.fictif { font-family: DMM; font-size: 22px; color: var(--muted); }
+.sombre .fictif { color: var(--ciel); }
+
+/* Fin */
+.final { inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 470px; }
+.final .logo { width: 680px; }
+.chemin { margin-top: 80px; display: flex; align-items: center; gap: 22px; font-family: PJS; font-weight: 800; font-size: 54px; color: #fff; }
+.chemin span { background: rgba(255,255,255,.1); border: 3px solid var(--ciel); border-radius: 26px; padding: 14px 28px; }
+.chemin b { color: var(--mangue); font-size: 60px; }
+.final .sous { margin-top: 40px; font-size: 40px; color: var(--ciel); text-align: center; line-height: 1.25; }
+.final .badge { margin-top: 70px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="coche" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#161B33" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="bulle" style="width:520px;height:520px;left:-180px;top:1300px;--x:120px;--y:-160px"></div>
+<div class="bulle" style="width:380px;height:380px;left:820px;top:80px;--x:-140px;--y:120px"></div>
+
+<!-- 1. Titre (0 → 7 s) -->
+<div class="scene sombre" style="--t:0s;--f:7s">
+  <div class="abs puce in" style="--d:.2s">Tutoriel · Directeurs</div>
+  <div class="abs titre in" style="top:330px;font-size:86px;--d:.5s">Débloquez votre<br><span class="m">espace directeur</span></div>
+  <div class="abs gains" style="top:820px">
+    <div class="gain glisse" style="--d:1.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Imprimez les fiches de votre école</div>
+    <div class="gain glisse" style="--d:2.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Ou l’année de vos enseignants en un seul paiement</div>
+    <div class="gain glisse" style="--d:3.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Mobile money ou carte</div>
+  </div>
+</div>
+
+<!-- 2. Étape 1 : Mon école (7 → 14 s) -->
+<div class="fond clair" style="--t:7s;--f:13.9s"></div>
+<div class="scene fonce" style="--t:7.1s;--f:14s">
+  <div class="abs puce in" style="--d:.2s">Étape 1</div>
+  <div class="abs titre in" style="top:220px;--d:.4s">Ouvrez<br><span class="m">« Mon école »</span></div>
+  <div class="abs cap-tel in" style="left:60px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-accueil.png" alt=""><i class="abs cadre" style="left:12px;top:396px;width:448px;height:154px;--d:2s"></i></div></div>
+  <div class="abs doigt" style="left:264px;top:1000px;--d:3s"></div>
+  <div class="abs note in" style="left:600px;top:760px;--d:1.6s">Sur l’accueil de Fichéo, touchez « Mon école »</div>
+  <div class="abs fictif in" style="left:70px;top:1570px;--d:1.2s">Exemple fictif</div>
+</div>
+
+<!-- 3. À savoir : école vérifiée (14 → 22 s) -->
+<div class="scene sombre" style="--t:14s;--f:22s">
+  <div class="abs puce in" style="--d:.2s">À savoir</div>
+  <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">D’abord, une<br><span class="m">école vérifiée</span></div>
+  <div class="abs carte in" style="left:140px;top:560px;width:800px;--d:1s"><img src="cap-attente.png" alt=""></div>
+  <div class="abs gains" style="top:950px">
+    <div class="gain glisse" style="--d:2.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Votre école est vérifiée quand 2 enseignants l’ont rejointe</div>
+    <div class="gain glisse" style="--d:4.6s"><span class="ok"><svg><use href="#coche"/></svg></span>Partagez le code de l’école à vos adjoints</div>
+  </div>
+  <div class="abs fictif in" style="left:140px;top:870px;--d:1.2s">Exemple fictif</div>
+</div>
+
+<!-- 4. Étape 2 : Formule école (22 → 29 s) -->
+<div class="scene sombre" style="--t:22s;--f:29s">
+  <div class="abs puce in" style="--d:.2s">Étape 2</div>
+  <div class="abs titre in" style="top:220px;--d:.4s">Touchez<br><span class="m">« Formule école »</span></div>
+  <div class="abs cap-tel in" style="left:540px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-ecole.png" alt=""><i class="abs cadre" style="left:12px;top:554px;width:448px;height:219px;--d:2.2s"></i></div></div>
+  <div class="abs doigt" style="left:744px;top:1191px;--d:3.2s"></div>
+  <div class="abs note in" style="left:60px;top:700px;width:440px;--d:1.4s">« École vérifiée » : votre tableau de bord est ouvert</div>
+  <div class="abs note in" style="left:60px;top:1080px;width:440px;--d:2.6s">Puis touchez « Formule école »</div>
+  <div class="abs fictif in" style="left:550px;top:1570px;--d:1.2s">Exemple fictif</div>
+</div>
+
+<!-- 5. Étape 3 : la formule école (29 → 38 s) -->
+<div class="fond clair" style="--t:29s;--f:37.9s"></div>
+<div class="scene fonce" style="--t:29.1s;--f:38s">
+  <div class="abs puce in" style="--d:.2s">Étape 3</div>
+  <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">Cochez<br><span class="m">vos enseignants</span></div>
+  <div class="abs cap-tel in" style="left:60px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-formule.png" alt="">
+    <i class="abs cadre" style="left:30px;top:318px;width:413px;height:258px;--d:1.8s"></i>
+    <i class="abs cadre" style="left:30px;top:638px;width:413px;height:75px;--d:5.2s"></i></div></div>
+  <div class="abs note in" style="left:600px;top:680px;--d:1.8s">Formule école : à partir de 3 classes<small>Chaque enseignant coché a l’année scolaire. Votre espace directeur est inclus.</small></div>
+  <div class="abs note in" style="left:600px;top:1160px;--d:5.2s">Puis touchez « Payer »</div>
+  <div class="abs fictif in" style="left:70px;top:1570px;--d:1.2s">Exemple fictif</div>
+</div>
+
+<!-- 6. Ou l'espace directeur seul (38 → 45 s) -->
+<div class="scene sombre" style="--t:38s;--f:45s">
+  <div class="abs puce in" style="--d:.2s">Ou bien</div>
+  <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">L’espace directeur<br><span class="m">seul</span></div>
+  <div class="abs carte in" style="left:140px;top:560px;width:800px;--d:1s"><img src="cap-espace-seul.png" alt=""></div>
+  <div class="abs gains" style="top:1140px">
+    <div class="gain glisse" style="--d:2.4s"><span class="ok"><svg><use href="#coche"/></svg></span>Pour imprimer les fiches de l’école, sans payer pour les enseignants</div>
+    <div class="gain glisse" style="--d:4.2s"><span class="ok"><svg><use href="#coche"/></svg></span>Le prix s’affiche dans l’application</div>
+  </div>
+  <div class="abs fictif in" style="left:140px;top:1068px;--d:1.2s">Exemple fictif</div>
+</div>
+
+<!-- 7. Étape 4 : payer et valider (45 → 53 s) -->
+<div class="fond clair" style="--t:45s;--f:52.9s"></div>
+<div class="scene fonce" style="--t:45.1s;--f:53s">
+  <div class="abs puce in" style="--d:.2s">Étape 4</div>
+  <div class="abs titre in" style="top:220px;--d:.4s">Payez<br><span class="m">et validez</span></div>
+  <div class="abs cap-tel in" style="left:540px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-paye.png" alt=""></div></div>
+  <div class="abs note in" style="left:60px;top:620px;width:440px;--d:1.4s">Mobile money ou carte</div>
+  <div class="abs chips" style="left:60px;top:800px;width:440px">
+    <i style="--d:1.8s">Wave</i><i style="--d:2.1s">Orange Money</i><i style="--d:2.4s">MTN MoMo</i><i style="--d:2.7s">Moov Money</i><i style="--d:3s">Carte</i></div>
+  <div class="abs note in" style="left:60px;top:1150px;width:440px;--d:4.2s">Validez avec votre code secret : c’est débloqué !</div>
+  <div class="abs fictif in" style="left:550px;top:1570px;--d:1.2s">Exemple fictif</div>
+</div>
+
+<!-- 8. Débloqué : les fiches de l'école (53 → 63 s) -->
+<div class="scene sombre" style="--t:53s;--f:63s">
+  <div class="abs puce in" style="--d:.2s">C’est débloqué</div>
+  <div class="abs titre in" style="top:220px;font-size:72px;--d:.4s">Imprimez les fiches<br><span class="m">de votre école</span></div>
+  <div class="abs cap-tel in" style="left:60px;top:560px;--d:.8s"><div class="cap-ecran"><img src="cap-tableau.png" alt=""><i class="abs cadre" style="left:12px;top:678px;width:448px;height:71px;--d:2s"></i></div></div>
+  <div class="abs carte in" style="left:590px;top:600px;width:440px;padding:10px;--d:2.8s"><img src="cap-fiche.png" alt=""></div>
+  <div class="abs gains" style="left:590px;right:50px;top:960px;gap:16px">
+    <div class="gain glisse" style="font-size:32px;padding:18px 22px;--d:3.8s">Résultats de l’école</div>
+    <div class="gain glisse" style="font-size:32px;padding:18px 22px;--d:4.8s">Bilan de fin d’année</div>
+    <div class="gain glisse" style="font-size:32px;padding:18px 22px;--d:5.8s">Effectifs</div>
+  </div>
+  <div class="abs fictif in" style="left:70px;top:1570px;--d:1.2s">Exemple fictif</div>
+</div>
+
+<!-- 9. Fin (63 → 71 s) -->
+<div class="scene sombre" style="--t:63s;--f:999s">
+  <div class="abs final">
+    <img class="logo pop" src="../ficheo-logo-blanc.svg" alt="Fichéo" style="--d:.3s">
+    <div class="slogan in" style="--d:.8s">Toute l’école<br>dans un seul outil</div>
+    <div class="badge in" style="--d:1.6s">Mon école → Formule école</div>
+    <div class="sous in" style="--d:2.4s">Une question ?<br>Écrivez-nous sur WhatsApp.</div>
+    <div class="abonne pop" style="--d:3.6s">🔔 Abonnez-vous !</div>
+  </div>
+</div>
+</body></html>

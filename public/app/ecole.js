@@ -488,7 +488,7 @@ async function renderFicheEcole(k) {
         <thead><tr><th rowspan="2">Cours</th><th rowspan="2">Maître</th><th colspan="3">Effectif</th><th rowspan="2">Composés</th><th colspan="3">Admis</th><th rowspan="2">% admis</th><th rowspan="2">Moyenne de la classe</th></tr>
           <tr><th>G</th><th>F</th><th>T</th><th>G</th><th>F</th><th>T</th></tr></thead>
         <tbody>${corps}</tbody></table>
-      <p class="dv-note">Moyennes sur 10 (CP1 à CE1) et sur 20 (CE2 à CM2). % admis = admis ÷ composés. * notes pas toutes saisies.${!bilan && num >= 3 && t.classes.some((c) => c.niveau === "CM2") ? ` Au CM2 : examen blanc N° ${num - 2}.` : ""}${bilan ? " Pas de bilan annuel au CM2." : ""}</p>
+      <p class="dv-note">Moyennes sur 10 (CP1 à CE2) et sur 20 (CM1 et CM2). % admis = admis ÷ composés. * notes pas toutes saisies.${!bilan && num >= 3 && t.classes.some((c) => c.niveau === "CM2") ? ` Au CM2 : examen blanc N° ${num - 2}.` : ""}${bilan ? " Pas de bilan annuel au CM2." : ""}</p>
       <div class="dv-bas"><p class="dv-fait">Fait à${pts(40)}, le${pts(30)}</p><div class="dv-sign ec-sign"><span>Le Directeur</span></div></div>
     </div></div>`);
   porteImpression("ecole", `${e.id}:ecole:${k}`);
