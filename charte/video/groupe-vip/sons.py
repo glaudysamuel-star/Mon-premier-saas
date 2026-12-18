@@ -5,7 +5,7 @@
 import numpy as np, wave, os
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "70"))
+DUREE = float(os.environ.get("DUREE", "79"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -79,21 +79,21 @@ while debut < fin_musique:
     m += 1; debut += MESURE
 poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord final tenu
 
-# ---------- Effets (temps de video.html) ----------
+# ---------- Effets (temps de video.html, calés sur la voix off) ----------
 effets = vide()
-for tc in (6.0, 14.0, 19.0, 27.0, 33.0, 40.0, 48.0, 54.0, 62.0):
+for tc in (8.7, 17.6, 21.1, 32.25, 39.3, 49.9, 58.0, 64.3, 70.15):
     poser(effets, souffle(), tc - 0.35, 0.22)
-for tp in (1.4, 2.2, 3.0): poser(effets, pop(), tp, 0.18)                   # titre
-for tp in (7.9, 8.0, 10.1): poser(effets, pop(), tp, 0.2)
-poser(effets, pop(900, 500, 0.08), 11.4, 0.3)                               # le bouton
-for tp in (14.8, 16.0): poser(effets, pop(), tp, 0.2)                       # rejoindre
-for tp in (20.2, 21.6, 22.6, 24.0): poser(effets, pop(), tp, 0.2)           # dans le groupe
-for tp in (27.9, 29.5): poser(effets, pop(), tp, 0.2)                       # cadenas
-for tp in (34.4, 35.6, 36.0, 36.4, 36.8, 37.2): poser(effets, pop(), tp, 0.16)   # les élèves
-for tp in (41.5, 42.1, 42.9): poser(effets, pop(), tp, 0.2)                 # le nom des élèves
-for tp in (49.4, 49.8, 51.6): poser(effets, pop(), tp, 0.2)                 # coller une liste
-poser(effets, pop(), 55.9, 0.2); poser(effets, pop(900, 500, 0.08), 56.7, 0.3); poser(effets, cloche(1046.5), 57.5, 0.2)   # la liste
-poser(effets, cloche(784), 62.3, 0.25); poser(effets, cloche(1174.7), 65.6, 0.2)   # fin
+for tp in (5.4, 6.4, 7.3): poser(effets, pop(), tp, 0.18)                   # titre
+for tp in (11.5, 15.0): poser(effets, pop(), tp, 0.2)
+poser(effets, pop(900, 500, 0.08), 16.1, 0.3)                               # le bouton
+for tp in (18.4, 19.6): poser(effets, pop(), tp, 0.2)                       # rejoindre
+for tp in (23.9, 26.8, 28.1, 30.2): poser(effets, pop(), tp, 0.2)           # dans le groupe
+for tp in (33.05, 35.45): poser(effets, pop(), tp, 0.2)                     # cadenas
+for tp in (44.6, 45.2, 46.1, 47.1, 47.9, 48.5): poser(effets, pop(), tp, 0.16)   # les élèves
+for tp in (50.7, 51.7, 53.4): poser(effets, pop(), tp, 0.2)                 # le nom des élèves
+for tp in (58.8, 59.1, 60.8, 62.9): poser(effets, pop(), tp, 0.2)           # coller une liste
+poser(effets, pop(), 65.1, 0.2); poser(effets, pop(900, 500, 0.08), 65.9, 0.3); poser(effets, cloche(1046.5), 67.0, 0.2)   # la liste
+poser(effets, cloche(784), 70.45, 0.25); poser(effets, cloche(1174.7), 76.6, 0.2)   # fin
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]

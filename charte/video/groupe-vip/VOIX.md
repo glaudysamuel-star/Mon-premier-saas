@@ -1,4 +1,4 @@
-# Voix off — tutoriel « Rejoindre le groupe VIP WhatsApp » (abonnés, 70 s)
+# Voix off — tutoriel « Rejoindre le groupe VIP WhatsApp » (abonnés, 79 s, enregistrée : voix-off.mp3)
 
 Une voix posée, rythme calme. Chaque paragraphe correspond à une scène ; repères en bas. Laissez une courte pause entre les paragraphes : la vidéo sera calée dessus.
 
@@ -26,4 +26,4 @@ Fichéo, toute l'école dans un seul outil. Une question ? Écrivez-nous sur Wha
 
 ---
 
-Repères (secondes) : 0 titre · 6 étape 1 (le bouton) · 14 étape 2 (rejoindre) · 19 dans le groupe · 27 pas encore abonné · 33 rappel : les élèves · 40 le nom de tous les élèves · 48 coller une liste · 54 imprimer la liste de classe · 62 fin.
+Repères (secondes, calés sur voix-off.mp3) : 0 titre · 8,7 étape 1 (le bouton) · 17,6 étape 2 (rejoindre) · 21,1 dans le groupe · 32,25 pas encore abonné · 39,3 rappel : les élèves · 49,9 le nom de tous les élèves · 58 coller une liste · 64,3 imprimer la liste de classe · 70,15 fin.
