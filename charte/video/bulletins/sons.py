@@ -5,7 +5,7 @@
 import numpy as np, wave, os
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "73"))
+DUREE = float(os.environ.get("DUREE", "77"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -81,18 +81,18 @@ poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord fi
 
 # ---------- Effets (temps de video.html) ----------
 effets = vide()
-for tc in (6.0, 13.0, 20.0, 32.0, 41.0, 48.0, 56.0, 66.0):
+for tc in (10.73, 17.78, 23.88, 33.83, 40.61, 48.81, 54.91, 65.98):
     poser(effets, souffle(), tc - 0.35, 0.22)
-for tp in (1.4, 2.2, 3.0): poser(effets, pop(), tp, 0.18)                  # titre
-poser(effets, pop(), 9.5, 0.2); poser(effets, pop(900, 500, 0.08), 10.7, 0.3)     # étape 1
-poser(effets, pop(), 15.4, 0.2); poser(effets, pop(900, 500, 0.08), 16.6, 0.3)    # étape 2
-for tp in (21.8, 24.6, 27.4, 29.6): poser(effets, pop(), tp, 0.2)           # le bulletin
-for tp in (33.7, 36.7): poser(effets, pop(), tp, 0.2)                       # un élève ou la classe
-poser(effets, pop(), 43.0, 0.2); poser(effets, pop(900, 500, 0.08), 44.0, 0.3); poser(effets, cloche(1046.5), 44.4, 0.2)  # imprimer
-for tp in (50.3, 52.5): poser(effets, pop(), tp, 0.2)                       # fin d'année
-for tp in (57.8, 60.2, 62.4): poser(effets, pop(), tp, 0.2)                 # bulletin de fin d'année
-poser(effets, pop(), 64.0, 0.2)
-poser(effets, cloche(784), 66.3, 0.25); poser(effets, cloche(1174.7), 68.8, 0.2)   # fin
+for tp in (3.7, 6.3, 7.8): poser(effets, pop(), tp, 0.18)                  # titre
+poser(effets, pop(), 12.0, 0.2); poser(effets, pop(900, 500, 0.08), 16.5, 0.3)    # étape 1
+poser(effets, pop(), 19.1, 0.2); poser(effets, pop(900, 500, 0.08), 20.1, 0.3)    # étape 2
+for tp in (25.2, 26.4, 29.5, 31.4): poser(effets, pop(), tp, 0.2)           # le bulletin
+for tp in (34.8, 37.4): poser(effets, pop(), tp, 0.2)                       # un élève ou la classe
+poser(effets, pop(), 41.9, 0.2); poser(effets, pop(900, 500, 0.08), 42.9, 0.3); poser(effets, cloche(1046.5), 43.3, 0.2)  # imprimer
+for tp in (49.7, 52.4): poser(effets, pop(), tp, 0.2)                       # fin d'année
+for tp in (55.9, 57.7, 59.7): poser(effets, pop(), tp, 0.2)                 # bulletin de fin d'année
+poser(effets, pop(), 61.5, 0.2)
+poser(effets, cloche(784), 66.3, 0.25); poser(effets, cloche(1174.7), 73.2, 0.2)   # fin
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]
