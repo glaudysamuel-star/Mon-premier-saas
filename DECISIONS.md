@@ -512,3 +512,12 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - En-têtes des fiches (bulletins, certificats, cahier de notes, bulletins de visite, plans de session en groupes) : « MINISTERE DE L'EDUCATION NATIONALE, DE L'ALPHABETISATION ET DE L'ENSEIGNEMENT TECHNIQUE » (demande du propriétaire). Les mentions légales reprennent ce nom.
 - Pas de classe le mercredi en Côte d'Ivoire : le plan de session hebdomadaire n'a plus que lundi, mardi, jeudi et vendredi (un mercredi déjà saisi dans un ancien plan reste dans les données, mais n'est plus affiché ni imprimé).
 - Registre d'appel : le mercredi est « pas de classe » par défaut, donc grisé et hors des présences possibles. Les anciens réglages (enregistrés avant ce changement) sont lus sans le mercredi (`semaineV: 2` marque un réglage revu) ; l'enseignant peut toujours remettre le mercredi dans « Jours de classe habituels ».
+
+## Barème officiel et « Mon barème » (19/12/2026)
+- Demande d'un enseignant : dans son inspection, les compositions du CE au CM ont 4 matières (exploitation de texte, éveil au milieu, mathématiques sur 40 ou 50, dictée sur 20), total sur 140 (CE) ou 170 (CM), moyenne sur 20. Les IEPP n'ont pas toutes les mêmes consignes.
+- Le barème actuel s'appelle désormais **Barème officiel**. Un second onglet, **Mon barème**, dans *Ma classe → Notes et moyennes → Barème des compositions*, laisse choisir les matières (parmi exploitation de texte, éveil au milieu, dictée, mathématiques, lecture, poésie-chant, EPS), le maximum de chacune (liste de 5 à 100) et la note de la moyenne (sur 10 ou sur 20). Seuil d'admission : la moitié.
+- Rangé dans la classe : `d.notes.bareme = "perso"` et `d.notes.perso = { matieres, max, sur }`. Revenir au barème officiel garde « Mon barème » de côté. Les anciens maximums modifiés (`d.notes.max`) restent pris en compte avec le barème officiel, avec un bouton pour reprendre les maximums officiels.
+- Mêmes matières pour les 4 compositions (au CM2, les examens blancs aussi : l'enseignant ajoute l'EPS s'il le faut). Pas de « Mon barème » au CP.
+- Un maximum plus petit qu'une note déjà saisie est refusé avec un message clair. Une matière décochée garde ses notes, qui ne comptent plus.
+- Le serveur (`src/synthese.js`) refait le même calcul et lit ces réglages avec prudence (matières inconnues ignorées, maximum invalide remplacé par 20). Dans un niveau où des classes sont sur 10 et d'autres sur 20, la moyenne du niveau est ramenée à la note la plus courante (à égalité, sur 20).
+

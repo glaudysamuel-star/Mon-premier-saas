@@ -27,13 +27,23 @@ export const libelleCompo = (niv, c) => (niv === "CM2" && c >= 3 ? `Examen blanc
 const arrondi = (x) => Math.round((x + 1e-9) * 100) / 100;
 const objet = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
 
-function bareme(d, c) {
+// Mon barème (d.notes.bareme = "perso") : copie de persoDe dans public/app/notes.js. Données lues avec prudence (document de l'enseignant).
+const PERSO_MATIERES = [...CE, "eps"];
+function persoDe(d) {
+  const n = objet(d.notes), p = n.perso;
+  if (n.bareme !== "perso" || !p || typeof p !== "object" || !Array.isArray(p.matieres)) return null;
+  const matieres = PERSO_MATIERES.filter((id) => p.matieres.includes(id)), max = objet(p.max);
+  if (!matieres.length) return null;
+  return { matieres, max: Object.fromEntries(matieres.map((id) => [id, Number.isInteger(max[id]) && max[id] >= 1 && max[id] <= 200 ? max[id] : 20])), sur: p.sur === 10 ? 10 : 20 };
+}
+export function bareme(d, c) {
   const b = BAREMES[niveauClasse(d)];
   if (!b) return null;
-  const reglage = objet(objet(d.notes).max);
-  const matieres = b.matieres(c).map((id) => ({ id, max: b.reglable && Number(reglage[id]) > 0 ? Number(reglage[id]) : b.max[id] || b.sur }));
+  const perso = b.reglable ? persoDe(d) : null;
+  const reglage = objet(objet(d.notes).max), sur = perso ? perso.sur : b.sur;
+  const matieres = (perso ? perso.matieres : b.matieres(c)).map((id) => ({ id, max: perso ? perso.max[id] : b.reglable && Number(reglage[id]) > 0 ? Number(reglage[id]) : b.max[id] || b.sur }));
   const totalMax = matieres.reduce((s, m) => s + m.max, 0);
-  return { sur: b.sur, seuil: b.sur / 2, matieres, diviseur: totalMax / b.sur, sansBilan: !!b.sansBilan };
+  return { sur, seuil: sur / 2, matieres, diviseur: totalMax / sur, sansBilan: !!b.sansBilan };
 }
 const eleves = (d) => (Array.isArray(d.eleves) ? d.eleves.filter((e) => e && typeof e === "object") : []);
 
@@ -146,7 +156,7 @@ export function syntheseClasse(d) {
     }
     if (!BAREMES[niveau].sansBilan && out.evaluations.length) {
       const bl = bilanAnnuel(d);
-      if (bl.c.T.classes) out.bilan = { sur: BAREMES[niveau].sur, formule: bl.formule, ...bl.c };
+      if (bl.c.T.classes) out.bilan = { sur: bareme(d, 4).sur, formule: bl.formule, ...bl.c };
     }
   }
   for (const p of ASER_PERIODES) { const s = aserPeriode(d, p); if (s.testes) out.aser[p] = s; }
@@ -161,6 +171,12 @@ function additionner(liste) {
   for (const x of liste) for (const s of ["G", "F", "T"]) for (const k of Object.keys(t[s])) t[s][k] += x[s][k] || 0;
   for (const s of ["G", "F", "T"]) { t[s].somme = arrondi(t[s].somme); t[s].moyenne = t[s].classes ? arrondi(t[s].somme / t[s].classes) : null; }
   return t;
+}
+// Classes d'un même niveau notées sur 10 et sur 20 (« mon barème ») : les moyennes sont ramenées à la note la plus courante
+function surCommun(liste) {
+  const n = new Map(); liste.forEach((x) => n.set(x.sur, (n.get(x.sur) || 0) + 1));
+  const sur = [...n.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+  return { sur, liste: liste.map((x) => (x.sur === sur ? x : { ...x, ...Object.fromEntries(["G", "F", "T"].map((s) => [s, { ...x[s], somme: (x[s].somme || 0) * sur / x.sur }])) })) };
 }
 function additionnerAser(liste) {
   const s = { testes: 0, fr: Array.from({ length: ASER_NIVEAUX.fr }, () => ({ t: 0, g: 0, f: 0 })), ma: Array.from({ length: ASER_NIVEAUX.ma }, () => ({ t: 0, g: 0, f: 0 })) };
@@ -218,8 +234,8 @@ export async function tableauEcole(env, ecole, annee) {
     niveaux.push({
       niveau: niv || "Autre", classes: cl.length, effectif: eff,
       evaluations: COMPOS.map((k) => { const ev = cl.map((c) => c.evaluations.find((e) => e.k === k)).filter(Boolean);
-        return ev.length ? { k, libelle: libelleCompo(niv, k), classesNotees: ev.length, sur: ev[0].sur, ...additionner(ev) } : null; }).filter(Boolean),
-      bilan: (() => { const bl = cl.map((c) => c.bilan).filter(Boolean); return bl.length ? { classesNotees: bl.length, sur: bl[0].sur, ...additionner(bl) } : null; })(),
+        if (!ev.length) return null; const m = surCommun(ev); return { k, libelle: libelleCompo(niv, k), classesNotees: ev.length, sur: m.sur, ...additionner(m.liste) }; }).filter(Boolean),
+      bilan: (() => { const bl = cl.map((c) => c.bilan).filter(Boolean); if (!bl.length) return null; const m = surCommun(bl); return { classesNotees: bl.length, sur: m.sur, ...additionner(m.liste) }; })(),
       fin: (() => { const l = cl.map((c) => c.fin).filter(Boolean); return l.length ? { classes: l.length, ...additionnerFin(l) } : null; })(),
       aser: Object.fromEntries(ASER_PERIODES.map((p) => [p, cl.map((c) => c.aser[p]).filter(Boolean)]).filter(([, l]) => l.length).map(([p, l]) => [p, additionnerAser(l)])),
     });

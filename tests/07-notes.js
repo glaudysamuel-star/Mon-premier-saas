@@ -40,6 +40,20 @@ function compo(N, d, c, notes) {
     "évaluations 1 à 4 ; au CM2, les 3e et 4e sont « Examen blanc 1 et 2 »");
   ok(b("CM1", 1, { exp_texte: 40, dictee: 20, eveil_milieu: 40, maths: 40 }).diviseur === 7, "maximums réglés par l'enseignant : le diviseur suit (140 ÷ 20 = 7)");
   ok(b("CP1", 1, { maths: 40 }).matieres.every((m) => m.max === 10), "CP : barème fixe, réglage ignoré");
+  const perso = (niv, p, c = 1) => N.bareme({ niveau: niv, notes: { bareme: "perso", perso: p } }, c);
+  const q = { matieres: ["dictee", "maths", "exp_texte", "eveil_milieu"], max: { exp_texte: 40, eveil_milieu: 40, maths: 40, dictee: 20 }, sur: 20 };
+  const pc = perso("CE1", q);
+  ok(pc.perso && pc.totalMax === 140 && pc.sur === 20 && pc.diviseur === 7 && pc.seuil === 10 && pc.matieres.map((m) => `${m.id}:${m.max}`).join(",") === "exp_texte:40,eveil_milieu:40,dictee:20,maths:40",
+    "mon barème (CE1) : 4 matières dans l'ordre des fiches, total sur 140, moyenne sur 20 (÷ 7), admis à partir de 10");
+  const pm = perso("CM1", { ...q, max: { exp_texte: 50, eveil_milieu: 50, maths: 50, dictee: 20 } });
+  ok(pm.totalMax === 170 && pm.diviseur === 8.5, "mon barème (CM1) : total sur 170, moyenne sur 20");
+  ok(perso("CM2", q, 3).matieres.length === 4 && perso("CE2", { ...q, sur: 10 }).sur === 10 && perso("CE2", { ...q, sur: 10 }).seuil === 5, "mon barème : mêmes matières pour toutes les compositions (même les examens blancs) ; moyenne sur 10 possible");
+  ok(!perso("CP2", q).perso && perso("CP2", q).matieres.length === 9, "CP : mon barème ignoré, barème officiel");
+  ok(!N.bareme({ niveau: "CE1", notes: { bareme: "officiel", perso: q } }, 1).perso && N.bareme({ niveau: "CE1", notes: { bareme: "officiel", perso: q } }, 1).totalMax === 120,
+    "barème officiel choisi : mon barème gardé de côté, sans effet");
+  const bizarre = perso("CE1", { matieres: ["maths", "inconnue", "<b>"], max: { maths: "40", x: 3 }, sur: 15 });
+  ok(bizarre.matieres.length === 1 && bizarre.matieres[0].max === 20 && bizarre.sur === 20 && !perso("CE1", { matieres: [], max: {}, sur: 20 }).perso,
+    "mon barème mal formé : matières inconnues ignorées, maximum invalide remplacé, sans matière = barème officiel");
 
   section("Moyennes, rangs, appréciations");
   ok(N.appreciation(4.99, 10) === "Insuffisant" && N.appreciation(5, 10) === "Passable" && N.appreciation(6.5, 10) === "Assez bien"
@@ -237,6 +251,36 @@ function compo(N, d, c, notes) {
     await p.goto(`${B}/app/#/classe/${id2}/notes`); await p.waitForSelector(".compo-carte");
     ok(!(await p.$("#page-paysage")), "en quittant la fiche, la page redevient verticale pour les autres fiches");
     await appel(E, `/api/classes/${id2}`, "DELETE", { updatedAt: Date.now() });
+
+    section("Barème officiel et « Mon barème »");
+    await p.goto(`${B}/app/#/classe/${id}/notes`); await p.waitForSelector("#carteBareme [data-ong]");
+    ok(await p.$eval("#carteBareme", (c) => /Barème officiel/.test(c.textContent) && /Mon barème/.test(c.textContent) && /Utilisé : barème officiel/.test(c.textContent) && /\/ 170/.test(c.textContent)),
+      "carte Barème : onglets « Barème officiel » et « Mon barème » ; barème officiel utilisé (total / 170)");
+    await p.click('#carteBareme [data-ong="perso"]'); await p.waitForSelector("#barModele");
+    await p.click("#barModele");
+    ok(/Total sur 170/.test(await p.textContent("#barResume")) && /moyenne sur 20/.test(await p.textContent("#barResume")), "« Remplir : 4 matières » (CM : 50, 50, 50, 20) : total sur 170, moyenne sur 20");
+    await p.selectOption('[data-px="maths"]', "30"); await p.click("#barPerso"); await sleep(300);
+    ok(/dépassent le nouveau maximum en Mathématiques/.test(await p.textContent("body")) && await p.evaluate((i) => state.store.classes[i].data.notes.bareme, id) === undefined,
+      "maximum plus petit qu'une note déjà saisie (45 en maths) : refusé avec un message clair");
+    await p.selectOption('[data-px="maths"]', "50"); await p.selectOption('[data-px="eveil_milieu"]', "40");
+    await p.click('[data-pm="lecture"]');
+    ok(/Total sur 170/.test(await p.textContent("#barResume")), "cocher une matière (Lecture / 10) : elle compte dans le total (170)");
+    await p.click('[data-pm="lecture"]');
+    ok(/Total sur 160/.test(await p.textContent("#barResume")) && await largeur(p) <= 360, "total sur 160 ; rien ne dépasse de l'écran du téléphone");
+    await p.click("#barPerso"); await p.waitForFunction(() => /mon barème/.test(document.querySelector(".page-head")?.textContent || ""));
+    const dp = await p.evaluate((i) => state.store.classes[i].data.notes, id);
+    ok(dp.bareme === "perso" && JSON.stringify(dp.perso) === JSON.stringify({ matieres: ["exp_texte", "eveil_milieu", "dictee", "maths"], max: { exp_texte: 50, eveil_milieu: 40, dictee: 20, maths: 50 }, sur: 20 }),
+      "mon barème enregistré dans la classe : matières, maximums, moyenne sur 20");
+    await p.goto(`${B}/app/#/classe/${id}/notes/1/resultats`); await p.waitForSelector(".resultats");
+    ok(/KOUADIO Marie.*Total 85,5 \/ 160.*10,69/.test((await p.textContent(".resultats")).replace(/\s+/g, " ")), "résultats recalculés avec mon barème : KOUADIO Marie 85,5 / 160 → 10,69");
+    await p.goto(`${B}/app/#/classe/${id}/notes/1/fiche`); await p.waitForSelector("#fiche"); await sleep(300);
+    ok(/10,69/.test(await texteImprime(p)), "fiche de résultats imprimée avec mon barème");
+    await p.goto(`${B}/app/#/classe/${id}/notes`); await p.waitForSelector("#carteBareme [data-ong]");
+    await p.click('#carteBareme [data-ong="officiel"]'); await p.waitForSelector("#barOfficiel");
+    await p.click("#barOfficiel"); await p.waitForFunction(() => !/mon barème/.test(document.querySelector(".page-head")?.textContent || ""));
+    await p.goto(`${B}/app/#/classe/${id}/notes/1/resultats`); await p.waitForSelector(".resultats");
+    ok(/KOUADIO Marie.*10,06/.test((await p.textContent(".resultats")).replace(/\s+/g, " ")) && await p.evaluate((i) => !!state.store.classes[i].data.notes.perso, id),
+      "retour au barème officiel : moyennes d'origine (10,06), mon barème gardé de côté");
 
     section("Accès expiré");
     sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:2'`);

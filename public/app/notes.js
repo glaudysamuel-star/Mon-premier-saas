@@ -1,7 +1,11 @@
 // Fichéo — Notes et moyennes (CP1 à CM2).
-// Barèmes de départ repris de l'étude du concurrent (ETUDE_CONCURRENT.md, section 1), à faire vérifier par un enseignant :
-// tout est dans BAREMES ci-dessous. Du CE1 au CM2, l'enseignant peut régler le maximum de chaque matière
-// (les IEPP n'ont pas toutes les mêmes consignes) ; le diviseur suit : total des maximums ÷ note de référence.
+// Deux barèmes au choix, du CE1 au CM2 (onglets « Barème officiel » et « Mon barème » de la carte Barème) :
+//  - le barème officiel : BAREMES ci-dessous (repris de l'étude du concurrent, ETUDE_CONCURRENT.md, section 1) ;
+//    les anciens réglages de maximums (d.notes.max) restent pris en compte ;
+//  - mon barème (d.notes.bareme = "perso", d.notes.perso = { matieres, max, sur }) : l'enseignant choisit ses matières,
+//    le maximum de chacune et la note de la moyenne (sur 10 ou sur 20), pour toutes les compositions.
+// Le diviseur suit : total des maximums ÷ note de référence. Au CP, seulement le barème officiel.
+// Copie du calcul dans src/synthese.js (bareme, persoDe) : à modifier aux deux endroits.
 // Les notes sont rangées dans le document de la classe (d.notes), synchronisées et disponibles hors ligne.
 
 const MATIERES = { // [nom à l'écran, colonne des fiches, colonne du modèle officiel CM2]
@@ -24,6 +28,16 @@ const BAREMES = {
   CM2: { sur: 20, matieres: (c) => (c >= 3 ? [...QUATRE, "eps"] : QUATRE), max: { exp_texte: 50, dictee: 20, eveil_milieu: 50, maths: 50, eps: 10 }, reglable: true, sansBilan: true },
 };
 const COMPOS = [1, 2, 3, 4];
+// Mon barème : matières au choix (dans l'ordre des fiches), maximums proposés, moyenne sur 10 ou sur 20
+const PERSO_MATIERES = [...CE, "eps"];
+const PERSO_MAX = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100];
+function persoDe(d) {
+  const n = d.notes && typeof d.notes === "object" ? d.notes : {}, p = n.perso;
+  if (n.bareme !== "perso" || !p || typeof p !== "object" || !Array.isArray(p.matieres)) return null;
+  const matieres = PERSO_MATIERES.filter((id) => p.matieres.includes(id)), max = p.max && typeof p.max === "object" ? p.max : {};
+  if (!matieres.length) return null;
+  return { matieres, max: Object.fromEntries(matieres.map((id) => [id, Number.isInteger(max[id]) && max[id] >= 1 && max[id] <= 200 ? max[id] : 20])), sur: p.sur === 10 ? 10 : 20 };
+}
 const libelleCompo = (niv, c, court = false) => niv === "CM2" && c >= 3
   ? (court ? `Ex. blanc ${c - 2}` : `Examen blanc ${c - 2}`) : (court ? `Éval. ${c}` : `Évaluation ${c}`);
 const arrondi = (x) => Math.round((x + 1e-9) * 100) / 100;
@@ -39,11 +53,13 @@ function notesDe(d) {
 function bareme(d, c) {
   const niv = niveauClasse(d), b = BAREMES[niv];
   if (!b) return null;
+  const perso = b.reglable ? persoDe(d) : null;
   const reglage = (d.notes && d.notes.max) || {};
-  const matieres = b.matieres(c).map((id) => ({ id, nom: MATIERES[id][0], fiche: MATIERES[id][1], officiel: MATIERES[id][2] || MATIERES[id][1],
-    max: b.reglable && Number(reglage[id]) > 0 ? Number(reglage[id]) : b.max[id] || b.sur }));
+  const ids = perso ? perso.matieres : b.matieres(c), sur = perso ? perso.sur : b.sur;
+  const matieres = ids.map((id) => ({ id, nom: MATIERES[id][0], fiche: MATIERES[id][1], officiel: MATIERES[id][2] || MATIERES[id][1],
+    max: perso ? perso.max[id] : b.reglable && Number(reglage[id]) > 0 ? Number(reglage[id]) : b.max[id] || b.sur }));
   const totalMax = matieres.reduce((s, m) => s + m.max, 0);
-  return { niveau: niv, sur: b.sur, seuil: b.sur / 2, matieres, totalMax, diviseur: totalMax / b.sur, reglable: b.reglable, sansBilan: !!b.sansBilan };
+  return { niveau: niv, sur, seuil: sur / 2, matieres, totalMax, diviseur: totalMax / sur, reglable: b.reglable, perso: !!perso, sansBilan: !!b.sansBilan };
 }
 // Appréciation selon la note de référence (10 ou 20)
 function appreciation(moy, sur) {
@@ -169,7 +185,7 @@ function renderNotesHome(id) {
         ${total ? `<span class="meter"><span style="--w:${Math.round((saisies / total) * 100)}%"></span></span>` : ""}</span>
       ${ic("chev", "ic chev")}</a>`;
   }).join("");
-  setView(`${enTeteNotes(id, "Notes et moyennes", `#/classe/${id}`, `${esc(d.classe || niv)} · notes sur ${b1.sur} · admis à partir de ${b1.seuil}`)}
+  setView(`${enTeteNotes(id, "Notes et moyennes", `#/classe/${id}`, `${esc(d.classe || niv)} · notes sur ${b1.sur} · admis à partir de ${b1.seuil}${b1.perso ? " · mon barème" : ""}`)}
     ${(d.eleves || []).length ? "" : `<div class="alert alert-info">Ajoutez d’abord vos élèves dans <a href="#/classe/${id}">Ma classe</a>.</div>`}
     ${cartes}
     ${b1.sansBilan ? `<p class="muted small" style="margin:4px 4px 16px">Au CM2, pas de bilan annuel : les examens blancs préparent le CEPE.</p>`
@@ -179,11 +195,7 @@ function renderNotesHome(id) {
         <span class="grow"><h2>Bulletins de notes</h2><span class="muted">Un bulletin par élève pour chaque évaluation, et le bulletin de fin d’année.</span></span>${ic("chev", "ic chev")}</a>
     ${(() => { const f = comptesFin(decisionsFin(d)).T; return `<a class="card class-card" href="#/classe/${id}/notes/fin"><span class="badge mango">${ic("check")}</span>
         <span class="grow"><h2>Fin d’année</h2><span class="muted">${f.effectif && !f.nonDecides ? `${f.admis} admis · ${f.redoublants} redoublant${f.redoublants > 1 ? "s" : ""} · ${f.abandons} abandon${f.abandons > 1 ? "s" : ""}` : "Admis, redoublants, abandons et exclus : pour le bilan de l’école."}</span></span>${ic("chev", "ic chev")}</a>`; })()}
-    <section class="card"><div class="card-head"><span class="badge">${ic("edit")}</span><h2>Barème</h2></div>
-      <p class="muted small" style="margin:-6px 0 8px">Moyenne = total ÷ ${nombreFr(arrondi(b1.diviseur), b1.diviseur % 1 ? 2 : 0)}${niv === "CP1" ? " (évaluation 1 : 5 matières, puis 9)" : niv === "CM2" ? " (examens blancs : EPS en plus)" : ""}</p>
-      ${b1.matieres.map((m) => `<div class="kv"><span>${m.nom}</span><b class="num">/ ${m.max}</b></div>`).join("")}
-      ${b1.reglable ? `<button class="btn btn-ghost btn-sm" id="regBareme" style="margin-top:10px">Modifier les maximums</button>` : ""}
-      <p class="muted small" style="margin-top:8px">Votre IEPP utilise un autre barème ? Écrivez-nous sur WhatsApp, nous l’ajouterons.</p></section>
+    <section class="card" id="carteBareme"></section>
     ${niv === "CM2" ? `<section class="card"><div class="card-head"><span class="badge mango">${ic("phone")}</span><h2>Fiche officielle du CM2</h2></div>
       <p class="muted small" style="margin:-6px 0 10px">Ces informations de votre IEPP s’impriment dans l’en-tête et dans le bandeau bleu. Facultatif.</p>
       <label class="field"><span>Secteur pédagogique</span><input class="input" data-cel="secteur" placeholder="Ex. Boudoukou" value="${esc(d.secteur)}"></label>
@@ -191,32 +203,92 @@ function renderNotesHome(id) {
       <label class="field"><span>Téléphone de la cellule</span><input class="input num" data-cel="celluleTel" inputmode="tel" maxlength="20" placeholder="Ex. 07 00 00 00 00" value="${esc(d.celluleTel)}"></label>
       <label class="field"><span>E-mail de la cellule</span><input class="input" data-cel="celluleEmail" type="email" maxlength="80" value="${esc(d.celluleEmail)}"></label></section>` : ""}`);
   view.querySelectorAll("[data-cel]").forEach((i) => i.addEventListener("input", () => update(id, (dd) => { dd[i.dataset.cel] = i.value.trim(); })));
-  const rb = $("#regBareme");
-  if (rb) rb.onclick = () => reglerBareme(id);
+  carteBareme(id);
 }
-function reglerBareme(id) {
-  const d = state.store.classes[id].data, niv = niveauClasse(d), b = BAREMES[niv];
-  const ids = [...new Set(COMPOS.flatMap((k) => b.matieres(k)))];
-  const actuel = (k) => (Number((d.notes && d.notes.max || {})[k]) > 0 ? Number(d.notes.max[k]) : b.max[k]);
-  const bg = document.createElement("div");
-  bg.className = "sheet-bg";
-  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="barTitle"><h2 id="barTitle">Maximums des matières (${niv})</h2>
-    <p class="muted small" style="margin-bottom:10px">La moyenne reste sur ${b.sur} : le diviseur se calcule tout seul.</p>
-    ${ids.map((k) => `<label class="field"><span>${MATIERES[k][0]}</span><input class="input num" inputmode="numeric" data-mat="${k}" value="${actuel(k)}"></label>`).join("")}
-    <p class="muted small" id="barDiv"></p>
-    <div class="row-actions"><button class="btn btn-text" id="barDefaut">Valeurs de départ</button><button class="btn btn-accent" id="barOk">Enregistrer</button></div></div>`;
-  document.body.appendChild(bg);
-  const lire = () => Object.fromEntries([...bg.querySelectorAll("[data-mat]")].map((i) => [i.dataset.mat, Number(i.value)]));
-  const maj = () => { const v = lire(), t = ids.reduce((s, k) => s + (v[k] || 0), 0); $("#barDiv", bg).textContent = `Diviseur : ${nombreFr(arrondi(t / b.sur))}`; };
-  bg.querySelectorAll("[data-mat]").forEach((i) => i.addEventListener("input", maj)); maj();
-  bg.addEventListener("click", (e) => { if (e.target === bg) bg.remove(); });
-  $("#barDefaut", bg).onclick = () => { bg.querySelectorAll("[data-mat]").forEach((i) => { i.value = b.max[i.dataset.mat]; }); maj(); };
-  $("#barOk", bg).onclick = () => {
-    const v = lire();
-    if (Object.values(v).some((x) => !Number.isInteger(x) || x < 1 || x > 200)) return toast("Chaque maximum est un nombre entier entre 1 et 200.");
-    update(id, (dd) => { notesDe(dd).max = v; });
-    bg.remove(); toast("Barème enregistré."); renderNotesHome(id);
+
+// Carte « Barème » : deux onglets, « Barème officiel » et « Mon barème » (CE1 à CM2). Au CP : barème officiel seulement.
+const ONGLET_BAREME = "ficheo:bareme:onglet:";
+function carteBareme(id) {
+  const zone = $("#carteBareme");
+  if (!zone) return;
+  const d = state.store.classes[id].data, niv = niveauClasse(d), b = BAREMES[niv], actif = bareme(d, 1);
+  const officiel = bareme({ ...d, notes: { ...(d.notes || {}), bareme: "" } }, 1);
+  const div = (x) => nombreFr(arrondi(x), x % 1 ? 2 : 0);
+  const legacy = b.reglable && d.notes && d.notes.max && Object.entries(d.notes.max).some(([k, v]) => Number(v) > 0 && Number(v) !== b.max[k]);
+  const listeOfficiel = `<p class="muted small" style="margin:0 0 8px">Moyenne sur ${officiel.sur} = total ÷ ${div(officiel.diviseur)}${niv === "CP1" ? " (évaluation 1 : 5 matières, puis 9)" : niv === "CM2" ? " (examens blancs : EPS en plus)" : ""}</p>
+    ${officiel.matieres.map((m) => `<div class="kv"><span>${m.nom}</span><b class="num">/ ${m.max}</b></div>`).join("")}
+    <div class="kv"><span><b>Total</b></span><b class="num">/ ${officiel.totalMax}</b></div>`;
+  if (!b.reglable) {
+    zone.innerHTML = `<div class="card-head"><span class="badge">${ic("edit")}</span><h2>Barème officiel</h2></div>${listeOfficiel}
+      <p class="muted small" style="margin-top:8px">Au CP, le barème officiel s’applique.</p>`;
+    return;
+  }
+  let onglet = sessionStorage.getItem(ONGLET_BAREME + id) || (actif.perso ? "perso" : "officiel");
+  const rendre = () => {
+    const tabs = `<div class="seg" role="tablist"><button type="button" role="tab" data-ong="officiel" class="${onglet === "officiel" ? "on" : ""}" aria-selected="${onglet === "officiel"}">Barème officiel</button>
+      <button type="button" role="tab" data-ong="perso" class="${onglet === "perso" ? "on" : ""}" aria-selected="${onglet === "perso"}">Mon barème</button></div>`;
+    const etat = `<p class="small" style="margin:0 0 10px">${actif.perso ? `<b class="txt-accent">Utilisé : mon barème</b> (total sur ${actif.totalMax}, moyenne sur ${actif.sur})` : `<b class="txt-accent">Utilisé : barème officiel</b>`}</p>`;
+    let corps;
+    if (onglet === "officiel") {
+      corps = listeOfficiel + (legacy && !actif.perso ? `<p class="muted small" style="margin-top:8px">Vos anciens maximums modifiés sont encore utilisés.</p><button class="btn btn-ghost btn-sm" id="barRaz" style="margin-top:6px">Reprendre les maximums officiels</button>` : "")
+        + (actif.perso ? `<button class="btn btn-accent btn-block" id="barOfficiel" style="margin-top:12px">Utiliser le barème officiel</button>` : "");
+    } else corps = formPerso();
+    zone.innerHTML = `<div class="card-head"><span class="badge">${ic("edit")}</span><h2>Barème des compositions</h2></div>${tabs}${etat}${corps}`;
+    zone.querySelectorAll("[data-ong]").forEach((bt) => (bt.onclick = () => { onglet = bt.dataset.ong; sessionStorage.setItem(ONGLET_BAREME + id, onglet); rendre(); }));
+    const raz = $("#barRaz", zone);
+    if (raz) raz.onclick = () => { update(id, (dd) => { delete notesDe(dd).max; }); toast("Barème officiel repris."); renderNotesHome(id); };
+    const bo = $("#barOfficiel", zone);
+    if (bo) bo.onclick = () => { update(id, (dd) => { notesDe(dd).bareme = "officiel"; }); toast("Le barème officiel est utilisé."); renderNotesHome(id); };
+    if (onglet === "perso") brancherPerso();
   };
+  // Point de départ du formulaire : mon barème enregistré, sinon le barème officiel
+  const enreg = d.notes && d.notes.perso && typeof d.notes.perso === "object" ? persoDe({ notes: { bareme: "perso", perso: d.notes.perso } }) : null;
+  const depart = enreg || { matieres: officiel.matieres.map((m) => m.id).filter((x) => PERSO_MATIERES.includes(x)), max: Object.fromEntries(officiel.matieres.map((m) => [m.id, m.max])), sur: officiel.sur };
+  function formPerso() {
+    const opts = (v) => [...new Set([...PERSO_MAX, v])].sort((x, y) => x - y).map((n) => `<option value="${n}" ${n === v ? "selected" : ""}>/ ${n}</option>`).join("");
+    return `<p class="muted small" style="margin:0 0 10px">Cochez les matières de vos compositions et choisissez le maximum de chacune. Il s’applique aux 4 compositions, au bilan annuel et aux bulletins.</p>
+      <button type="button" class="btn btn-ghost btn-sm" id="barModele" style="margin-bottom:10px">Remplir : 4 matières (${niv.startsWith("CM") ? "50, 50, 50, 20" : "40, 40, 40, 20"})</button>
+      ${PERSO_MATIERES.map((m) => { const on = depart.matieres.includes(m), v = depart.max[m] || (m === "dictee" ? 20 : m === "lecture" || m === "poes_chant" || m === "eps" ? 10 : 40);
+        return `<div class="kv perso-mat"><label class="check" style="margin:0"><input type="checkbox" data-pm="${m}" ${on ? "checked" : ""}><span>${MATIERES[m][0]}</span></label>
+          <select class="input num" data-px="${m}" aria-label="Maximum en ${MATIERES[m][0]}" style="width:auto;min-width:92px" ${on ? "" : "disabled"}>${opts(v)}</select></div>`; }).join("")}
+      <div class="field" style="margin-top:12px"><span>Moyenne sur</span><div class="seg" style="margin:6px 0 0"><button type="button" data-sur="10" class="${depart.sur === 10 ? "on" : ""}">10</button><button type="button" data-sur="20" class="${depart.sur === 20 ? "on" : ""}">20</button></div></div>
+      <p class="small" id="barResume" style="margin:10px 0"></p><p class="muted small" id="barGarde"></p>
+      <button class="btn btn-accent btn-block" id="barPerso">${actif.perso ? "Enregistrer mon barème" : "Utiliser mon barème"}</button>`;
+  }
+  function brancherPerso() {
+    let sur = depart.sur;
+    const lire = () => {
+      const matieres = PERSO_MATIERES.filter((m) => $(`[data-pm="${m}"]`, zone).checked);
+      return { matieres, max: Object.fromEntries(matieres.map((m) => [m, Number($(`[data-px="${m}"]`, zone).value)])), sur };
+    };
+    const maj = () => {
+      const v = lire(), t = v.matieres.reduce((x, m) => x + v.max[m], 0);
+      PERSO_MATIERES.forEach((m) => { $(`[data-px="${m}"]`, zone).disabled = !v.matieres.includes(m); });
+      $("#barResume", zone).innerHTML = v.matieres.length ? `<b>Total sur ${t}</b> · moyenne sur ${sur} (total ÷ ${div(t / sur)}) · admis à partir de ${sur / 2}` : `<span class="txt-accent">Cochez au moins une matière.</span>`;
+      const gardees = Object.keys((d.notes && d.notes.compositions && Object.values(d.notes.compositions).reduce((o, cp) => ({ ...o, ...((cp && cp.m) || {}) }), {})) || {})
+        .filter((m) => PERSO_MATIERES.includes(m) && !v.matieres.includes(m) && Object.values(d.notes.compositions).some((cp) => cp && cp.m && cp.m[m] && Object.keys(cp.m[m]).length));
+      $("#barGarde", zone).textContent = gardees.length ? `Les notes déjà saisies en ${gardees.map((m) => MATIERES[m][0]).join(", ")} sont gardées, mais ne comptent plus tant que la matière n’est pas cochée.` : "";
+    };
+    zone.querySelectorAll("[data-pm], [data-px]").forEach((i) => i.addEventListener("change", maj));
+    zone.querySelectorAll("[data-sur]").forEach((bt) => (bt.onclick = () => { sur = Number(bt.dataset.sur); zone.querySelectorAll("[data-sur]").forEach((x) => x.classList.toggle("on", x === bt)); maj(); }));
+    $("#barModele", zone).onclick = () => {
+      const cm = niv.startsWith("CM"), mod = { exp_texte: cm ? 50 : 40, eveil_milieu: cm ? 50 : 40, maths: cm ? 50 : 40, dictee: 20 };
+      PERSO_MATIERES.forEach((m) => { $(`[data-pm="${m}"]`, zone).checked = m in mod; if (m in mod) $(`[data-px="${m}"]`, zone).value = String(mod[m]); });
+      sur = 20; zone.querySelectorAll("[data-sur]").forEach((x) => x.classList.toggle("on", x.dataset.sur === "20")); maj();
+    };
+    maj();
+    $("#barPerso", zone).onclick = () => {
+      const v = lire();
+      if (!v.matieres.length) return toast("Cochez au moins une matière.");
+      if (v.matieres.some((m) => !Number.isInteger(v.max[m]) || v.max[m] < 1 || v.max[m] > 200)) return toast("Choisissez le maximum de chaque matière cochée.");
+      // Une note déjà saisie ne peut pas dépasser le nouveau maximum
+      const trop = v.matieres.filter((m) => Object.values(notesDe(d).compositions).some((cp) => cp && cp.m && cp.m[m] && Object.values(cp.m[m]).some((x) => typeof x === "number" && x > v.max[m])));
+      if (trop.length) return toast(`Des notes déjà saisies dépassent le nouveau maximum en ${trop.map((m) => MATIERES[m][0]).join(", ")}. Choisissez un maximum plus grand ou corrigez ces notes d’abord.`);
+      update(id, (dd) => { const n = notesDe(dd); n.bareme = "perso"; n.perso = v; });
+      toast("Mon barème est enregistré. Les moyennes sont recalculées."); renderNotesHome(id);
+    };
+  }
+  rendre();
 }
 
 function renderNotesCompo(id, k, mode) {

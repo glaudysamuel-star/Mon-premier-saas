@@ -26,6 +26,8 @@ function classeAuHasard(niveau, nom, annee, n) {
   for (let i = 0; i < n; i++) d.eleves.push({ id: "e" + uid(), nom: `ÉLÈVE SECRET ${nom} ${i}`, sexe: hasard() < 0.47 ? "G" : hasard() < 0.95 ? "F" : "" });
   if (hasard() < 0.4) d.notes.formule = "iepp";
   if (niveau !== "CP1" && niveau !== "CP2" && hasard() < 0.5) d.notes.max = { exp_texte: 40, maths: 60 };
+  // « Mon barème » (sans tirage au hasard, pour garder les autres classes identiques) : 4 matières, total sur 140, moyenne sur 20
+  if (nom === "CE1 B") { d.notes.bareme = "perso"; d.notes.perso = { matieres: ["exp_texte", "eveil_milieu", "maths", "dictee"], max: { exp_texte: 40, eveil_milieu: 40, maths: 40, dictee: 20 }, sur: 20 }; }
   const nbCompos = 1 + Math.floor(hasard() * 4);
   for (let c = 1; c <= nbCompos; c++) {
     const b = N.bareme(d, c), m = {}, absents = [];
@@ -148,8 +150,9 @@ const memes = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     ok(ce1.classes === 2 && ce1.effectif.T === a1.effectif.T + b1.effectif.T, "CE1 : 2 classes, effectifs additionnés");
     const e1 = ce1.evaluations.find((e) => e.k === 1), ea = a1.evaluations.find((e) => e.k === 1), eb = b1.evaluations.find((e) => e.k === 1);
     ok(e1.T.admis === ea.T.admis + eb.T.admis && e1.T.presents === ea.T.presents + eb.T.presents, "CE1, évaluation 1 : admis et composés additionnés");
-    const moyAttendue = Math.round(((ea.T.moyenne * ea.T.classes + eb.T.moyenne * eb.T.classes) / (ea.T.classes + eb.T.classes) + 1e-9) * 100) / 100;
-    ok(Math.abs(e1.T.moyenne - moyAttendue) <= 0.01, `moyenne du niveau = moyenne de tous les élèves classés (${e1.T.moyenne})`);
+    ok(ea.sur === 10 && eb.sur === 20 && e1.sur === 20, "CE1 B avec « mon barème » : moyennes sur 20 ; le niveau (une classe sur 10, une sur 20) est ramené sur 20");
+    const moyAttendue = Math.round(((ea.T.moyenne * 2 * ea.T.classes + eb.T.moyenne * eb.T.classes) / (ea.T.classes + eb.T.classes) + 1e-9) * 100) / 100;
+    ok(Math.abs(e1.T.moyenne - moyAttendue) <= 0.02, `moyenne du niveau = moyenne de tous les élèves classés, sur 20 (${e1.T.moyenne})`);
     ok(t.ecole.effectif.T === t.classes.reduce((s, c) => s + c.effectif.T, 0) && t.ecole.classes === 5, "école : 5 classes, effectif total");
     const ev1 = t.ecole.evaluations.find((e) => e.k === 1);
     ok(ev1.T.admis === t.classes.reduce((s, c) => s + ((c.evaluations.find((e) => e.k === 1) || { T: { admis: 0 } }).T.admis), 0) && ev1.T.moyenne === undefined,

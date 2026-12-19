@@ -20,7 +20,7 @@ function certAnnee(d, e) {
   if (!b || b.sansBilan) return ligne;
   const r = bilanAnnuel(d), l = r.lignes.find((x) => x.e.id === e.id);
   if (l && l.annuelle != null) {
-    ligne.moyenne = `${nombreFr(l.annuelle)} / ${b.sur}`;
+    ligne.moyenne = `${nombreFr(l.annuelle)} / ${r.b.sur}`;
     ligne.rang = `${rangTexte(l)} sur ${r.lignes.filter((x) => x.annuelle != null).length}`;
   }
   const f = decisionsFin(d).find((x) => x.e.id === e.id);
