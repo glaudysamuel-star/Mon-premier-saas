@@ -1,4 +1,4 @@
-# Voix off — « Ce que Fichéo fait pour vous » (7 points, environ 86 s)
+# Voix off — « Ce que Fichéo fait pour vous » (7 points, 78,7 s, enregistrée : voix-off.mp3)
 
 Une voix posée et chaleureuse. Chaque paragraphe = une scène ; laissez une courte pause entre les paragraphes : la vidéo sera calée dessus.
 Aucun prix (règle des vidéos). Le numéro WhatsApp est écrit en lettres pour la voix ; les sous-titres et l'écran le montrent en chiffres.
@@ -32,4 +32,4 @@ Fichéo, toute l'école dans un seul outil. Et abonnez-vous !
 
 ---
 
-Repères provisoires (secondes, estimés sur la longueur du texte) : 0 intro · 3,9 classe · 11,5 notes · 20,5 fiches de notes · 26,3 PNAPAS · 33,7 registre d'appel · 42,6 documents · 51,1 imprimer · 55,6 sans connexion · 61,8 plus de temps · 67,1 WhatsApp · 81,3 fin.
+Repères (secondes, calés sur voix-off.mp3) : 0 intro · 2,7 classe · 11 notes · 19,3 fiches de notes · 24,5 PNAPAS · 32,2 registre d'appel · 40,1 documents · 48,8 imprimer · 51,4 sans connexion · 56,7 plus de temps · 62,2 WhatsApp · 73,4 fin.

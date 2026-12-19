@@ -2,7 +2,11 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-DEBUTS = None  # ex. [(0.0, 3.1), (3.6, 9.8), …] : un couple par paragraphe
+# Relevés sur voix-off.mp3 (reçue le 19/12/2026) : pauses (silencedetect) et nombre de syllabes de chaque paragraphe.
+DEBUTS = [(0.0, 2.45), (2.91, 10.61), (11.33, 19.02), (19.48, 24.19), (24.79, 31.75), (32.55, 39.86), (40.43, 48.6),
+          (48.92, 51.12), (51.69, 56.48), (56.9, 61.93), (62.39, 73.2), (73.56, 77.83)]
+# Sous-titres placés à la main quand le partage au nombre de lettres tombe mal (numéro lu lentement) : index du paragraphe → temps
+FIXES = {10: [(62.39, 65.55), (65.97, 67.6), (67.6, 72.0), (72.02, 73.2)], 11: [(73.56, 75.93), (76.14, 77.4)]}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)
  ("Enseignants, voici ce que Fichéo fait pour vous.",
@@ -119,7 +123,10 @@ FIN = round(T[-1][1] + 0.6, 2)
 bornes = [0] + [round((T[i][1] + T[i + 1][0]) / 2, 2) for i in range(len(T) - 1)] + [999]
 
 sous = []
-for (a, b), (voix, morceaux, _) in zip(T, P):
+for n, ((a, b), (voix, morceaux, _)) in enumerate(zip(T, P)):
+    if DEBUTS and n in FIXES:
+        for (x, y), m in zip(FIXES[n], morceaux): sous.append([x, y, m])
+        continue
     L = sum(len(m) for m in morceaux); x = a
     for m in morceaux:
         y = x + (b - a) * len(m) / L; sous.append([round(x, 2), round(y, 2), m]); x = y
@@ -132,5 +139,7 @@ haut = haut.replace("Tutoriel « Comment marche Fichéo » (5 étapes). Rendu : 
                     "Vidéo « Ce que Fichéo fait pour vous » (7 points). FABRIQUÉE par gen.py : ne pas modifier à la main. Même modèle que ../comment-ca-marche/.")
 script = modele[modele.index("<script>"):]
 script = script[:script.index("const SOUS")] + "const SOUS = " + json.dumps(sous, ensure_ascii=False) + f";\nconst FIN = {FIN};\n" + script[script.index("const racine"):]
+# Sous-titres : pas de chevauchement entre deux morceaux qui se suivent (l'un s'efface avant que l'autre apparaisse)
+script = script.replace("fadeIn .2s ${t - 0.15}s both, fadeOut .2s ${f - 0.05}s both", "fadeIn .15s ${t - 0.02}s both, fadeOut .15s ${f - 0.17}s both")
 open("video.html", "w", encoding="utf-8").write(haut + scenes + "\n\n" + script)
 print("ok video.html", FIN, "s ; scènes :", bornes[:-1])

@@ -1,6 +1,6 @@
 # Vidéo « Ce que Fichéo fait pour vous » (pour les enseignants, 7 points)
 
-- `ficheo-ce-que-fait-ficheo.mp4` : 1080 × 1920 (vertical, pour TikTok d'abord), 86 s. **Version sans voix** pour l'instant (musique et effets) : texte de la voix off dans `VOIX.md`.
+- `ficheo-ce-que-fait-ficheo.mp4` : 1080 × 1920 (vertical, pour TikTok d'abord), 78,7 s, **avec voix off** (`voix-off.mp3`, reçue le 19/12/2026, texte dans `VOIX.md`) ; paragraphes placés d'après les pauses et le nombre de syllabes (`DEBUTS` de `gen.py`), sous-titres du numéro placés à la main (`FIXES`), musique et effets baissés sous la voix.
 - Demande du propriétaire (19/12/2026), après la question d'une utilisatrice sur le groupe WhatsApp. Même contenu que la réponse préparée : 1. la classe saisie une fois ; 2. les notes (calculs, fiche de résultats, bilan annuel, bulletins) ; 3. les fiches PNAPAS (ASER, plan de session, réflexion, répartition mensuelle) ; 4. le registre d'appel ; 5. les documents de la classe (liste, tableau récapitulatif, certificat de scolarité, groupes d'EPS) ; 6. imprimer ou PDF ; 7. sans connexion → « plus de temps pour vos élèves » → 14 jours gratuits, « FICHÉO » sur WhatsApp → slogan, « Abonnez-vous ! ».
 - **`video.html` est fabriqué par `gen.py`** (voix, sous-titres et scènes au même endroit) : ne pas le modifier à la main.
 - Captures reprises des autres vidéos et de `charte/captures/eps/` (données fictives). Aucun prix, aucune adresse de site.
