@@ -993,3 +993,12 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .ex-page { margin-top: 10mm; }
 .ex-fiche, .ex-fiche * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 @media print { body.print-mode .ex-page { break-before: page; margin-top: 0; } }
+/* Réseaux de Fichéo (carte « Rejoignez Fichéo » de l'accueil) : Facebook et TikTok côte à côte */
+.reseaux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn.reseau { display: flex; align-items: center; justify-content: flex-start; gap: 10px; text-align: left; padding: 10px 12px; min-height: 56px; color: #fff; }
+.btn.reseau .ic { width: 24px; height: 24px; flex: none; }
+.btn.reseau span { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.btn.reseau b { font-size: 16px; }
+.btn.reseau small { font-size: 12px; font-weight: 500; opacity: .9; }
+.btn.reseau.facebook { background: #1877F2; }
+.btn.reseau.tiktok { background: #111111; }

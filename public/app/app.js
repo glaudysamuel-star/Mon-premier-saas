@@ -45,6 +45,8 @@ const IC = {
   cal: '<path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm13 8H4v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9Z"/>',
   copy: '<path d="M9 2h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-1v1a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h1V5a3 3 0 0 1 3-3Zm0 2a1 1 0 0 0-1 1v1h7a3 3 0 0 1 3 3v7h1a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H9Z"/>',
   bulb: '<path d="M12 2a7 7 0 0 1 4 12.75V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.25A7 7 0 0 1 12 2Zm-2 19h4a1 1 0 1 1 0 2h-4a1 1 0 1 1 0-2Z"/>',
+  fb: '<path d="M9.1 23.7v-8H6.6V12h2.5v-1.6c0-4.1 1.8-6 5.9-6 .8 0 2.1.2 2.6.3v3.3h-1.4c-1.4 0-2 .5-2 1.9V12h3.3l-.6 3.7h-2.7v8.2A12 12 0 1 0 9.1 23.7Z"/>',
+  tiktok: '<path d="M12.5 0h3.9c.1 1.5.6 3.1 1.8 4.2 1.1 1.1 2.7 1.6 4.2 1.8V10a10 10 0 0 1-5.8-1.9v8.7c-.1 1.4-.5 2.8-1.4 3.9a7.4 7.4 0 0 1-10.2 1.9A7.3 7.3 0 0 1 2 16.9c-.2-2.2.8-4.5 2.6-6a7.4 7.4 0 0 1 6.1-1.7v4.4a3.3 3.3 0 0 0-4.4 3.1c.2 1.7 1.8 3 3.5 2.9 1.1 0 2.2-.7 2.8-1.6.2-.3.4-.7.4-1.1.1-1.8.1-3.6.1-5.4L12.5 0Z"/>',
   wa: '<path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.3A10 10 0 1 0 12 2Zm-3.2 5.5c.3 0 .5 0 .7.5l.9 2.1c.1.2 0 .5-.1.7l-.6.7c-.1.2-.2.4 0 .6.6 1 1.9 2.3 3.3 2.9.2.1.4 0 .6-.1l.8-1c.2-.2.4-.2.6-.1l2 1c.3.1.4.3.3.6-.2 1.1-1.2 1.9-2.3 1.9-3.4-.3-7.3-4.1-7.5-7.4 0-1 .6-1.9 1.3-2.4Z"/>',
   phone: '<path d="M8 2h8a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm3 16a1 1 0 1 0 0 2h2a1 1 0 1 0 0-2h-2Z"/>',
   share: '<path d="M12 2a1 1 0 0 1 .7.3l3.5 3.5a1 1 0 0 1-1.4 1.4L13 5.4V14a1 1 0 1 1-2 0V5.4L9.2 7.2a1 1 0 0 1-1.4-1.4l3.5-3.5A1 1 0 0 1 12 2ZM6 9h2a1 1 0 0 1 0 2H7v9h10v-9h-1a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1Z"/>',
@@ -313,7 +315,7 @@ function renderHome() {
   majCarteEcole();
 }
 
-// Communauté WhatsApp : chaîne ouverte à tous + groupe des abonnés (mis en avant).
+// Communauté : chaîne WhatsApp ouverte à tous + groupe des abonnés (mis en avant), puis Facebook et TikTok.
 // Le serveur ne donne le lien du groupe qu'à ceux qui ont payé ; les autres voient le bouton « Réservé aux abonnés »,
 // qui les mène aux formules. Gardé sur le téléphone pour s'afficher aussi sans réseau.
 const COMMUNAUTE = "ficheo:communaute";
@@ -325,10 +327,13 @@ function carteCommunaute(c) {
   const vip = !c.groupeExiste ? "" : ouvert
     ? `<a class="btn btn-block wa bouton-communaute groupe-abonnes vip" href="${esc(c.groupe)}" target="_blank" rel="noopener">${ic("wa")}<span><b>Groupe VIP WhatsApp</b><small>Vous êtes abonné : entrez dans le groupe</small></span></a>`
     : `<a class="btn btn-block btn-accent bouton-communaute groupe-abonnes vip verrou" href="#/abonnement">${ic("lock")}<span><b>Groupe VIP WhatsApp</b><small>Réservé aux abonnés</small></span></a>`;
-  if (!chaine && !vip) return "";
-  return `<div class="card communaute" id="carteCommunaute"><b class="card-t">Fichéo sur WhatsApp</b>
-    <p class="muted small" style="margin:4px 0 12px">${ouvert ? "Dans le groupe VIP, vous recevez en premier les nouveautés, les conseils et les nouvelles fiches." : "Les abonnés reçoivent tout en premier dans le groupe VIP."}</p>
-    ${chaine}${vip}</div>`;
+  // Réseaux : page Facebook et compte TikTok de Fichéo (liens réglés dans l'admin), côte à côte
+  const reseau = (url, cls, icone, nom, sous) => url ? `<a class="btn reseau ${cls}" href="${esc(url)}" target="_blank" rel="noopener">${ic(icone)}<span><b>${nom}</b><small>${sous}</small></span></a>` : "";
+  const reseaux = reseau(c.facebook, "facebook", "fb", "Facebook", "Suivre la page") + reseau(c.tiktok, "tiktok", "tiktok", "TikTok", "Vidéos tutos");
+  if (!chaine && !vip && !reseaux) return "";
+  return `<div class="card communaute" id="carteCommunaute"><b class="card-t">Rejoignez Fichéo</b>
+    ${chaine || vip ? `<p class="muted small" style="margin:4px 0 12px">${ouvert ? "Dans le groupe VIP, vous recevez en premier les nouveautés, les conseils et les nouvelles fiches." : "Les abonnés reçoivent tout en premier dans le groupe VIP."}</p>` : `<p class="muted small" style="margin:4px 0 12px">Astuces, vidéos et nouveautés de Fichéo.</p>`}
+    ${chaine}${vip}${reseaux ? `<div class="reseaux">${reseaux}</div>` : ""}</div>`;
 }
 async function majCommunaute() {
   const placer = (c) => {

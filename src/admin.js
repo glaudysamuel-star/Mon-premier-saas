@@ -423,9 +423,10 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
 
   // ---------- Réglages généraux (non secrets) ----------
   if (path === "/api/admin/reglages" && method === "GET") {
-    const { results } = await db.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.whatsapp', 'general.email', 'general.communaute', 'general.chaine')`).all();
+    const { results } = await db.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.whatsapp', 'general.email', 'general.communaute', 'general.chaine', 'general.facebook', 'general.tiktok')`).all();
     const r = Object.fromEntries(results.map((x) => [x.cle, x.valeur]));
-    return json({ whatsapp: r["general.whatsapp"] || null, communaute: r["general.communaute"] || null, chaine: r["general.chaine"] || null, email: r["general.email"] || env.CONTACT_EMAIL || null,
+    return json({ whatsapp: r["general.whatsapp"] || null, communaute: r["general.communaute"] || null, chaine: r["general.chaine"] || null,
+      facebook: r["general.facebook"] || null, tiktok: r["general.tiktok"] || null, email: r["general.email"] || env.CONTACT_EMAIL || null,
       emailDepuisCloudflare: !r["general.email"] && !!env.CONTACT_EMAIL, superadmin: estSuperAdmin(user) });
   }
   if (path === "/api/admin/reglages" && method === "POST") {
@@ -455,6 +456,15 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         if (!c) erreurs[champ] = champ === "chaine" ? "Lien introuvable. Dans WhatsApp : ouvrez la chaîne, touchez son nom, puis Partager → Copier le lien."
           : "Lien introuvable. Dans WhatsApp : ouvrez le groupe, touchez son nom, puis Inviter via un lien → Copier le lien.";
         else ecrits.push([cle, c]);
+      }
+    }
+    // Réseaux sociaux : page Facebook et compte TikTok de Fichéo (boutons de l'accueil). Lien propre seulement, sur les domaines officiels.
+    for (const [champ, cle, lire, aide] of [["facebook", "general.facebook", lienFacebook, "Lien introuvable. Ouvrez la page Facebook de Fichéo, touchez « … » puis « Copier le lien »."],
+      ["tiktok", "general.tiktok", lienTiktok, "Lien introuvable. Dans TikTok : ouvrez le profil Fichéo, touchez la flèche « Partager » puis « Copier le lien »."]]) {
+      if (b[champ] === "") effaces.push(cle);
+      else if (b[champ] != null) {
+        const c = String(b[champ]).length > 1000 ? null : lire(b[champ]);
+        if (!c) erreurs[champ] = aide; else ecrits.push([cle, c]);
       }
     }
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
@@ -525,3 +535,34 @@ async function vueEcoleAdmin(env, e) {
     espaceJusqua: e.espace_jusqua || null,
     secteurConseiller: rs ? { nom: rs.secteur_nom, conseiller: rs.conseiller_nom || "", statut: rs.statut } : null };
 }
+
+// Liens des réseaux sociaux collés par l'administrateur (seul ou dans un texte). On ne garde qu'un lien propre en https,
+// sur les domaines officiels ; tout le reste (autre site, « javascript: », sous-domaine trompeur) est refusé.
+function premierLien(texte) {
+  for (const m of String(texte).matchAll(/https?:\/\/[^\s<>"']+/g)) {
+    try { return new URL(m[0].replace(/[.,;!)]+$/, "")); } catch {}
+  }
+  return null;
+}
+export function lienFacebook(texte) {
+  const u = premierLien(texte);
+  if (!u || !["facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com", "fb.com", "www.fb.com", "fb.me"].includes(u.hostname.toLowerCase())) return null;
+  const chemin = u.pathname.replace(/\/+$/, "");
+  if (!/^(\/[A-Za-z0-9._-]{1,100}){1,4}$/.test(chemin)) return null;
+  if (u.hostname === "fb.me") return "https://fb.me" + chemin;
+  const id = /^\/profile\.php$/.test(chemin) ? u.searchParams.get("id") : null;
+  if (/^\/profile\.php$/.test(chemin) && !/^\d{5,25}$/.test(id || "")) return null;
+  return "https://www.facebook.com" + chemin + (id ? "?id=" + id : "");
+}
+export function lienTiktok(texte) {
+  const u = premierLien(texte);
+  if (!u) return null;
+  const h = u.hostname.toLowerCase(), chemin = u.pathname.replace(/\/+$/, "");
+  if (["tiktok.com", "www.tiktok.com", "m.tiktok.com"].includes(h)) {
+    const m = chemin.match(/^\/(@[A-Za-z0-9._]{2,30})(?:\/video\/\d{5,25})?$/); // un lien de vidéo mène au profil
+    return m ? "https://www.tiktok.com/" + m[1] : null;
+  }
+  if (["vm.tiktok.com", "vt.tiktok.com"].includes(h)) return /^\/[A-Za-z0-9]{5,20}$/.test(chemin) ? `https://${h}${chemin}/` : null;
+  return null;
+}
+

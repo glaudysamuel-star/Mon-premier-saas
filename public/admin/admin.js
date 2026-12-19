@@ -623,6 +623,12 @@ async function vueReglages() {
       <label class="field" data-champ="communaute"><span>Lien du groupe VIP WhatsApp (abonnés)</span>
         <input class="input" name="communaute" type="url" inputmode="url" placeholder="https://chat.whatsapp.com/…" value="${esc(r.communaute || "")}" ${lecture}>
         <small>Bouton « Groupe VIP WhatsApp » sur l'accueil de tous les inscrits : vert, il ouvre le groupe pendant l'abonnement ; orange avec cadenas, il mène aux formules pour les autres (le lien ne leur est jamais envoyé). Vide : pas de bouton.</small><small class="err" hidden></small></label>
+      <label class="field" data-champ="facebook"><span>Lien de la page Facebook de Fichéo</span>
+        <input class="input" name="facebook" type="url" inputmode="url" placeholder="https://www.facebook.com/…" value="${esc(r.facebook || "")}" ${lecture}>
+        <small>Bouton bleu « Facebook » sur l'accueil de tous les inscrits. Vide : pas de bouton.</small><small class="err" hidden></small></label>
+      <label class="field" data-champ="tiktok"><span>Lien du compte TikTok de Fichéo</span>
+        <input class="input" name="tiktok" type="url" inputmode="url" placeholder="https://www.tiktok.com/@…" value="${esc(r.tiktok || "")}" ${lecture}>
+        <small>Bouton noir « TikTok » sur l'accueil de tous les inscrits. Vide : pas de bouton.</small><small class="err" hidden></small></label>
       ${r.superadmin ? `<button class="btn btn-accent btn-sm">Enregistrer</button>` : ""}</form>
     ${r.superadmin ? `<div class="card"><h2>Sauvegarde</h2>
       <p class="small">Cloudflare garde automatiquement l'historique de la base pendant 7 jours. Une fois par mois, téléchargez aussi une sauvegarde complète et gardez-la en lieu sûr (Google Drive personnel, clé USB).</p>
@@ -633,7 +639,7 @@ async function vueReglages() {
   $("#fReglages").onsubmit = async (ev) => {
     ev.preventDefault(); const f = ev.target;
     f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
-    try { await api("/api/admin/reglages", { method: "POST", body: JSON.stringify({ whatsapp: f.whatsapp.value.trim(), email: f.email.value.trim(), communaute: f.communaute.value.trim(), chaine: f.chaine.value.trim() }) }); toast("Réglages enregistrés."); await vueReglages(); }
+    try { await api("/api/admin/reglages", { method: "POST", body: JSON.stringify({ whatsapp: f.whatsapp.value.trim(), email: f.email.value.trim(), communaute: f.communaute.value.trim(), chaine: f.chaine.value.trim(), facebook: f.facebook.value.trim(), tiktok: f.tiktok.value.trim() }) }); toast("Réglages enregistrés."); await vueReglages(); }
     catch (e) { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); }
   };
 }

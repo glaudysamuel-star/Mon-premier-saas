@@ -91,6 +91,8 @@
   - [ ] Côté propriétaire : publier le visuel et le texte (charte/promo-noel) ; après le 7 janvier, vérifier que le prix est revenu à 2 500 F
 - [x] Communauté WhatsApp sur l'accueil : chaîne verte ouverte à tous + « Groupe VIP WhatsApp » (vert pendant l'abonnement, orange avec cadenas sinon) (15/12/2026)
   - [ ] Côté propriétaire : créer la chaîne et le groupe VIP WhatsApp, coller leurs liens dans l'admin (Réglages) ; retirer du groupe, à la main, les abonnés expirés
+- [x] Boutons Facebook et TikTok dans la carte « Rejoignez Fichéo » de l'accueil (19/12/2026)
+  - [ ] Côté propriétaire : coller les liens de la page Facebook et du compte TikTok de Fichéo dans l'admin (Réglages)
 - [x] Vidéo sur le parrainage pour les enseignants (charte/video/parrainage, 74 s, avec voix off reçue le 15/12/2026)
   - [ ] Côté propriétaire : si les réglages du parrainage changent, refaire la vidéo
 - [x] Groupes d'EPS : groupes équilibrés filles / garçons, ajustés à la main, noms des groupes, fiche A4 (15/12/2026)

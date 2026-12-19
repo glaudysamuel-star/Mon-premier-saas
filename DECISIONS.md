@@ -521,3 +521,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Un maximum plus petit qu'une note déjà saisie est refusé avec un message clair. Une matière décochée garde ses notes, qui ne comptent plus.
 - Le serveur (`src/synthese.js`) refait le même calcul et lit ces réglages avec prudence (matières inconnues ignorées, maximum invalide remplacé par 20). Dans un niveau où des classes sont sur 10 et d'autres sur 20, la moyenne du niveau est ramenée à la note la plus courante (à égalité, sur 20).
 
+## Boutons Facebook et TikTok (19/12/2026)
+- Demande du propriétaire : un endroit où l'utilisateur rejoint Fichéo sur ses réseaux. WhatsApp y était déjà (chaîne et groupe VIP) : la carte de l'accueil devient « Rejoignez Fichéo » et ajoute **Facebook** et **TikTok**, côte à côte, sous les boutons WhatsApp (tous les inscrits les voient, dans l'application, même sans abonnement).
+- Les liens ne sont pas écrits dans le code : le propriétaire les colle dans l'admin (Réglages, `general.facebook` et `general.tiktok`), comme les liens WhatsApp. Champ vide : pas de bouton.
+- Le serveur n'accepte que les domaines officiels (facebook.com et ses variantes www, m, web, fb.com, fb.me ; tiktok.com, vm.tiktok.com, vt.tiktok.com) et garde un lien propre en https (sans « ?… » de suivi ; un lien de vidéo TikTok devient le lien du profil). Un autre site, « javascript: » ou un faux domaine est refusé avec un message qui explique où copier le bon lien.
+

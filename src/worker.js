@@ -535,13 +535,14 @@ async function handleApi(req, env, ctx) {
   // Le lien VIP n'est donné que pendant l'abonnement (année scolaire ou espace directeur en cours, compte non suspendu),
   // décidé ici, jamais par le navigateur ; à l'expiration il n'est plus envoyé et le bouton se verrouille.
   if (path === "/api/me/communaute" && method === "GET") {
-    if (!user.cgu_at) return json({ chaine: null, groupe: null, groupeExiste: false, abonne: false, jusqua: null });
-    const { results } = await env.DB.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.chaine', 'general.communaute')`).all();
+    const { results } = await env.DB.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.chaine', 'general.communaute', 'general.facebook', 'general.tiktok')`).all();
     const r = Object.fromEntries(results.map((x) => [x.cle, x.valeur]));
+    const reseaux = { facebook: r["general.facebook"] || null, tiktok: r["general.tiktok"] || null }; // liens publics de Fichéo
+    if (!user.cgu_at) return json({ chaine: null, groupe: null, groupeExiste: false, abonne: false, jusqua: null, ...reseaux });
     const now = Date.now();
     const fin = user.suspendu ? 0 : Math.max(user.abonne_jusqua || 0, user.profil === "directeur" ? (await espaceJusqua(env, user.id)) || 0 : 0);
     const abonne = fin > now;
-    return json({ chaine: r["general.chaine"] || null, groupe: abonne ? r["general.communaute"] || null : null,
+    return json({ chaine: r["general.chaine"] || null, groupe: abonne ? r["general.communaute"] || null : null, ...reseaux,
       groupeExiste: !!r["general.communaute"], abonne, jusqua: abonne ? fin : null });
   }
 

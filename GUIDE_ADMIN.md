@@ -102,7 +102,7 @@ Onglet **Offres** : « Espace conseiller » (1 000 F le mois, 10 000 F l'année)
 **Offres** (super-admin) → modifier le prix → **Enregistrer**. Le nouveau prix vaut tout de suite pour les nouveaux paiements ; les abonnements déjà payés ne changent pas.
 **Prévenez aussi le développeur** : les pages publiques (accueil, tarifs) affichent le prix écrit dans le site. Pensez enfin aux CGV.
 
-### La communauté WhatsApp (chaîne et groupe VIP)
+### La communauté (WhatsApp, Facebook, TikTok)
 Tous les inscrits voient sur leur accueil une carte « Fichéo sur WhatsApp » avec deux boutons :
 - **Chaîne WhatsApp Fichéo** (vert) : ouverte à tous (annonces, promotions, conseils ; vous seul y écrivez).
 - **Groupe VIP WhatsApp** : **vert** pendant l'abonnement (année scolaire en cours, ou espace directeur en cours pour un directeur) : il ouvre le groupe. **Orange avec un cadenas** et « Réservé aux abonnés » sinon (essai, abonnement expiré, compte suspendu) : il mène à la page des formules. Le lien du groupe n'est envoyé qu'aux abonnés en cours ; le jour où l'abonnement expire, le bouton se verrouille tout seul.
@@ -114,6 +114,7 @@ Pour les régler :
 2. Dans l'admin : **Réglages** → collez les deux liens → **Enregistrer**. Le lien peut être collé tel que WhatsApp le donne (même avec « ?mode=… » à la fin, ou le message d'invitation entier) : Fichéo garde seulement le lien propre.
 
 Un champ vide = pas de bouton. Si le lien du groupe a circulé hors des abonnés, réinitialisez-le dans WhatsApp et collez le nouveau ici : l'ancien ne marche plus.
+- **Facebook** (bleu) et **TikTok** (noir), côte à côte sous les boutons WhatsApp, ouverts à tous les inscrits. Dans **Réglages**, collez le lien de la page Facebook de Fichéo (sur la page : « … » puis « Copier le lien ») et celui du compte TikTok (sur le profil : flèche « Partager » puis « Copier le lien »). Le lien est nettoyé tout seul ; un lien d'un autre site est refusé. Champ vide : pas de bouton.
 
 ### Changer le numéro WhatsApp du support
 **Réglages** → numéro → **Enregistrer**. Tous les boutons « WhatsApp » de l'application changent aussitôt. Les pages publiques gardent l'ancien numéro jusqu'à leur mise à jour : prévenez le développeur.
