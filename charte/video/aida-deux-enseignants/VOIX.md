@@ -34,7 +34,9 @@ M. Konan, lui, court toujours… *malgré tous ses efforts*.
 
 Faites comme M. Digbeu : essayez Fichéo *gratuitement* pendant 14 jours.
 
-Écrivez « *FICHÉO* » sur WhatsApp au +225 05 65 10 71 55 : on vous envoie le lien.
+Écrivez « *FICHÉO* » sur WhatsApp au plus deux cent vingt-cinq, zéro cinq, soixante-cinq, dix, soixante et onze, cinquante-cinq : on vous envoie le lien.
+
+(Numéro écrit en lettres pour la voix de synthèse : +225 05 65 10 71 55. Les sous-titres et l'écran l'affichent en chiffres.)
 
 Fichéo, toute l'école dans un seul outil. Et abonnez-vous !
 
