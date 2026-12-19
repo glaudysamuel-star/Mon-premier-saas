@@ -5,7 +5,7 @@
 import numpy as np, wave, os
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "68"))
+DUREE = float(os.environ.get("DUREE", "76.5"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -81,24 +81,25 @@ poser(musique, nappe([48, 55, 60, 64, 67], 6.5), DUREE - 7.0, 0.25)  # accord fi
 
 # ---------- Effets (temps de video.html, calés sur la voix off) ----------
 effets = vide()
-for tc in (7.7, 10.7, 21.5, 29.1, 33.5, 36.7, 41.5, 47.1, 51.6, 55.8, 62.7):
+for tc in (5.7, 9.5, 23.3, 32.4, 38.5, 41.3, 45.8, 51.75, 56.7, 61.55, 69.95):
     poser(effets, souffle(), tc - 0.35, 0.2)
-for tp in (0.1, 2.1, 2.4, 3.3, 3.6): poser(effets, pop(), tp, 0.16)              # l'école, les deux enseignants
-poser(effets, cloche(880, 1.0), 7.8, 0.12); poser(effets, pop(), 8.3, 0.2)        # lundi, le directeur
-for tp in (11.9, 12.8, 13.7): poser(effets, pop(), tp, 0.18)                       # les feuilles de M. Konan
-for k in range(14): poser(effets, pop(1400, 1500, 0.03), 12.3 + 0.5 * k, 0.05)   # le stylo qui gratte
-poser(effets, pop(900, 300, 0.25), 18.7, 0.3)                                     # toujours pas fini
-poser(effets, cloche(1318.5, 1.2), 21.6, 0.12)                                    # Fichéo
-for tp in (24.1, 25.1, 25.7, 26.5): poser(effets, pop(), tp, 0.2)
-for tp in (29.2, 30.1, 31.1): poser(effets, pop(), tp, 0.2)                       # compositions, bulletins
-for tp in (34.4, 34.9): poser(effets, pop(), tp, 0.2)                             # chez le directeur
-for tp in (37.1, 38.3, 39.3): poser(effets, cloche(1046.5, 0.8), tp, 0.12)        # en règle
-poser(effets, pop(), 40.1, 0.2)
-for tp in (42.6, 43.1, 43.9, 45.7): poser(effets, pop(), tp, 0.2)                 # à jour
-for tp in (48.3, 48.5, 48.9, 49.3): poser(effets, pop(), tp, 0.16)                # côte à côte
-poser(effets, cloche(1046.5), 51.78, 0.22)                                        # 14 jours gratuits
-poser(effets, pop(), 56.11, 0.2); poser(effets, pop(900, 500, 0.08), 57.84, 0.3)  # WhatsApp
-poser(effets, cloche(784), 62.87, 0.25); poser(effets, cloche(1174.7), 66.2, 0.2)  # fin
+for tp in (0.1, 1.8, 2.0, 2.8, 3.0): poser(effets, pop(), tp, 0.16)              # l'école, les deux enseignants
+poser(effets, cloche(880, 1.0), 6.0, 0.12); poser(effets, pop(), 6.9, 0.2)        # lundi, le directeur
+for tp in (12.0, 13.6, 15.0): poser(effets, pop(), tp, 0.18)                       # les feuilles de M. Konan
+for k in range(14): poser(effets, pop(1400, 1500, 0.03), 10.6 + 0.5 * k, 0.05)   # le stylo qui gratte
+for tp in (17.1, 18.6): poser(effets, pop(), tp, 0.18)
+poser(effets, pop(900, 300, 0.25), 20.6, 0.3)                                     # toujours pas fini
+poser(effets, cloche(1318.5, 1.2), 23.6, 0.12)                                    # Fichéo
+for tp in (24.3, 27.3, 29.3, 29.9, 30.9): poser(effets, pop(), tp, 0.2)
+for tp in (32.5, 33.5, 34.6): poser(effets, pop(), tp, 0.2)                       # compositions, bulletins
+for tp in (39.4, 39.9): poser(effets, pop(), tp, 0.2)                             # chez le directeur
+for tp in (41.7, 43.0, 43.8): poser(effets, cloche(1046.5, 0.8), tp, 0.12)        # en règle
+poser(effets, pop(), 44.3, 0.2)
+for tp in (46.3, 47.6, 47.8, 50.8): poser(effets, pop(), tp, 0.2)                 # à jour
+for tp in (52.1, 52.3, 52.8, 53.3): poser(effets, pop(), tp, 0.16)                # côte à côte
+poser(effets, cloche(1046.5), 56.88, 0.22)                                        # 14 jours gratuits
+poser(effets, pop(), 61.86, 0.2); poser(effets, pop(900, 500, 0.08), 63.59, 0.3)  # WhatsApp
+poser(effets, cloche(784), 70.12, 0.25); poser(effets, cloche(1174.7), 75.0, 0.2)  # fin
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]

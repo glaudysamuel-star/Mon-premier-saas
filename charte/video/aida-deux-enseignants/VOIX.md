@@ -1,4 +1,4 @@
-# Voix off — vidéo de vente « M. Konan et M. Digbeu » (méthode AIDA, environ 68 s, à enregistrer : voix-off.mp3)
+# Voix off — vidéo de vente « M. Konan et M. Digbeu » (méthode AIDA, 76,5 s, enregistrée : voix-off.mp3)
 
 Deux enseignants de la même école (personnages fictifs, dessins originaux) : M. Konan garde les anciennes méthodes, M. Digbeu utilise Fichéo.
 Une voix posée et chaleureuse. Chaque paragraphe = une scène ; laissez une courte pause entre les paragraphes : la vidéo sera calée dessus.
@@ -42,5 +42,5 @@ Fichéo, toute l'école dans un seul outil. Et abonnez-vous !
 
 ---
 
-Repères actuels (secondes, estimés avant la voix) : 0 les deux enseignants devant l'école · 7,7 le directeur · 10,7 M. Konan à la main · 21,5 M. Digbeu et Fichéo · 29,1 compositions et bulletins · 33,5 chez le directeur · 36,7 en règle · 41,5 à jour · 47,1 côte à côte · 51,6 essai gratuit · 55,8 WhatsApp · 62,7 fin.
-À la réception de la voix : relever les pauses, puis caler `SOUS` et les `--t` / `--f` de `video.html` et les temps des effets de `sons.py`.
+Repères (secondes, calés sur voix-off.mp3) : 0 les deux enseignants devant l'école · 5,7 le directeur · 9,5 M. Konan à la main · 23,3 M. Digbeu et Fichéo · 32,4 compositions et bulletins · 38,5 chez le directeur · 41,3 en règle · 45,8 à jour · 51,75 côte à côte · 56,7 essai gratuit · 61,55 WhatsApp · 69,95 fin.
+Pour une nouvelle voix : relever les pauses, puis caler `SOUS` et les `--t` / `--f` de `video.html` et les temps des effets de `sons.py`.

@@ -3,7 +3,7 @@
 <!-- Vidéo de vente « M. Konan et M. Digbeu » (deux enseignants de la même école) (méthode AIDA). Rendu : node rendu.js (voir LISEZMOI.md).
      Style : fond clair quadrillé, sous-titres animés mot à mot (mot clé surligné en mangue), enseignante dessinée (dessin original),
      captures réelles de l'application (captures.js, données fictives). Aucun prix (règle des vidéos).
-     Temps estimés : à caler sur voix-off.mp3 quand elle arrive (pauses relevées avec silencedetect). Sous-titres : tableau SOUS (début, fin, texte ; *mot* = surligné) ; scènes : --t début, --f fin, --d apparition (secondes). -->
+     Calée sur voix-off.mp3 (reçue le 19/12/2026, pauses relevées avec silencedetect). Sous-titres : tableau SOUS (début, fin, texte ; *mot* = surligné) ; scènes : --t début, --f fin, --d apparition (secondes). -->
 <style>
 @font-face { font-family: PJS; src: url(../pjs.ttf); font-weight: 200 800; }
 @font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Ky461EN.ttf); font-weight: 400; }
@@ -170,50 +170,50 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 <div id="sous"></div>
 
 <!-- A1. Deux enseignants, une même école (0 → 7.7) -->
-<div class="scene" style="--t:0s;--f:7.7s">
+<div class="scene" style="--t:0s;--f:5.7s">
   <div class="abs ecole pop" style="left:190px;top:560px;--d:0.1s"><div class="toit"></div><div class="mur"><b>EPP Les Flamboyants</b><span></span><span></span><span></span><span></span></div></div>
-  <div class="abs homme" style="left:150px;top:920px;--d:2.1s"><svg><use href="#konan"/></svg></div>
-  <div class="abs homme" style="left:630px;top:920px;--d:3.3s"><svg><use href="#digbeu"/></svg></div>
-  <div class="abs nom pop" style="left:150px;top:1500px;--d:2.4s">M. KONAN</div>
-  <div class="abs nom bleu pop" style="left:620px;top:1500px;--d:3.6s">M. DIGBEU</div>
-  <div class="abs fictif in" style="left:390px;top:1580px;--d:4.6s">Personnages fictifs</div>
+  <div class="abs homme" style="left:150px;top:920px;--d:1.8s"><svg><use href="#konan"/></svg></div>
+  <div class="abs homme" style="left:630px;top:920px;--d:2.8s"><svg><use href="#digbeu"/></svg></div>
+  <div class="abs nom pop" style="left:150px;top:1500px;--d:2.0s">M. KONAN</div>
+  <div class="abs nom bleu pop" style="left:620px;top:1500px;--d:3.0s">M. DIGBEU</div>
+  <div class="abs fictif in" style="left:390px;top:1580px;--d:3.6s">Personnages fictifs</div>
 </div>
 
 <!-- A2. Lundi : le directeur demande les fiches (7.7 → 10.7) -->
-<div class="scene" style="--t:7.7s;--f:10.7s">
-  <div class="abs horloge pop" style="left:330px;top:600px;--d:0.1s">07:30<small>Lundi matin</small></div>
-  <div class="abs bulle-dir pop" style="left:110px;top:900px;--d:0.6s">📋 Le directeur :<br><b>« Les fiches de la semaine, s’il vous plaît ! »</b></div>
-  <div class="abs homme petit" style="left:150px;top:1180px;--d:1.4s"><svg><use href="#konan"/></svg></div>
-  <div class="abs homme petit" style="left:690px;top:1180px;--d:1.6s"><svg><use href="#digbeu"/></svg></div>
+<div class="scene" style="--t:5.7s;--f:9.5s">
+  <div class="abs horloge pop" style="left:330px;top:600px;--d:0.3s">07:30<small>Lundi matin</small></div>
+  <div class="abs bulle-dir pop" style="left:110px;top:900px;--d:1.2s">📋 Le directeur :<br><b>« Les fiches de la semaine, s’il vous plaît ! »</b></div>
+  <div class="abs homme petit" style="left:150px;top:1180px;--d:2.0s"><svg><use href="#konan"/></svg></div>
+  <div class="abs homme petit" style="left:690px;top:1180px;--d:2.2s"><svg><use href="#digbeu"/></svg></div>
 </div>
 
 <!-- I1. M. Konan : tout à la main (10.7 → 21.5) -->
-<div class="scene" style="--t:10.7s;--f:21.5s">
+<div class="scene" style="--t:9.5s;--f:23.3s">
   <div class="abs nom pop" style="left:90px;top:560px;--d:0.1s">M. KONAN</div>
   <div class="abs homme" style="left:70px;top:920px;--d:0.2s"><svg><use href="#konan"/></svg></div>
-  <div class="abs feuille pop" style="left:440px;top:620px;transform:rotate(-6deg);--d:1.2s"><b>Test ASER</b><i></i><i></i><i style="width:60%"></i><i></i></div>
-  <div class="abs feuille pop" style="left:600px;top:700px;transform:rotate(5deg);--d:2.1s"><b>Plan de session</b><i></i><i></i><i></i></div>
-  <div class="abs feuille pop" style="left:520px;top:820px;transform:rotate(-2deg);--d:3.0s"><b>Fiche de réflexion</b><i></i><i style="width:80%"></i><i></i></div>
+  <div class="abs feuille pop" style="left:440px;top:620px;transform:rotate(-6deg);--d:2.5s"><b>Test ASER</b><i></i><i></i><i style="width:60%"></i><i></i></div>
+  <div class="abs feuille pop" style="left:600px;top:700px;transform:rotate(5deg);--d:4.1s"><b>Plan de session</b><i></i><i></i><i></i></div>
+  <div class="abs feuille pop" style="left:520px;top:820px;transform:rotate(-2deg);--d:5.5s"><b>Fiche de réflexion</b><i></i><i style="width:80%"></i><i></i></div>
   <div class="abs main pop" style="left:820px;top:1100px;--d:1.0s">✍️</div>
-  <div class="abs chip in" style="left:430px;top:1250px;--d:4.9s">Recopier 32 noms…</div>
-  <div class="abs chip in" style="left:430px;top:1360px;--d:6.0s">Calculer les moyennes…</div>
-  <div class="abs horloge pop" style="left:620px;top:1460px;--d:8.0s;font-size:56px">23:40<small>Toujours pas fini</small></div>
+  <div class="abs chip in" style="left:430px;top:1250px;--d:7.6s">Recopier 32 noms…</div>
+  <div class="abs chip in" style="left:430px;top:1360px;--d:9.1s">Calculer les moyennes…</div>
+  <div class="abs horloge pop" style="left:620px;top:1460px;--d:11.1s;font-size:56px">23:40<small>Toujours pas fini</small></div>
 </div>
 
 <!-- I2. M. Digbeu : Fichéo (21.5 → 29.1) -->
-<div class="scene" style="--t:21.5s;--f:29.1s">
+<div class="scene" style="--t:23.3s;--f:32.4s">
   <div class="abs nom bleu pop" style="left:620px;top:560px;--d:0.1s">M. DIGBEU</div>
   <div class="abs homme petit" style="left:800px;top:1020px;--d:0.2s"><svg><use href="#digbeu"/></svg></div>
   <div class="abs tel gg" style="left:50px;top:600px;--d:1.0s"><div class="ecran"><img src="cap-eleves.png" alt=""></div></div>
-  <div class="abs chip plein pop" style="left:290px;top:1320px;--d:2.6s">Classe saisie une fois</div>
-  <div class="abs a4 pop" style="left:500px;top:670px;width:300px;transform:rotate(4deg);--d:3.6s"><img src="cap-aser-a4.png" alt=""></div>
-  <div class="abs a4 pop" style="left:560px;top:770px;width:300px;transform:rotate(-3deg);--d:4.2s"><img src="cap-plan.png" alt=""></div>
-  <div class="abs chip pop" style="left:520px;top:1480px;border-color:var(--vert);--d:5.0s">✓ En quelques minutes</div>
+  <div class="abs chip plein pop" style="left:290px;top:1320px;--d:4.0s">Classe saisie une fois</div>
+  <div class="abs a4 pop" style="left:500px;top:670px;width:300px;transform:rotate(4deg);--d:6.0s"><img src="cap-aser-a4.png" alt=""></div>
+  <div class="abs a4 pop" style="left:560px;top:770px;width:300px;transform:rotate(-3deg);--d:6.6s"><img src="cap-plan.png" alt=""></div>
+  <div class="abs chip pop" style="left:520px;top:1480px;border-color:var(--vert);--d:7.6s">✓ En quelques minutes</div>
   <div class="abs fictif in" style="left:60px;top:1480px;--d:1.6s">Exemple fictif</div>
 </div>
 
 <!-- I3. Compositions, résultats, bulletins (29.1 → 33.5) -->
-<div class="scene" style="--t:29.1s;--f:33.5s">
+<div class="scene" style="--t:32.4s;--f:38.5s">
   <div class="abs tel gg" style="left:50px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-notes.png" alt=""></div></div>
   <div class="abs a4 gd" style="left:530px;top:620px;width:500px;--d:1.0s"><img src="cap-fiche-1.png" alt=""></div>
   <div class="abs a4 pop" style="left:580px;top:1000px;width:420px;--d:2.0s"><img src="cap-bulletin.png" alt=""></div>
@@ -221,7 +221,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 </div>
 
 <!-- D1. Les fiches à l'heure chez le directeur (33.5 → 36.7) -->
-<div class="scene" style="--t:33.5s;--f:36.7s">
+<div class="scene" style="--t:38.5s;--f:41.3s">
   <div class="abs tel in" style="left:90px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-directeur.png" alt=""></div></div>
   <div class="abs chip plein pop" style="left:580px;top:700px;--d:0.9s">Chez le directeur</div>
   <div class="abs chip pop" style="left:580px;top:820px;border-color:var(--vert);--d:1.4s">✓ À l’heure</div>
@@ -230,27 +230,27 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 </div>
 
 <!-- D2. Conseiller, inspecteur : en règle (36.7 → 41.5) -->
-<div class="scene" style="--t:36.7s;--f:41.5s">
+<div class="scene" style="--t:41.3s;--f:45.8s">
   <div class="abs liste-ok pop" style="left:110px;top:620px;--d:0.1s">
     <p class="in" style="--d:0.4s"><span>Visite du conseiller</span><b>✓</b></p>
-    <p class="in" style="--d:1.6s"><span>Visite de l’inspecteur</span><b>✓</b></p>
+    <p class="in" style="--d:1.7s"><span>Visite de l’inspecteur</span><b>✓</b></p>
     <p class="in" style="--d:2.6s"><span>Fiches PNAPAS</span><b>✓</b></p>
   </div>
-  <div class="abs homme" style="left:390px;top:1040px;--d:3.0s"><svg><use href="#digbeu"/></svg></div>
-  <div class="abs chip plein pop" style="left:620px;top:1200px;--d:3.4s">En règle</div>
+  <div class="abs homme" style="left:390px;top:1040px;--d:2.8s"><svg><use href="#digbeu"/></svg></div>
+  <div class="abs chip plein pop" style="left:620px;top:1200px;--d:3.0s">En règle</div>
 </div>
 
 <!-- D3. Registre, tableau d'affichage, documents : à jour (41.5 → 47.1) -->
-<div class="scene" style="--t:41.5s;--f:47.1s">
+<div class="scene" style="--t:45.8s;--f:51.75s">
   <div class="abs tel gg" style="left:50px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-presences.png" alt=""></div></div>
-  <div class="abs a4 gd" style="left:530px;top:620px;width:500px;--d:1.0s"><img src="cap-recap.png" alt=""></div>
-  <div class="abs chip pop" style="left:560px;top:1350px;border-color:var(--vert);--d:1.6s">✓ Registre d’appel</div>
-  <div class="abs chip pop" style="left:560px;top:1460px;border-color:var(--vert);--d:2.4s">✓ Tableau d’affichage</div>
-  <div class="abs chip plein pop" style="left:60px;top:1500px;--d:4.2s">Tout est à jour</div>
+  <div class="abs a4 gd" style="left:530px;top:620px;width:500px;--d:1.8s"><img src="cap-recap.png" alt=""></div>
+  <div class="abs chip pop" style="left:560px;top:1350px;border-color:var(--vert);--d:0.5s">✓ Registre d’appel</div>
+  <div class="abs chip pop" style="left:560px;top:1460px;border-color:var(--vert);--d:2.0s">✓ Tableau d’affichage</div>
+  <div class="abs chip plein pop" style="left:60px;top:1500px;--d:5.0s">Tout est à jour</div>
 </div>
 
 <!-- D4. Les deux, côte à côte (47.1 → 51.6) -->
-<div class="scene" style="--t:47.1s;--f:51.6s">
+<div class="scene" style="--t:51.75s;--f:56.7s">
   <div class="abs colonne gauche pop" style="--d:0.1s"></div><div class="abs colonne droite pop" style="--d:0.1s"></div>
   <div class="abs nom pop" style="left:110px;top:620px;--d:0.3s">M. KONAN</div>
   <div class="abs nom bleu pop" style="left:620px;top:620px;--d:0.3s">M. DIGBEU</div>
@@ -264,14 +264,14 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 </div>
 
 <!-- A1. Essai gratuit (51.6 → 55.8) -->
-<div class="scene" style="--t:51.6s;--f:55.8s">
+<div class="scene" style="--t:56.7s;--f:61.55s">
   <div class="abs rond pop" style="left:280px;top:620px;--d:0.18s"><div><b>14</b><span>jours gratuits</span></div></div>
   <div class="abs homme" style="left:60px;top:1000px;width:260px;height:494px;--d:0.55s"><svg><use href="#digbeu"/></svg></div>
-  <div class="abs chip plein pop" style="left:560px;top:1300px;--d:1.0s">Comme M. Digbeu</div>
+  <div class="abs chip plein pop" style="left:560px;top:1300px;--d:0.4s">Comme M. Digbeu</div>
 </div>
 
 <!-- A2. WhatsApp (55.8 → 62.7) -->
-<div class="scene" style="--t:55.8s;--f:62.7s">
+<div class="scene" style="--t:61.55s;--f:69.95s">
   <div class="abs wa pop" style="left:130px;top:620px;--d:0.31s">
     <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
     <div class="t">Écrivez <span>FICHÉO</span> sur WhatsApp</div>
@@ -282,39 +282,39 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 </div>
 
 <!-- Fin (62.7 → 68) -->
-<div class="scene" style="--t:62.7s;--f:999s">
+<div class="scene" style="--t:69.95s;--f:999s">
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.17s">
     <div class="slogan in" style="--d:0.51s">Toute l’école<br>dans un seul outil</div>
     <div class="sous-fin in" style="--d:1.53s">Essai gratuit · « FICHÉO » sur WhatsApp</div>
-    <div class="abonne pop" style="--d:3.06s">🔔 Abonnez-vous !</div>
+    <div class="abonne pop" style="--d:4.9s">🔔 Abonnez-vous !</div>
   </div>
 </div>
 
 <script>
 // Sous-titres : [début, fin, texte] ; *mots* = surlignés en mangue. Temps estimés avant la voix off (à recaler).
 const SOUS = [
-  [0.0, 2.0, "Voici deux enseignants,"],
-  [2.1, 4.6, "*M. Konan* et *M. Digbeu.*"],
-  [4.7, 7.6, "Même école, *même travail.*"],
-  [7.7, 10.6, "Lundi, le directeur demande les *fiches de la semaine.*"],
-  [10.8, 15.4, "M. Konan écrit tout *à la main* : test ASER, plan de session, fiche de réflexion…"],
-  [15.5, 18.6, "Il recopie les noms, il calcule les moyennes…"],
-  [18.7, 21.4, "Tard le soir, il n’a *toujours pas fini.*"],
-  [21.6, 24.2, "M. Digbeu, lui, utilise *Fichéo.*"],
-  [24.3, 29.0, "Sa classe est saisie une seule fois : ses fiches PNAPAS sont prêtes *en quelques minutes.*"],
-  [29.2, 33.4, "Compositions, fiches de résultats, bulletins : tout se calcule *tout seul.*"],
-  [33.6, 36.6, "Ses fiches arrivent *à l’heure* chez le directeur."],
-  [36.8, 41.4, "Le conseiller passe ? L’inspecteur arrive ? M. Digbeu est *en règle.*"],
-  [41.6, 47.0, "Registre d’appel, tableau d’affichage, documents de classe : tout est *à jour.*"],
-  [47.2, 51.4, "M. Konan, lui, court toujours… *malgré tous ses efforts.*"],
-  [51.6, 55.6, "Faites comme M. Digbeu : essayez Fichéo *gratuitement* pendant 14 jours."],
-  [55.8, 61.2, "Écrivez « *FICHÉO* » sur WhatsApp au +225 05 65 10 71 55 :"],
-  [61.2, 62.6, "on vous envoie le lien."],
-  [62.8, 66.0, "Fichéo, toute l’école dans un *seul outil.*"],
-  [66.1, 67.6, "Et *abonnez-vous !*"],
+  [0.0, 1.32, "Voici deux enseignants,"],
+  [1.79, 3.61, "*M. Konan* et *M. Digbeu.*"],
+  [4.03, 5.51, "Même école, *même travail.*"],
+  [5.99, 9.27, "Lundi, le directeur demande les *fiches de la semaine.*"],
+  [9.77, 16.06, "M. Konan écrit tout *à la main* : test ASER, plan de session, fiche de réflexion…"],
+  [17.07, 19.84, "Il recopie les noms, il calcule les moyennes…"],
+  [20.59, 23.01, "Tard le soir, il n’a *toujours pas fini.*"],
+  [23.56, 26.06, "M. Digbeu, lui, utilise *Fichéo.*"],
+  [26.98, 32.16, "Sa classe est saisie une seule fois : ses fiches PNAPAS sont prêtes *en quelques minutes.*"],
+  [32.66, 38.28, "Compositions, fiches de résultats, bulletins : tout se calcule *tout seul.*"],
+  [38.81, 41.0, "Ses fiches arrivent *à l’heure* chez le directeur."],
+  [41.56, 45.55, "Le conseiller passe ? L’inspecteur arrive ? M. Digbeu est *en règle.*"],
+  [46.06, 51.49, "Registre d’appel, tableau d’affichage, documents de classe : tout est *à jour.*"],
+  [52.03, 56.41, "M. Konan, lui, court toujours… *malgré tous ses efforts.*"],
+  [56.98, 61.22, "Faites comme M. Digbeu : essayez Fichéo *gratuitement* pendant 14 jours."],
+  [61.84, 68.79, "Écrivez « *FICHÉO* » sur WhatsApp au +225 05 65 10 71 55 :"],
+  [69.02, 69.8, "on vous envoie le lien."],
+  [70.27, 74.36, "Fichéo, toute l’école dans un *seul outil.*"],
+  [75.03, 75.9, "Et *abonnez-vous !*"],
 ];
-const FIN = 68;
+const FIN = 76.5;
 const racine = document.getElementById("sous");
 for (const [t, f, texte] of SOUS) {
   const d = document.createElement("div");
