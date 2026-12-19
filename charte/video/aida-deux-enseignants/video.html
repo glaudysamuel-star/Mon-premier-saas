@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Vidéo de vente « M. Konan et M. Digbeu » (deux enseignants de la même école) (méthode AIDA). Rendu : node rendu.js (voir LISEZMOI.md).
+     Style : fond clair quadrillé, sous-titres animés mot à mot (mot clé surligné en mangue), enseignante dessinée (dessin original),
+     captures réelles de l'application (captures.js, données fictives). Aucun prix (règle des vidéos).
+     Temps estimés : à caler sur voix-off.mp3 quand elle arrive (pauses relevées avec silencedetect). Sous-titres : tableau SOUS (début, fin, texte ; *mot* = surligné) ; scènes : --t début, --f fin, --d apparition (secondes). -->
+<style>
+@font-face { font-family: PJS; src: url(../pjs.ttf); font-weight: 200 800; }
+@font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Ky461EN.ttf); font-weight: 400; }
+@font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
+@font-face { font-family: DMM; src: url(../aFTR7PB1QTsUX8KYvumzIYQ.ttf); }
+:root { --encre: #243B7A; --ciel: #8FA8F0; --mangue: #F4A621; --fond: #F7F8FC; --texte: #161B33; --muted: #545B75; --vert: #1FA855; --rouge: #C8402A; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, sans-serif; color: var(--texte);
+  background: var(--fond); background-image: linear-gradient(rgba(36,59,122,.055) 2px, transparent 2px), linear-gradient(90deg, rgba(36,59,122,.055) 2px, transparent 2px); background-size: 54px 54px; }
+.abs { position: absolute; }
+* { animation-fill-mode: both, forwards, forwards !important; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes monte { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes glisseG { from { opacity: 0; transform: translateX(-160px); } to { opacity: 1; transform: none; } }
+@keyframes glisseD { from { opacity: 0; transform: translateX(160px); } to { opacity: 1; transform: none; } }
+
+/* En-tête et pied fixes */
+.logo { left: 50%; top: 100px; width: 300px; transform: translateX(-50%); }
+.etiquette { left: 50%; top: 1640px; transform: translateX(-50%); white-space: nowrap; font-family: DMM; font-size: 26px; letter-spacing: 3px; color: #fff; background: var(--encre); border-radius: 40px; padding: 12px 30px; }
+.barre { left: 0; top: 0; height: 10px; background: var(--mangue); animation: avance 1s linear; }
+@keyframes avance { from { width: 0; } to { width: 1080px; } }
+
+/* Sous-titres mot à mot */
+.sous { left: 70px; right: 70px; top: 250px; text-align: center; font-family: PJS; font-weight: 800; font-size: 62px; line-height: 1.22; letter-spacing: -1px; }
+.sous .mot { color: #C5CADB; animation: dit .18s linear; display: inline-block; margin: 0 .12em; }
+@keyframes dit { from { color: #C5CADB; } to { color: var(--texte); } }
+.sous .hl { animation: hl .25s linear; border-radius: 14px; padding: 0 .14em; }
+@keyframes hl { from { color: #C5CADB; background: transparent; } to { color: var(--texte); background: var(--mangue); } }
+
+/* Scènes */
+.scene { position: absolute; inset: 0; animation: fadeIn .45s var(--t), sceneOut .4s calc(var(--f) - .4s); }
+@keyframes sceneOut { from { opacity: 1; } to { opacity: 0; } }
+.in { animation: monte .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.pop { animation: pop .6s calc(var(--t) + var(--d, 0s)); }
+.gg { animation: glisseG .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.gd { animation: glisseD .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+
+/* Enseignante dessinée */
+.perso { width: 300px; height: 570px; animation: monte .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.perso svg { width: 100%; height: 100%; animation: respire 2.4s 0s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes respire { from { transform: translateY(0) rotate(-1deg); } to { transform: translateY(-8px) rotate(1deg); } }
+.bulle-perso { font-family: PJS; font-weight: 800; font-size: 72px; color: var(--encre); background: #fff; border: 5px solid var(--encre); border-radius: 50%; width: 120px; height: 120px; display: grid; place-items: center; box-shadow: 0 10px 0 rgba(36,59,122,.12); }
+.coeur { font-size: 64px; animation: flotte 1.6s calc(var(--t) + var(--d)) ease-out; }
+@keyframes flotte { 0% { opacity: 0; transform: translateY(40px) scale(.5); } 40% { opacity: 1; } 100% { opacity: 1; transform: translateY(-40px) scale(1); } }
+
+/* Téléphone, cartes, A4 */
+.tel { width: 440px; height: 862px; padding: 12px; border-radius: 50px; background: var(--texte); box-shadow: 0 30px 60px rgba(22,27,51,.25); }
+.tel .ecran { width: 416px; height: 838px; border-radius: 40px; overflow: hidden; background: #F7F8FC; }
+.tel img { display: block; width: 416px; }
+.a4 { background: #fff; border-radius: 10px; box-shadow: 0 24px 50px rgba(22,27,51,.22); overflow: hidden; }
+.a4 img { display: block; width: 100%; }
+.feuille { width: 300px; height: 400px; background: #fff; border-radius: 14px; box-shadow: 0 20px 40px rgba(22,27,51,.18); padding: 30px 26px; }
+.feuille b { display: block; font-family: PJS; font-weight: 800; font-size: 34px; color: var(--encre); margin-bottom: 22px; line-height: 1.1; }
+.feuille i { display: block; height: 14px; border-radius: 7px; background: #E3E6F0; margin-bottom: 16px; }
+.chip { font-family: PJS; font-weight: 800; font-size: 36px; color: var(--encre); background: #fff; border: 4px solid var(--mangue); border-radius: 40px; padding: 12px 28px; white-space: nowrap; text-align: center; box-shadow: 0 8px 0 rgba(36,59,122,.08); }
+.chip.plein { background: var(--mangue); color: var(--texte); }
+.cadre { border: 7px solid var(--mangue); border-radius: 24px; animation: pop .5s calc(var(--t) + var(--d)); }
+.horloge { font-family: DMM; font-size: 70px; color: #fff; background: var(--encre); border-radius: 30px; padding: 20px 34px; box-shadow: 0 16px 30px rgba(36,59,122,.3); }
+.horloge small { display: block; font-family: SS3; font-size: 28px; color: var(--ciel); }
+.tourne { font-size: 220px; line-height: 1; color: var(--rouge); animation: tourne 1s calc(var(--t) + var(--d)) ease-out; }
+@keyframes tourne { from { opacity: 0; transform: rotate(-270deg) scale(.3); } to { opacity: 1; transform: none; } }
+.imprime { animation: sort 1.6s calc(var(--t) + var(--d)) ease-out; }
+@keyframes sort { from { opacity: 1; clip-path: inset(0 0 100% 0); transform: translateY(-120px); } to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; } }
+.rond { width: 520px; height: 520px; border-radius: 50%; background: var(--mangue); display: grid; place-items: center; text-align: center; box-shadow: 0 30px 0 rgba(36,59,122,.1); }
+.rond b { display: block; font-family: PJS; font-weight: 800; font-size: 190px; line-height: .9; color: var(--encre); }
+.rond span { font-family: PJS; font-weight: 800; font-size: 60px; color: var(--texte); }
+.wa { width: 820px; background: #fff; border: 6px solid var(--vert); border-radius: 40px; padding: 40px; text-align: center; box-shadow: 0 24px 50px rgba(22,27,51,.16); }
+.wa .ico { width: 120px; height: 120px; border-radius: 50%; background: var(--vert); display: grid; place-items: center; margin: 0 auto 20px; }
+.wa .t { font-family: PJS; font-weight: 800; font-size: 48px; color: var(--texte); }
+.wa .t span { background: var(--mangue); border-radius: 12px; padding: 0 12px; }
+.wa .num { font-family: PJS; font-weight: 800; font-size: 74px; color: var(--encre); margin: 18px 0 6px; letter-spacing: -1px; }
+.wa small { font-size: 32px; color: var(--muted); }
+.fictif { font-family: DMM; font-size: 22px; color: var(--muted); }
+.final { left: 0; right: 0; top: 560px; display: flex; flex-direction: column; align-items: center; }
+.final img { width: 640px; }
+.slogan { margin-top: 40px; font-family: PJS; font-weight: 800; font-size: 64px; line-height: 1.1; color: var(--encre); text-align: center; }
+.abonne { margin-top: 70px; font-family: PJS; font-weight: 800; font-size: 64px; color: var(--texte); background: var(--mangue); border-radius: 60px; padding: 22px 56px; box-shadow: 0 10px 0 rgba(36,59,122,.15); }
+.sous-fin { margin-top: 40px; font-size: 40px; color: var(--muted); text-align: center; }
+.liste { width: 560px; background: #fff; border-radius: 16px; box-shadow: 0 20px 40px rgba(22,27,51,.18); padding: 34px 40px; }
+.liste .ent { display: flex; justify-content: space-between; font-family: PJS; font-weight: 800; font-size: 32px; color: var(--encre); border-bottom: 3px solid #E3E6F0; padding-bottom: 16px; margin-bottom: 14px; }
+.liste p { font-family: "Comic Sans MS", cursive; font-size: 40px; color: #2B3A8C; line-height: 1.5; animation: ecrit .5s calc(var(--t) + var(--d)) ease-out; }
+.liste p.pts { font-size: 56px; line-height: 1; }
+@keyframes ecrit { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+.compteur { font-family: PJS; font-weight: 800; font-size: 150px; line-height: .9; color: var(--rouge); background: #fff; border: 6px solid var(--rouge); border-radius: 30px; padding: 24px 34px; text-align: center; box-shadow: 0 16px 30px rgba(22,27,51,.15); }
+.compteur small { display: block; font-size: 34px; color: var(--texte); }
+.veil { left: 0; right: 0; top: 540px; height: 1080px; background: rgba(247,248,252,.55); animation: fadeIn .4s calc(var(--t) + var(--d)); }
+.zoom { width: 1000px; background: #fff; border: 7px solid var(--mangue); border-radius: 24px; padding: 6px; box-shadow: 0 30px 60px rgba(22,27,51,.3); transform-origin: 75% 30%; animation: zoomIn .7s calc(var(--t) + var(--d)) cubic-bezier(.2,.8,.2,1); }
+.zoom img { display: block; width: 980px; }
+.zoom .pct { border-color: var(--rouge); border-width: 6px; border-radius: 14px; animation: pop .5s calc(var(--t) + var(--d)), pulse .9s calc(var(--t) + var(--d) + .5s) 2 ease-in-out; }
+.zoom2 { background: #fff; border: 7px solid var(--rouge); border-radius: 22px; padding: 6px; box-shadow: 0 30px 60px rgba(22,27,51,.3); transform-origin: 60% 0; animation: zoomIn2 .6s calc(var(--t) + var(--d)) cubic-bezier(.2,.8,.2,1); }
+.zoom2 img { display: block; width: 560px; }
+@keyframes zoomIn2 { from { opacity: 0; transform: translateY(-200px) scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes zoomIn { from { opacity: 0; transform: translate(260px, 160px) scale(.42); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 50% { transform: scale(1.08); } }
+.homme { width: 300px; height: 570px; animation: monte .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.homme.petit { width: 230px; height: 437px; }
+.homme svg { width: 100%; height: 100%; animation: respire 2.4s 0s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.nom { font-family: PJS; font-weight: 800; font-size: 44px; color: #fff; background: #7E6347; border-radius: 40px; padding: 12px 34px; white-space: nowrap; box-shadow: 0 8px 0 rgba(36,59,122,.12); }
+.nom.bleu { background: var(--encre); }
+.ecole { width: 700px; }
+.ecole .toit { width: 0; height: 0; margin: 0 auto; border-left: 380px solid transparent; border-right: 380px solid transparent; border-bottom: 130px solid var(--rouge); margin-left: -30px; }
+.ecole .mur { background: #FFF3DC; border: 5px solid #E2C99A; border-top: 0; height: 250px; padding: 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; align-content: start; }
+.ecole .mur b { grid-column: 1 / -1; text-align: center; font-family: PJS; font-weight: 800; font-size: 40px; color: var(--encre); background: #fff; border-radius: 12px; padding: 6px; }
+.ecole .mur span { height: 90px; background: var(--ciel); border-radius: 10px; border: 4px solid #fff; }
+.bulle-dir { width: 860px; font-family: SS3; font-size: 40px; color: var(--muted); background: #fff; border: 6px solid var(--encre); border-radius: 36px; padding: 30px 40px; box-shadow: 0 16px 30px rgba(22,27,51,.15); }
+.bulle-dir b { font-family: PJS; font-weight: 800; font-size: 52px; color: var(--texte); line-height: 1.2; }
+.main { font-size: 120px; animation: pop .6s calc(var(--t) + var(--d)), ecrit2 .5s calc(var(--t) + var(--d) + .6s) 14 alternate ease-in-out; }
+@keyframes ecrit2 { from { transform: translateX(0) rotate(0); } to { transform: translateX(-40px) rotate(-8deg); } }
+.liste-ok { width: 860px; background: #fff; border-radius: 36px; padding: 30px 46px; box-shadow: 0 24px 50px rgba(22,27,51,.16); }
+.liste-ok p { display: flex; justify-content: space-between; align-items: center; font-family: PJS; font-weight: 800; font-size: 50px; color: var(--texte); padding: 22px 0; border-bottom: 3px solid #E3E6F0; }
+.liste-ok p:last-child { border: 0; }
+.liste-ok p b { width: 80px; height: 80px; border-radius: 50%; background: var(--vert); color: #fff; display: grid; place-items: center; font-size: 50px; }
+.colonne { top: 560px; width: 500px; height: 1040px; border-radius: 40px; animation: fadeIn .5s calc(var(--t) + var(--d)); }
+.colonne.gauche { left: 30px; background: rgba(200,64,42,.08); border: 4px dashed rgba(200,64,42,.35); }
+.colonne.droite { left: 550px; background: rgba(31,168,85,.08); border: 4px solid rgba(31,168,85,.35); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <!-- M. Konan : anciennes méthodes (chemise brune, moustache, air fatigué, goutte de sueur, feuilles à la main). Dessin original. -->
+  <symbol id="konan" viewBox="0 0 200 380">
+    <rect x="76" y="300" width="20" height="70" rx="8" fill="#3B3F4E"/><rect x="104" y="300" width="20" height="70" rx="8" fill="#3B3F4E"/>
+    <ellipse cx="84" cy="372" rx="17" ry="7" fill="#161B33"/><ellipse cx="116" cy="372" rx="17" ry="7" fill="#161B33"/>
+    <path d="M64 150 Q100 136 136 150 L146 310 Q100 318 54 310 Z" fill="#9A7B5B"/>
+    <path d="M100 146 L100 306" stroke="#7E6347" stroke-width="3"/><circle cx="100" cy="190" r="3" fill="#5E4A35"/><circle cx="100" cy="230" r="3" fill="#5E4A35"/><circle cx="100" cy="270" r="3" fill="#5E4A35"/>
+    <path d="M68 158 Q44 214 70 250" stroke="#9A7B5B" stroke-width="18" stroke-linecap="round" fill="none"/>
+    <path d="M132 158 Q160 214 134 250" stroke="#9A7B5B" stroke-width="18" stroke-linecap="round" fill="none"/>
+    <circle cx="72" cy="254" r="9" fill="#6B4430"/><circle cx="132" cy="254" r="9" fill="#6B4430"/>
+    <g transform="rotate(-8 100 250)"><rect x="66" y="228" width="70" height="50" rx="4" fill="#fff" stroke="#C5CADB" stroke-width="2"/><rect x="74" y="238" width="50" height="4" fill="#C5CADB"/><rect x="74" y="248" width="44" height="4" fill="#C5CADB"/><rect x="74" y="258" width="52" height="4" fill="#C5CADB"/></g>
+    <rect x="92" y="120" width="16" height="22" fill="#6B4430"/>
+    <circle cx="100" cy="96" r="34" fill="#6B4430"/>
+    <path d="M66 90 Q66 58 100 58 Q134 58 134 90 Q130 70 100 68 Q70 70 66 90 Z" fill="#1E1410"/>
+    <circle cx="88" cy="96" r="4.5" fill="#161B33"/><circle cx="112" cy="96" r="4.5" fill="#161B33"/>
+    <path d="M82 86 L94 90 M118 86 L106 90" stroke="#161B33" stroke-width="3" stroke-linecap="round"/>
+    <path d="M86 112 Q100 106 114 112" stroke="#1E1410" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <path d="M90 122 Q100 116 110 122" stroke="#161B33" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M134 74 Q140 86 134 92 Q128 86 134 74 Z" fill="#8FA8F0"/>
+  </symbol>
+  <!-- M. Digbeu : utilise Fichéo (chemise bleu encre, cravate mangue, sourire, téléphone). Dessin original. -->
+  <symbol id="digbeu" viewBox="0 0 200 380">
+    <rect x="76" y="300" width="20" height="70" rx="8" fill="#161B33"/><rect x="104" y="300" width="20" height="70" rx="8" fill="#161B33"/>
+    <ellipse cx="84" cy="372" rx="17" ry="7" fill="#5A3624"/><ellipse cx="116" cy="372" rx="17" ry="7" fill="#5A3624"/>
+    <path d="M64 150 Q100 136 136 150 L146 310 Q100 318 54 310 Z" fill="#243B7A"/>
+    <path d="M100 148 L92 160 L100 250 L108 160 Z" fill="#F4A621"/><path d="M94 148 L106 148 L104 160 L96 160 Z" fill="#E08E0B"/>
+    <path d="M68 158 Q44 214 66 250" stroke="#243B7A" stroke-width="18" stroke-linecap="round" fill="none"/>
+    <path d="M132 158 Q164 196 146 228" stroke="#243B7A" stroke-width="18" stroke-linecap="round" fill="none"/>
+    <circle cx="66" cy="254" r="9" fill="#5A3624"/>
+    <rect x="136" y="200" width="28" height="46" rx="6" fill="#161B33"/><rect x="140" y="205" width="20" height="34" rx="3" fill="#8FA8F0"/><path d="M145 220 l4 4 l8 -9" stroke="#F4A621" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="146" cy="232" r="9" fill="#5A3624"/>
+    <rect x="92" y="120" width="16" height="22" fill="#5A3624"/>
+    <circle cx="100" cy="96" r="34" fill="#5A3624"/>
+    <path d="M66 88 Q68 56 100 56 Q132 56 134 88 Q124 66 100 66 Q76 66 66 88 Z" fill="#1E1410"/>
+    <circle cx="88" cy="96" r="4.5" fill="#161B33"/><circle cx="112" cy="96" r="4.5" fill="#161B33"/>
+    <path d="M86 110 Q100 124 114 110" stroke="#161B33" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </symbol>
+  <symbol id="wa" viewBox="0 0 24 24"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 12 12 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></symbol>
+</defs></svg>
+
+<img class="abs logo" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo">
+<div class="abs etiquette">DEUX ENSEIGNANTS · UNE MÊME ÉCOLE</div>
+<div class="abs barre" id="barre"></div>
+<div id="sous"></div>
+
+<!-- A1. Deux enseignants, une même école (0 → 7.7) -->
+<div class="scene" style="--t:0s;--f:7.7s">
+  <div class="abs ecole pop" style="left:190px;top:560px;--d:0.1s"><div class="toit"></div><div class="mur"><b>EPP Les Flamboyants</b><span></span><span></span><span></span><span></span></div></div>
+  <div class="abs homme" style="left:150px;top:920px;--d:2.1s"><svg><use href="#konan"/></svg></div>
+  <div class="abs homme" style="left:630px;top:920px;--d:3.3s"><svg><use href="#digbeu"/></svg></div>
+  <div class="abs nom pop" style="left:150px;top:1500px;--d:2.4s">M. KONAN</div>
+  <div class="abs nom bleu pop" style="left:620px;top:1500px;--d:3.6s">M. DIGBEU</div>
+  <div class="abs fictif in" style="left:390px;top:1580px;--d:4.6s">Personnages fictifs</div>
+</div>
+
+<!-- A2. Lundi : le directeur demande les fiches (7.7 → 10.7) -->
+<div class="scene" style="--t:7.7s;--f:10.7s">
+  <div class="abs horloge pop" style="left:330px;top:600px;--d:0.1s">07:30<small>Lundi matin</small></div>
+  <div class="abs bulle-dir pop" style="left:110px;top:900px;--d:0.6s">📋 Le directeur :<br><b>« Les fiches de la semaine, s’il vous plaît ! »</b></div>
+  <div class="abs homme petit" style="left:150px;top:1180px;--d:1.4s"><svg><use href="#konan"/></svg></div>
+  <div class="abs homme petit" style="left:690px;top:1180px;--d:1.6s"><svg><use href="#digbeu"/></svg></div>
+</div>
+
+<!-- I1. M. Konan : tout à la main (10.7 → 21.5) -->
+<div class="scene" style="--t:10.7s;--f:21.5s">
+  <div class="abs nom pop" style="left:90px;top:560px;--d:0.1s">M. KONAN</div>
+  <div class="abs homme" style="left:70px;top:920px;--d:0.2s"><svg><use href="#konan"/></svg></div>
+  <div class="abs feuille pop" style="left:440px;top:620px;transform:rotate(-6deg);--d:1.2s"><b>Test ASER</b><i></i><i></i><i style="width:60%"></i><i></i></div>
+  <div class="abs feuille pop" style="left:600px;top:700px;transform:rotate(5deg);--d:2.1s"><b>Plan de session</b><i></i><i></i><i></i></div>
+  <div class="abs feuille pop" style="left:520px;top:820px;transform:rotate(-2deg);--d:3.0s"><b>Fiche de réflexion</b><i></i><i style="width:80%"></i><i></i></div>
+  <div class="abs main pop" style="left:820px;top:1100px;--d:1.0s">✍️</div>
+  <div class="abs chip in" style="left:430px;top:1250px;--d:4.9s">Recopier 32 noms…</div>
+  <div class="abs chip in" style="left:430px;top:1360px;--d:6.0s">Calculer les moyennes…</div>
+  <div class="abs horloge pop" style="left:620px;top:1460px;--d:8.0s;font-size:56px">23:40<small>Toujours pas fini</small></div>
+</div>
+
+<!-- I2. M. Digbeu : Fichéo (21.5 → 29.1) -->
+<div class="scene" style="--t:21.5s;--f:29.1s">
+  <div class="abs nom bleu pop" style="left:620px;top:560px;--d:0.1s">M. DIGBEU</div>
+  <div class="abs homme petit" style="left:800px;top:1020px;--d:0.2s"><svg><use href="#digbeu"/></svg></div>
+  <div class="abs tel gg" style="left:50px;top:600px;--d:1.0s"><div class="ecran"><img src="cap-eleves.png" alt=""></div></div>
+  <div class="abs chip plein pop" style="left:290px;top:1320px;--d:2.6s">Classe saisie une fois</div>
+  <div class="abs a4 pop" style="left:500px;top:670px;width:300px;transform:rotate(4deg);--d:3.6s"><img src="cap-aser-a4.png" alt=""></div>
+  <div class="abs a4 pop" style="left:560px;top:770px;width:300px;transform:rotate(-3deg);--d:4.2s"><img src="cap-plan.png" alt=""></div>
+  <div class="abs chip pop" style="left:520px;top:1480px;border-color:var(--vert);--d:5.0s">✓ En quelques minutes</div>
+  <div class="abs fictif in" style="left:60px;top:1480px;--d:1.6s">Exemple fictif</div>
+</div>
+
+<!-- I3. Compositions, résultats, bulletins (29.1 → 33.5) -->
+<div class="scene" style="--t:29.1s;--f:33.5s">
+  <div class="abs tel gg" style="left:50px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-notes.png" alt=""></div></div>
+  <div class="abs a4 gd" style="left:530px;top:620px;width:500px;--d:1.0s"><img src="cap-fiche-1.png" alt=""></div>
+  <div class="abs a4 pop" style="left:580px;top:1000px;width:420px;--d:2.0s"><img src="cap-bulletin.png" alt=""></div>
+  <div class="abs fictif in" style="left:60px;top:1480px;--d:0.6s">Exemple fictif</div>
+</div>
+
+<!-- D1. Les fiches à l'heure chez le directeur (33.5 → 36.7) -->
+<div class="scene" style="--t:33.5s;--f:36.7s">
+  <div class="abs tel in" style="left:90px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-directeur.png" alt=""></div></div>
+  <div class="abs chip plein pop" style="left:580px;top:700px;--d:0.9s">Chez le directeur</div>
+  <div class="abs chip pop" style="left:580px;top:820px;border-color:var(--vert);--d:1.4s">✓ À l’heure</div>
+  <div class="abs homme" style="left:640px;top:960px;--d:1.8s"><svg><use href="#digbeu"/></svg></div>
+  <div class="abs fictif in" style="left:100px;top:1480px;--d:0.6s">Exemple fictif</div>
+</div>
+
+<!-- D2. Conseiller, inspecteur : en règle (36.7 → 41.5) -->
+<div class="scene" style="--t:36.7s;--f:41.5s">
+  <div class="abs liste-ok pop" style="left:110px;top:620px;--d:0.1s">
+    <p class="in" style="--d:0.4s"><span>Visite du conseiller</span><b>✓</b></p>
+    <p class="in" style="--d:1.6s"><span>Visite de l’inspecteur</span><b>✓</b></p>
+    <p class="in" style="--d:2.6s"><span>Fiches PNAPAS</span><b>✓</b></p>
+  </div>
+  <div class="abs homme" style="left:390px;top:1040px;--d:3.0s"><svg><use href="#digbeu"/></svg></div>
+  <div class="abs chip plein pop" style="left:620px;top:1200px;--d:3.4s">En règle</div>
+</div>
+
+<!-- D3. Registre, tableau d'affichage, documents : à jour (41.5 → 47.1) -->
+<div class="scene" style="--t:41.5s;--f:47.1s">
+  <div class="abs tel gg" style="left:50px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-presences.png" alt=""></div></div>
+  <div class="abs a4 gd" style="left:530px;top:620px;width:500px;--d:1.0s"><img src="cap-recap.png" alt=""></div>
+  <div class="abs chip pop" style="left:560px;top:1350px;border-color:var(--vert);--d:1.6s">✓ Registre d’appel</div>
+  <div class="abs chip pop" style="left:560px;top:1460px;border-color:var(--vert);--d:2.4s">✓ Tableau d’affichage</div>
+  <div class="abs chip plein pop" style="left:60px;top:1500px;--d:4.2s">Tout est à jour</div>
+</div>
+
+<!-- D4. Les deux, côte à côte (47.1 → 51.6) -->
+<div class="scene" style="--t:47.1s;--f:51.6s">
+  <div class="abs colonne gauche pop" style="--d:0.1s"></div><div class="abs colonne droite pop" style="--d:0.1s"></div>
+  <div class="abs nom pop" style="left:110px;top:620px;--d:0.3s">M. KONAN</div>
+  <div class="abs nom bleu pop" style="left:620px;top:620px;--d:0.3s">M. DIGBEU</div>
+  <div class="abs homme" style="left:120px;top:780px;--d:0.4s"><svg><use href="#konan"/></svg></div>
+  <div class="abs homme" style="left:640px;top:780px;--d:0.5s"><svg><use href="#digbeu"/></svg></div>
+  <div class="abs feuille pop" style="left:60px;top:1150px;width:200px;height:160px;transform:rotate(-10deg);--d:1.2s"><i></i><i></i></div>
+  <div class="abs feuille pop" style="left:240px;top:1180px;width:200px;height:160px;transform:rotate(8deg);--d:1.4s"><i></i><i></i></div>
+  <div class="abs chip in" style="left:80px;top:1400px;border-color:var(--rouge);--d:1.8s">😓 En retard</div>
+  <div class="abs chip in" style="left:600px;top:1400px;border-color:var(--vert);--d:2.2s">😊 À jour</div>
+  <div class="abs coeur" style="left:900px;top:760px;--d:2.6s">❤️</div>
+</div>
+
+<!-- A1. Essai gratuit (51.6 → 55.8) -->
+<div class="scene" style="--t:51.6s;--f:55.8s">
+  <div class="abs rond pop" style="left:280px;top:620px;--d:0.18s"><div><b>14</b><span>jours gratuits</span></div></div>
+  <div class="abs homme" style="left:60px;top:1000px;width:260px;height:494px;--d:0.55s"><svg><use href="#digbeu"/></svg></div>
+  <div class="abs chip plein pop" style="left:560px;top:1300px;--d:1.0s">Comme M. Digbeu</div>
+</div>
+
+<!-- A2. WhatsApp (55.8 → 62.7) -->
+<div class="scene" style="--t:55.8s;--f:62.7s">
+  <div class="abs wa pop" style="left:130px;top:620px;--d:0.31s">
+    <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
+    <div class="t">Écrivez <span>FICHÉO</span> sur WhatsApp</div>
+    <div class="num">+225 05 65 10 71 55</div>
+    <small>pour recevoir le lien</small>
+  </div>
+  <div class="abs homme" style="left:390px;top:1090px;width:260px;height:494px;--d:2.04s"><svg><use href="#digbeu"/></svg></div>
+</div>
+
+<!-- Fin (62.7 → 68) -->
+<div class="scene" style="--t:62.7s;--f:999s">
+  <div class="abs final">
+    <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.17s">
+    <div class="slogan in" style="--d:0.51s">Toute l’école<br>dans un seul outil</div>
+    <div class="sous-fin in" style="--d:1.53s">Essai gratuit · « FICHÉO » sur WhatsApp</div>
+    <div class="abonne pop" style="--d:3.06s">🔔 Abonnez-vous !</div>
+  </div>
+</div>
+
+<script>
+// Sous-titres : [début, fin, texte] ; *mots* = surlignés en mangue. Temps estimés avant la voix off (à recaler).
+const SOUS = [
+  [0.0, 2.0, "Voici deux enseignants,"],
+  [2.1, 4.6, "*M. Konan* et *M. Digbeu.*"],
+  [4.7, 7.6, "Même école, *même travail.*"],
+  [7.7, 10.6, "Lundi, le directeur demande les *fiches de la semaine.*"],
+  [10.8, 15.4, "M. Konan écrit tout *à la main* : test ASER, plan de session, fiche de réflexion…"],
+  [15.5, 18.6, "Il recopie les noms, il calcule les moyennes…"],
+  [18.7, 21.4, "Tard le soir, il n’a *toujours pas fini.*"],
+  [21.6, 24.2, "M. Digbeu, lui, utilise *Fichéo.*"],
+  [24.3, 29.0, "Sa classe est saisie une seule fois : ses fiches PNAPAS sont prêtes *en quelques minutes.*"],
+  [29.2, 33.4, "Compositions, fiches de résultats, bulletins : tout se calcule *tout seul.*"],
+  [33.6, 36.6, "Ses fiches arrivent *à l’heure* chez le directeur."],
+  [36.8, 41.4, "Le conseiller passe ? L’inspecteur arrive ? M. Digbeu est *en règle.*"],
+  [41.6, 47.0, "Registre d’appel, tableau d’affichage, documents de classe : tout est *à jour.*"],
+  [47.2, 51.4, "M. Konan, lui, court toujours… *malgré tous ses efforts.*"],
+  [51.6, 55.6, "Faites comme M. Digbeu : essayez Fichéo *gratuitement* pendant 14 jours."],
+  [55.8, 61.2, "Écrivez « *FICHÉO* » sur WhatsApp au +225 05 65 10 71 55 :"],
+  [61.2, 62.6, "on vous envoie le lien."],
+  [62.8, 66.0, "Fichéo, toute l’école dans un *seul outil.*"],
+  [66.1, 67.6, "Et *abonnez-vous !*"],
+];
+const FIN = 68;
+const racine = document.getElementById("sous");
+for (const [t, f, texte] of SOUS) {
+  const d = document.createElement("div");
+  d.className = "abs sous";
+  d.style.animation = `fadeIn .2s ${t - 0.15}s both, fadeOut .2s ${f - 0.05}s both`;
+  const mots = texte.split(/\s+/); let dans = false; const n = mots.length;
+  mots.forEach((m, i) => {
+    const s = document.createElement("span"); let x = m;
+    if (x.startsWith("*")) { dans = true; x = x.slice(1); }
+    const hl = dans; if (x.endsWith("*") || /\*[:!?,.]?$/.test(x)) { dans = false; } x = x.replace(/\*/g, "");
+    s.className = "mot" + (hl ? " hl" : ""); s.textContent = x;
+    s.style.animationDelay = (t + (f - t - 0.35) * i / n) + "s";
+    d.appendChild(s); d.appendChild(document.createTextNode(" "));
+  });
+  racine.appendChild(d);
+}
+document.getElementById("barre").style.animation = `avance ${FIN}s linear 0s both`;
+</script>
+</body></html>
