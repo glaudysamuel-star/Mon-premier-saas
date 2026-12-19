@@ -1,4 +1,4 @@
-# Voix off — tutoriel « Comment marche Fichéo » (5 étapes, environ 80 s)
+# Voix off — tutoriel « Comment marche Fichéo » (5 étapes, 67,9 s, enregistrée : voix-off.mp3)
 
 Une voix posée et chaleureuse. Chaque paragraphe = une scène ; laissez une courte pause entre les paragraphes : la vidéo sera calée dessus.
 Aucun prix (règle des vidéos). Le numéro WhatsApp est écrit en lettres pour la voix ; les sous-titres et l'écran le montrent en chiffres.
@@ -29,4 +29,4 @@ Fichéo, toute l'école dans un seul outil. Et abonnez-vous !
 
 ---
 
-Repères provisoires (secondes, estimés sur la longueur du texte ; à recaler sur la voix enregistrée) : 0 les 5 étapes · 4,7 le lien · 10,85 Google, profil · 19,4 la classe · 27,25 les notes · 32,1 résultats · 39,2 fiches PNAPAS · 47,95 imprimer · 54,65 sans connexion · 60,65 WhatsApp · 74,75 fin.
+Repères (secondes, calés sur voix-off.mp3) : 0 les 5 étapes · 5,15 le lien · 9,8 Google, profil · 15,8 la classe · 22,9 les notes · 28,55 résultats · 33,15 fiches PNAPAS · 41,1 imprimer · 48,3 sans connexion · 52,8 WhatsApp · 63,35 fin.
