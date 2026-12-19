@@ -1,4 +1,4 @@
-# Voix off — vidéo de vente « Gagnez des jours gratuits avec votre lien » (parrainage, méthode AIDA, environ 82 s)
+# Voix off — vidéo de vente « Gagnez des jours gratuits avec votre lien » (parrainage, méthode AIDA, 76,5 s, enregistrée : voix-off.mp3)
 
 Même modèle que `../aida-compositions/` : sous-titres animés mot à mot (mot clé surligné en mangue), enseignante et collègues dessinés, écrans réels de Fichéo (données fictives).
 Une voix posée et chaleureuse. Chaque paragraphe = une scène ; laissez une courte pause entre les paragraphes : la vidéo sera calée dessus.
@@ -41,7 +41,7 @@ Fichéo, toute l'école dans un seul outil. Et abonnez-vous !
 
 ---
 
-Repères provisoires (secondes, estimés sur la longueur du texte ; à recaler sur la voix enregistrée) : 0 fin de l'essai · 6,6 « comment tu fais ? » · 13,9 Mon compte · 19,9 votre lien · 25,05 WhatsApp · 31,05 18 jours · 38,3 1 mois, 2 mois · 45,65 150 jours · 53,6 les jours attendent · 60,15 trois gestes · 65 WhatsApp Fichéo · 77,6 fin.
+Repères (secondes, calés sur voix-off.mp3) : 0 fin de l'essai · 5,9 « comment tu fais ? » · 11,55 Mon compte · 16,5 votre lien · 21,6 WhatsApp · 26,9 18 jours · 32,85 1 mois, 2 mois · 39,65 150 jours · 46,6 les jours attendent · 52,45 trois gestes · 57,2 WhatsApp Fichéo · 70,3 fin.
 
 ## Écrans (captures de l'application en local, données fictives)
 - Attention : l'enseignante, « 2 jours avant la fin de l'essai », un cadeau, « Des mois gratuits ? » ; deux collègues dessinés : « Comment tu fais ? », « Montre-moi ! ».

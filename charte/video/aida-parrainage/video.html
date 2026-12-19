@@ -3,7 +3,7 @@
 <!-- Vidéo de vente « Gagnez des jours gratuits avec votre lien » (parrainage, méthode AIDA). Rendu : node rendu.js (voir LISEZMOI.md).
      Même modèle que ../aida-compositions/ : fond clair quadrillé, sous-titres mot à mot (mot clé surligné en mangue), personnages dessinés
      (dessins originaux), captures de l'application (captures.js, données fictives, lien affiché « Votre lien personnel Fichéo »). Aucun prix.
-     Temps estimés sur la longueur du texte de VOIX.md : à recaler sur la voix off quand elle sera enregistrée (pauses relevées avec silencedetect).
+     Calée sur voix-off.mp3 (reçue le 19/12/2026) : pauses relevées avec silencedetect, paragraphes placés d'après le nombre de syllabes.
      Sous-titres : tableau SOUS (début, fin, texte ; *mot* = surligné) ; scènes : --t début, --f fin, --d apparition (secondes). -->
 <style>
 @font-face { font-family: PJS; src: url(../pjs.ttf); font-weight: 200 800; }
@@ -182,141 +182,141 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 <div id="sous"></div>
 
 <!-- A1. L'essai se termine… des mois gratuits ? -->
-<div class="scene" style="--t:0s;--f:6.6s">
-  <div class="abs perso" style="left:110px;top:900px;--d:0.1s"><svg><use href="#perso"/></svg></div>
-  <div class="abs bulle-perso pop" style="left:350px;top:860px;font-size:64px;--d:1.0s">😟</div>
-  <div class="abs horloge pop" style="left:560px;top:640px;--d:0.4s">2 jours<small>avant la fin de l’essai</small></div>
-  <div class="abs pop" style="left:600px;top:950px;font-size:260px;line-height:1;--d:3.3s">🎁</div>
-  <div class="abs chip plein pop" style="left:510px;top:1300px;--d:4.0s">Des mois gratuits ?</div>
+<div class="scene" style="--t:0s;--f:5.9s">
+  <div class="abs perso" style="left:110px;top:900px;--d:0.09s"><svg><use href="#perso"/></svg></div>
+  <div class="abs bulle-perso pop" style="left:350px;top:860px;font-size:64px;--d:0.89s">😟</div>
+  <div class="abs horloge pop" style="left:560px;top:640px;--d:0.36s">2 jours<small>avant la fin de l’essai</small></div>
+  <div class="abs pop" style="left:600px;top:950px;font-size:260px;line-height:1;--d:2.95s">🎁</div>
+  <div class="abs chip plein pop" style="left:510px;top:1300px;--d:3.58s">Des mois gratuits ?</div>
 </div>
 
 <!-- A2. Les collègues demandent : comment tu fais ? -->
-<div class="scene" style="--t:6.6s;--f:13.9s">
-  <div class="abs perso" style="left:390px;top:880px;--d:0.1s"><svg><use href="#perso"/></svg></div>
-  <div class="abs chip pop" style="left:290px;top:640px;--d:0.6s">⏱ Fiches prêtes en quelques minutes</div>
-  <div class="abs collegue" style="left:70px;top:1050px;--d:2.6s"><svg><use href="#collegue1"/></svg></div>
-  <div class="abs collegue" style="left:790px;top:1050px;--d:2.9s"><svg><use href="#collegue2"/></svg></div>
-  <div class="abs dit pop" style="left:40px;top:860px;--d:4.6s">Comment tu fais ?</div>
-  <div class="abs dit pop" style="left:640px;top:780px;--d:5.2s">Montre-moi !</div>
+<div class="scene" style="--t:5.9s;--f:11.55s">
+  <div class="abs perso" style="left:390px;top:880px;--d:0.08s"><svg><use href="#perso"/></svg></div>
+  <div class="abs chip pop" style="left:290px;top:640px;--d:0.46s">⏱ Fiches prêtes en quelques minutes</div>
+  <div class="abs collegue" style="left:70px;top:1050px;--d:2.01s"><svg><use href="#collegue1"/></svg></div>
+  <div class="abs collegue" style="left:790px;top:1050px;--d:2.24s"><svg><use href="#collegue2"/></svg></div>
+  <div class="abs dit pop" style="left:40px;top:860px;--d:4.5s">Comment tu fais ?</div>
+  <div class="abs dit pop" style="left:640px;top:780px;--d:4.9s">Montre-moi !</div>
 </div>
 
 <!-- I1. Le rond avec l'initiale, puis « Mon compte » -->
-<div class="scene" style="--t:13.9s;--f:19.9s">
-  <div class="abs tel in" style="left:320px;top:600px;--d:0.1s"><div class="ecran" style="position:relative">
+<div class="scene" style="--t:11.55s;--f:16.5s">
+  <div class="abs tel in" style="left:320px;top:600px;--d:0.08s"><div class="ecran" style="position:relative">
     <img src="cap-accueil.png" alt="">
-    <img class="abs par-dessus" style="left:0;top:0;--d:3.6s" src="cap-compte.png" alt=""></div></div>
-  <div class="abs tap" style="left:661px;top:622px;--d:2.2s"></div>
-  <div class="abs chip plein pop" style="left:110px;top:1330px;--d:3.4s">Mon compte</div>
-  <div class="abs fictif in" style="left:330px;top:1480px;--d:0.6s">Exemple fictif</div>
+    <img class="abs par-dessus" style="left:0;top:0;--d:2.97s" src="cap-compte.png" alt=""></div></div>
+  <div class="abs tap" style="left:661px;top:622px;--d:1.82s"></div>
+  <div class="abs chip plein pop" style="left:110px;top:1330px;--d:2.81s">Mon compte</div>
+  <div class="abs fictif in" style="left:330px;top:1480px;--d:0.50s">Exemple fictif</div>
 </div>
 
 <!-- I2. Inviter des collègues : le lien est prêt -->
-<div class="scene" style="--t:19.9s;--f:25.05s">
-  <div class="abs tel in" style="left:320px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-inviter.png" alt=""></div></div>
-  <div class="abs cadre" style="left:332px;top:878px;width:416px;height:70px;--d:1.4s"></div>
-  <div class="abs chip plein pop" style="left:60px;top:1300px;--d:3.2s">Votre lien est prêt ✓</div>
-  <div class="abs fictif in" style="left:330px;top:1480px;--d:0.6s">Exemple fictif</div>
+<div class="scene" style="--t:16.5s;--f:21.6s">
+  <div class="abs tel in" style="left:320px;top:600px;--d:0.10s"><div class="ecran"><img src="cap-inviter.png" alt=""></div></div>
+  <div class="abs cadre" style="left:332px;top:878px;width:416px;height:70px;--d:1.39s"></div>
+  <div class="abs chip plein pop" style="left:60px;top:1300px;--d:3.17s">Votre lien est prêt ✓</div>
+  <div class="abs fictif in" style="left:330px;top:1480px;--d:0.59s">Exemple fictif</div>
 </div>
 
 <!-- I3. Partager sur WhatsApp : le message est déjà écrit -->
-<div class="scene" style="--t:25.05s;--f:31.05s">
-  <div class="abs tel gg" style="left:30px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-inviter.png" alt=""></div></div>
-  <div class="abs tap" style="left:200px;top:950px;--d:0.8s"></div>
-  <div class="abs chat gd" style="left:400px;top:820px;--d:2.0s">
+<div class="scene" style="--t:21.6s;--f:26.9s">
+  <div class="abs tel gg" style="left:30px;top:600px;--d:0.09s"><div class="ecran"><img src="cap-inviter.png" alt=""></div></div>
+  <div class="abs tap" style="left:200px;top:950px;--d:0.71s"></div>
+  <div class="abs chat gd" style="left:400px;top:820px;--d:1.77s">
     <div class="haut"><i>K</i>KONAN Paul</div>
-    <div class="bulle" style="--d:2.6s">Bonjour, je calcule les moyennes de mes élèves et je prépare mes fiches de résultats et mes fiches PNAPAS avec Fichéo, directement sur le téléphone. Ça fait gagner beaucoup de temps. Avec ce lien, tu peux l’essayer gratuitement pendant 18 jours : <u>votre lien Fichéo</u><small>08:15 ✓✓</small></div>
+    <div class="bulle" style="--d:2.30s">Bonjour, je calcule les moyennes de mes élèves et je prépare mes fiches de résultats et mes fiches PNAPAS avec Fichéo, directement sur le téléphone. Ça fait gagner beaucoup de temps. Avec ce lien, tu peux l’essayer gratuitement pendant 18 jours : <u>votre lien Fichéo</u><small>08:15 ✓✓</small></div>
   </div>
-  <div class="abs chip plein pop" style="left:470px;top:630px;--d:3.6s">Message déjà écrit ✓</div>
+  <div class="abs chip plein pop" style="left:470px;top:630px;--d:3.18s">Message déjà écrit ✓</div>
 </div>
 
 <!-- I4. Le collègue : 18 jours au lieu de 14 -->
-<div class="scene" style="--t:31.05s;--f:38.3s">
-  <div class="abs tel gg" style="left:50px;top:600px;--d:0.1s"><div class="ecran"><img src="cap-invitee.png" alt=""></div></div>
-  <div class="abs rond pop" style="left:560px;top:620px;width:440px;height:440px;--d:2.6s"><div><b>18</b><span>jours d’essai</span></div></div>
-  <div class="abs petit-rond pop" style="left:660px;top:1130px;--d:4.2s"><div><b>14</b><span>jours</span></div></div>
-  <div class="abs barre-rouge" style="left:650px;top:1250px;width:270px;--d:4.7s"></div>
-  <div class="abs cadre" style="left:62px;top:784px;width:416px;height:84px;--d:1.4s"></div>
-  <div class="abs fictif in" style="left:60px;top:1480px;--d:0.6s">Exemple fictif</div>
+<div class="scene" style="--t:26.9s;--f:32.85s">
+  <div class="abs tel gg" style="left:50px;top:600px;--d:0.08s"><div class="ecran"><img src="cap-invitee.png" alt=""></div></div>
+  <div class="abs rond pop" style="left:560px;top:620px;width:440px;height:440px;--d:2.13s"><div><b>18</b><span>jours d’essai</span></div></div>
+  <div class="abs petit-rond pop" style="left:660px;top:1130px;--d:3.45s"><div><b>14</b><span>jours</span></div></div>
+  <div class="abs barre-rouge" style="left:650px;top:1250px;width:270px;--d:3.86s"></div>
+  <div class="abs cadre" style="left:62px;top:784px;width:416px;height:84px;--d:1.15s"></div>
+  <div class="abs fictif in" style="left:60px;top:1480px;--d:0.49s">Exemple fictif</div>
 </div>
 
 <!-- D1. Un mois gratuit, deux mois pour l'année scolaire -->
-<div class="scene" style="--t:38.3s;--f:45.65s">
-  <div class="abs rond pop" style="left:60px;top:620px;width:470px;height:470px;--d:1.3s"><div><b>1</b><span>mois gratuit</span></div></div>
-  <div class="abs rond pop" style="left:560px;top:860px;width:470px;height:470px;background:var(--encre);--d:4.4s"><div><b style="color:var(--mangue)">2</b><span style="color:#fff">mois gratuits</span></div></div>
-  <div class="abs chip pop" style="left:80px;top:1160px;--d:1.9s">par collègue abonné</div>
-  <div class="abs chip plein pop" style="left:570px;top:1390px;--d:5.2s">année scolaire</div>
+<div class="scene" style="--t:32.85s;--f:39.65s">
+  <div class="abs rond pop" style="left:60px;top:620px;width:470px;height:470px;--d:1.20s"><div><b>1</b><span>mois gratuit</span></div></div>
+  <div class="abs rond pop" style="left:560px;top:860px;width:470px;height:470px;background:var(--encre);--d:3.1s"><div><b style="color:var(--mangue)">2</b><span style="color:#fff">mois gratuits</span></div></div>
+  <div class="abs chip pop" style="left:80px;top:1160px;--d:1.76s">par collègue abonné</div>
+  <div class="abs chip plein pop" style="left:570px;top:1390px;--d:3.7s">année scolaire</div>
 </div>
 
 <!-- D2. Trois collègues abonnés : 150 jours -->
-<div class="scene" style="--t:45.65s;--f:53.6s">
-  <div class="abs carte in" style="left:60px;top:600px;width:560px;--d:0.1s"><img src="cap-carte-plein.png" alt=""></div>
-  <div class="abs cadre" style="left:76px;top:1150px;width:530px;height:150px;--d:2.2s"></div>
-  <div class="abs rond pop" style="left:640px;top:640px;width:400px;height:400px;--d:2.6s"><div><b style="font-size:150px">150</b><span>jours offerts</span></div></div>
-  <div class="abs chip plein pop" style="left:660px;top:1130px;--d:5.4s">Tout seuls ✓</div>
-  <div class="abs chip pop" style="left:660px;top:1260px;font-size:30px;--d:6.2s">Jusqu’à 365 jours<br>gagnés par an</div>
-  <div class="abs fictif in" style="left:70px;top:1540px;--d:0.6s">Exemple fictif</div>
+<div class="scene" style="--t:39.65s;--f:46.6s">
+  <div class="abs carte in" style="left:60px;top:600px;width:560px;--d:0.09s"><img src="cap-carte-plein.png" alt=""></div>
+  <div class="abs cadre" style="left:76px;top:1150px;width:530px;height:150px;--d:1.92s"></div>
+  <div class="abs rond pop" style="left:640px;top:640px;width:400px;height:400px;--d:2.27s"><div><b style="font-size:150px">150</b><span>jours offerts</span></div></div>
+  <div class="abs chip plein pop" style="left:660px;top:1130px;--d:4.72s">Tout seuls ✓</div>
+  <div class="abs chip pop" style="left:660px;top:1260px;font-size:30px;--d:5.42s">Jusqu’à 365 jours<br>gagnés par an</div>
+  <div class="abs fictif in" style="left:70px;top:1540px;--d:0.52s">Exemple fictif</div>
 </div>
 
 <!-- D3. Pas encore payé : les jours attendent -->
-<div class="scene" style="--t:53.6s;--f:60.15s">
-  <div class="abs carte in" style="left:60px;top:560px;width:560px;--d:0.1s"><img src="cap-carte-attente.png" alt=""></div>
-  <div class="abs cadre" style="left:66px;top:862px;width:548px;height:180px;--d:1.4s"></div>
-  <div class="abs pop" style="left:720px;top:700px;font-size:200px;line-height:1;--d:2.0s">⏳</div>
-  <div class="abs chip plein pop" style="left:640px;top:1000px;font-size:32px;--d:3.6s">Dès votre<br>1<sup>er</sup> paiement</div>
-  <div class="abs fictif in" style="left:680px;top:1500px;--d:0.6s">Exemple fictif</div>
+<div class="scene" style="--t:46.6s;--f:52.45s">
+  <div class="abs carte in" style="left:60px;top:560px;width:560px;--d:0.09s"><img src="cap-carte-attente.png" alt=""></div>
+  <div class="abs cadre" style="left:66px;top:862px;width:548px;height:180px;--d:1.25s"></div>
+  <div class="abs pop" style="left:720px;top:700px;font-size:200px;line-height:1;--d:1.79s">⏳</div>
+  <div class="abs chip plein pop" style="left:640px;top:1000px;font-size:32px;--d:3.22s">Dès votre<br>1<sup>er</sup> paiement</div>
+  <div class="abs fictif in" style="left:680px;top:1500px;--d:0.54s">Exemple fictif</div>
 </div>
 
 <!-- A1. Les trois gestes, dès aujourd'hui -->
-<div class="scene" style="--t:60.15s;--f:65.0s">
-  <div class="abs etape gg" style="left:110px;top:620px;--d:0.2s"><b>1</b>Mon compte</div>
-  <div class="abs etape gg" style="left:110px;top:800px;--d:0.9s"><b>2</b>Inviter des collègues</div>
-  <div class="abs etape wa-e gg" style="left:110px;top:980px;--d:1.6s"><b>3</b>Partager sur WhatsApp</div>
-  <div class="abs perso" style="left:400px;top:1150px;width:230px;height:437px;--d:2.4s"><svg><use href="#perso"/></svg></div>
-  <div class="abs coeur" style="left:700px;top:1250px;--d:3.0s">🎉</div>
+<div class="scene" style="--t:52.45s;--f:57.2s">
+  <div class="abs etape gg" style="left:110px;top:620px;--d:0.20s"><b>1</b>Mon compte</div>
+  <div class="abs etape gg" style="left:110px;top:800px;--d:0.88s"><b>2</b>Inviter des collègues</div>
+  <div class="abs etape wa-e gg" style="left:110px;top:980px;--d:1.57s"><b>3</b>Partager sur WhatsApp</div>
+  <div class="abs perso" style="left:400px;top:1150px;width:230px;height:437px;--d:2.35s"><svg><use href="#perso"/></svg></div>
+  <div class="abs coeur" style="left:700px;top:1250px;--d:2.94s">🎉</div>
 </div>
 
 <!-- A2. WhatsApp pour ceux qui ne sont pas encore inscrits -->
-<div class="scene" style="--t:65.0s;--f:77.6s">
-  <div class="abs wa pop" style="left:130px;top:620px;--d:1.5s">
+<div class="scene" style="--t:57.2s;--f:70.3s">
+  <div class="abs wa pop" style="left:130px;top:620px;--d:1.50s">
     <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
     <div class="t">Écrivez <span>FICHÉO</span> sur WhatsApp</div>
     <div class="num">+225 05 65 10 71 55</div>
     <small>pour recevoir le lien</small>
   </div>
-  <div class="abs collegue" style="left:180px;top:1110px;--d:0.3s"><svg><use href="#collegue1"/></svg></div>
-  <div class="abs perso" style="left:430px;top:1090px;width:240px;height:456px;--d:0.5s"><svg><use href="#perso"/></svg></div>
-  <div class="abs collegue" style="left:680px;top:1110px;--d:0.7s"><svg><use href="#collegue2"/></svg></div>
+  <div class="abs collegue" style="left:180px;top:1110px;--d:0.30s"><svg><use href="#collegue1"/></svg></div>
+  <div class="abs perso" style="left:430px;top:1090px;width:240px;height:456px;--d:0.50s"><svg><use href="#perso"/></svg></div>
+  <div class="abs collegue" style="left:680px;top:1110px;--d:0.70s"><svg><use href="#collegue2"/></svg></div>
 </div>
 
 <!-- Fin -->
-<div class="scene" style="--t:77.6s;--f:999s">
+<div class="scene" style="--t:70.3s;--f:999s">
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
     <div class="sous-fin in" style="--d:1.18s">Partagez votre lien · gagnez des jours</div>
-    <div class="abonne pop" style="--d:2.3s">🔔 Abonnez-vous !</div>
+    <div class="abonne pop" style="--d:2.30s">🔔 Abonnez-vous !</div>
   </div>
 </div>
 
 <script>
 // Sous-titres : [début, fin, texte] ; *mots* = surlignés en mangue. Les mots s'allument l'un après l'autre entre début et fin.
 const SOUS = [
-  [0.3, 6.3, "Votre essai se termine bientôt ? Et si vos collègues vous offraient des *mois gratuits ?*"],
-  [6.85, 13.6, "Ils vous voient préparer vos fiches en quelques minutes. Et ils vous demandent : *comment tu fais ?*"],
-  [14.15, 19.6, "Dans Fichéo, touchez le rond avec votre initiale, en haut, puis *« Mon compte ».*"],
-  [20.15, 24.8, "Dans *« Inviter des collègues »,* votre lien personnel est déjà prêt."],
-  [25.3, 30.8, "Touchez *« Partager sur WhatsApp » :* le message est déjà écrit, avec votre lien."],
-  [31.3, 38.0, "Votre collègue s’inscrit avec ce lien : il a *18 jours* d’essai gratuit, au lieu de 14."],
-  [38.55, 45.4, "Dès qu’il prend une formule, vous gagnez *un mois gratuit.* *Deux mois,* s’il choisit l’année scolaire."],
-  [45.9, 53.3, "Trois collègues abonnés ? C’est déjà *150 jours* offerts. Ils s’ajoutent *tout seuls* à votre accès."],
-  [53.85, 59.9, "Pas encore payé ? Vos jours *vous attendent :* ils s’ajoutent dès votre premier paiement."],
-  [60.4, 64.7, "Ouvrez « Mon compte » et partagez votre lien, *dès aujourd’hui.*"],
-  [65.25, 70.5, "Pas encore sur Fichéo ? Écrivez « *FICHÉO* » sur WhatsApp"],
-  [70.5, 77.3, "au +225 05 65 10 71 55 : on vous envoie le lien."],
-  [77.85, 80.5, "Fichéo, toute l’école dans un *seul outil.*"],
-  [80.8, 82.0, "Et *abonnez-vous !*"],
+  [0.0, 5.51, "Votre essai se termine bientôt ? Et si vos collègues vous offraient des *mois gratuits ?*"],
+  [6.24, 11.28, "Ils vous voient préparer vos fiches en quelques minutes. Et ils vous demandent : *comment tu fais ?*"],
+  [11.77, 16.21, "Dans Fichéo, touchez le rond avec votre initiale, en haut, puis *« Mon compte ».*"],
+  [16.78, 21.37, "Dans *« Inviter des collègues »,* votre lien personnel est déjà prêt."],
+  [21.89, 26.66, "Touchez *« Partager sur WhatsApp » :* le message est déjà écrit, avec votre lien."],
+  [27.19, 32.58, "Votre collègue s’inscrit avec ce lien : il a *18 jours* d’essai gratuit, au lieu de 14."],
+  [33.11, 39.43, "Dès qu’il prend une formule, vous gagnez *un mois gratuit.* *Deux mois,* s’il choisit l’année scolaire."],
+  [39.91, 46.24, "Trois collègues abonnés ? C’est déjà *150 jours* offerts. Ils s’ajoutent *tout seuls* à votre accès."],
+  [47.0, 52.3, "Pas encore payé ? Vos jours *vous attendent :* ils s’ajoutent dès votre premier paiement."],
+  [52.57, 56.94, "Ouvrez « Mon compte » et partagez votre lien, *dès aujourd’hui.*"],
+  [57.51, 61.27, "Pas encore sur Fichéo ? Écrivez « *FICHÉO* » sur WhatsApp au +225"],
+  [61.9, 70.04, "05 65 10 71 55 : on vous envoie le lien."],
+  [70.6, 73.95, "Fichéo, toute l’école dans un *seul outil.*"],
+  [74.61, 75.67, "Et *abonnez-vous !*"],
 ];
-const FIN = 82.5;
+const FIN = 76.5;
 const racine = document.getElementById("sous");
 for (const [t, f, texte] of SOUS) {
   const d = document.createElement("div");
