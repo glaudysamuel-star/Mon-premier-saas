@@ -25,6 +25,7 @@ Ajouter la bande son à la vidéo : `ffmpeg -i ficheo-tiktok.mp4 -i bande-son.wa
 - `aida/` : vidéo de vente « Vos fiches prêtes en quelques minutes » (méthode AIDA, sous-titres mot à mot, enseignante dessinée ; 61,5 s avec voix off, voir son `LISEZMOI.md`).
 - `aida-compositions/` : vidéo de vente « Une seule saisie pour toutes les compositions » (même modèle AIDA : la classe saisie une fois, les évaluations 1 à 4, les fiches de résultats et le bilan annuel ; 55,5 s avec voix off, voir son `LISEZMOI.md`).
 - `aida-deux-enseignants/` : vidéo de vente « M. Konan et M. Digbeu » (même modèle AIDA : deux enseignants de la même école, l'un à la main, l'autre avec Fichéo ; 76,5 s avec voix off, voir son `LISEZMOI.md`).
+- `aida-parrainage/` : vidéo de vente « Gagnez des jours gratuits avec votre lien » (même modèle AIDA : Mon compte → Inviter des collègues → Partager sur WhatsApp ; 18 jours d'essai pour le collègue, 1 ou 2 mois gratuits pour vous ; 82,5 s, voix off à enregistrer avec son `VOIX.md`, voir son `LISEZMOI.md`).
 
 ## Règle pour les tutoriels (depuis le 18/12/2026)
 Les vidéos tutoriels sont publiées d'abord sur TikTok, puis sur les autres réseaux : la voix off (`VOIX.md`) se termine par « Abonnez-vous » et l'écran de fin affiche « Abonnez-vous ! ».
