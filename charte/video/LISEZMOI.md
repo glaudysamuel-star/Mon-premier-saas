@@ -29,6 +29,7 @@ Ajouter la bande son à la vidéo : `ffmpeg -i ficheo-tiktok.mp4 -i bande-son.wa
 - `avis-enseignants/` : vidéo « Les enseignants parlent de Fichéo » (avis réels publiés sur le site, mot pour mot ; où les lire : page d'accueil, « Ils utilisent Fichéo » ; 61 s sans voix, voir son `LISEZMOI.md`).
 - `comment-ca-marche/` : tutoriel « Comment marche Fichéo » (5 étapes : s'inscrire, créer sa classe, saisir les notes, fiches PNAPAS, imprimer ; sans connexion ; 67,9 s avec voix off, voir son `LISEZMOI.md`).
 - `ce-que-fait-ficheo/` : « Ce que Fichéo fait pour vous » (7 points : la classe, les notes, les fiches PNAPAS, le registre d'appel, les documents de la classe, imprimer, sans connexion ; 78,7 s avec voix off, voir son `LISEZMOI.md`).
+- `registre-appel/` : tutoriel « Le registre d'appel » (ouvrir Présences, faire l'appel matin / après-midi, chiffres du mois, motif, jours sans classe, fiche du mois A4 paysage, imprimer ; 97,9 s sans voix pour l'instant, texte dans son `VOIX.md`).
 
 ## Règle pour les tutoriels (depuis le 18/12/2026)
 Les vidéos tutoriels sont publiées d'abord sur TikTok, puis sur les autres réseaux : la voix off (`VOIX.md`) se termine par « Abonnez-vous » et l'écran de fin affiche « Abonnez-vous ! ».
