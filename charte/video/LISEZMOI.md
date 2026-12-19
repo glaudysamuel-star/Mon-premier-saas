@@ -28,6 +28,7 @@ Ajouter la bande son à la vidéo : `ffmpeg -i ficheo-tiktok.mp4 -i bande-son.wa
 - `aida-parrainage/` : vidéo de vente « Gagnez des jours gratuits avec votre lien » (même modèle AIDA : Mon compte → Inviter des collègues → Partager sur WhatsApp ; 18 jours d'essai pour le collègue, 1 ou 2 mois gratuits pour vous ; 76,5 s avec voix off, voir son `LISEZMOI.md`).
 - `avis-enseignants/` : vidéo « Les enseignants parlent de Fichéo » (avis réels publiés sur le site, mot pour mot ; où les lire : page d'accueil, « Ils utilisent Fichéo » ; 61 s sans voix, voir son `LISEZMOI.md`).
 - `comment-ca-marche/` : tutoriel « Comment marche Fichéo » (5 étapes : s'inscrire, créer sa classe, saisir les notes, fiches PNAPAS, imprimer ; sans connexion ; 79,7 s, voix off à enregistrer avec son `VOIX.md`, voir son `LISEZMOI.md`).
+- `ce-que-fait-ficheo/` : « Ce que Fichéo fait pour vous » (7 points : la classe, les notes, les fiches PNAPAS, le registre d'appel, les documents de la classe, imprimer, sans connexion ; 86 s, voix off à enregistrer avec son `VOIX.md`, voir son `LISEZMOI.md`).
 
 ## Règle pour les tutoriels (depuis le 18/12/2026)
 Les vidéos tutoriels sont publiées d'abord sur TikTok, puis sur les autres réseaux : la voix off (`VOIX.md`) se termine par « Abonnez-vous » et l'écran de fin affiche « Abonnez-vous ! ».
