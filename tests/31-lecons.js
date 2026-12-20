@@ -1,0 +1,124 @@
+// Fiches de leçon : cases remplies par Fichéo (date, niveau, semaine d'après la date, leçon de la Répartition mensuelle,
+// documentation et durée de la fiche précédente), cases écrites par l'enseignant, synchronisation, fiche A4 portrait,
+// impression comptée, classe sans niveau, accès expiré. Compte dev:2. Ne dépend d'aucun autre test.
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const { B, J, sleep, sql, suite, session, appel, remiseAZero, page, largeur, texteImprime, policesImprimees } = require("./outils");
+const { ok, section, fin } = suite("31-lecons");
+
+function module() {
+  const NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
+  const ctx = vm.createContext({ heureFiable: () => ({ now: Date.UTC(2026, 11, 16) }), niveauClasse: (d) => (NIVEAUX.includes(d.niveau) ? d.niveau : "") });
+  const lire = (f) => fs.readFileSync(path.join(__dirname, "../public/app", f), "utf8");
+  return vm.runInContext(lire("progressions.js") + "\n" + lire("repartition.js") + "\n" + lire("lecons.js") + "\n;({ rpOfficiel, lcSemaineDe, lcSemaine, lcGuide, lcLecon })", ctx);
+}
+
+(async () => {
+  const R = module();
+  section("Semaine et leçon d'après la date");
+  const d = { niveau: "CP1", annee: "2026-2027" };
+  ok(R.lcSemaineDe(d, "2026-12-01") === 11 && R.lcSemaineDe(d, "2026-12-08") === 12 && R.lcSemaineDe(d, "2026-12-18") === 13, "décembre : semaines 11, 12 et 13, du lundi au vendredi");
+  ok(R.lcSemaineDe(d, "2026-12-19") === 13 && R.lcSemaineDe(d, "2026-12-13") === 13 && R.lcSemaineDe(d, "2026-12-26") === 13,
+    "un week-end compte pour la semaine qui suit ; fin de mois : dernière semaine du mois");
+  ok(R.lcSemaineDe(d, "2026-11-02") === 7 && R.lcSemaineDe(d, "2026-11-01") === 7 && R.lcSemaineDe(d, "2027-01-05") === 14 && R.lcSemaineDe(d, "2027-06-29") === 32,
+    "novembre commence un dimanche : S7 dès le lundi 2 ; janvier commence un vendredi : S14 la semaine du 4 ; juin S32");
+  ok(R.lcSemaineDe(d, "2027-01-01") === 14 && R.lcSemaineDe(d, "2027-01-11") === 15 && R.lcSemaineDe(d, "2026-09-21") === 1 && R.lcSemaineDe(d, "2026-09-28") === 2 && R.lcSemaineDe(d, "2026-09-14") === 1,
+    "1er janvier : S14 ; 11 janvier : S15 ; septembre (rentrée en fin de mois) : S1 la semaine du 21, S2 celle du 28");
+  ok(R.lcSemaineDe(d, "2027-07-15") === null && R.lcSemaineDe(d, "") === null && R.lcSemaineDe(d, "n'importe quoi") === null, "juillet, août ou date invalide : pas de semaine");
+  const d2 = { ...d, repartition: { mois: { "2026-12": { de: 12, a: 14 } }, cases: { "lecture:13": "Leçon corrigée par l'enseignant" } } };
+  ok(R.lcSemaineDe(d2, "2026-12-01") === 12 && R.lcSemaineDe(d2, "2026-12-18") === 14, "suit le décalage des semaines réglé dans la Répartition mensuelle");
+  const f = { discipline: "lecture", date: "2026-12-08", semaineAuto: true, leconAuto: true };
+  ok(R.lcLecon(d, f) === R.rpOfficiel("CP1").lecture[12] && R.lcLecon(d, f) !== "", `leçon du guide : CP1, lecture, S12 (« ${R.lcLecon(d, f)} »)`);
+  ok(R.lcLecon(d2, { ...f, date: "2026-12-08" }) === "Leçon corrigée par l'enseignant", "case corrigée dans la Répartition mensuelle : reprise sur la fiche");
+  ok(R.lcLecon(d, { ...f, semaineAuto: false, semaine: 20 }) === R.rpOfficiel("CP1").lecture[20], "semaine choisie à la main : leçon de cette semaine");
+  ok(R.lcLecon(d, { ...f, leconAuto: false, lecon: "Ma leçon" }) === "Ma leçon", "leçon écrite par l'enseignant : gardée");
+  ok(R.lcGuide(d, { ...f, discipline: "sciences" }) === "", "discipline absente au CP (sciences) : pas de leçon inventée");
+
+  const nav = await chromium.launch();
+  try {
+    remiseAZero();
+    sql("DELETE FROM impressions WHERE user_id = 'dev:2'");
+    const S = await session(2);
+    for (const c of (await appel(S, "/api/classes")).j.classes.filter((c) => !c.deleted))
+      await appel(S, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
+    const id = "lcCp" + Date.now().toString(36), idSans = "lcSans" + Date.now().toString(36);
+    const base = { ecole: "EPP Les Flamboyants", iepp: "Divo 3", drena: "Divo", annee: "2026-2027", eleves: [] };
+    await appel(S, `/api/classes/${id}`, "PUT", { data: { ...base, classe: "CP1 A", niveau: "CP1" }, updatedAt: Date.now() });
+    await appel(S, `/api/classes/${idSans}`, "PUT", { data: { ...base, classe: "Ma classe" }, updatedAt: Date.now() });
+
+    section("Au téléphone");
+    const p = await page(nav, "telephone", S);
+    await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${id}"]`);
+    await p.click(`a[href="#/classe/${id}"]`); await p.waitForSelector("#niveau");
+    ok(await p.isVisible(`a[href="#/classe/${id}/lecons"]`), "Ma classe : carte « Fiches de leçon »");
+    await p.click(`a[href="#/classe/${id}/lecons"]`); await p.waitForSelector("#newLecon");
+    ok(/Aucune fiche/.test(await p.textContent("#view")), "liste vide : message simple");
+    await p.click("#newLecon"); await p.waitForSelector("#lcLecon");
+    const auj = await p.inputValue("#lcDate"), semAuj = R.lcSemaineDe({ niveau: "CP1" }, auj);
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(auj) && await p.textContent("#lcNiv") === "CP1" && await p.inputValue("#lcDisc") === "lecture",
+      `remplis par Fichéo : date du jour (${auj}), niveau CP1, discipline lecture-écriture`);
+    ok(await p.inputValue('[data-k="documentation"]') === "Guide pédagogique", "documentation : « Guide pédagogique » par défaut");
+    await p.fill("#lcDate", "2026-12-08"); await p.dispatchEvent("#lcDate", "change"); await sleep(150);
+    const s12 = R.rpOfficiel("CP1").lecture[12];
+    ok(await p.inputValue("#lcLecon") === s12 && /Semaine 12 \(d’après la date\)/.test(await p.textContent("#lcSem option[value=auto]")) && /Leçon de la semaine 12/.test(await p.textContent("#lcAide")),
+      `date du 8 décembre : semaine 12 et leçon du guide (« ${s12} »)`);
+    ok(semAuj === null || /Semaine/.test(await p.textContent("#lcSem")), "liste des semaines (1 à 32)");
+    await p.selectOption("#lcDisc", "maths"); await sleep(150);
+    ok(await p.inputValue("#lcLecon") === R.rpOfficiel("CP1").maths[12], "autre discipline : la leçon suit (mathématiques S12)");
+    await p.selectOption("#lcSem", "14"); await sleep(150);
+    ok(await p.inputValue("#lcLecon") === R.rpOfficiel("CP1").maths[14], "semaine choisie à la main : la leçon suit (S14)");
+    await p.selectOption("#lcDisc", "lecture"); await p.selectOption("#lcSem", "auto"); await sleep(150);
+    await p.fill("#lcLecon", "Le corps humain"); await sleep(150);
+    ok(await p.isVisible("#lcGuide"), "leçon écrite à la main : bouton pour reprendre celle du guide");
+    await p.fill('[data-k="seance"]', "Identification des parties du corps humain (1)");
+    await p.fill('[data-k="materiel"]', "Planche de prélecture sur le corps humain");
+    await p.fill('[data-k="duree"]', "30 min");
+    await p.fill('[data-hab="h"][data-i="0"]', "Identifier");
+    await p.fill('[data-hab="c"][data-i="0"]', "les différentes parties du corps humain : la tête, la bouche, le nez");
+    await p.fill("#lcSit", "Les élèves du CP1 sont en leçon d'enrichissement du vocabulaire.");
+    await p.fill('[data-der="ens"][data-i="0"]', "L'enseignant chante 2 fois le nom des lettres de A à H.");
+    await p.fill('[data-der="strat"][data-i="0"]', "TC");
+    await p.fill('[data-der="elev"][data-i="0"]', "Les élèves suivent.");
+    await p.click("#addDer"); await sleep(100);
+    ok((await p.$$("#lcDer details")).length === 4 && (await p.$$("#lcHab .lc-ligne")).length === 3, "lignes d'habiletés et étapes du déroulement (Présentation, Développement, Évaluation + 1 ajoutée)");
+    ok(await largeur(p) <= 360, "rien ne dépasse de l'écran du téléphone");
+    await p.waitForFunction(() => /Enregistré/.test(document.querySelector("#sync")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
+    const serveur = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === id);
+    const f1 = serveur && serveur.data.lecons && serveur.data.lecons[0];
+    ok(f1 && f1.date === "2026-12-08" && f1.semaineAuto === true && f1.leconAuto === false && f1.lecon === "Le corps humain" && f1.duree === "30 min"
+      && f1.habiletes[0].h === "Identifier" && f1.deroulement[0].strat === "TC" && f1.deroulement.length === 4, "fiche enregistrée sur le serveur");
+
+    section("Fiche à imprimer");
+    await p.goto(`${B}/app/#/classe/${id}/lecon/${f1.id}/fiche`); await p.waitForSelector("#fiche"); await sleep(400);
+    ok(await p.isVisible("#print") && !(await p.$(".filigrane")), "pendant l'essai : impression possible, sans filigrane");
+    const texte = await texteImprime(p);
+    ok(/FICHE DE LEÇON/.test(texte) && /LECTURE-ÉCRITURE/.test(texte) && /Le corps humain/.test(texte) && /08\/12\/2026/.test(texte) && /CP1/.test(texte) && /\b12\b/.test(texte) && /30 min/.test(texte) && /Guide pédagogique/.test(texte),
+      "en-tête : leçon, séance, date, niveau, semaine 12, durée, documentation");
+    ok(/Tableau des habiletés et des contenus/.test(texte) && /Identifier/.test(texte) && /Situation d’apprentissage/.test(texte) && /DÉROULEMENT/.test(texte) && /ACTIVITÉS DES ÉLÈVES/.test(texte) && /Les élèves suivent/.test(texte),
+      "habiletés, situation d'apprentissage et déroulement");
+    const pol = await policesImprimees(p);
+    ok(pol.pages === 1, `1 page A4 (${pol.pages})`);
+    await p.click("#print"); await sleep(600);
+    ok(sql("SELECT type FROM impressions WHERE user_id = 'dev:2'").some((r) => r.type === "lecon"), "impression comptée (type « lecon »)");
+
+    section("Fiche suivante");
+    await p.goto(`${B}/app/#/classe/${id}/lecons`); await p.waitForSelector("#newLecon");
+    ok(/Le corps humain/.test(await p.textContent("#view")), "liste : la fiche avec sa leçon");
+    await p.click("#newLecon"); await p.waitForSelector("#lcLecon");
+    ok(await p.inputValue("#lcDisc") === "lecture" && await p.inputValue('[data-k="duree"]') === "30 min" && await p.inputValue('[data-k="seance"]') === "",
+      "nouvelle fiche : même discipline et même durée que la précédente ; séance vide");
+
+    section("Classe sans niveau et accès expiré");
+    await p.goto(`${B}/app/#/classe/${idSans}/lecons`); await p.waitForSelector(".alert");
+    ok(/Indiquez d’abord le niveau/.test(await p.textContent(".alert")), "classe sans niveau : message clair");
+    sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:2'`);
+    const q = await page(nav, "telephone", S);
+    await q.goto(`${B}/app/`); await q.waitForSelector(`a[href="#/classe/${id}"]`);
+    await q.goto(`${B}/app/#/classe/${id}/lecon/${f1.id}/fiche`); await q.waitForSelector("#fiche"); await sleep(400);
+    ok(await q.$(".filigrane") && /Débloquez/.test(await q.textContent("body")), "essai fini : aperçu avec filigrane, impression à débloquer");
+  } catch (e) { ok(false, "erreur : " + e.message); }
+  finally { await nav.close(); remiseAZero(); }
+  fin();
+})();

@@ -1002,3 +1002,32 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .btn.reseau small { font-size: 12px; font-weight: 500; opacity: .9; }
 .btn.reseau.facebook { background: #1877F2; }
 .btn.reseau.tiktok { background: #111111; }
+/* Fiches de leçon (lecons.js) : écran de saisie et fiche A4 portrait */
+.lc-fixe { min-height: 48px; display: flex; align-items: center; padding: 0 14px; border-radius: 12px; background: var(--color-bg, #F7F8FC); font-weight: 700; color: var(--color-primary); }
+.lc-aide { margin: -6px 0 12px; color: var(--color-text-muted); }
+.lc-aide .ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--color-success, #1E7B4B); }
+.lc-ligne { padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+.lc-ligne:last-child { border-bottom: 0; }
+.lc-ligne textarea { margin-top: 8px; }
+.lc-fiche { padding: 8mm; color: #000; font: 10pt/1.3 'Fiche Calibri', Calibri, Carlito, sans-serif; }
+.lc-fiche p { margin: 0; }
+.lc-cadre { width: 150mm; margin: 0 auto 5mm; border: 1.2pt solid #1F3864; border-radius: 4mm; background: #DCE3F0; text-align: center; padding: 2mm 4mm; }
+.lc-t1 { font: 700 16pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #000; }
+.lc-t2 { font: 700 15pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #C00000; margin-top: 1mm; }
+.lc-head { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 4mm; }
+.lc-head th, .lc-head td { border: .75pt solid #000; padding: 1mm 1.5mm; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.lc-head th { font: 700 10.5pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #000; }
+.lc-head td.lc-gris { background: #D9D9D9; }
+.lc-h { font: 700 11pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #C00000; text-align: center; margin: 3mm 0 2mm; break-after: avoid; }
+.lc-t { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 3mm; }
+.lc-t th, .lc-t td { border: .75pt solid #000; padding: 1.2mm 1.5mm; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.lc-t thead th { font: 700 9pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #C00000; background: #DCE3F0; vertical-align: middle; }
+.lc-t td { height: 8mm; }
+.lc-t td.lc-hab { color: #C00000; }
+.lc-t td.lc-phase { font-weight: 700; }
+.lc-t td.lc-st { text-align: center; }
+.lc-t tr { break-inside: avoid; }
+.lc-der-t td { height: 14mm; }
+.lc-sit { margin: 1mm 0 3mm !important; text-align: justify; }
+.lc-sit b { font-family: 'Fiche Serif', 'Times New Roman', serif; font-style: italic; }
+@media print { body.print-mode .lc-fiche { width: 198mm; padding: 0; } .lc-t thead { display: table-header-group; } }

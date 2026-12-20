@@ -1,0 +1,258 @@
+// Fichéo — Fiches de leçon (fiche de préparation d'une séance, A4 portrait).
+// Cases remplies par Fichéo, sans rien inventer :
+//   - Niveau : celui de la classe ;
+//   - Date : le jour où la fiche est créée (modifiable) ;
+//   - Semaine : déduite de la date avec les semaines du mois de la Répartition mensuelle (réglage de l'enseignant compris) ;
+//   - Leçon : celle de la Répartition mensuelle pour la discipline et la semaine (progressions officielles DPFC, ou la case
+//     corrigée par l'enseignant) ;
+//   - Documentation et durée : celles de la dernière fiche de la même discipline (« Guide pédagogique » la première fois).
+// Tant que l'enseignant ne touche pas à la semaine ou à la leçon, elles suivent la date et la discipline (semaineAuto, leconAuto).
+// Le reste (séance, matériel, habiletés et contenus, situation d'apprentissage, déroulement) est écrit par l'enseignant.
+// Utilise app.js ($, ic, esc, update, state…), plans.js (dateFr, dateCourte) et repartition.js (rpMatieres, rpSemaines, rpTexte).
+"use strict";
+
+const LC_MAX = 120; // fiches par classe (le document de la classe reste léger)
+const LC_HAB_MAX = 8, LC_DER_MAX = 15;
+const LC_LIM = { lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
+const LC_DOC_DEF = "Guide pédagogique";
+const LC_PHASES = ["Présentation", "Développement", "Évaluation"];
+const LC_STRAT = ["TC", "TI", "TG", "TPE"];
+
+const leconsDe = (d) => (d.lecons = d.lecons || []);
+const lcTri = (l) => l.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.creeLe - a.creeLe);
+const lcNomDisc = (niv, k) => { const m = rpMatieres(niv).find(([x]) => x === k); return m ? m[1] : ""; };
+const lcMinus = (t) => (t ? t[0] + t.slice(1).toLowerCase() : "");
+const lcAujourdhui = () => new Date(heureFiable().now).toISOString().slice(0, 10);
+
+// Semaine du guide pour une date : rang de la semaine (du lundi) dans le mois, parmi les semaines de ce mois
+// (septembre S1–S2 … juin S31–S32, ou le réglage de l'enseignant). Juillet et août : aucune.
+function lcSemaineDe(d, iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return null;
+  const m = Number(iso.slice(5, 7));
+  if (!RP_SEM_MOIS[m]) return null;
+  const sems = rpSemaines(d, iso.slice(0, 7));
+  // Lundi de la semaine ; un samedi ou un dimanche compte pour la semaine qui suit (on prépare lundi)
+  const lundi = (x) => { const t = new Date(x + "T12:00:00Z"), j = t.getUTCDay(); t.setUTCDate(t.getUTCDate() + (j === 6 ? 2 : j === 0 ? 1 : 1 - j)); return t; };
+  // Septembre : la rentrée est en fin de mois, ses semaines du guide (S1–S2) sont les dernières du mois
+  if (m === 9) {
+    const fin = new Date(iso.slice(0, 4) + "-09-30T12:00:00Z"), jf = fin.getUTCDay();
+    if (jf === 6 || jf === 0) fin.setUTCDate(30 - (jf === 6 ? 1 : 2)); // dernier vendredi
+    const k = Math.round((lundi(fin.toISOString().slice(0, 10)) - lundi(iso)) / (7 * 86400_000));
+    return sems[Math.max(0, Math.min(sems.length - 1, sems.length - 1 - k))];
+  }
+  // 1re semaine du mois : celle du 1er s'il tombe du lundi au mercredi, sinon celle du lundi qui suit (1er janvier un vendredi : semaine du 4)
+  const premier = new Date(iso.slice(0, 7) + "-01T12:00:00Z"), j = premier.getUTCDay();
+  if (j >= 4 || j === 0) premier.setUTCDate(1 + ((8 - j) % 7));
+  const i = Math.round((lundi(iso) - lundi(premier.toISOString().slice(0, 10))) / (7 * 86400_000));
+  return sems[Math.max(0, Math.min(sems.length - 1, i))];
+}
+const lcSemaine = (d, f) => (f.semaineAuto ? lcSemaineDe(d, f.date) : Number(f.semaine) || null);
+const lcGuide = (d, f) => { const s = lcSemaine(d, f), niv = niveauClasse(d); return s && niv && rpMatieres(niv).some(([k]) => k === f.discipline) ? rpTexte(d, niv, f.discipline, s) : ""; };
+const lcLecon = (d, f) => (f.leconAuto ? lcGuide(d, f) : f.lecon || "");
+// Dernière fiche de la même discipline (pour la documentation et la durée)
+const lcPrec = (d, k, sauf) => lcTri(leconsDe(d)).find((x) => x.id !== sauf && x.discipline === k);
+
+function nouvelleLecon(id) {
+  const d = state.store.classes[id].data, niv = niveauClasse(d);
+  if (leconsDe(d).length >= LC_MAX) { toast(`${LC_MAX} fiches au plus par classe : supprimez les plus anciennes.`); return; }
+  const dern = lcTri(leconsDe(d))[0], mats = rpMatieres(niv);
+  const discipline = dern && mats.some(([k]) => k === dern.discipline) ? dern.discipline : mats.some(([k]) => k === "lecture") ? "lecture" : mats[0][0];
+  const prec = lcPrec(d, discipline);
+  const f = {
+    id: uid(), creeLe: Date.now(), discipline, date: lcAujourdhui(), semaine: null, semaineAuto: true, lecon: "", leconAuto: true,
+    seance: "", materiel: "", documentation: prec?.documentation || LC_DOC_DEF, duree: prec?.duree || "",
+    habiletes: [0, 1, 2].map(() => ({ h: "", c: "" })), situation: "",
+    deroulement: LC_PHASES.map((phase) => ({ phase, ens: "", strat: "", elev: "" })),
+  };
+  update(id, (dd) => leconsDe(dd).push(f));
+  location.hash = `#/classe/${id}/lecon/${f.id}`;
+}
+
+const lcSansNiveau = (id) => `<div class="alert alert-info">Indiquez d’abord le niveau de la classe (CP1 à CM2) dans <a href="#/classe/${id}">Ma classe</a> : Fichéo pourra alors retrouver la leçon de la semaine.</div>`;
+
+// ---------- Écran : liste ----------
+function renderLecons(id) {
+  const c = state.store.classes[id];
+  if (!c || c.deleted) { location.hash = "#/"; return; }
+  const d = c.data, niv = niveauClasse(d), liste = lcTri(leconsDe(d));
+  const head = `<a href="#/classe/${id}" class="btn btn-text back">${ic("back")} ${esc(d.classe || "Ma classe")}</a>
+    <div class="page-head"><div><h1>Fiches de leçon</h1><p class="muted">Choisissez la discipline : Fichéo remplit la date, le niveau, la semaine et la leçon du guide.</p></div></div>`;
+  if (!niv) { setView(head + lcSansNiveau(id)); return; }
+  setView(`${head}
+    ${liste.map((f) => {
+      const l = lcLecon(d, f), s = lcSemaine(d, f);
+      return `<a class="card class-card" href="#/classe/${id}/lecon/${f.id}">
+        <span class="badge orange">${ic("edit")}</span>
+        <span class="grow"><h2>${l ? esc(l) : "Leçon à préciser"}</h2><span class="muted">${esc(lcMinus(lcNomDisc(niv, f.discipline)))}${f.date ? " · " + dateCourte(f.date) : ""}${s ? ` · semaine <span class="num">${s}</span>` : ""}</span></span>
+        ${ic("chev", "ic chev")}</a>`;
+    }).join("") || `<div class="card empty"><span class="badge orange" style="margin:0 auto 12px">${ic("edit")}</span><h2>Aucune fiche pour l’instant</h2><p style="margin-top:6px">Créez une fiche : l’en-tête se remplit tout seul d’après les progressions officielles.</p></div>`}
+    <button id="newLecon" class="btn btn-accent">${ic("plus")} Nouvelle fiche de leçon</button>
+    ${liste.length >= LC_MAX ? `<p class="muted small" style="margin-top:8px">${LC_MAX} fiches au plus par classe : supprimez les plus anciennes pour en créer d’autres.</p>` : ""}`);
+  $("#newLecon").onclick = () => nouvelleLecon(id);
+}
+
+// ---------- Écran : saisie ----------
+function renderLecon(id, lid) {
+  const c = state.store.classes[id];
+  const f0 = c && !c.deleted && leconsDe(c.data).find((x) => x.id === lid);
+  if (!f0) { location.hash = c ? `#/classe/${id}/lecons` : "#/"; return; }
+  const d = c.data, niv = niveauClasse(d);
+  if (!niv) { setView(`<a href="#/classe/${id}" class="btn btn-text back">${ic("back")} Ma classe</a>` + lcSansNiveau(id)); return; }
+  const fiche = () => leconsDe(c.data).find((x) => x.id === lid);
+  const save = (fn) => update(id, (dd) => fn(leconsDe(dd).find((x) => x.id === lid)));
+  const f = f0;
+  const champ = (k, label, ph = "") => `<label class="field"><span>${label}</span><input class="input" data-k="${k}" maxlength="${LC_LIM[k]}" placeholder="${ph}" value="${esc(f[k])}"></label>`;
+  const optSem = () => { const a = lcSemaineDe(d, fiche().date); return `<option value="auto"${fiche().semaineAuto ? " selected" : ""}>${a ? `Semaine ${a} (d’après la date)` : "D’après la date (hors année scolaire)"}</option>${[...Array(32)].map((_, i) => `<option value="${i + 1}"${!fiche().semaineAuto && Number(fiche().semaine) === i + 1 ? " selected" : ""}>Semaine ${i + 1}</option>`).join("")}`; };
+  const ligneHab = (x, i) => `<div class="lc-ligne" data-i="${i}"><div class="p2-line"><input class="input" data-hab="h" data-i="${i}" maxlength="${LC_LIM.h}" list="lc-hab" placeholder="Habileté (ex. Identifier)" value="${esc(x.h)}"><button class="btn btn-text danger" data-delhab="${i}" aria-label="Supprimer cette ligne">${ic("trash")}</button></div>
+      <textarea class="input short" rows="2" data-hab="c" data-i="${i}" maxlength="${LC_LIM.c}" placeholder="Contenus">${esc(x.c)}</textarea></div>`;
+  const ligneDer = (x, i) => `<details class="card day lc-der"${i === 0 ? " open" : ""}><summary><span class="grow"><h2>${esc(x.phase) || `Étape ${i + 1}`}</h2></span>${ic("chev", "ic chev day-chev")}</summary><div class="seance">
+      <div class="p2-line"><input class="input" data-der="phase" data-i="${i}" maxlength="${LC_LIM.phase}" placeholder="Phase ou étape (ex. Présentation)" value="${esc(x.phase)}"><button class="btn btn-text danger" data-delder="${i}" aria-label="Supprimer cette étape">${ic("trash")}</button></div>
+      <label class="field"><span>Activités de l’enseignant</span><textarea class="input" rows="3" data-der="ens" data-i="${i}" maxlength="${LC_LIM.ens}">${esc(x.ens)}</textarea></label>
+      <label class="field"><span>Stratégie pédagogique</span><input class="input" data-der="strat" data-i="${i}" maxlength="${LC_LIM.strat}" list="lc-strat" placeholder="TC, TI, TG…" value="${esc(x.strat)}"></label>
+      <label class="field"><span>Activités des élèves</span><textarea class="input" rows="3" data-der="elev" data-i="${i}" maxlength="${LC_LIM.elev}">${esc(x.elev)}</textarea></label></div></details>`;
+
+  setView(`<div id="lcv"><a href="#/classe/${id}/lecons" class="btn btn-text back">${ic("back")} Fiches de leçon</a>
+    <div class="page-head"><div><h1 id="lcTitre"></h1><p class="muted" id="lcSous"></p></div></div>
+    <section class="card">
+      <div class="card-head"><span class="badge">${ic("school")}</span><h2>En-tête de la fiche</h2></div>
+      <div class="grid2">
+        <label class="field"><span>Discipline</span><select class="input" id="lcDisc">${rpMatieres(niv).map(([k, l]) => `<option value="${k}"${f.discipline === k ? " selected" : ""}>${lcMinus(l)}</option>`).join("")}</select></label>
+        <label class="field"><span>Date</span><input class="input" type="date" id="lcDate" value="${esc(f.date)}"></label>
+        <label class="field"><span>Semaine</span><select class="input" id="lcSem">${optSem()}</select></label>
+        <div class="field"><span>Niveau</span><div class="lc-fixe" id="lcNiv">${esc(niv)}</div></div>
+      </div>
+      <label class="field"><span>Leçon</span><textarea class="input short" rows="2" id="lcLecon" maxlength="${LC_LIM.lecon}"></textarea></label>
+      <p class="small lc-aide" id="lcAide"></p>
+      ${champ("seance", "Séance", "Ex. Identification des parties du corps humain (1)")}
+      ${champ("materiel", "Matériel", "Ex. Planche, ardoises, craie")}
+      <div class="grid2">${champ("documentation", "Documentation", LC_DOC_DEF)}${champ("duree", "Durée", "Ex. 30 min")}</div>
+    </section>
+    <h2 class="part">Habiletés et contenus</h2>
+    <section class="card"><div id="lcHab"></div><button class="btn btn-text" id="addHab">${ic("plus")} Ligne</button></section>
+    <datalist id="lc-hab">${["Identifier", "Nommer", "Connaître", "Lire", "Écrire", "Dire", "Produire", "Utiliser", "Appliquer", "Expliquer"].map((x) => `<option value="${x}">`).join("")}</datalist>
+    <datalist id="lc-strat">${LC_STRAT.map((x) => `<option value="${x}">`).join("")}</datalist>
+    <h2 class="part">Situation d’apprentissage</h2>
+    <section class="card"><textarea class="input" rows="4" id="lcSit" maxlength="${LC_LIM.situation}" placeholder="Ex. Les élèves du CP1 sont en leçon de…">${esc(f.situation)}</textarea></section>
+    <h2 class="part">Déroulement</h2>
+    <div id="lcDer"></div><button class="btn btn-text" id="addDer">${ic("plus")} Étape</button>
+    <div class="pass-nav"><a class="btn btn-accent" href="#/classe/${id}/lecon/${lid}/fiche">${ic("print")} Fiche à imprimer</a></div>
+    <button id="delLecon" class="btn btn-text danger">${ic("trash")} Supprimer cette fiche</button></div>`);
+
+  // Cases remplies par Fichéo : leçon, aide, titre (recalculés quand la date, la semaine ou la discipline changent)
+  const maj = (aussiLecon = true) => {
+    const x = fiche(), s = lcSemaine(d, x), g = lcGuide(d, x), l = lcLecon(d, x);
+    if (aussiLecon) $("#lcLecon").value = l;
+    $("#lcLecon").placeholder = g ? "" : "Écrivez la leçon";
+    $("#lcTitre").textContent = l || "Nouvelle fiche";
+    $("#lcSous").textContent = [lcMinus(lcNomDisc(niv, x.discipline)), x.date ? dateCourte(x.date) : "", s ? `semaine ${s}` : ""].filter(Boolean).join(" · ");
+    const aide = $("#lcAide");
+    if (!s) aide.innerHTML = "Choisissez la semaine : Fichéo retrouvera la leçon du guide.";
+    else if (x.leconAuto && g) aide.innerHTML = `${ic("check")} Leçon de la semaine ${s}, d’après la <a href="#/classe/${id}/repartition">Répartition mensuelle</a>.`;
+    else if (x.leconAuto) aide.innerHTML = `Rien dans le guide pour la semaine ${s} dans cette discipline : écrivez la leçon.`;
+    else aide.innerHTML = g && g !== l ? `Leçon écrite par vous. <button type="button" class="btn btn-text btn-sm" id="lcGuide">Reprendre celle du guide</button>` : "";
+    const b = $("#lcGuide"); if (b) b.onclick = () => { save((y) => { y.leconAuto = true; y.lecon = ""; }); maj(); };
+  };
+  maj();
+
+  const drawHab = () => { const h = fiche().habiletes; $("#lcHab").innerHTML = h.map(ligneHab).join(""); $("#addHab").hidden = h.length >= LC_HAB_MAX; };
+  const drawDer = () => { const r = fiche().deroulement; $("#lcDer").innerHTML = r.map(ligneDer).join(""); $("#addDer").hidden = r.length >= LC_DER_MAX; };
+  drawHab(); drawDer();
+
+  $("#lcDisc").onchange = (e) => {
+    save((x) => { x.discipline = e.target.value; const p = lcPrec(c.data, x.discipline, lid); if (!x.duree && p?.duree) x.duree = p.duree; });
+    const du = view.querySelector('[data-k="duree"]'); if (du) du.value = fiche().duree;
+    maj();
+  };
+  $("#lcDate").onchange = (e) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return;
+    save((x) => { x.date = e.target.value; }); $("#lcSem").innerHTML = optSem(); maj();
+  };
+  $("#lcSem").onchange = (e) => {
+    const v = e.target.value;
+    save((x) => { x.semaineAuto = v === "auto"; x.semaine = v === "auto" ? null : Number(v); }); maj();
+  };
+  $("#lcLecon").addEventListener("input", (e) => {
+    const v = e.target.value.replace(/\s+/g, " ").trim().slice(0, LC_LIM.lecon);
+    save((y) => { if (v === lcGuide(c.data, y)) { y.leconAuto = true; y.lecon = ""; } else { y.leconAuto = false; y.lecon = v; } });
+    maj(false);
+  });
+  view.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => save((x) => { x[el.dataset.k] = el.value.slice(0, LC_LIM[el.dataset.k]); })));
+  $("#lcSit").addEventListener("input", (e) => save((x) => { x.situation = e.target.value.slice(0, LC_LIM.situation); }));
+  $("#lcHab").addEventListener("input", (e) => { const el = e.target; if (el.dataset.hab) save((x) => { x.habiletes[+el.dataset.i][el.dataset.hab] = el.value.slice(0, LC_LIM[el.dataset.hab]); }); });
+  $("#lcDer").addEventListener("input", (e) => {
+    const el = e.target; if (!el.dataset.der) return;
+    save((x) => { x.deroulement[+el.dataset.i][el.dataset.der] = el.value.slice(0, LC_LIM[el.dataset.der]); });
+    if (el.dataset.der === "phase") el.closest("details").querySelector("summary h2").textContent = el.value || `Étape ${+el.dataset.i + 1}`;
+  });
+  $("#lcHab").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-delhab]"); if (!b) return;
+    const i = +b.dataset.delhab, x = fiche().habiletes[i];
+    if ((x.h || x.c) && !confirm("Supprimer cette ligne et ce que vous y avez écrit ?")) return;
+    save((y) => y.habiletes.splice(i, 1)); drawHab();
+  });
+  $("#lcDer").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-delder]"); if (!b) return;
+    e.preventDefault();
+    const i = +b.dataset.delder, x = fiche().deroulement[i];
+    if ((x.ens || x.elev || x.strat) && !confirm(`Supprimer l’étape « ${x.phase || i + 1} » et ce que vous y avez écrit ?`)) return;
+    save((y) => y.deroulement.splice(i, 1)); drawDer();
+  });
+  $("#addHab").onclick = () => { if (fiche().habiletes.length < LC_HAB_MAX) { save((y) => y.habiletes.push({ h: "", c: "" })); drawHab(); } };
+  $("#addDer").onclick = () => { if (fiche().deroulement.length < LC_DER_MAX) { save((y) => y.deroulement.push({ phase: "", ens: "", strat: "", elev: "" })); drawDer(); const t = view.querySelectorAll("#lcDer details"); t[t.length - 1].open = true; } };
+  $("#delLecon").onclick = () => {
+    if (!confirm("Supprimer cette fiche de leçon ? Cette action est définitive.")) return;
+    update(id, (dd) => { dd.lecons = leconsDe(dd).filter((x) => x.id !== lid); });
+    toast("Fiche supprimée."); location.hash = `#/classe/${id}/lecons`;
+  };
+}
+
+// ---------- Fiche à imprimer (A4 portrait) ----------
+function ficheLecon(d, f) {
+  const niv = niveauClasse(d), s = lcSemaine(d, f);
+  const t = (x) => esc(x || "").replace(/\n/g, "<br>");
+  const hab = f.habiletes.filter((x) => (x.h || "").trim() || (x.c || "").trim());
+  const habs = (hab.length ? hab : [{}, {}, {}]).map((x) => `<tr><td class="lc-hab">${t(x.h)}</td><td>${t(x.c)}</td></tr>`).join("");
+  const der = f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
+  const ders = (der.length ? der : LC_PHASES.map((phase) => ({ phase }))).map((x) => `<tr><td class="lc-phase">${t(x.phase)}</td><td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}</td></tr>`).join("");
+  const l = (a, b) => `<th>${a}</th><td>${b}</td>`;
+  return `<div class="lc-cadre"><div class="lc-t1">FICHE DE LEÇON</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}</div></div>
+    <table class="lc-head"><colgroup><col style="width:24%"><col style="width:44%"><col style="width:3%"><col style="width:13%"><col style="width:16%"></colgroup>
+      <tr>${l("Leçon", t(lcLecon(d, f)))}<td class="lc-gris" rowspan="4"></td>${l("Date", dateFr(f.date))}</tr>
+      <tr>${l("Séance", t(f.seance))}${l("Niveau", esc(niv))}</tr>
+      <tr>${l("Matériel", t(f.materiel))}${l("Semaine", s ? String(s).padStart(2, "0") : "")}</tr>
+      <tr>${l("Documentation", t(f.documentation))}${l("Durée", t(f.duree))}</tr></table>
+    <h2 class="lc-h">Tableau des habiletés et des contenus</h2>
+    <table class="lc-t"><colgroup><col style="width:18%"><col></colgroup><thead><tr><th>Habiletés</th><th>Contenus</th></tr></thead><tbody>${habs}</tbody></table>
+    <p class="lc-sit"><b>Situation d’apprentissage :</b> ${t(f.situation)}</p>
+    <h2 class="lc-h">DÉROULEMENT</h2>
+    <table class="lc-t lc-der-t"><colgroup><col style="width:17%"><col style="width:36%"><col style="width:8%"><col style="width:39%"></colgroup>
+      <thead><tr><th>PHASES DIDACTIQUES / ÉTAPES</th><th>ACTIVITÉS DE L’ENSEIGNANT</th><th>ST. PÉD.</th><th>ACTIVITÉS DES ÉLÈVES</th></tr></thead><tbody>${ders}</tbody></table>`;
+}
+
+function renderLeconFiche(id, lid) {
+  const c = state.store.classes[id];
+  const f = c && !c.deleted && leconsDe(c.data).find((x) => x.id === lid);
+  if (!f) { location.hash = c ? `#/classe/${id}/lecons` : "#/"; return; }
+  if (!niveauClasse(c.data)) { location.hash = `#/classe/${id}/lecon/${lid}`; return; }
+  document.body.classList.add("print-mode");
+  setView(`<div class="no-print">
+      <a href="#/classe/${id}/lecon/${lid}" class="btn btn-text back">${ic("back")} Fiche de leçon</a>
+      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">Fiche de leçon, A4 portrait.</p></div></div>
+      <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
+      <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>. Format A4, orientation portrait.</p>
+    </div>
+    <div class="fiche-wrap"><div class="fiche lc-fiche" id="fiche">${ficheLecon(c.data, f)}</div></div>`);
+  porteImpression("lecon", `${id}:lecon:${lid}`);
+  const fit = () => { const w = $(".fiche-wrap"), fi = $("#fiche"); if (!w || !fi) return; const s = Math.min(1, w.clientWidth / fi.offsetWidth); fi.style.transform = `scale(${s})`; w.style.height = fi.offsetHeight * s + "px"; };
+  fit(); window.onresize = fit;
+}
+
+function routeLecons(hash) {
+  let m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/lecons$/);
+  if (m) { renderLecons(m[1]); return true; }
+  m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/lecon\/([A-Za-z0-9]+)\/fiche$/);
+  if (m) { renderLeconFiche(m[1], m[2]); return true; }
+  m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/lecon\/([A-Za-z0-9]+)$/);
+  if (m) { renderLecon(m[1], m[2]); return true; }
+  return false;
+}
