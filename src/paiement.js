@@ -6,6 +6,7 @@ import { lireReglages, lireSecret } from "./secrets.js";
 import { recompenserParrain, libererRecompenses } from "./parrainage.js";
 import { finAnneeScolaire, ajouterFiches, UNITES_LECON } from "./carnet.js";
 import { prixEffectif } from "./promo.js";
+import { messageAuto, libelleFormule } from "./whatsapp.js";
 
 export const MODES = ["sandbox", "live"];
 const PAYS_DEFAUT = "CI";
@@ -196,6 +197,8 @@ async function accorderAcces(env, cmd, cfg, txId) {
     if (cmd.type === "ecole") { try { comptes = comptes.concat(JSON.parse(cmd.beneficiaires || "[]").filter((x) => typeof x === "string").slice(0, 200)); } catch {} }
     for (const id of comptes) await libererRecompenses(env, id);
   } catch (e) { console.error("parrainage:liberer", e && e.message); }
+  // Message WhatsApp automatique de confirmation (si l'enseignant l'a accepté) ; n'empêche jamais l'accès
+  await messageAuto(env, cmd.user_id, "abonnement", cmd.id, libelleFormule(cmd.type));
   return true;
 }
 

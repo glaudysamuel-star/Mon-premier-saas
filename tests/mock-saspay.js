@@ -1,7 +1,7 @@
 // Imitation locale de SasPay pour les tests (formes de réponse copiées de l'OpenAPI officielle).
 const http = require("http"), crypto = require("crypto");
 const PORT = 8790, WORKER = "http://127.0.0.1:8787";
-const sessions = {}, txs = {}, journal = [], anthropic = [];
+const sessions = {}, txs = {}, journal = [], anthropic = [], graph = [];
 const options = { refuseExp: false }; // réglable par /__option?refuse_exp=1 (simule un refus de expires_at)
 const env = (data, code = 200) => ({ success: true, data, code });
 const err = (message, codeErr, code) => ({ success: false, error: { message, code: codeErr }, code });
@@ -35,6 +35,15 @@ http.createServer(async (req, res) => {
   const p = url.pathname, auth = req.headers.authorization || "";
   if (!p.startsWith("/anthropic/")) journal.push({ m: req.method, p, auth: auth ? auth.slice(0, 15) + "…" : "", body: body ? JSON.parse(body) : null });
 
+  // Imitation de l'API WhatsApp Cloud (Meta) : POST /graph/v23.0/{numero}/messages. Un numéro qui finit par 9999 est refusé (code 131026).
+  const mg = p.match(/^\/graph\/(v[\d.]+)\/(\d+)\/messages$/);
+  if (mg && req.method === "POST") {
+    const b = JSON.parse(body || "{}");
+    graph.push({ version: mg[1], numero: mg[2], auth: auth.slice(0, 12), to: b.to, type: b.type, modele: b.template?.name, langue: b.template?.language?.code, params: (b.template?.components?.[0]?.parameters || []).map((x) => x.text), produit: b.messaging_product });
+    if (!auth.startsWith("Bearer EAA")) return send(res, 401, { error: { message: "imitation", type: "OAuthException", code: 190 } });
+    if (/9999$/.test(b.to || "")) return send(res, 400, { error: { message: "imitation", type: "OAuthException", code: 131026 } });
+    return send(res, 200, { messaging_product: "whatsapp", contacts: [{ input: b.to, wa_id: b.to }], messages: [{ id: "wamid.imitation" + graph.length }] });
+  }
   // Imitation de l'API Anthropic (aide par l'IA) : POST /anthropic/v1/messages. La leçon décide du cas :
   // « REFUS » → stop_reason refusal ; « PANNE » → 500 ; « CLE » → 401 ; sinon une fiche valide (avec un champ trop long pour tester la coupe).
   if (p === "/anthropic/v1/messages" && req.method === "POST") {
@@ -70,6 +79,7 @@ http.createServer(async (req, res) => {
 
   // Contrôle des tests
   if (p === "/__anthropic") return send(res, 200, anthropic);
+  if (p === "/__graph") return send(res, 200, graph);
   if (p === "/__journal") return send(res, 200, journal);
   if (p === "/__option") { options.refuseExp = url.searchParams.get("refuse_exp") === "1"; return send(res, 200, options); }
   if (p === "/__payer") { const s = sessions[url.searchParams.get("s")]; const tx = payer(s, url.searchParams.get("phone"), url.searchParams.get("network") || "wave_ci", url.searchParams.get("sanslien") === "1");

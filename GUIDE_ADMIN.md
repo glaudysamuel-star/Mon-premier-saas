@@ -151,6 +151,14 @@ Ne touchez à rien et prévenez le développeur **vite**, en donnant l'heure app
 
 ---
 
+### Mettre en service les messages WhatsApp automatiques
+1. Dans Meta (business.facebook.com et developers.facebook.com) : créer une application avec le cas d'usage WhatsApp, ajouter le numéro d'envoi, créer un utilisateur système et son jeton permanent.
+2. Dans WhatsApp Manager, créer deux modèles de catégorie « Utilité », en français, et attendre l'approbation :
+   - `ficheo_bienvenue` : « Bonjour {{1}}, bienvenue sur Fichéo ! Votre essai gratuit a commencé. Une question ? Touchez « Aide » dans l'application ou répondez à ce message. »
+   - `ficheo_paiement` : « Bonjour {{1}}, votre paiement pour {{2}} est bien reçu. Merci de votre confiance ! Vos fiches sont débloquées dans Fichéo. »
+3. Admin → Réglages → « Messages WhatsApp automatiques » : identifiant du numéro, jeton, noms des modèles, langue `fr`, puis « Envoyer un message de test » vers votre numéro.
+4. Cocher « Messages automatiques en service ». Seuls les enseignants qui ont coché la case WhatsApp reçoivent les messages.
+
 ## Sécurité : les règles d'or
 - **Validation en 2 étapes** sur votre compte Google : c'est la clé de l'admin. Activez-la aussi sur Cloudflare, GitHub et SasPay.
 - Ne donnez jamais votre accès. Pour une aide, demandez au développeur de donner le rôle « admin » au compte Google de cette personne.

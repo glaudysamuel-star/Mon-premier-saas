@@ -897,6 +897,7 @@ function renderCompte(versParrainage = false) {
       <label class="field" id="p-drena"><span>DRENA (direction régionale)</span><input class="input" name="drena" maxlength="60" placeholder="Ex. Divo" value="${esc(u.drena || "")}"><small class="err" hidden></small></label>
       <label class="field" id="p-iepp"><span>Inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${esc(u.iepp || "")}"><small class="err" hidden></small></label>
       <label class="field" id="p-secteur"><span>Secteur pédagogique</span><input class="input" name="secteur" maxlength="60" placeholder="Ex. Boudoukou" value="${esc(u.secteur || "")}"><small class="err" hidden></small></label>
+      <label class="check" style="margin:4px 0 10px"><input type="checkbox" name="waOk"${u.waOk ? " checked" : ""}><span>Recevoir des messages de Fichéo sur WhatsApp</span></label>
       <div class="kv"><span class="muted">Email (Google)</span><span style="overflow-wrap:anywhere;text-align:right">${esc(u.email || "")}</span></div>
       <button class="btn btn-primary btn-sm" type="submit" style="margin-top:10px">Enregistrer</button></form>
     ${installPossible() ? `<div class="card" id="installCompte"><b class="card-t">Fichéo sur l’écran d’accueil</b><p class="muted small" style="margin:6px 0 10px">Ouvrez Fichéo d’un toucher, comme une application.</p><button class="btn btn-ghost btn-sm" data-installer>${ic("phone")} Installer Fichéo</button></div>` : ""}
@@ -950,7 +951,7 @@ function renderCompte(versParrainage = false) {
     if (!navigator.onLine) return toast("Connectez-vous à internet pour modifier vos coordonnées.");
     const b = $("button[type=submit]", f); b.disabled = true;
     try {
-      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value }) });
+      const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, waOk: f.waOk.checked }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       completerLieux(r.user);
       montrer(); f.whatsapp.value = telAffiche(r.user.whatsapp); renderUser(); toast("Coordonnées enregistrées.");
@@ -1040,6 +1041,7 @@ function renderBienvenue() {
       <label class="field" id="f-iepp"><span>Votre inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${esc(u.iepp || "")}" required><small class="err" hidden></small></label>
       <label class="field" id="f-secteur"><span>Votre secteur pédagogique</span><input class="input" name="secteur" maxlength="60" placeholder="Ex. Boudoukou" value="${esc(u.secteur || "")}" required>
         <small class="aide">DRENA, inspection et secteur s’impriment en haut de vos fiches.</small><small class="err" hidden></small></label>
+      <div class="field"><label class="check"><input type="checkbox" name="waOk"><span>J’accepte de recevoir des messages de Fichéo sur WhatsApp (bienvenue, confirmation de paiement). Je peux arrêter à tout moment dans « Mon compte ».</span></label></div>
       <div class="field" id="f-cgu"><label class="check"><input type="checkbox" name="cgu"><span>J’accepte les <a href="/cgu" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label><small class="err" hidden></small></div>
       <button class="btn btn-accent btn-block" type="submit">Commencer mon essai gratuit</button>
     </form>`);
@@ -1069,7 +1071,7 @@ function renderBienvenue() {
     const b = $("button[type=submit]", f); b.disabled = true;
     let source = null; try { source = JSON.parse(localStorage.getItem("ficheo:source")); } catch {}
     try {
-      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, profil: profilChoisi(f), tientClasse: tientClasseChoisi(f), typeEcole: typeEcoleChoisi(f), cgu: f.cgu.checked, source, parrain: parrain || undefined }) });
+      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, profil: profilChoisi(f), tientClasse: tientClasseChoisi(f), typeEcole: typeEcoleChoisi(f), cgu: f.cgu.checked, waOk: f.waOk.checked, source, parrain: parrain || undefined }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       // le nom choisi devient le nom du maître des classes qui n'en ont pas
       liveClasses().forEach((c) => { if (!c.data.enseignant) update(c.id, (d) => { d.enseignant = r.user.name; }); });

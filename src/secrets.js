@@ -41,7 +41,7 @@ export function masquer(secret) {
 }
 
 // ---- Réglages (table reglages) ----
-export const SECRETS = new Set(["saspay.sandbox.cle", "saspay.live.cle", "saspay.sandbox.webhook", "saspay.live.webhook", "ia.anthropic.cle"]);
+export const SECRETS = new Set(["saspay.sandbox.cle", "saspay.live.cle", "saspay.sandbox.webhook", "saspay.live.webhook", "ia.anthropic.cle", "wa.jeton"]);
 
 export async function lireReglages(env) {
   const { results } = await env.DB.prepare(`SELECT cle, valeur FROM reglages`).all();

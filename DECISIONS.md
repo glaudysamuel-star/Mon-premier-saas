@@ -586,3 +586,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Correction du propriétaire : au CP et au CE, seuls le français et les mathématiques suivent le PNAPAS ; toutes les autres matières suivent l'APC.
 - Fiches de leçon APC et aide par l'IA : CM1-CM2 toutes matières ; CP-CE toutes les matières sauf le français (poésie, lecture, expression orale et écrite, exploitation de texte) et les mathématiques. Au CP : EDHC, AEC, EPS (comme les progressions du guide). Les cartes PNAPAS restent au CP et au CE.
 - Le serveur refuse l'IA pour le français et les maths au CP et au CE (`IA_PNAPAS`, `src/ia.js`).
+
+## Messages WhatsApp automatiques (20/12/2026)
+- Demande du propriétaire : un message WhatsApp automatique à l'inscription et un autre à l'abonnement.
+- API officielle WhatsApp Cloud (Meta), documentation lue le 20/12/2026 : un message envoyé en premier par l'entreprise doit être un **modèle approuvé par Meta** ; les messages sont payants à l'unité ; l'accord (opt-in) de la personne est obligatoire.
+- `src/whatsapp.js` : `POST https://graph.facebook.com/v23.0/{ID du numéro}/messages` avec un modèle ({{1}} = nom ; {{2}} = formule pour le paiement). Jeton chiffré (AES-GCM, `wa.jeton`), jamais renvoyé au navigateur.
+- Accord : case **non cochée d'avance** à l'inscription (« J'accepte de recevoir des messages de Fichéo sur WhatsApp ») et dans Mon compte (`users.wa_optin`). Sans accord : aucun message.
+- Un seul envoi par compte et par événement (`whatsapp_envois`, UNIQUE) ; un échec est noté dans les erreurs et ne bloque jamais l'inscription ni l'accès payé.

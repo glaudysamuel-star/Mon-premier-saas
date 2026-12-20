@@ -5,6 +5,7 @@
 import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } from "./secrets.js";
 import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
+import { messageAuto, configWhatsapp, envoyerModele, versInternational } from "./whatsapp.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, UNITES_LECON, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { basculeLecons, vueLecons, droitLecon, droitLeconFiche, droitIA, estFicheEssai, prendreEssaiLecon } from "./lecons.js";
@@ -118,6 +119,9 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS support_questions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, jour TEXT NOT NULL,
       jetons_entree INTEGER NOT NULL DEFAULT 0, jetons_sortie INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS support_questions_jour ON support_questions(user_id, jour)`),
+    // Messages WhatsApp automatiques (src/whatsapp.js) : un seul envoi par compte, événement et commande
+    db.prepare(`CREATE TABLE IF NOT EXISTS whatsapp_envois (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, cle TEXT NOT NULL DEFAULT '',
+      statut TEXT NOT NULL, detail TEXT, cree_le INTEGER NOT NULL, UNIQUE (user_id, type, cle))`),
     // Essai gratuit : une fiche de leçon par matière (src/lecons.js)
     db.prepare(`CREATE TABLE IF NOT EXISTS essai_lecons (user_id TEXT NOT NULL, discipline TEXT NOT NULL, fiche_id TEXT NOT NULL, cree_le INTEGER NOT NULL,
       PRIMARY KEY (user_id, discipline))`),
@@ -128,7 +132,7 @@ async function ensureSchema(db) {
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
       avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER", type_ecole: "TEXT",
-      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER" },
+      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -240,7 +244,7 @@ async function currentUser(req, env) {
 
 // Ce que le navigateur reçoit du compte (jamais de champ interne)
 const vueUser = (u) => ({
-  id: u.id, email: u.email, name: u.nom || u.name, picture: u.picture, whatsapp: u.whatsapp || null,
+  id: u.id, email: u.email, name: u.nom || u.name, picture: u.picture, whatsapp: u.whatsapp || null, waOk: u.wa_optin === 1,
   drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", onboarded: !!(u.whatsapp && u.cgu_at), role: u.role || "user",
   profil: PROFILS.includes(u.profil) ? u.profil : "enseignant",
   nomFiches: u.nom_fiches || null, classesMax: classesMax(u),
@@ -519,6 +523,9 @@ async function handleApi(req, env, ctx) {
     if (profil) await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET profil = ? WHERE id = ?`).bind(profil, user.id)]);
     if (tientClasse !== null) await env.DB.prepare(`UPDATE users SET tient_classe = ? WHERE id = ?`).bind(tientClasse, user.id).run();
     if (typeEcole) await env.DB.prepare(`UPDATE users SET type_ecole = ? WHERE id = ?`).bind(typeEcole, user.id).run();
+    // Accord pour les messages WhatsApp de Fichéo (case à cocher) ; message de bienvenue à la première inscription seulement
+    if (typeof b.waOk === "boolean") await env.DB.prepare(`UPDATE users SET wa_optin = ? WHERE id = ?`).bind(b.waOk ? 1 : 0, user.id).run();
+    if (!user.cgu_at && b.waOk === true) { const t = messageAuto(env, user.id, "inscription"); if (ctx && ctx.waitUntil) ctx.waitUntil(t); else await t; }
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u, now) });
   }
@@ -584,6 +591,7 @@ async function handleApi(req, env, ctx) {
     const garde = (k, v) => (erreurs[k] === undefined && v.length >= 2 ? v : null);
     await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp), secteur = COALESCE(?, secteur), profil = COALESCE(?, profil), tient_classe = COALESCE(?, tient_classe), type_ecole = COALESCE(?, type_ecole) WHERE id = ?`)
       .bind(nom, whatsapp, garde("drena", drena), garde("iepp", iepp), garde("secteur", secteur), profil, tientClasse, typeEcole, user.id)]);
+    if (typeof b.waOk === "boolean") await env.DB.prepare(`UPDATE users SET wa_optin = ? WHERE id = ?`).bind(b.waOk ? 1 : 0, user.id).run();
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u) });
   }
@@ -646,6 +654,7 @@ async function handleApi(req, env, ctx) {
       env.DB.prepare(`DELETE FROM classes WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM ia_generations WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM support_questions WHERE user_id = ?`).bind(user.id),
+      env.DB.prepare(`DELETE FROM whatsapp_envois WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM impressions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM fiches_debloquees WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM essai_lecons WHERE user_id = ?`).bind(user.id),
@@ -847,6 +856,54 @@ async function handleApi(req, env, ctx) {
       }
       await journal(env, user, "paiement:reglages", { modifies: [...aEcrire.map(([n]) => n), ...["frais", "pays", "mode"].filter((k) => b[k] != null).map((k) => "paiement." + k + "=" + b[k])] });
       return json({ ok: true });
+    }
+
+    // Messages WhatsApp automatiques : réglages (jeton chiffré, jamais renvoyé en clair), test, derniers envois
+    if (path === "/api/admin/whatsapp" && method === "GET") {
+      const r = await lireReglages(env), cfg = await configWhatsapp(env, r);
+      const s = await env.DB.prepare(`SELECT type, statut, COUNT(*) AS n FROM whatsapp_envois WHERE cree_le >= ? GROUP BY type, statut`).bind(Date.now() - 30 * 86400_000).all();
+      return json({ actif: cfg.actif, numeroId: cfg.numeroId, jeton: masquer(cfg.jeton), illisible: !!(r["wa.jeton"] && !cfg.jeton), langue: cfg.langue, modeles: cfg.modeles,
+        masterKey: masterKeyPresente(env), superadmin: estSuperAdmin(user), envois30: s.results || [] });
+    }
+    if (path === "/api/admin/whatsapp" && method === "POST") {
+      if (!estSuperAdmin(user)) return json({ error: "Seul le super-administrateur peut modifier les messages WhatsApp." }, 403);
+      const b = await req.json().catch(() => ({}));
+      const erreurs = {}, modifies = [];
+      const champs = [["numeroId", "wa.numero_id", /^\d{5,30}$/, "L'identifiant du numéro ne contient que des chiffres."],
+        ["langue", "wa.langue", /^[a-z]{2,3}(_[A-Z]{2})?$/, "Code de langue du modèle, par exemple fr."],
+        ["modeleInscription", "wa.modele.inscription", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
+        ["modeleAbonnement", "wa.modele.abonnement", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."]];
+      const aEcrire = [];
+      for (const [k, cle, re, msg] of champs) if (b[k] != null && b[k] !== "") { const v = String(b[k]).trim(); if (!re.test(v)) erreurs[k] = msg; else aEcrire.push([cle, v]); }
+      if (b.jeton != null && b.jeton !== "") { const v = String(b.jeton).trim(); if (!/^[A-Za-z0-9_-]{20,1000}$/.test(v)) erreurs.jeton = "Jeton d'accès invalide."; else aEcrire.push(["wa.jeton", v]); }
+      if (b.actif != null && typeof b.actif !== "boolean") erreurs.actif = "Choix invalide.";
+      if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+      if (aEcrire.some(([c]) => c === "wa.jeton") && !masterKeyPresente(env)) return json({ error: "Ajoutez d'abord MASTER_KEY dans Cloudflare (page « Première installation »)." }, 400);
+      for (const [c, v] of aEcrire) { await ecrireReglage(env, c, v, user.id); modifies.push(c); }
+      if (b.actif != null) {
+        const cfg = await configWhatsapp(env);
+        if (b.actif && (!cfg.jeton || !cfg.numeroId)) return json({ error: "Enregistrez d'abord l'identifiant du numéro et le jeton.", erreurs: { actif: "Réglages manquants." } }, 400);
+        await ecrireReglage(env, "wa.actif", b.actif ? "1" : "0", user.id); modifies.push("wa.actif=" + (b.actif ? "1" : "0"));
+      }
+      await journal(env, user, "whatsapp:reglages", { modifies });
+      return json({ ok: true });
+    }
+    if (path === "/api/admin/whatsapp/tester" && method === "POST") {
+      if (!estSuperAdmin(user)) return json({ error: "Seul le super-administrateur peut envoyer un test." }, 403);
+      if (!(await limite(env, "watest:" + user.id, 10, 3600_000))) return tropDeTentatives();
+      const b = await req.json().catch(() => ({}));
+      const to = versInternational(normaliserWhatsapp(b.numero) || b.numero), type = b.type === "abonnement" ? "abonnement" : "inscription";
+      if (!to) return json({ error: "Vérifiez les champs en rouge.", erreurs: { numero: "Numéro ivoirien : 10 chiffres (ex. 07 12 34 56 78)." } }, 400);
+      const cfg = await configWhatsapp(env);
+      if (!cfg.jeton || !cfg.numeroId || !cfg.modeles[type]) return json({ error: "Enregistrez d'abord l'identifiant du numéro, le jeton et le nom du modèle." }, 400);
+      try {
+        await envoyerModele(env, cfg, to, cfg.modeles[type], type === "abonnement" ? ["KOUADIO Marie", "l'année scolaire"] : ["KOUADIO Marie"]);
+        await journal(env, user, "whatsapp:test", { type, ok: true });
+        return json({ ok: true });
+      } catch (e) {
+        await journal(env, user, "whatsapp:test", { type, ok: false, code: e.code || e.status || "reseau" });
+        return json({ error: `WhatsApp a refusé l'envoi (${e.status || "réseau"}${e.code ? ", code " + e.code : ""}). Vérifiez le numéro de test, le jeton et le nom du modèle (approuvé par Meta).` }, 502);
+      }
     }
 
     // Aide par l'IA : clé Anthropic (chiffrée, jamais renvoyée en clair), interrupteur, utilisation

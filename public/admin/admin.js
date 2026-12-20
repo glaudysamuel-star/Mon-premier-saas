@@ -636,6 +636,7 @@ async function vueReglages() {
         <small>Bouton noir « TikTok » sur l'accueil de tous les inscrits. Vide : pas de bouton.</small><small class="err" hidden></small></label>
       ${r.superadmin ? `<button class="btn btn-accent btn-sm">Enregistrer</button>` : ""}</form>
     <div id="carteIA"></div>
+    <div id="carteWA"></div>
     ${r.superadmin ? `<div class="card"><h2>Sauvegarde</h2>
       <p class="small">Cloudflare garde automatiquement l'historique de la base pendant 7 jours. Une fois par mois, téléchargez aussi une sauvegarde complète et gardez-la en lieu sûr (Google Drive personnel, clé USB).</p>
       <p class="small muted" style="margin:6px 0 10px">Ce fichier contient les données de tous les enseignants : ne l'envoyez jamais sur WhatsApp ni par email.</p>
@@ -649,6 +650,7 @@ async function vueReglages() {
     catch (e) { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); }
   };
   await carteIA();
+  await carteWA();
 }
 
 // Aide par l'IA (fiches de leçon CM1-CM2) : clé Anthropic chiffrée, interrupteur, utilisation des 30 derniers jours
@@ -678,10 +680,51 @@ async function carteIA() {
   };
 }
 
+async function carteWA() {
+  const zone = $("#carteWA"); if (!zone) return;
+  const w = await api("/api/admin/whatsapp");
+  const lecture = w.superadmin ? "" : "disabled";
+  const nb = (type, statut) => (w.envois30.find((x) => x.type === type && x.statut === statut) || {}).n || 0;
+  const champ = (nom, label, val, aide, extra = "") => `<label class="field" data-champ="${nom}"><span>${label}</span><input class="input" name="${nom}" value="${esc(val || "")}" ${extra} ${lecture}><small>${aide}</small><small class="err" hidden></small></label>`;
+  zone.innerHTML = `<form class="card" id="fWA" novalidate><h2>Messages WhatsApp automatiques</h2>
+    <p class="small muted" style="margin-bottom:10px">Un message de bienvenue à l'inscription et un message de confirmation après chaque paiement, seulement aux enseignants qui l'ont accepté (case à l'inscription ou dans « Mon compte »). Envoi par l'API officielle de WhatsApp (Meta), avec des modèles approuvés par Meta.</p>
+    ${w.masterKey ? "" : `<p class="small" style="color:#B3261E;margin-bottom:8px">MASTER_KEY manque dans Cloudflare : le jeton ne peut pas être enregistré.</p>`}
+    ${w.illisible ? `<p class="small" style="color:#B3261E;margin-bottom:8px">Le jeton enregistré ne se lit plus (MASTER_KEY a changé) : enregistrez-le de nouveau.</p>` : ""}
+    ${champ("numeroId", "Identifiant du numéro (Phone number ID)", w.numeroId, "Dans le tableau de bord Meta : WhatsApp → Configuration de l'API.", 'inputmode="numeric"')}
+    <label class="field" data-champ="jeton"><span>Jeton d'accès (utilisateur système)</span>
+      <input class="input" name="jeton" type="password" autocomplete="off" placeholder="${w.jeton ? esc(w.jeton) : "EAA…"}" ${lecture}>
+      <small>Jeton permanent d'un utilisateur système (Paramètres de l'entreprise → Utilisateurs système). Chiffré, jamais réaffiché. Laissez vide pour garder le jeton actuel.</small><small class="err" hidden></small></label>
+    ${champ("modeleInscription", "Modèle « bienvenue » (nom exact)", w.modeles.inscription, "Modèle approuvé par Meta, avec {{1}} = nom de l'enseignant.")}
+    ${champ("modeleAbonnement", "Modèle « paiement reçu » (nom exact)", w.modeles.abonnement, "Modèle approuvé par Meta, avec {{1}} = nom, {{2}} = formule payée.")}
+    ${champ("langue", "Langue des modèles", w.langue, "Code de langue choisi dans Meta pour les modèles, par exemple fr.")}
+    <label class="field" data-champ="actif" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="actif" ${w.actif ? "checked" : ""} ${lecture}> <span>Messages automatiques en service</span><small class="err" hidden></small></label>
+    <p class="small" style="margin:8px 0">30 derniers jours : bienvenue <b>${nb("inscription", "envoye")}</b> envoyé(s)${nb("inscription", "echec") ? `, <b style="color:#B3261E">${nb("inscription", "echec")}</b> échec(s)` : ""} ; paiement reçu <b>${nb("abonnement", "envoye")}</b> envoyé(s)${nb("abonnement", "echec") ? `, <b style="color:#B3261E">${nb("abonnement", "echec")}</b> échec(s)` : ""}. Le détail des échecs est dans Journaux → Erreurs.</p>
+    ${w.superadmin ? `<button class="btn btn-accent btn-sm">Enregistrer</button>` : ""}</form>
+    ${w.superadmin ? `<form class="card" id="fWAtest" novalidate><h2>Envoyer un message de test</h2>
+      <label class="field" data-champ="numero"><span>Votre numéro WhatsApp</span><input class="input" name="numero" inputmode="tel" placeholder="07 12 34 56 78"><small class="err" hidden></small></label>
+      <label class="field"><span>Modèle</span><select class="input" name="type"><option value="inscription">Bienvenue</option><option value="abonnement">Paiement reçu</option></select></label>
+      <button class="btn btn-ghost btn-sm">Envoyer le test</button></form>` : ""}`;
+  const erreursForm = (f, e) => { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); };
+  $("#fWA").onsubmit = async (ev) => {
+    ev.preventDefault(); const f = ev.target;
+    f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
+    const corps = { actif: f.actif.checked };
+    for (const k of ["numeroId", "jeton", "modeleInscription", "modeleAbonnement", "langue"]) if (f[k].value.trim()) corps[k] = f[k].value.trim();
+    try { await api("/api/admin/whatsapp", { method: "POST", body: JSON.stringify(corps) }); toast("Messages WhatsApp enregistrés."); await carteWA(); }
+    catch (e) { erreursForm(f, e); }
+  };
+  const ft = $("#fWAtest");
+  if (ft) ft.onsubmit = async (ev) => {
+    ev.preventDefault(); ft.querySelectorAll(".err").forEach((e) => { e.hidden = true; });
+    try { await api("/api/admin/whatsapp/tester", { method: "POST", body: JSON.stringify({ numero: ft.numero.value, type: ft.type.value }) }); toast("Message de test envoyé. Regardez votre WhatsApp."); }
+    catch (e) { erreursForm(ft, e); }
+  };
+}
+
 // ---------- Journaux ----------
 const ACTIONS = { "paiement:reglages": "Réglages de paiement", "paiement:test_connexion": "Test de connexion SasPay", "commande:verifier": "Vérification d'un paiement",
   "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:fiches": "Fiches ajoutées", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
-  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée", "parrainage:reglages": "Règles du parrainage", "ecole:verification": "Vérification d'une école", "ia:reglages": "Aide par l'IA" };
+  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée", "parrainage:reglages": "Règles du parrainage", "ecole:verification": "Vérification d'une école", "ia:reglages": "Aide par l'IA", "whatsapp:reglages": "Messages WhatsApp", "whatsapp:test": "Test WhatsApp" };
 async function vueJournaux(params) {
   const onglet = params.get("voir") || "actions";
   const j = await api("/api/admin/journaux");
