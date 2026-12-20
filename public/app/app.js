@@ -515,13 +515,13 @@ async function autoriserFiche(type, ficheId) {
   return null;
 }
 // Aperçu d'une fiche pas encore débloquée (demande du propriétaire, 20/12/2026) : un site ne peut pas empêcher une capture
-// d'écran, alors on ne montre rien à recopier : l'en-tête et la moitié droite sont lisibles, la moitié gauche est floutée dès l'ouverture (voile dans
+// d'écran, alors on ne montre rien à recopier : l'en-tête est lisible, la moitié gauche est floutée dès l'ouverture, la droite légèrement (voile dans
 // le filigrane, gardé quand la fiche est redessinée). Filigrane au nom et au numéro de l'enseignant, fiche visible 30 secondes puis floutée,
 // floutée aussi dès que l'application passe en arrière-plan (aperçu des applications récentes). Recharger la page relance l'aperçu.
 const APERCU_SECONDES = 30;
 function apercuLimite(fiche, wrap) {
   const u = state.user || {}, marque = [u.nom || u.name, u.whatsapp ? telAffiche(u.whatsapp) : ""].filter(Boolean).join(" · ");
-  fiche.insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true"><div class="voile"></div>${`<span>APERÇU – FICHÉO${marque ? ` · ${esc(marque)}` : ""}</span>`.repeat(60)}</div>`);
+  fiche.insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true"><div class="voile"></div><div class="voile voile-leger"></div>${`<span>APERÇU – FICHÉO${marque ? ` · ${esc(marque)}` : ""}</span>`.repeat(60)}</div>`);
   wrap.insertAdjacentHTML("beforebegin", `<p class="small muted apercu-info">Aperçu : une partie de la fiche est floutée. Débloquez l’impression pour voir toute la fiche.</p>`);
   const finir = () => {
     if (!wrap.isConnected || !document.body.classList.contains("print-locked") || wrap.classList.contains("apercu-fini")) return;

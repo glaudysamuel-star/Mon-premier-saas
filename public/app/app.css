@@ -388,8 +388,9 @@ textarea.input.short { min-height: 64px; }
 .fiche { position: relative; }
 .filigrane { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 46px 34px; padding: 20px; z-index: 5; }
 .filigrane span { font: 800 30px var(--font-title); color: rgba(36,59,122,.16); white-space: nowrap; transform: rotate(-30deg); position: relative; z-index: 1; }
-/* Aperçu verrouillé : sous l'en-tête, la moitié gauche est floutée, la droite reste claire (choix du propriétaire) */
+/* Aperçu verrouillé : sous l'en-tête, la moitié gauche est floutée, la droite légèrement (choix du propriétaire) */
 .filigrane .voile { position: absolute; left: 0; width: 50%; top: 18%; bottom: 0; -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); background: rgba(255,255,255,.3); }
+.filigrane .voile-leger { left: 50%; width: auto; right: 0; -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); background: rgba(255,255,255,.15); }
 body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .print-locked-msg { display: none; }
 /* Aperçu verrouillé : flouté après 30 secondes (app.js, apercuLimite) */
