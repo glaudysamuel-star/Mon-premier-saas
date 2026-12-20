@@ -32,4 +32,4 @@ Fichéo, toute l'école dans un seul outil. Et abonnez-vous !
 
 ---
 
-Repères sans voix (secondes) : 0 intro · 6,2 ouvrir · 13,7 nouvelle fiche · 16,4 l'en-tête · 22,1 la leçon du guide · 30,5 séance, matériel, durée · 36,3 le contenu · 48,8 enregistré · 55,9 imprimer · 63 aide par l'IA · 69,3 WhatsApp · 83,4 fin.
+Repères avec la voix (secondes) : 0 intro · 6,4 ouvrir · 13 nouvelle fiche · 14,9 l'en-tête · 20,3 la leçon du guide · 26,4 séance, matériel, durée · 31,5 le contenu · 41,6 enregistré · 47,1 imprimer · 53,3 aide par l'IA · 58,2 WhatsApp · 71,3 fin.
