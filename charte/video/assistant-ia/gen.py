@@ -2,7 +2,7 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-DEBUTS = []  # voix à recevoir (texte dans VOIX.md)
+DEBUTS = [(0.0, 4.13), (4.61, 7.65), (8.08, 10.07), (10.69, 17.41), (17.77, 22.93), (23.39, 27.57), (28.05, 32.82), (33.30, 35.93), (36.37, 48.65), (49.12, 52.10)]  # voix MiniMax reçue le 20/12/2026 (52,3 s)
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)
@@ -114,8 +114,8 @@ SCENES = {
   <div class="abs cadre" style="left:128px;top:1036px;width:318px;height:250px;--d:0.6s"></div>''' + chip(560, 980, "Question toute prête", 0.9, fs=30) + chip(560, 1120, "ou la vôtre", 2.2, False) + FICTIF,
  "question": badge(3, "Envoyer") + tel("cap-question.png", 90, 660, 0.15) + '''
   <div class="abs cadre" style="left:110px;top:1300px;width:400px;height:92px;--d:0.6s"></div>
-  <div class="abs cadre" style="left:385px;top:1402px;width:114px;height:56px;--d:3.4s"></div>
-  <div class="abs tap" style="left:420px;top:1410px;--d:3.9s"></div>''' + FICTIF,
+  <div class="abs cadre" style="left:385px;top:1402px;width:114px;height:56px;--d:5.4s"></div>
+  <div class="abs tap" style="left:420px;top:1410px;--d:5.9s"></div>''' + FICTIF,
  "reponse": badge(4, "Réponse") + tel("cap-reponse.png", 90, 660, 0.15) + chip(560, 900, "En quelques secondes", 1.0, fs=30) + chip(560, 1040, "En français simple", 2.2, False, 30) + chip(560, 1180, "On continue ?", 4.0, False, 30) + '<div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple de réponse</div>',
  "limite": '''
   <div class="abs compteur pop" style="left:300px;top:560px;--d:0.3s">20<small>questions par jour</small></div>''' + chip(250, 980, "Tous les comptes ✓", 1.6, fs=44) + chip(220, 1120, "Même en essai gratuit ✓", 2.8, False, 44) + '''
