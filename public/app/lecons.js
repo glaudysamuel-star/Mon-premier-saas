@@ -12,7 +12,7 @@
 // Utilise app.js ($, ic, esc, update, state…), plans.js (dateFr, dateCourte) et repartition.js (rpMatieres, rpSemaines, rpTexte).
 "use strict";
 
-const LC_NIVEAUX = ["CM1", "CM2"]; // modèle APC : CM1 et CM2 seulement (pas de PNAPAS dans ces classes)
+const LC_NIVEAUX = ["CM1", "CM2"]; // modèle APC : CM1 et CM2 seulement (pas de PNAPAS) ; même liste que NIVEAUX_APC (app.js, chargé après)
 const LC_MAX = 120; // fiches par classe (le document de la classe reste léger)
 const LC_HAB_MAX = 8, LC_DER_MAX = 15;
 const LC_LIM = { lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };

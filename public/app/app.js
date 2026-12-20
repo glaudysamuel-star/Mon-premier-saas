@@ -13,6 +13,10 @@ const niveauClasse = (d) => (NIVEAUX.includes(d.niveau) ? d.niveau : niveauDuTex
 // la classe sert à l'appel, à la liste de classe et aux effectifs vus par l'école et l'inspection.
 const PRESCO = { PS: "Petite section", MS: "Moyenne section", GS: "Grande section" };
 const estPresco = (d) => Object.prototype.hasOwnProperty.call(PRESCO, d?.niveau);
+// CM1 et CM2 : pas de PNAPAS (plans de session, test ASER, fiches de réflexion) ; leurs leçons se préparent avec la fiche APC (lecons.js)
+const NIVEAUX_APC = ["CM1", "CM2"];
+const estApc = (d) => NIVEAUX_APC.includes(niveauClasse(d || {}));
+const groupeCartes = (d) => (estPresco(d) ? "presco" : estApc(d) ? "apc" : "pnapas");
 const nivPresco = (n) => Object.prototype.hasOwnProperty.call(PRESCO, n);
 // Âge en années révolues à une date donnée (par défaut aujourd'hui) ; null si la date de naissance est absente ou invalide
 function ageEleve(dateNaissance, le = new Date()) {
@@ -1012,6 +1016,7 @@ function renderClass(id) {
       <span class="badge mango">${ic("edit")}</span>
       <span class="grow"><h2>Notes et moyennes</h2><span class="muted">Saisissez les notes des compositions : moyennes, rangs et fiches de résultats sont calculés pour vous.</span></span>
       ${ic("chev", "ic chev")}</a>
+${estApc(d) ? "" : `
     <a class="card class-card" href="#/classe/${id}/plans">
       <span class="badge">${ic("cal")}</span>
       <span class="grow"><h2>Plans de session</h2><span class="muted">Préparez votre semaine, repartez de la précédente et imprimez la fiche.</span></span>
@@ -1019,7 +1024,7 @@ function renderClass(id) {
     <a class="card class-card" href="#/classe/${id}/reflexions">
       <span class="badge mango">${ic("bulb")}</span>
       <span class="grow"><h2>Fiches de réflexion</h2><span class="muted">Faites le point sur votre semaine : aspects positifs, à améliorer, suggestions.</span></span>
-      ${ic("chev", "ic chev")}</a>
+      ${ic("chev", "ic chev")}</a>`}
     <a class="card class-card" href="#/classe/${id}/presences">
       <span class="badge">${ic("check")}</span>
       <span class="grow"><h2>Présences</h2><span class="muted">Faites l’appel matin et après-midi : Fichéo compte les absences et remplit le registre du mois.</span></span>
@@ -1040,10 +1045,11 @@ function renderClass(id) {
       <span class="badge">${ic("users")}</span>
       <span class="grow"><h2>Groupes d’EPS</h2><span class="muted">Fichéo forme des groupes équilibrés filles et garçons, vous ajustez et imprimez la fiche.</span></span>
       ${ic("chev", "ic chev")}</a>
+${estApc(d) ? `<p class="muted small" style="margin:4px 4px 16px" id="noteApc">Classe de ${esc(niveauClasse(d))} : pas de fiches PNAPAS (plans de session, test ASER, fiches de réflexion). Préparez vos leçons avec les fiches de leçon APC.</p>` : `
     <a class="card class-card" href="#/classe/${id}/aser">
       <span class="badge orange">${ic("chart")}</span>
       <span class="grow"><h2>Test ASER</h2><span class="muted">Faites passer le test élève par élève, Fichéo calcule les totaux et prépare la fiche officielle.</span></span>
-      ${ic("chev", "ic chev")}</a>
+      ${ic("chev", "ic chev")}</a>`}
     `}
 
     <button id="delClass" class="btn btn-text danger">${ic("trash")} Supprimer cette classe</button>`);
@@ -1059,9 +1065,9 @@ function renderClass(id) {
     });
   });
   $("#niveau").onchange = (ev) => {
-    const avant = estPresco(c.data);
+    const avant = groupeCartes(c.data);
     update(id, (d) => { d.niveau = ev.target.value; });
-    if (avant !== estPresco(c.data)) { const y = scrollY; renderClass(id); scrollTo(0, y); return; } // les cartes changent (préscolaire)
+    if (avant !== groupeCartes(c.data)) { const y = scrollY; renderClass(id); scrollTo(0, y); return; } // les cartes changent (préscolaire, CM1-CM2)
     drawPupils(id);
   }; // le matricule n'existe qu'au CM2
   $("#addPupil").onclick = () => {
@@ -1075,6 +1081,16 @@ function renderClass(id) {
     c.deleted = true; c.updatedAt = Date.now(); markDirty(id); toast("Classe supprimée."); location.hash = "#/";
   };
   drawPupils(id);
+}
+
+// Lien direct vers une fiche PNAPAS d'une classe de CM1 ou de CM2 : message clair au lieu de l'écran
+function horsPnapas(hash) {
+  const m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/(?:plans$|plan\/|reflexions$|reflexion\/|aser(?:$|\/|-fiche$))/), c = m && state.store.classes[m[1]];
+  if (!c || c.deleted || !estApc(c.data)) return false;
+  document.body.classList.remove("print-mode");
+  setView(`<a href="#/classe/${m[1]}" class="btn btn-text back">${ic("back")} ${esc(c.data.classe || "Ma classe")}</a>
+    <div class="alert alert-info" id="horsPnapas">Au CM1 et au CM2, il n’y a pas de fiches PNAPAS (plans de session, test ASER, fiches de réflexion). Préparez vos leçons avec les <a href="#/classe/${m[1]}/lecons">fiches de leçon APC</a>.</div>`);
+  return true;
 }
 
 function update(id, fn) {
@@ -1228,6 +1244,7 @@ function render() {
   if (location.hash === "#/parrainage") return renderCompte(true);
   const mp = location.hash.match(/^#\/paiement\/(cmd_[a-f0-9]{20})$/);
   if (mp) return renderPaiement(mp[1]);
+  if (horsPnapas(location.hash)) return;
   if (routeAser(location.hash)) return;
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;

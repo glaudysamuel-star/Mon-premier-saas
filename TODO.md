@@ -107,7 +107,7 @@
   - [ ] Côté propriétaire : faire relire un mois par un enseignant de chaque cycle (CP, CE, CM) ; EPS du CE1 absente du guide reçu (si une progression existe, l'envoyer)
 - [x] Fiches de leçon APC (CM1 et CM2 seulement ; du CP1 au CE2 : PNAPAS) : en-tête rempli par Fichéo (date, niveau, semaine d'après la date, leçon de la Répartition mensuelle, documentation et durée de la fiche précédente), habiletés, situation d'apprentissage, déroulement, fiche A4 portrait (20/12/2026)
   - [ ] Côté propriétaire : envoyer l'emploi du temps officiel (durée de chaque séance par discipline et par niveau) pour proposer la durée dès la première fiche ; faire tester par un enseignant de CM
-  - [ ] Côté propriétaire : au CM1 et au CM2, faut-il masquer les fiches PNAPAS (plans de session, ASER, fiches de réflexion) ?
+  - [x] Fiches PNAPAS (plans de session, ASER, fiches de réflexion) masquées au CM1 et au CM2 (20/12/2026)
   - [ ] Étape suivante : remplir habiletés, situation d'apprentissage et déroulement avec une IA (côté serveur, clé jamais dans le navigateur, limite par jour, « proposition à vérifier ») : choisir le fournisseur, lire sa documentation officielle et ses tarifs, autoriser son adresse dans le réseau
 - [x] Exports Excel : liste de la classe (gratuite) et tableau récapitulatif (16/12/2026)
 - [x] Effectifs prévisionnels de fin de trimestre (fiche du directeur) et certificat de scolarité imprimé par l'enseignant (16/12/2026)

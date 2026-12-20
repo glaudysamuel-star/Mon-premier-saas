@@ -10,7 +10,7 @@ const { ok, section, fin } = suite("31-lecons");
 
 function module() {
   const NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
-  const ctx = vm.createContext({ heureFiable: () => ({ now: Date.UTC(2026, 11, 16) }), niveauClasse: (d) => (NIVEAUX.includes(d.niveau) ? d.niveau : "") });
+  const ctx = vm.createContext({ NIVEAUX_APC: ["CM1", "CM2"], heureFiable: () => ({ now: Date.UTC(2026, 11, 16) }), niveauClasse: (d) => (NIVEAUX.includes(d.niveau) ? d.niveau : "") });
   const lire = (f) => fs.readFileSync(path.join(__dirname, "../public/app", f), "utf8");
   return vm.runInContext(lire("progressions.js") + "\n" + lire("repartition.js") + "\n" + lire("lecons.js") + "\n;({ rpOfficiel, lcSemaineDe, lcSemaine, lcGuide, lcLecon })", ctx);
 }
@@ -54,6 +54,13 @@ function module() {
     await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${id}"]`);
     await p.click(`a[href="#/classe/${id}"]`); await p.waitForSelector("#niveau");
     ok(await p.isVisible(`a[href="#/classe/${id}/lecons"]`), "Ma classe (CM1) : carte « Fiches de leçon (APC) »");
+    ok(!(await p.$(`a[href="#/classe/${id}/plans"]`)) && !(await p.$(`a[href="#/classe/${id}/reflexions"]`)) && !(await p.$(`a[href="#/classe/${id}/aser"]`)) && await p.isVisible("#noteApc"),
+      "CM1 : pas de fiches PNAPAS (plans de session, fiches de réflexion, test ASER), une phrase l'explique");
+    for (const lien of ["plans", "aser", "aser-fiche", "reflexions"]) {
+      await p.goto(`${B}/app/#/classe/${id}/${lien}`); await p.waitForSelector("#horsPnapas");
+    }
+    ok(/pas de fiches PNAPAS/.test(await p.textContent("#horsPnapas")) && await p.$(`#horsPnapas a[href="#/classe/${id}/lecons"]`), "CM1, lien direct vers une fiche PNAPAS : message clair et renvoi vers les fiches de leçon APC");
+    await p.goto(`${B}/app/#/classe/${id}`); await p.waitForSelector("#niveau");
     await p.click(`a[href="#/classe/${id}/lecons"]`); await p.waitForSelector("#newLecon");
     ok(/Aucune fiche/.test(await p.textContent("#view")), "liste vide : message simple");
     await p.click("#newLecon"); await p.waitForSelector("#lcLecon");
@@ -114,6 +121,10 @@ function module() {
     section("Du CP1 au CE2 (PNAPAS), classe sans niveau et accès expiré");
     await p.goto(`${B}/app/#/classe/${idCp}`); await p.waitForSelector("#niveau");
     ok(!(await p.$(`a[href="#/classe/${idCp}/lecons"]`)) && await p.isVisible(`a[href="#/classe/${idCp}/plans"]`), "classe de CP1 : pas de carte « Fiches de leçon », les plans de session restent");
+    ok(await p.isVisible(`a[href="#/classe/${idCp}/aser"]`) && await p.isVisible(`a[href="#/classe/${idCp}/reflexions"]`) && !(await p.$("#noteApc")), "classe de CP1 : test ASER et fiches de réflexion présents");
+    await p.selectOption("#niveau", "CM2"); await p.waitForSelector("#noteApc");
+    ok(!(await p.$(`a[href="#/classe/${idCp}/plans"]`)) && await p.isVisible(`a[href="#/classe/${idCp}/lecons"]`), "niveau changé en CM2 : les cartes changent aussitôt");
+    await p.selectOption("#niveau", "CP1"); await p.waitForSelector(`a[href="#/classe/${idCp}/plans"]`);
     await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector(".alert");
     ok(/pour le CM1 et le CM2/.test(await p.textContent(".alert")) && !(await p.$("#newLecon")) && await p.$(`.alert a[href="#/classe/${idCp}/plans"]`),
       "lien direct en CP1 : message clair, renvoi vers les plans de session (PNAPAS), aucune fiche créée");
