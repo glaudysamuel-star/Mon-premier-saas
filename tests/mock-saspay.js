@@ -40,7 +40,7 @@ http.createServer(async (req, res) => {
   if (p === "/anthropic/v1/messages" && req.method === "POST") {
     const b = JSON.parse(body || "{}"), msg = String(b.messages?.[0]?.content || "");
     const cle = String(req.headers["x-api-key"] || auth.replace(/^Bearer /, "")); // le kit officiel envoie la clé en « Authorization: Bearer »
-    anthropic.push({ cle: cle.slice(0, 12), version: req.headers["anthropic-version"] || "", model: b.model, format: b.output_config?.format?.type, thinking: b.thinking?.type, msg });
+    anthropic.push({ cle: cle.slice(0, 12), version: req.headers["anthropic-version"] || "", model: b.model, format: b.output_config?.format?.type, thinking: b.thinking?.type, msg, effort: b.output_config?.effort, cache: !!(b.system || [])[0]?.cache_control, systeme: Array.isArray(b.system) ? b.system.map((x) => x.text).join("\n").slice(-1500) : "" });
     const erreur = (code, type) => send(res, code, { type: "error", error: { type, message: "imitation" } });
     if (!cle.startsWith("sk-ant-")) return erreur(401, "authentication_error");
     if (/CLE/.test(msg)) return erreur(401, "authentication_error");
@@ -48,6 +48,14 @@ http.createServer(async (req, res) => {
     const usage = { input_tokens: 900, output_tokens: 1200 };
     const base = { id: "msg_" + uuid().replace(/-/g, "").slice(0, 20), type: "message", role: "assistant", model: b.model, stop_sequence: null, usage };
     if (/REFUS/.test(msg)) return send(res, 200, { ...base, content: [{ type: "text", text: "Je ne peux pas." }], stop_reason: "refusal", stop_details: { category: "general_harms" } });
+    // Assistant de support (pas de format JSON imposé) : répond d'après la dernière question
+    if (!b.output_config?.format) {
+      const q = String(b.messages?.at(-1)?.content || ""), sys = (b.system || []).map((x) => x.text).join("\n");
+      if (/SUPPORT-REFUS/.test(q)) return send(res, 200, { ...base, content: [{ type: "text", text: "" }], stop_reason: "refusal", stop_details: { category: "general_harms" } });
+      if (/SUPPORT-PANNE/.test(q)) return erreur(500, "api_error");
+      const essai = (sys.match(/Accès : ([^\n]*)/) || [])[1] || "";
+      return send(res, 200, { ...base, content: [{ type: "text", text: `**Bonjour** ! Réponse d'imitation à : ${q.slice(0, 60)}. Échanges : ${b.messages.length}. ${essai}` }], stop_reason: "end_turn" });
+    }
     const fiche = {
       habiletes: [{ habilete: "Identifier", contenu: "les parties du corps humain" }, { habilete: "Nommer", contenu: "la tête, le tronc et les membres" }, { habilete: "", contenu: "" }],
       situation: "Pendant la récréation, Awa se blesse au genou. Ses camarades veulent savoir comment s'appelle chaque partie du corps. " + "x".repeat(2000),

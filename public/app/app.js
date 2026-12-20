@@ -59,6 +59,7 @@ const IC = {
   etoile: '<path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9L12 2.8Z"/>',
   lock: '<path d="M12 2a5 5 0 0 1 5 5v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3Zm0 9a1.5 1.5 0 0 0-1 2.6V18a1 1 0 1 0 2 0v-2.4A1.5 1.5 0 0 0 12 13Z"/>',
   download: '<path d="M11 4h2v8.6l3.3-3.3 1.4 1.4L12 16.4l-5.7-5.7 1.4-1.4 3.3 3.3V4zM5 18h14v2H5z"/>',
+  bulle: '<path d="M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6.6l-4.8 3.6A1 1 0 0 1 6 21v-3H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm3 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/>',
   chev: '<path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"/>',
 };
 const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
@@ -899,6 +900,10 @@ function renderCompte(versParrainage = false) {
       <div class="kv"><span class="muted">Email (Google)</span><span style="overflow-wrap:anywhere;text-align:right">${esc(u.email || "")}</span></div>
       <button class="btn btn-primary btn-sm" type="submit" style="margin-top:10px">Enregistrer</button></form>
     ${installPossible() ? `<div class="card" id="installCompte"><b class="card-t">Fichéo sur l’écran d’accueil</b><p class="muted small" style="margin:6px 0 10px">Ouvrez Fichéo d’un toucher, comme une application.</p><button class="btn btn-ghost btn-sm" data-installer>${ic("phone")} Installer Fichéo</button></div>` : ""}
+    <a class="card class-card" href="#/aide" id="carteAide">
+      <span class="badge">${ic("bulle")}</span>
+      <span class="grow"><h2>Poser une question</h2><span class="muted">L’assistant Fichéo vous répond tout de suite, jour et nuit.</span></span>
+      ${ic("chev", "ic chev")}</a>
     <a class="card class-card" href="#/avis" id="carteAvis">
       <span class="badge mango">${ic("etoile")}</span>
       <span class="grow"><h2>Mon avis sur Fichéo</h2><span class="muted">Notez l’application et dites-nous ce que vous en pensez.</span></span>
@@ -1376,6 +1381,7 @@ function render() {
   if (location.hash === "#/abonnement/lecons") return renderAbonnement("lecons");
   if (location.hash === "#/compte") return renderCompte();
   if (location.hash === "#/avis") return renderAvis();
+  if (location.hash === "#/aide") return renderAide();
   if (location.hash === "#/parrainage") return renderCompte(true);
   const mp = location.hash.match(/^#\/paiement\/(cmd_[a-f0-9]{20})$/);
   if (mp) return renderPaiement(mp[1]);
@@ -1406,6 +1412,7 @@ async function boot() {
   document.addEventListener("click", (e) => { if (!$("#userMenu").contains(e.target)) $("#userMenu").hidden = true; });
   $("#logout").onclick = logout;
   $("#menuCompte").onclick = () => { $("#userMenu").hidden = true; };
+  $("#menuAide").onclick = () => { $("#userMenu").hidden = true; };
   $("#menuParrainage").onclick = () => { $("#userMenu").hidden = true; };
   // Changer de page referme une fenêtre restée ouverte (détails d'un élève, liste collée…)
   window.addEventListener("hashchange", () => { document.querySelectorAll(".sheet-bg").forEach((x) => x.remove()); render(); });

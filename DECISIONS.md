@@ -574,3 +574,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Le serveur lit la date de la fiche dans la classe enregistrée (jamais envoyée par le navigateur) et la compare aux mois payés (droits des commandes « lecons », remboursements exclus, plus les 30 derniers jours de la formule en cours). Hors du mois, les autres droits s'appliquent (premiers abonnés, fiche à l'unité) ; sinon un message clair : changer la date ou prendre une fiche à l'unité. Le téléphone reçoit les périodes pour afficher le bon bouton.
 - Limite connue : l'enseignant peut changer la date de la fiche ; la date imprimée sur la fiche est alors fausse pour un autre mois. L'aide par l'IA n'est pas concernée (5 propositions par jour).
 - Pages publiques (tarifs, FAQ, CGV) et vidéo promo mises à jour. Le tutoriel `charte/video/formule-lecons/` dit encore « sans limite » dans la voix : à refaire avec une nouvelle voix.
+
+## Assistant d'aide « Poser une question » (20/12/2026)
+- Demande du propriétaire : un assistant IA qui répond aux questions des utilisateurs. Choix : tous les comptes, 20 questions par jour, Claude Haiku 5.5.
+- Tout passe par le serveur (`/api/support`, `src/support.js`) avec la clé Anthropic déjà enregistrée (chiffrée) dans l'admin ; même interrupteur que l'aide IA.
+- Connaissances : mode d'emploi de l'app + textes des pages FAQ, tarifs et installer (`src/support-pages.js`, généré par `site/build.py`), mis en cache côté Anthropic. Contexte du compte : profil, accès, dates ; jamais d'email, de numéro ni de clé.
+- Le serveur ne garde pas les conversations (seulement le nombre de jetons, pour le coût) ; la conversation reste dans l'onglet (sessionStorage). Les échecs ne comptent pas dans les 20.
+- L'assistant ne fait aucune action sur le compte et ne promet rien : paiement ou problème de compte → WhatsApp.

@@ -17,6 +17,7 @@ import { PROFILS, TYPES_ECOLE, routesEcole, vueMonEcole, changementProfil, opsSu
 import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
 import { IA_PAR_JOUR, IA_MODELE, lireDemande, genererLecon, ErreurIA } from "./ia.js";
+import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -113,6 +114,10 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS ia_generations (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, jour TEXT NOT NULL,
       discipline TEXT, jetons_entree INTEGER NOT NULL DEFAULT 0, jetons_sortie INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS ia_generations_jour ON ia_generations(user_id, jour)`),
+    // Assistant de support (src/support.js) : une ligne par question répondue (quota du jour, coûts) ; le texte n'est pas gardé
+    db.prepare(`CREATE TABLE IF NOT EXISTS support_questions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, jour TEXT NOT NULL,
+      jetons_entree INTEGER NOT NULL DEFAULT 0, jetons_sortie INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS support_questions_jour ON support_questions(user_id, jour)`),
     // Essai gratuit : une fiche de leçon par matière (src/lecons.js)
     db.prepare(`CREATE TABLE IF NOT EXISTS essai_lecons (user_id TEXT NOT NULL, discipline TEXT NOT NULL, fiche_id TEXT NOT NULL, cree_le INTEGER NOT NULL,
       PRIMARY KEY (user_id, discipline))`),
@@ -640,6 +645,7 @@ async function handleApi(req, env, ctx) {
     const ops = [
       env.DB.prepare(`DELETE FROM classes WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM ia_generations WHERE user_id = ?`).bind(user.id),
+      env.DB.prepare(`DELETE FROM support_questions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM impressions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM fiches_debloquees WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM essai_lecons WHERE user_id = ?`).bind(user.id),
@@ -682,6 +688,32 @@ async function handleApi(req, env, ctx) {
       if (raison === "refus") return json({ error: "L'IA n'a pas pu proposer cette fiche. Reformulez la leçon ou remplissez la fiche vous-même." }, 422);
       if (raison === "occupe") return json({ error: "L'aide par l'IA est très demandée en ce moment. Réessayez dans une minute." }, 503);
       return json({ error: "L'aide par l'IA n'a pas répondu. Réessayez dans un instant ; si cela continue, écrivez-nous sur WhatsApp." }, 502);
+    }
+  }
+
+  // ---------- Assistant de support par l'IA : tous les comptes, 20 questions par jour (src/support.js) ----------
+  if (path === "/api/support" && method === "GET") return json(await etatSupport(env, user));
+  if (path === "/api/support" && method === "POST") {
+    const etat = await etatSupport(env, user);
+    const indispo = `L'assistant n'est pas disponible pour le moment. Écrivez-nous sur WhatsApp.`;
+    if (!etat.actif) return json({ error: indispo, ...etat }, 503);
+    if (etat.restantes <= 0) return json({ error: `Vous avez posé vos ${SUPPORT_PAR_JOUR} questions d'aujourd'hui. Revenez demain, ou écrivez-nous sur WhatsApp.`, ...etat }, 429);
+    if (!(await limite(env, "support:" + user.id, 30, 3600_000))) return tropDeTentatives();
+    const { erreur, messages } = lireConversation(await req.json().catch(() => ({})));
+    if (erreur) return json({ error: erreur }, 400);
+    const cle = await lireSecret(env, await lireReglages(env), "ia.anthropic.cle");
+    if (!cle) return json({ error: indispo, ...etat }, 503);
+    try {
+      const { reponse, usage } = await repondreSupport(env, cle, await contexteSupport(env, user), messages);
+      await env.DB.prepare(`INSERT INTO support_questions (user_id, jour, jetons_entree, jetons_sortie, cree_le) VALUES (?, ?, ?, ?, ?)`)
+        .bind(user.id, jourIA(), usage.entree, usage.sortie, Date.now()).run();
+      return json({ reponse, restantes: etat.restantes - 1, parJour: SUPPORT_PAR_JOUR });
+    } catch (e) {
+      const raison = e instanceof ErreurIA ? e.raison : "panne";
+      await noterErreur(env, "ia.support", `${raison} ${e instanceof ErreurIA ? e.detail : e?.name || ""}`);
+      if (raison === "refus") return json({ error: "L'assistant ne peut pas répondre à cette question. Reformulez-la, ou écrivez-nous sur WhatsApp." }, 422);
+      if (raison === "occupe") return json({ error: "L'assistant est très demandé en ce moment. Réessayez dans une minute." }, 503);
+      return json({ error: "L'assistant n'a pas répondu. Réessayez dans un instant ; si cela continue, écrivez-nous sur WhatsApp." }, 502);
     }
   }
 
@@ -825,9 +857,13 @@ async function handleApi(req, env, ctx) {
       const u = await env.DB.prepare(`SELECT COUNT(*) AS n, COUNT(DISTINCT user_id) AS comptes, COALESCE(SUM(jetons_entree), 0) AS entree, COALESCE(SUM(jetons_sortie), 0) AS sortie
         FROM ia_generations WHERE cree_le >= ?`).bind(depuis).first();
       const auj = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE jour = ?`).bind(jourIA()).first();
+      const su = await env.DB.prepare(`SELECT COUNT(*) AS n, COUNT(DISTINCT user_id) AS comptes, COALESCE(SUM(jetons_entree), 0) AS entree, COALESCE(SUM(jetons_sortie), 0) AS sortie
+        FROM support_questions WHERE cree_le >= ?`).bind(depuis).first();
+      const sAuj = await env.DB.prepare(`SELECT COUNT(*) AS n FROM support_questions WHERE jour = ?`).bind(jourIA()).first();
       return json({ actif: r["ia.actif"] === "1", cle: masquer(cle), illisible: !!(r["ia.anthropic.cle"] && !cle), masterKey: masterKeyPresente(env),
         superadmin: estSuperAdmin(user), parJour: IA_PAR_JOUR, modele: IA_MODELE,
-        usage: { aujourdhui: auj.n, jours30: u.n, comptes30: u.comptes, jetonsEntree30: u.entree, jetonsSortie30: u.sortie } });
+        usage: { aujourdhui: auj.n, jours30: u.n, comptes30: u.comptes, jetonsEntree30: u.entree, jetonsSortie30: u.sortie },
+        support: { parJour: SUPPORT_PAR_JOUR, aujourdhui: sAuj.n, jours30: su.n, comptes30: su.comptes, jetonsEntree30: su.entree, jetonsSortie30: su.sortie } });
     }
     if (path === "/api/admin/ia" && method === "POST") {
       if (!estSuperAdmin(user)) return json({ error: "Seul le super-administrateur peut modifier l'aide par l'IA." }, 403);
@@ -1005,6 +1041,33 @@ async function etatIA(env, user) {
   const formuleLecons = now >= (await basculeLecons(env));
   const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND jour = ?`).bind(user.id, jourIA()).first()).n;
   return { actif, abonne, formuleLecons, restantes: Math.max(0, IA_PAR_JOUR - n), parJour: IA_PAR_JOUR };
+}
+
+// Assistant de support : en service (même interrupteur et même clé que l'aide pour les fiches de leçon), questions restantes aujourd'hui
+async function etatSupport(env, user) {
+  const reg = await lireReglages(env);
+  const actif = reg["ia.actif"] === "1" && !!reg["ia.anthropic.cle"] && !user.suspendu;
+  const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM support_questions WHERE user_id = ? AND jour = ?`).bind(user.id, jourIA()).first()).n;
+  return { actif, restantes: Math.max(0, SUPPORT_PAR_JOUR - n), parJour: SUPPORT_PAR_JOUR };
+}
+// Ce que l'assistant sait du compte (dates et droits décidés par le serveur ; jamais d'email, de numéro ni de clé)
+async function contexteSupport(env, user, now = Date.now()) {
+  const a = await accesComplet(env, user, now), L = a.lecons || {};
+  const jour = (t) => (t ? new Date(t - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "");
+  const { results } = await env.DB.prepare(`SELECT json_extract(data, '$.niveau') AS niveau, json_extract(data, '$.annee') AS annee FROM classes WHERE user_id = ? AND deleted = 0`).bind(user.id).all();
+  const statut = { abonne: `abonné à l'année scolaire jusqu'au ${jour(a.abonneJusqua)}`, essai: `en essai gratuit jusqu'au ${jour(a.essaiFin)}`,
+    expire: "essai gratuit terminé, pas d'année scolaire en cours", nouveau: "nouveau compte", suspendu: "compte suspendu (écrire sur WhatsApp)" }[a.statut] || a.statut;
+  return [
+    `Date du jour : ${new Date(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}.`,
+    `Profil : ${user.profil || "enseignant"}.`,
+    `Accès : ${statut}.`,
+    a.fiches ? `Carnet : ${a.fiches} fiche(s) restante(s), valables jusqu'au ${jour(a.fichesJusqua)}.` : "Carnet : aucune fiche.",
+    `Fiches de leçon et aide par l'IA : formule à part à partir du ${jour(L.bascule + 1)}.`
+      + (L.jusqua && L.jusqua > now ? ` Formule « Fiches de leçon + IA » jusqu'au ${jour(L.jusqua)}.` : "")
+      + (L.fondateurJusqua && L.fondateurJusqua > now ? ` Premier abonné : fiches de leçon et IA incluses jusqu'au ${jour(L.fondateurJusqua)}.` : "")
+      + (L.credits ? ` ${L.credits} fiche(s) de leçon à l'unité.` : ""),
+    `Classes : ${results.length ? results.map((c) => `${c.niveau || "niveau non indiqué"}${c.annee ? " (" + c.annee + ")" : ""}`).join(", ") : "aucune"}.`,
+  ].join("\n");
 }
 
 async function noterErreur(env, lieu, e) {

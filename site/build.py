@@ -127,5 +127,29 @@ def build():
         "User-agent: *\nDisallow: /app/\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: " + SITE_URL + "/sitemap.xml\n", encoding="utf-8")
     print("   sitemap.xml, robots.txt")
 
+# Connaissances de l'assistant de support (src/support.js) : texte des pages FAQ, tarifs et installation,
+# refait à chaque construction pour rester fidèle à ce que voient les visiteurs.
+import re
+def texte_page(nom):
+    body = (PAGES / f"{nom}.html").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+    body = body.replace("{{WA_AFFICHE}}", "+225 " + WHATSAPP_AFFICHE).replace("{{WA}}", "WhatsApp").replace("{{EMAIL}}", "(email : voir le site)").replace("{{SITE}}", "").replace("{{MAJ}}", "")
+    body = re.sub(r"<(script|style)\b.*?</\1>", "", body, flags=re.S)
+    body = re.sub(r"<summary[^>]*>", "\nQuestion : ", body)
+    body = re.sub(r"</summary>", "\nRéponse : ", body)
+    body = re.sub(r"<(h[1-4])[^>]*>", "\n## ", body)
+    body = re.sub(r"<li[^>]*>", "\n- ", body)
+    body = re.sub(r"<(p|div|br|details|tr)\b[^>]*>", "\n", body)
+    t = html.unescape(re.sub(r"<[^>]+>", "", body))
+    t = re.sub(r"[ \t]+", " ", t)
+    return re.sub(r"\n\s*\n+", "\n", t).strip()
+
+def connaissances():
+    parts = [f"### Page « {titre} »\n{texte_page(nom)}" for nom, titre in (("faq", "Questions fréquentes"), ("tarifs", "Tarifs"), ("installer", "Installer Fichéo"))]
+    out = ("// FABRIQUÉ par site/build.py à partir de site/pages (faq, tarifs, installer) : ne pas modifier à la main.\n"
+           "export const PAGES_SUPPORT = " + json.dumps("\n\n".join(parts), ensure_ascii=False) + ";\n")
+    (ROOT / "src" / "support-pages.js").write_text(out, encoding="utf-8")
+    print("   src/support-pages.js")
+
 if __name__ == "__main__":
     build()
+    connaissances()

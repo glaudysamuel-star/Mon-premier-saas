@@ -4,6 +4,8 @@ Vos fiches PNAPAS, prêtes en quelques minutes : plan de session hebdomadaire, t
 
 En ligne : https://ficheo.glaudysamuel.workers.dev
 
+- Assistant d'aide « Poser une question » (#/aide) : IA côté serveur, 20 questions par jour, tous les comptes.
+
 ## Ce qu'il y a dans ce dépôt
 | Dossier | Contenu |
 |---|---|
