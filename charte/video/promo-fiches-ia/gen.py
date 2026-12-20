@@ -8,8 +8,8 @@ FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène) — méthode AIDA
  # ATTENTION
- ("Enseignants du CM1 et du CM2 : vous passez encore vos soirées à écrire vos fiches de leçon ?",
-  ["Enseignants du *CM1* et du *CM2* :", "vous passez encore *vos soirées*", "à écrire vos fiches de leçon ?"], "soir"),
+ ("Enseignants, du CP1 au CM2 : vous passez encore vos soirées à écrire vos fiches de leçon ?",
+  ["Enseignants, du *CP1* au *CM2* :", "vous passez encore *vos soirées*", "à écrire vos fiches de leçon ?"], "soir"),
  # INTÉRÊT
  ("Avec Fichéo, la fiche se remplit presque toute seule : la leçon du guide, la séance, le matériel.",
   ["Avec Fichéo, la fiche se remplit", "*presque toute seule* :", "la leçon du guide, la *séance,* le *matériel.*"], "lecon"),

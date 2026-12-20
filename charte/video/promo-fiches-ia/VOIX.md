@@ -6,7 +6,7 @@ Ce texte est aussi dans `gen.py` (liste `P`) : le changer aux deux endroits.
 
 ---
 
-Enseignants du CM1 et du CM2 : vous passez encore vos soirées à écrire vos fiches de leçon ?
+Enseignants, du CP1 au CM2 : vous passez encore vos soirées à écrire vos fiches de leçon ?
 
 Avec Fichéo, la fiche se remplit presque toute seule : la leçon du guide, la séance, le matériel.
 
