@@ -7,7 +7,7 @@ import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, UNITES_LECON, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
-import { basculeLecons, vueLecons, droitLecon, droitIA } from "./lecons.js";
+import { basculeLecons, vueLecons, droitLecon, droitIA, estFicheEssai, prendreEssaiLecon } from "./lecons.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
 import { routesIepp, droitConseiller, droitInspection, opsSuppressionIepp, ieppDuCompte } from "./iepp.js";
 import { anneePassee, classesDeLAnnee } from "./synthese.js";
@@ -113,6 +113,9 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS ia_generations (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, jour TEXT NOT NULL,
       discipline TEXT, jetons_entree INTEGER NOT NULL DEFAULT 0, jetons_sortie INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS ia_generations_jour ON ia_generations(user_id, jour)`),
+    // Essai gratuit : une fiche de leçon par matière (src/lecons.js)
+    db.prepare(`CREATE TABLE IF NOT EXISTS essai_lecons (user_id TEXT NOT NULL, discipline TEXT NOT NULL, fiche_id TEXT NOT NULL, cree_le INTEGER NOT NULL,
+      PRIMARY KEY (user_id, discipline))`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
@@ -639,6 +642,7 @@ async function handleApi(req, env, ctx) {
       env.DB.prepare(`DELETE FROM ia_generations WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM impressions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM fiches_debloquees WHERE user_id = ?`).bind(user.id),
+      env.DB.prepare(`DELETE FROM essai_lecons WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM droits WHERE user_id = ?`).bind(user.id),
       ...suppressionParrainage(env, user.id, anonyme),
       ...opsSuppressionIepp(env, user.id), // avant les secteurs : le rattachement du secteur à l'IEPP part avec lui
@@ -881,6 +885,8 @@ async function handleApi(req, env, ctx) {
     // Fiche de leçon : formule à part à partir du 7 janvier 2027 (src/lecons.js), ou fiche débloquée
     else if (type === "lecon") {
       pendant = (await droitLecon(env, user, a, now)) || "refuse";
+      // Essai : seulement la fiche d'essai de chaque matière
+      if (pendant === "essai" && !(typeof b.fiche === "string" && (await estFicheEssai(env, user.id, b.fiche)))) pendant = "refuse";
       if (pendant === "refuse" && !user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
         const d = await env.DB.prepare(`SELECT origine FROM fiches_debloquees WHERE user_id = ? AND fiche_id = ? AND jusqua > ?`).bind(user.id, b.fiche, now).first();
         if (d) pendant = d.origine === "lecon" ? "unite" : "carnet";
@@ -923,11 +929,19 @@ async function handleApi(req, env, ctx) {
     // Fiche de leçon : formule au mois, premiers abonnés, essai (et jusqu'au 6 janvier 2027 l'année scolaire) ; sinon,
     // à partir du 7 janvier, une fiche de leçon achetée à l'unité (jamais le carnet)
     const unite = type === "lecon" && now >= (await basculeLecons(env));
-    if (type === "lecon" ? await droitLecon(env, user, vueAcces(user, now), now) : vueAcces(user, now).peutImprimer)
-      return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
+    const droit = type === "lecon" ? await droitLecon(env, user, vueAcces(user, now), now) : vueAcces(user, now).peutImprimer;
+    let essaiPris = null;
+    if (droit === "essai" && type === "lecon") {
+      // Essai : une fiche de leçon par matière ; une autre fiche de la même matière passe par le carnet ou les fiches à l'unité
+      const e = await prendreEssaiLecon(env, user.id, fiche, now);
+      if (e.ok) return json({ resultat: "essai", discipline: e.discipline, acces: await accesComplet(env, user, now) });
+      if (e.raison === "introuvable") return json({ error: "Votre fiche n'est pas encore enregistrée. Connectez-vous à internet, attendez « Enregistré », puis réessayez.", resultat: "introuvable" }, 409);
+      essaiPris = e.discipline;
+    } else if (droit) return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
     const r = await debloquerFiche(env, user.id, fiche, type, now, unite ? UNITES_LECON : undefined);
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     const acces = await accesComplet(env, u, now);
+    if (r.resultat === "vide" && essaiPris) return json({ error: "Pendant l'essai gratuit, vous pouvez imprimer une fiche de leçon par matière, et celle de cette matière est déjà utilisée. Choisissez une formule pour imprimer celle-ci.", resultat: "vide", essaiPris, unite, acces }, 409);
     if (r.resultat === "vide") return json({ error: unite ? "Vous n'avez plus de fiche de leçon à l'unité. Choisissez une formule pour imprimer." : "Votre carnet est vide. Choisissez une formule pour imprimer.", resultat: "vide", unite, acces }, 409);
     return json({ resultat: r.resultat, jusqua: r.jusqua, acces });
   }

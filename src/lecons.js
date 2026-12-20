@@ -6,7 +6,7 @@
 //  - ou une fiche de leçon à l'unité (offre « lecon_unite », réserve users.lecons_credits, src/carnet.js UNITES_LECON) ;
 //  - l'année scolaire et le carnet ne couvrent plus les fiches de leçon ni l'IA ;
 //  - premiers abonnés : une année scolaire payée avant le 7 janvier garde les fiches de leçon et l'IA jusqu'à sa fin (31 août) ;
-//  - l'essai gratuit permet toujours d'imprimer des fiches de leçon (pour essayer), pas l'IA.
+//  - l'essai gratuit permet d'imprimer une fiche de leçon par matière (pour essayer, avant comme après le 7 janvier), pas l'IA.
 // Tout est décidé ici, côté serveur ; le téléphone reçoit les dates pour le mode hors ligne.
 
 export const BASCULE_LECONS = Date.UTC(2027, 0, 7);
@@ -34,7 +34,7 @@ export async function vueLecons(env, u, now = Date.now()) {
   const bascule = await basculeLecons(env);
   const credits = u.lecons_credits_jusqua && now < u.lecons_credits_jusqua ? u.lecons_credits || 0 : 0;
   return { bascule, jusqua: u.lecons_jusqua || null, fondateurJusqua: (await fondateurJusqua(env, u.id, bascule)) || null,
-    credits: u.suspendu ? 0 : credits, creditsJusqua: u.lecons_credits_jusqua || null };
+    credits: u.suspendu ? 0 : credits, creditsJusqua: u.lecons_credits_jusqua || null, essai: await essaiLecons(env, u.id) };
 }
 
 // Impression d'une fiche de leçon sans rien débloquer : « lecons », « fondateur », un statut (« abonne », « essai ») ou null.
@@ -52,4 +52,36 @@ export async function droitLecon(env, u, acces, now = Date.now()) {
 export async function droitIA(env, u, acces, now = Date.now()) {
   const d = await droitLecon(env, u, acces, now);
   return !!d && d !== "essai";
+}
+
+// Essai gratuit : une seule fiche de leçon par matière (choix du propriétaire, 20/12/2026). La première fiche imprimée
+// d'une matière devient la fiche d'essai de cette matière (table essai_lecons) : elle se réimprime pendant tout l'essai,
+// même après des corrections ; les autres fiches de cette matière se débloquent avec une formule.
+const MOTIF_LECON = /^([A-Za-z0-9_-]{1,64}):lecon:([A-Za-z0-9_-]{1,64})$/;
+
+// Matières déjà prises pendant l'essai : { matière: identifiant de la fiche }
+export async function essaiLecons(env, userId) {
+  const { results } = await env.DB.prepare(`SELECT discipline, fiche_id FROM essai_lecons WHERE user_id = ?`).bind(userId).all();
+  return Object.fromEntries(results.map((r) => [r.discipline, r.fiche_id]));
+}
+
+export async function estFicheEssai(env, userId, fiche) {
+  return !!(await env.DB.prepare(`SELECT 1 FROM essai_lecons WHERE user_id = ? AND fiche_id = ?`).bind(userId, fiche).first());
+}
+
+// Prend la fiche d'essai d'une matière. La matière est lue dans la classe enregistrée sur le serveur (jamais envoyée par le navigateur).
+// Renvoie { ok: true, discipline } ; { ok: false, discipline, raison: "prise" } (matière déjà utilisée par une autre fiche) ;
+// { ok: false, raison: "introuvable" } (fiche pas encore enregistrée sur le serveur).
+export async function prendreEssaiLecon(env, userId, fiche, now = Date.now()) {
+  const m = MOTIF_LECON.exec(fiche || "");
+  if (!m) return { ok: false, raison: "introuvable" };
+  const l = await env.DB.prepare(
+    `SELECT json_extract(j.value, '$.discipline') AS d FROM classes c, json_each(c.data, '$.lecons') j
+       WHERE c.id = ? AND c.user_id = ? AND c.deleted = 0 AND json_extract(j.value, '$.id') = ? LIMIT 1`
+  ).bind(m[1], userId, m[2]).first();
+  const discipline = l && typeof l.d === "string" && /^[a-z0-9_-]{1,20}$/.test(l.d) ? l.d : null;
+  if (!discipline) return { ok: false, raison: "introuvable" };
+  await env.DB.prepare(`INSERT OR IGNORE INTO essai_lecons (user_id, discipline, fiche_id, cree_le) VALUES (?, ?, ?, ?)`).bind(userId, discipline, fiche, now).run();
+  const r = await env.DB.prepare(`SELECT fiche_id FROM essai_lecons WHERE user_id = ? AND discipline = ?`).bind(userId, discipline).first();
+  return r && r.fiche_id === fiche ? { ok: true, discipline } : { ok: false, discipline, raison: "prise" };
 }

@@ -12,7 +12,7 @@ const { ok, section, fin } = suite("33-formule-lecons");
   const sansBascule = () => sql("DELETE FROM reglages WHERE cle = 'dev.lecons.bascule'");
   try {
     remiseAZero(); sansBascule();
-    for (const t of ["commandes", "droits", "fiches_debloquees", "ia_generations"]) sql(`DELETE FROM ${t}`);
+    for (const t of ["commandes", "droits", "fiches_debloquees", "ia_generations", "essai_lecons"]) sql(`DELETE FROM ${t}`);
     sql("DELETE FROM reglages WHERE cle LIKE 'ia.%'");
     sql("UPDATE users SET fiches_restantes = 0, fiches_jusqua = NULL, lecons_jusqua = NULL, lecons_credits = 0, lecons_credits_jusqua = NULL WHERE id IN ('dev:1', 'dev:2')");
     const A = await session(1), E = await session(2);
@@ -33,8 +33,9 @@ const { ok, section, fin } = suite("33-formule-lecons");
       seance: "Les parties du corps", materiel: "Planche", documentation: "Guide pédagogique", duree: "30 min",
       habiletes: [{ h: "Identifier", c: "les parties du corps" }], situation: "KOUADIO Marie montre une planche à ses camarades.",
       deroulement: [{ phase: "Présentation", ens: "Rappel", strat: "TC", elev: "Répondent" }] };
-    await appel(E, `/api/classes/${id}`, "PUT", { data: { ecole: "EPP Les Flamboyants", iepp: "Divo 3", drena: "Divo", annee: "2026-2027", classe: "CM1 A", niveau: "CM1", eleves: [], lecons: [lecon] }, updatedAt: now });
-    const F = `${id}:lecon:${lid}`, FA = `${id}:aser`;
+    await appel(E, `/api/classes/${id}`, "PUT", { data: { ecole: "EPP Les Flamboyants", iepp: "Divo 3", drena: "Divo", annee: "2026-2027", classe: "CM1 A", niveau: "CM1", eleves: [],
+      lecons: [lecon, { ...lecon, id: "lcfl2", lecon: "La phrase" }, { ...lecon, id: "lcfl3", discipline: "maths", lecon: "Le pourcentage" }, { ...lecon, id: "lcfl4", discipline: "sciences", lecon: "Les vertébrés" }] }, updatedAt: now });
+    const F = `${id}:lecon:${lid}`, FA = `${id}:aser`, F2 = `${id}:lecon:lcfl2`, F3 = `${id}:lecon:lcfl3`, F4 = `${id}:lecon:lcfl4`;
 
     section("Jusqu'au 6 janvier : rien ne change");
     let r = await appel(E, "/api/me");
@@ -42,7 +43,20 @@ const { ok, section, fin } = suite("33-formule-lecons");
     r = await appel(E, "/api/paiement/offres");
     ok(!r.j.offres.some((o) => o.type === "lecons" || o.type === "lecon_unite") && r.j.basculeLecons === Date.UTC(2027, 0, 7), "formule au mois et fiche à l'unité pas encore proposées");
     ok((await appel(A, "/api/paiement/commande", "POST", { offre: "lecons_mois" })).s === 400, "… ni achetables");
-    ok(await imprimer(F) === "essai", "essai gratuit : fiche de leçon imprimée");
+
+    section("Essai gratuit : une fiche de leçon par matière");
+    ok(await imprimer(F) === "refuse", "essai : une fiche de leçon pas encore choisie comme fiche d'essai n'est pas comptée imprimée");
+    r = await debloquer(F);
+    ok(r.s === 200 && r.j.resultat === "essai" && r.j.discipline === "lecture" && r.j.acces.lecons.essai.lecture === F, "première fiche de lecture : devient la fiche d'essai de la lecture");
+    ok(await imprimer(F) === "essai" && (await debloquer(F)).j.resultat === "essai", "… réimprimable pendant l'essai");
+    r = await debloquer(F2);
+    ok(r.s === 409 && r.j.essaiPris === "lecture" && /une fiche de leçon par matière/.test(r.j.error) && await imprimer(F2) === "refuse", "deuxième fiche de lecture : refusée, message clair");
+    r = await debloquer(F3);
+    ok(r.s === 200 && r.j.resultat === "essai" && r.j.discipline === "maths" && await imprimer(F3) === "essai", "fiche de mathématiques : sa propre fiche d'essai");
+    ok((await appel(E, "/api/fiches/debloquer", "POST", { type: "lecon", fiche: `${id}:lecon:inconnue` })).j.resultat === "introuvable", "fiche absente du serveur : refusée (matière lue sur le serveur, jamais envoyée par le téléphone)");
+    regler(`fiches_restantes = 1, fiches_jusqua = ${now + 300 * J}`);
+    r = await debloquer(F2);
+    ok(r.s === 200 && r.j.resultat === "debloquee" && col("fiches_restantes") === 0, "avant le 7 janvier : une autre fiche de la même matière se débloque avec le carnet");
     regler(`essai_fin = ${now - J}, fiches_restantes = 3, fiches_jusqua = ${now + 300 * J}`);
     r = await debloquer(F);
     ok(r.s === 200 && r.j.resultat === "debloquee" && col("fiches_restantes") === 2, "essai fini : le carnet débloque encore une fiche de leçon (3 → 2)");
@@ -102,7 +116,11 @@ const { ok, section, fin } = suite("33-formule-lecons");
     ok(await imprimer(F) === "fondateur", "jours offerts par l'admin avant le 7 janvier : comptent aussi");
     sql("DELETE FROM droits WHERE user_id = 'dev:2'");
     regler(`abonne_jusqua = NULL, essai_fin = ${now + 3 * J}`);
-    ok(await imprimer(F) === "essai" && (await ia()).abonne === false, "essai gratuit : fiches de leçon pour essayer, sans l'IA");
+    ok(await imprimer(F) === "essai" && (await ia()).abonne === false, "essai gratuit : sa fiche d'essai de lecture, sans l'IA");
+    sql("DELETE FROM fiches_debloquees");
+    regler(`lecons_credits = 1, lecons_credits_jusqua = ${now + 300 * J}`);
+    r = await debloquer(F2);
+    ok(r.s === 200 && r.j.resultat === "debloquee" && col("lecons_credits") === 0, "après le 7 janvier : une autre fiche de la même matière se débloque avec une fiche à l'unité");
     regler(`essai_fin = ${now - J}, lecons_jusqua = ${now + 10 * J}`);
     ok(await imprimer(F) === "lecons" && (await ia()).abonne === true && (await debloquer(F)).j.resultat === "illimite", "formule au mois : impression illimitée et aide par l'IA");
     regler("suspendu = 1");
@@ -154,14 +172,24 @@ const { ok, section, fin } = suite("33-formule-lecons");
     await q.goto(`${B}/app/`); await q.waitForSelector(`a[href="#/classe/${id}"]`); await sleep(600);
     await q.goto(`${B}/app/#/classe/${id}/lecon/${lid}/fiche`); await q.waitForSelector("#fiche"); await sleep(400);
     ok(/1 fiche de leçon à l’unité, il en reste 3/.test(await q.textContent("#print")), "avec des fiches à l'unité : le bouton annonce « 1 fiche de leçon à l’unité, il en reste 3 »");
-    regler(`lecons_jusqua = ${now + 10 * J}`);
+    regler(`lecons_credits = 0, essai_fin = ${now + 3 * J}, abonne_jusqua = NULL`);
+    sql("DELETE FROM fiches_debloquees");
+    await q.goto(`${B}/app/`); await q.waitForSelector(`a[href="#/classe/${id}"]`); await sleep(600);
+    await q.goto(`${B}/app/#/classe/${id}/lecon/lcfl2/fiche`); await q.waitForSelector("#fiche"); await sleep(400);
+    ok(await q.$(".filigrane") && /une fiche de leçon par matière/.test(await q.textContent("body")), "essai : deuxième fiche de lecture en aperçu, « une fiche de leçon par matière »");
+    await q.goto(`${B}/app/#/classe/${id}/lecon/lcfl4/fiche`); await q.waitForSelector("#fiche"); await sleep(400);
+    ok(!(await q.$(".filigrane")) && /votre fiche d’essai en sciences/.test(await q.textContent("#print")), "essai : fiche de sciences, bouton « votre fiche d’essai en sciences »");
+    q.once("dialog", (d) => d.accept());
+    await q.click("#print"); await sleep(1800);
+    ok(sql("SELECT fiche_id f FROM essai_lecons WHERE user_id = 'dev:2' AND discipline = 'sciences'")[0]?.f === F4 && await imprimer(F4) === "essai", "après confirmation : fiche d'essai des sciences enregistrée, impression comptée");
+    regler(`essai_fin = ${now - J}, lecons_jusqua = ${now + 10 * J}`);
     await q.goto(`${B}/app/`); await q.waitForSelector(`a[href="#/classe/${id}"]`); await sleep(600);
     await q.goto(`${B}/app/#/classe/${id}/lecon/${lid}/fiche`); await q.waitForSelector("#fiche"); await sleep(400);
     ok(!(await q.$(".filigrane")) && await q.isVisible("#print"), "formule au mois : impression libre");
   } catch (e) { ok(false, "erreur : " + e.message); }
   finally {
     await nav.close(); sansBascule();
-    sql("DELETE FROM reglages WHERE cle LIKE 'ia.%'");
+    sql("DELETE FROM reglages WHERE cle LIKE 'ia.%'"); sql("DELETE FROM essai_lecons");
     sql("UPDATE users SET lecons_jusqua = NULL, lecons_credits = 0, lecons_credits_jusqua = NULL, fiches_restantes = 0 WHERE id IN ('dev:1', 'dev:2')");
     remiseAZero();
   }

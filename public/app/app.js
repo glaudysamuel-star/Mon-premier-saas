@@ -113,7 +113,25 @@ function heureFiable() {
 }
 // Statut recalculé à l'instant présent (l'essai peut finir pendant que l'application est ouverte)
 // type « lecon » : fiches de leçon, formule à part à partir du 7 janvier 2027 (règles du serveur, src/lecons.js)
-function statutAcces(type) {
+function statutAcces(type, ficheId) {
+  const r = statutAccesBrut(type);
+  if (type !== "lecon" || r.statut !== "essai") return r;
+  // Essai gratuit : une fiche de leçon par matière (le serveur la retient au premier déblocage)
+  const a = state.acces, L = a.lecons || {}, disc = disciplineLecon(ficheId), prise = (L.essai || {})[disc];
+  if (prise && prise === ficheId) return r;
+  if (!prise) return { ...r, peutImprimer: false, essaiLibre: disc || "?" };
+  const apres = heureFiable().now >= L.bascule;
+  const credits = apres ? (L.creditsJusqua && heureFiable().now < L.creditsJusqua ? L.credits || 0 : 0) : (a.fichesJusqua && heureFiable().now < a.fichesJusqua ? a.fiches || 0 : 0);
+  return { ...r, statut: "essaiLecon", peutImprimer: false, fiches: credits, unite: apres, essaiPris: disc };
+}
+// Matière d'une fiche de leçon (« classe:lecon:id »), lue dans la classe du téléphone
+function disciplineLecon(ficheId) {
+  const m = /^([^:]+):lecon:(.+)$/.exec(ficheId || ""), d = m && state.store.classes[m[1]]?.data;
+  const f = d && (d.lecons || []).find((x) => x.id === m[2]);
+  return (f && f.discipline) || "";
+}
+const nomMatiere = (k) => ((typeof RP_MATIERES !== "undefined" && RP_MATIERES.find(([c]) => c === k)) || [k, k])[1].toLowerCase();
+function statutAccesBrut(type) {
   const a = state.acces, h = heureFiable(), now = h.now;
   if (!a) return { statut: "inconnu", peutImprimer: false };
   if (a.statut === "suspendu") return { statut: "suspendu", peutImprimer: false };
@@ -453,6 +471,7 @@ const prixAnneeCourt = () => (state.config && state.config.promo && state.config
 // Appelée par chaque écran « Fiche à imprimer » (ASER, plan de session, réflexion), après l'affichage.
 const RAISONS = {
   get expire() { return ["Votre essai gratuit est terminé", `Votre fiche est prête et enregistrée. Pour l’imprimer : toute l’année scolaire pour ${prixAnnee()}, ou 10 fiches pour 500 F.`]; },
+  essaiLecon: ["Essai gratuit : une fiche de leçon par matière", "Vous avez déjà imprimé votre fiche d’essai dans cette matière. Pour imprimer celle-ci, choisissez une formule."],
   lecon: ["Les fiches de leçon ont leur propre formule", "Votre fiche est prête et enregistrée. Pour l’imprimer : formule « Fiches de leçon + IA » au mois, ou une fiche de leçon à l’unité."],
   nouveau: ["Terminez votre inscription", "Votre essai gratuit de 14 jours commence à la fin de l’inscription."],
   suspendu: ["Compte suspendu", "Écrivez-nous sur WhatsApp pour en savoir plus."],
@@ -472,7 +491,7 @@ function chargerPolicesFiche() {
 // Carnet : débloque une fiche auprès du serveur (retire 1 fiche du carnet), après confirmation de l'enseignant.
 // Renvoie true si la fiche peut être imprimée.
 async function debloquerAvecCarnet(type, ficheId) {
-  const s = statutAcces(type);
+  const s = statutAcces(type, ficheId);
   if (!navigator.onLine) { toast("Connectez-vous à internet pour débloquer cette fiche. Ensuite, la réimpression marche sans réseau."); return false; }
   if (!confirm(`Utiliser 1 ${s.unite ? "de vos fiches de leçon à l’unité" : "fiche de votre carnet"} pour celle-ci ? Il vous en restera ${s.fiches - 1}. Vous pourrez la réimprimer gratuitement pendant 7 jours, même après des corrections.`)) return false;
   try {
@@ -496,8 +515,24 @@ async function autoriserFiche(type, ficheId) {
   return null;
 }
 // ficheId : identifiant de la fiche (« classe:aser », « classe:plan:id », « classe:notes:2 »…), pour le carnet
+// Essai : prend la fiche d'essai de la matière auprès du serveur (après confirmation). Renvoie true si elle peut être imprimée.
+async function prendreFicheEssai(ficheId, disc) {
+  if (!navigator.onLine) { toast("Connectez-vous à internet pour imprimer votre fiche d’essai. Ensuite, la réimpression marche sans réseau."); return false; }
+  if (!confirm(`Pendant l’essai gratuit, vous pouvez imprimer une fiche de leçon par matière. Utiliser celle de ${nomMatiere(disc)} pour cette fiche ? Vous pourrez la réimprimer pendant tout l’essai, même après des corrections.`)) return false;
+  try {
+    await sync(); // la fiche doit être enregistrée sur le serveur, qui y lit la matière
+    const r = await api("/api/fiches/debloquer", { method: "POST", body: JSON.stringify({ type: "lecon", fiche: ficheId }) });
+    setAcces(r.acces);
+    return r.resultat === "essai" || r.resultat === "illimite";
+  } catch (e) {
+    if (e.acces) setAcces(e.acces);
+    toast(e.message || "Connexion trop lente. Réessayez dans un instant.");
+    if (e.status === 409 && e.data && e.data.essaiPris) location.reload();
+    return false;
+  }
+}
 function porteImpression(type, ficheId) {
-  const s = statutAcces(type), btn = $("#print"), wrap = $(".fiche-wrap"), fiche = $("#fiche");
+  const s = statutAcces(type, ficheId), btn = $("#print"), wrap = $(".fiche-wrap"), fiche = $("#fiche");
   $("#essai-page")?.remove(); document.body.classList.remove("print-locked");
   const imprimer = async (pendant) => { journalImpression(type, pendant, ficheId); await chargerPolicesFiche(); window.print(); };
   if (type === "ecole") return porteEcole(s, btn, fiche, wrap, imprimer);
@@ -515,6 +550,23 @@ function porteImpression(type, ficheId) {
     chargerPolicesFiche();
     btn.closest(".row-actions").insertAdjacentHTML("afterend", `<p class="small carnet-info" style="margin:-8px 0 16px">${ic("check")} Fiche débloquée : réimpression gratuite jusqu’au <b class="num">${jourFr(libre)}</b>.</p>`);
     btn.onclick = () => imprimer("carnet");
+    return true;
+  }
+  if (s.essaiLibre) {
+    // Essai : la première fiche de leçon d'une matière devient la fiche d'essai, après confirmation et accord du serveur
+    chargerPolicesFiche();
+    btn.innerHTML = `${ic("print")} Imprimer (votre fiche d’essai en ${esc(nomMatiere(s.essaiLibre))})`;
+    btn.onclick = async () => {
+      btn.disabled = true;
+      const ok = await prendreFicheEssai(ficheId, s.essaiLibre);
+      btn.disabled = false;
+      if (!ok) return;
+      document.head.insertAdjacentHTML("beforeend",
+        `<style id="essai-page">@page { @bottom-center { content: "Imprimé avec Fichéo – essai gratuit"; font: 6pt "Fiche Sans", Arial, sans-serif; color: #555; } }</style>`);
+      btn.innerHTML = `${ic("print")} Imprimer ou enregistrer en PDF`;
+      btn.onclick = () => imprimer("essai");
+      imprimer("essai");
+    };
     return true;
   }
   // Verrouillé : aperçu avec filigrane, impression remplacée par un message
@@ -540,9 +592,9 @@ function porteImpression(type, ficheId) {
   }
   const [titre, texte] = RAISONS[s.statut] || RAISONS.inconnu;
   const actions = btn.closest(".row-actions");
-  actions.innerHTML = s.statut === "lecon"
+  actions.innerHTML = s.statut === "lecon" || (s.statut === "essaiLecon" && s.unite)
     ? `<a class="btn btn-accent btn-block" href="#/abonnement/lecons">${ic("print")} Débloquer l’impression</a><p class="muted small" style="text-align:center;margin-top:6px;width:100%">Fiches de leçon + IA : au mois, ou à l’unité</p>`
-    : s.statut === "expire"
+    : s.statut === "expire" || s.statut === "essaiLecon"
     ? `<a class="btn btn-accent btn-block" href="#/abonnement">${ic("print")} Débloquer l’impression</a><p class="muted small" style="text-align:center;margin-top:6px;width:100%">Année scolaire : ${prixAnneeCourt()} · 10 fiches : 500 F</p>`
     : `<a class="btn btn-ghost btn-block" href="${waLien()}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`;
   actions.insertAdjacentHTML("beforebegin", `<div class="alert alert-warning"><b>${titre}</b> ${texte}</div>`);

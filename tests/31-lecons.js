@@ -39,7 +39,7 @@ function module() {
   const nav = await chromium.launch();
   try {
     remiseAZero();
-    sql("DELETE FROM impressions WHERE user_id = 'dev:2'");
+    sql("DELETE FROM impressions WHERE user_id = 'dev:2'"); sql("DELETE FROM essai_lecons");
     const S = await session(2);
     for (const c of (await appel(S, "/api/classes")).j.classes.filter((c) => !c.deleted))
       await appel(S, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
@@ -108,7 +108,8 @@ function module() {
       "habiletés, situation d'apprentissage et déroulement");
     const pol = await policesImprimees(p);
     ok(pol.pages === 1, `1 page A4 (${pol.pages})`);
-    await p.click("#print"); await sleep(600);
+    p.once("dialog", (d) => d.accept()); // essai : « Utiliser celle de lecture pour cette fiche ? » (une fiche de leçon par matière)
+    await p.click("#print"); await sleep(1500);
     ok(sql("SELECT type FROM impressions WHERE user_id = 'dev:2'").some((r) => r.type === "lecon"), "impression comptée (type « lecon »)");
 
     section("Fiche suivante");
