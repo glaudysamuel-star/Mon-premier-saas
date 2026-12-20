@@ -2,8 +2,7 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-# Voix reçue le 20/12/2026 (61,5 s) : débuts et fins relevés avec silencedetect (-35 dB, 0,2 s) ; les pauses internes tombent sur les virgules du texte
-DEBUTS = [(0.05, 4.80), (5.28, 10.39), (10.85, 13.22), (13.69, 16.02), (16.51, 23.55), (24.04, 31.40), (31.96, 35.31), (35.80, 39.64), (40.21, 46.18), (46.64, 58.70), (58.93, 61.25)]
+DEBUTS = []  # nouvelle voix à recevoir (texte changé le 20/12/2026 : fiches du mois seulement)
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)
@@ -17,8 +16,8 @@ P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surli
   ["Choisissez « *Fiches de leçon + IA* »."], "offres"),
  ("Payez avec Wave, Orange Money, MTN MoMo, Moov Money ou par carte. Pas de prélèvement automatique : vous renouvelez quand vous voulez.",
   ["Payez avec *Wave, Orange Money,*", "*MTN MoMo, Moov Money* ou par carte.", "*Pas de prélèvement automatique* :", "vous renouvelez quand vous voulez."], "payer"),
- ("Pendant trente jours, imprimez toutes vos fiches de leçon sans limite, et faites-les remplir par l'IA : cinq propositions par jour.",
-  ["Pendant *30 jours,* imprimez toutes vos", "fiches de leçon *sans limite,*", "et faites-les remplir par l'IA :", "*cinq propositions* par jour."], "libre"),
+ ("Pendant trente jours, imprimez les fiches de leçon de votre mois, avec sept jours de marge avant et après, et faites-les remplir par l'IA : cinq propositions par jour.",
+  ["Pendant *30 jours,* imprimez", "les fiches de leçon *de votre mois,*", "avec *7 jours de marge* avant et après,", "et faites-les remplir par l'IA :", "*cinq propositions* par jour."], "libre"),
  ("Besoin d'une seule fiche ? Prenez une fiche de leçon à l'unité.",
   ["Besoin d'une *seule fiche* ?", "Prenez une fiche de leçon *à l'unité.*"], "unite"),
  ("Pendant l'essai gratuit, imprimez une fiche de leçon par matière, pour essayer.",
@@ -61,10 +60,11 @@ SCENES = {
   <div class="abs chip plein pop" style="left:560px;top:860px;font-size:30px;--d:0.8s">Mobile money · carte</div>
   <div class="abs chip pop" style="left:560px;top:1400px;font-size:30px;--d:5.4s">Sans prélèvement auto</div>''' + FICTIF,
  "libre": badge(4, "30 jours") + tel("cap-libre.png", 90, 660, 0.15) + '''
-  <div class="abs cadre" style="left:110px;top:903px;width:360px;height:62px;--d:0.8s"></div>''' + tel("cap-ia.png", 90, 660, 3.7) + '''
-  <div class="abs chip plein pop" style="left:580px;top:800px;font-size:32px;--d:1.2s">Sans limite ✓</div>
-  <div class="abs chip plein pop" style="left:580px;top:960px;font-size:32px;--d:4.0s">Aide par l'IA ✓</div>
-  <div class="abs rond pop" style="left:600px;top:1120px;--d:5.8s"><div><b>5</b><span>par jour</span></div></div>''' + FICTIF,
+  <div class="abs cadre" style="left:110px;top:903px;width:360px;height:62px;--d:0.8s"></div>''' + tel("cap-ia.png", 90, 660, 6.8) + '''
+  <div class="abs chip plein pop" style="left:560px;top:800px;font-size:30px;--d:1.6s">Fiches du mois ✓</div>
+  <div class="abs chip pop" style="left:560px;top:960px;font-size:28px;--d:3.6s">± 7 jours de marge</div>
+  <div class="abs chip plein pop" style="left:580px;top:1100px;font-size:32px;--d:7.4s">Aide par l'IA ✓</div>
+  <div class="abs rond pop" style="left:600px;top:1240px;--d:9.6s"><div><b>5</b><span>par jour</span></div></div>''' + FICTIF,
  "unite": badge(5, "À l’unité") + tel("cap-offres.png", 90, 660, 0.15) + '''
   <div class="abs cadre" style="left:110px;top:1108px;width:396px;height:152px;--d:1.5s"></div>
   <div class="abs chip plein pop" style="left:560px;top:1180px;font-size:32px;--d:1.9s">1 fiche de leçon</div>''' + FICTIF,

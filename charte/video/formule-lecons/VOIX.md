@@ -16,7 +16,7 @@ Choisissez Fiches de leçon plus IA.
 
 Payez avec Wave, Orange Money, MTN MoMo, Moov Money ou par carte. Pas de prélèvement automatique : vous renouvelez quand vous voulez.
 
-Pendant trente jours, imprimez toutes vos fiches de leçon sans limite, et faites-les remplir par l'IA : cinq propositions par jour.
+Pendant trente jours, imprimez les fiches de leçon de votre mois, avec sept jours de marge avant et après, et faites-les remplir par l'IA : cinq propositions par jour.
 
 Besoin d'une seule fiche ? Prenez une fiche de leçon à l'unité.
 
@@ -27,7 +27,3 @@ Abonné à l'année avant le 7 janvier ? Vous gardez les fiches de leçon et l'I
 Pas encore sur Fichéo ? Écrivez « FICHÉO » sur WhatsApp au plus deux cent vingt-cinq, zéro cinq, soixante-cinq, dix, soixante et onze, cinquante-cinq : on vous envoie le lien.
 
 Fichéo, toute l'école dans un seul outil. Et abonnez-vous !
-
----
-
-Repères sans voix (secondes) : 0 intro · 6 le 7 janvier · 13,1 débloquer · 17,5 choisir · 20,4 payer · 30,2 30 jours · 39,7 à l'unité · 44,6 essai · 50,6 abonnés avant le 7 janvier · 57,7 WhatsApp · 70,4 fin.
