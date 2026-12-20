@@ -43,7 +43,7 @@ const ID = "vidformlec01";
       await p.route("**/api/paiement/offres", async (route) => { const res = await route.fetch(); const j = await res.json(); return route.fulfill({ json: { ...j, ouvert: true, modeTest: false } }); });
       // Aucun prix à l'écran
       await p.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
-        const s = document.createElement("style"); s.textContent = ".offre .prix{display:none!important}"; document.head.appendChild(s);
+        const s = document.createElement("style"); s.textContent = ".offre .prix,.promo-offre{display:none!important}"; document.head.appendChild(s);
       }));
       return p;
     };
@@ -64,11 +64,11 @@ const ID = "vidformlec01";
     await haut(p, ".alert-warning", 330); await cap(p, "cap-verrou");
     // 2. Page Abonnement, formule « Fiches de leçon + IA » choisie
     await p.click('a[href="#/abonnement/lecons"]'); await p.waitForSelector('.offre[data-o="lecons_mois"][aria-pressed="true"]');
-    await haut(p, "#offres", 70); await cap(p, "cap-offres");
+    await haut(p, '.offre[data-o="lecons_mois"]', 230); await cap(p, "cap-offres");
     await haut(p, ".moyens", 300); await cap(p, "cap-payer");
     await p.context().close();
     // 3. Formule en cours : impression libre
-    sql(`UPDATE users SET lecons_jusqua = ${maintenant + 30 * J} WHERE id = 'dev:8'`);
+    sql(`UPDATE users SET lecons_jusqua = ${maintenant + 30 * J}, abonne_jusqua = NULL WHERE id = 'dev:8'`);
     p = await contexte();
     await aller(p, "/", `a[href="#/classe/${ID}"]`);
     await aller(p, `/classe/${ID}/lecon/lcvf1/fiche`, "#fiche"); await cap(p, "cap-libre");
