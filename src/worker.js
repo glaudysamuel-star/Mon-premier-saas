@@ -7,7 +7,7 @@ import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, UNITES_LECON, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
-import { basculeLecons, vueLecons, droitLecon, droitIA, estFicheEssai, prendreEssaiLecon } from "./lecons.js";
+import { basculeLecons, vueLecons, droitLecon, droitLeconFiche, droitIA, estFicheEssai, prendreEssaiLecon } from "./lecons.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
 import { routesIepp, droitConseiller, droitInspection, opsSuppressionIepp, ieppDuCompte } from "./iepp.js";
 import { anneePassee, classesDeLAnnee } from "./synthese.js";
@@ -884,7 +884,7 @@ async function handleApi(req, env, ctx) {
     if (type === "ecole") pendant = (await peutImprimerEcole(env, user, now)) || "refuse";
     // Fiche de leçon : formule à part à partir du 7 janvier 2027 (src/lecons.js), ou fiche débloquée
     else if (type === "lecon") {
-      pendant = (await droitLecon(env, user, a, now)) || "refuse";
+      pendant = (await droitLeconFiche(env, user, a, b.fiche, now)).droit || "refuse"; // formule au mois : fiche datée dans le mois
       // Essai : seulement la fiche d'essai de chaque matière
       if (pendant === "essai" && !(typeof b.fiche === "string" && (await estFicheEssai(env, user.id, b.fiche)))) pendant = "refuse";
       if (pendant === "refuse" && !user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
@@ -929,7 +929,8 @@ async function handleApi(req, env, ctx) {
     // Fiche de leçon : formule au mois, premiers abonnés, essai (et jusqu'au 6 janvier 2027 l'année scolaire) ; sinon,
     // à partir du 7 janvier, une fiche de leçon achetée à l'unité (jamais le carnet)
     const unite = type === "lecon" && now >= (await basculeLecons(env));
-    const droit = type === "lecon" ? await droitLecon(env, user, vueAcces(user, now), now) : vueAcces(user, now).peutImprimer;
+    const dl = type === "lecon" ? await droitLeconFiche(env, user, vueAcces(user, now), fiche, now) : null;
+    const droit = dl ? dl.droit : vueAcces(user, now).peutImprimer;
     let essaiPris = null;
     if (droit === "essai" && type === "lecon") {
       // Essai : une fiche de leçon par matière ; une autre fiche de la même matière passe par le carnet ou les fiches à l'unité
@@ -941,6 +942,7 @@ async function handleApi(req, env, ctx) {
     const r = await debloquerFiche(env, user.id, fiche, type, now, unite ? UNITES_LECON : undefined);
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     const acces = await accesComplet(env, u, now);
+    if (r.resultat === "vide" && dl && dl.horsMois) return json({ error: "Avec la formule au mois, vous imprimez les fiches de leçon datées pendant votre mois (7 jours de marge avant et après). Changez la date de la fiche, ou prenez une fiche de leçon à l'unité.", resultat: "vide", horsMois: true, unite, acces }, 409);
     if (r.resultat === "vide" && essaiPris) return json({ error: "Pendant l'essai gratuit, vous pouvez imprimer une fiche de leçon par matière, et celle de cette matière est déjà utilisée. Choisissez une formule pour imprimer celle-ci.", resultat: "vide", essaiPris, unite, acces }, 409);
     if (r.resultat === "vide") return json({ error: unite ? "Vous n'avez plus de fiche de leçon à l'unité. Choisissez une formule pour imprimer." : "Votre carnet est vide. Choisissez une formule pour imprimer.", resultat: "vide", unite, acces }, 409);
     return json({ resultat: r.resultat, jusqua: r.jusqua, acces });

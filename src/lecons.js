@@ -34,7 +34,8 @@ export async function vueLecons(env, u, now = Date.now()) {
   const bascule = await basculeLecons(env);
   const credits = u.lecons_credits_jusqua && now < u.lecons_credits_jusqua ? u.lecons_credits || 0 : 0;
   return { bascule, jusqua: u.lecons_jusqua || null, fondateurJusqua: (await fondateurJusqua(env, u.id, bascule)) || null,
-    credits: u.suspendu ? 0 : credits, creditsJusqua: u.lecons_credits_jusqua || null, essai: await essaiLecons(env, u.id) };
+    credits: u.suspendu ? 0 : credits, creditsJusqua: u.lecons_credits_jusqua || null, essai: await essaiLecons(env, u.id),
+    periodes: (u.lecons_jusqua || 0) > now ? await periodesLecons(env, u) : [] };
 }
 
 // Impression d'une fiche de leçon sans rien débloquer : « lecons », « fondateur », un statut (« abonne », « essai ») ou null.
@@ -46,6 +47,45 @@ export async function droitLecon(env, u, acces, now = Date.now()) {
   if (now < bascule) return acces.peutImprimer ? acces.statut : null;
   if ((await fondateurJusqua(env, u.id, bascule)) > now) return "fondateur";
   return acces.statut === "essai" ? "essai" : null;
+}
+
+// Formule au mois : seules les fiches DATÉES pendant un mois payé s'impriment (demande du propriétaire, 20/12/2026 :
+// sinon un enseignant imprimerait en 30 jours toutes les fiches de l'année). Marge de 7 jours avant et après chaque mois
+// (préparer la semaine suivante, réimprimer une fiche de la semaine passée).
+export const MARGE_LECONS = 7 * 86400_000;
+// Périodes couvertes : chaque mois payé (droits des commandes « lecons », remboursements exclus) et les 30 derniers jours
+// de la formule en cours (jours donnés par l'admin). Liste de [début, fin] en ms, marges comprises.
+export async function periodesLecons(env, u) {
+  if (!u.lecons_jusqua) return [];
+  const { results } = await env.DB.prepare(
+    `SELECT d.debut, d.fin FROM droits d JOIN commandes c ON c.id = d.commande_id WHERE d.user_id = ? AND c.type = 'lecons' AND d.fin > d.debut`
+  ).bind(u.id).all();
+  const p = results.map((r) => [r.debut - MARGE_LECONS, r.fin + MARGE_LECONS]);
+  p.push([u.lecons_jusqua - 30 * 86400_000 - MARGE_LECONS, u.lecons_jusqua + MARGE_LECONS]);
+  return p;
+}
+export function dansPeriodes(periodes, date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const t = Date.parse(date + "T12:00:00Z");
+  return Number.isFinite(t) && periodes.some(([a, b]) => t >= a && t <= b);
+}
+// Date de la fiche, lue dans la classe enregistrée sur le serveur (jamais envoyée par le navigateur)
+export async function dateFicheLecon(env, userId, fiche) {
+  const m = MOTIF_LECON.exec(fiche || "");
+  if (!m) return null;
+  const l = await env.DB.prepare(
+    `SELECT json_extract(j.value, '$.date') AS d FROM classes c, json_each(c.data, '$.lecons') j
+       WHERE c.id = ? AND c.user_id = ? AND c.deleted = 0 AND json_extract(j.value, '$.id') = ? LIMIT 1`
+  ).bind(m[1], userId, m[2]).first();
+  return l && typeof l.d === "string" ? l.d : null;
+}
+// Droit pour UNE fiche de leçon : { droit, horsMois }. Formule au mois : la fiche doit être datée dans un mois payé ;
+// sinon, les autres droits (premiers abonnés, essai, année scolaire avant le 7 janvier) s'appliquent comme sans la formule.
+export async function droitLeconFiche(env, u, acces, fiche, now = Date.now()) {
+  const d = await droitLecon(env, u, acces, now);
+  if (d !== "lecons") return { droit: d, horsMois: false };
+  if (dansPeriodes(await periodesLecons(env, u), await dateFicheLecon(env, u.id, fiche))) return { droit: d, horsMois: false };
+  return { droit: await droitLecon(env, { ...u, lecons_jusqua: null }, acces, now), horsMois: true };
 }
 
 // Aide par l'IA : formule au mois, premiers abonnés, et jusqu'à la bascule les abonnés (jamais l'essai)

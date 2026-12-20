@@ -21,10 +21,10 @@ P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surli
   ["Mais attention :", "les fiches de leçon et l'aide par l'IA", "sont *réservées aux abonnés.*"], "reserve"),
  ("Abonnez-vous à l'année jusqu'au 6 janvier 2027 : les fiches de leçon et l'IA sont incluses, jusqu'au 31 août.",
   ["Abonnez-vous à l'année", "*jusqu'au 6 janvier 2027* :", "fiches de leçon et IA *incluses,*", "*jusqu'au 31 août.*"], "avantage"),
- ("Après le 6 janvier, ce sera une option payante à part : au mois, ou à la fiche.",
-  ["*Après le 6 janvier,*", "ce sera une *option payante* à part :", "au mois, ou à la fiche."], "apres"),
- ("Ceux qui s'abonnent maintenant n'auront rien de plus à payer jusqu'au 31 août.",
-  ["Ceux qui s'abonnent *maintenant*", "n'auront *rien de plus à payer*", "jusqu'au 31 août."], "gagne"),
+ ("Après le 6 janvier, ce sera une option payante à part : au mois, seulement pour les fiches du mois, ou à la fiche.",
+  ["*Après le 6 janvier,*", "ce sera une *option payante* à part :", "au mois, *seulement pour les fiches du mois,*", "ou à la fiche."], "apres"),
+ ("Ceux qui s'abonnent maintenant impriment les fiches de leçon de toute l'année, sans rien de plus à payer jusqu'au 31 août.",
+  ["Ceux qui s'abonnent *maintenant*", "impriment les fiches de leçon *de toute l'année,*", "*sans rien de plus à payer*", "jusqu'au 31 août."], "gagne"),
  ("Et vous qui avez déjà payé l'abonnement à l'année ? Bonne nouvelle : les fiches de leçon et l'IA sont déjà incluses pour toute l'année.",
   ["Vous avez *déjà payé* l'année ?", "*Bonne nouvelle* : fiches de leçon et IA", "*déjà incluses* pour toute l'année."], "deja"),
  # ACTION
@@ -61,9 +61,10 @@ SCENES = {
  "avantage": tel("cap-avantage.png", 90, 660, 0.15) + '''
   <div class="abs cadre" style="left:114px;top:840px;width:392px;height:212px;--d:0.8s"></div>''' + chip(560, 820, "Jusqu’au 6 janvier", 1.6) + chip(560, 980, "Fiches de leçon ✓", 3.4) + chip(560, 1130, "IA ✓", 4.2) + chip(560, 1290, "Jusqu’au 31 août", 5.2, False) + FICTIF,
  "apres": tel("cap-verrou.png", 90, 660, 0.15) + '''
-  <div class="abs cadre" style="left:110px;top:1070px;width:396px;height:62px;--d:1.4s"></div>''' + chip(560, 820, "Après le 6 janvier", 0.4) + chip(560, 980, "Option payante", 1.8, False) + chip(560, 1130, "Au mois", 3.2, False) + chip(560, 1280, "À la fiche", 3.8, False) + FICTIF,
+  <div class="abs cadre" style="left:110px;top:1070px;width:396px;height:62px;--d:1.4s"></div>''' + chip(560, 820, "Après le 6 janvier", 0.4) + chip(560, 980, "Option payante", 1.8, False) + chip(560, 1130, "Au mois : fiches du mois", 3.2, False, 28) + chip(560, 1280, "À la fiche", 5.6, False) + FICTIF,
  "gagne": chip(210, 520, "Abonné maintenant ?", 0.3, fs=50) + '''
-  <div class="abs rond pop" style="left:280px;top:700px;--d:1.4s"><div><b>0</b><span>de plus à payer</span></div></div>''' + PERSO(420, 1260, 240, 0.8),
+  <div class="abs chip pop" style="left:200px;top:680px;font-size:44px;--d:1.6s">Toute l’année ✓</div>
+  <div class="abs rond pop" style="left:280px;top:820px;--d:3.4s"><div><b>0</b><span>de plus à payer</span></div></div>''' + PERSO(790, 1220, 220, 0.8),
  "deja": chip(170, 500, "Déjà abonné à l’année ?", 0.3, fs=50) + chip(250, 700, "Fiches de leçon ✓", 2.4, fs=44) + chip(330, 840, "Aide par l’IA ✓", 2.9, fs=44) + chip(240, 1010, "Incluses jusqu’au 31 août", 3.6, False, 40) + PERSO(410, 1170, 250, 0.8),
  "limite": '''
   <div class="abs grand-q" style="top:440px;--d:0.2s">N’attendez <span>pas</span></div>

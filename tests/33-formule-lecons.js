@@ -29,13 +29,14 @@ const { ok, section, fin } = suite("33-formule-lecons");
     // Classe CM1 avec une fiche de leçon (données fictives)
     for (const c of (await appel(E, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(E, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
     const id = "flCm" + now.toString(36), lid = "lcfl1";
-    const lecon = { id: lid, creeLe: now, discipline: "lecture", date: "2026-12-08", semaine: null, semaineAuto: true, lecon: "Le corps humain", leconAuto: false,
+    const lecon = { id: lid, creeLe: now, discipline: "lecture", date: new Date(now - 2 * J).toISOString().slice(0, 10), semaine: null, semaineAuto: true, lecon: "Le corps humain", leconAuto: false,
       seance: "Les parties du corps", materiel: "Planche", documentation: "Guide pédagogique", duree: "30 min",
       habiletes: [{ h: "Identifier", c: "les parties du corps" }], situation: "KOUADIO Marie montre une planche à ses camarades.",
       deroulement: [{ phase: "Présentation", ens: "Rappel", strat: "TC", elev: "Répondent" }] };
     await appel(E, `/api/classes/${id}`, "PUT", { data: { ecole: "EPP Les Flamboyants", iepp: "Divo 3", drena: "Divo", annee: "2026-2027", classe: "CM1 A", niveau: "CM1", eleves: [],
-      lecons: [lecon, { ...lecon, id: "lcfl2", lecon: "La phrase" }, { ...lecon, id: "lcfl3", discipline: "maths", lecon: "Le pourcentage" }, { ...lecon, id: "lcfl4", discipline: "sciences", lecon: "Les vertébrés" }] }, updatedAt: now });
-    const F = `${id}:lecon:${lid}`, FA = `${id}:aser`, F2 = `${id}:lecon:lcfl2`, F3 = `${id}:lecon:lcfl3`, F4 = `${id}:lecon:lcfl4`;
+      lecons: [lecon, { ...lecon, id: "lcfl2", lecon: "La phrase" }, { ...lecon, id: "lcfl3", discipline: "maths", lecon: "Le pourcentage" }, { ...lecon, id: "lcfl4", discipline: "sciences", lecon: "Les vertébrés" },
+        { ...lecon, id: "lcfl5", discipline: "maths", lecon: "Les fractions", date: new Date(now + 60 * J).toISOString().slice(0, 10) }] }, updatedAt: now });
+    const F = `${id}:lecon:${lid}`, FA = `${id}:aser`, F2 = `${id}:lecon:lcfl2`, F3 = `${id}:lecon:lcfl3`, F4 = `${id}:lecon:lcfl4`, F5 = `${id}:lecon:lcfl5`;
 
     section("Jusqu'au 6 janvier : rien ne change");
     let r = await appel(E, "/api/me");
@@ -123,6 +124,9 @@ const { ok, section, fin } = suite("33-formule-lecons");
     ok(r.s === 200 && r.j.resultat === "debloquee" && col("lecons_credits") === 0, "après le 7 janvier : une autre fiche de la même matière se débloque avec une fiche à l'unité");
     regler(`essai_fin = ${now - J}, lecons_jusqua = ${now + 10 * J}`);
     ok(await imprimer(F) === "lecons" && (await ia()).abonne === true && (await debloquer(F)).j.resultat === "illimite", "formule au mois : impression illimitée et aide par l'IA");
+    r = await debloquer(F5);
+    ok(await imprimer(F5) === "refuse" && r.s === 409 && r.j.horsMois === true && /datées pendant votre mois/.test(r.j.error) && r.j.acces.lecons.periodes.length > 0,
+      "formule au mois : une fiche datée dans 2 mois ne s'imprime pas (fiches du mois seulement, 7 jours de marge)");
     regler("suspendu = 1");
     ok(await imprimer(F) === "refuse" && (await ia()).abonne === false, "compte suspendu : rien");
     regler("suspendu = 0");

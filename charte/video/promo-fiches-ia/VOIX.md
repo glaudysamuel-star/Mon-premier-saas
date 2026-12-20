@@ -18,9 +18,9 @@ Mais attention : les fiches de leçon et l'aide par l'IA sont réservées aux ab
 
 Abonnez-vous à l'année jusqu'au 6 janvier 2027 : les fiches de leçon et l'IA sont incluses, jusqu'au 31 août.
 
-Après le 6 janvier, ce sera une option payante à part : au mois, ou à la fiche.
+Après le 6 janvier, ce sera une option payante à part : au mois, seulement pour les fiches du mois, ou à la fiche.
 
-Ceux qui s'abonnent maintenant n'auront rien de plus à payer jusqu'au 31 août.
+Ceux qui s'abonnent maintenant impriment les fiches de leçon de toute l'année, sans rien de plus à payer jusqu'au 31 août.
 
 Et vous qui avez déjà payé l'abonnement à l'année ? Bonne nouvelle : les fiches de leçon et l'IA sont déjà incluses pour toute l'année.
 

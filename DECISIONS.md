@@ -567,3 +567,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Séance : la leçon suivie du numéro de la séance (1re, 2e… fiche de cette leçon dans la discipline, dans l'ordre des dates), par exemple « La reproduction des vertébrés (1) ».
 - Matériel : un matériel courant par discipline (ex. sciences : planches illustrées, objets réels, ardoises, craie).
 - Les deux restent modifiables ; une case modifiée garde le texte de l'enseignant, avec un bouton « Reprendre celui de Fichéo ». Les anciennes fiches gardent ce que l'enseignant avait écrit ; une case vide est remplie par Fichéo. L'aide par l'IA reçoit ces valeurs.
+
+## Formule « Fiches de leçon + IA » au mois : fiches du mois seulement (20/12/2026)
+- Demande du propriétaire : avec une impression illimitée pendant 30 jours, un enseignant pourrait imprimer en un mois toutes les fiches de l'année.
+- Choix du propriétaire : avec la formule au mois, seules les fiches de leçon **datées pendant un mois payé, avec 7 jours de marge avant et après**, s'impriment. Le nombre de fiches n'est pas limité.
+- Le serveur lit la date de la fiche dans la classe enregistrée (jamais envoyée par le navigateur) et la compare aux mois payés (droits des commandes « lecons », remboursements exclus, plus les 30 derniers jours de la formule en cours). Hors du mois, les autres droits s'appliquent (premiers abonnés, fiche à l'unité) ; sinon un message clair : changer la date ou prendre une fiche à l'unité. Le téléphone reçoit les périodes pour afficher le bon bouton.
+- Limite connue : l'enseignant peut changer la date de la fiche ; la date imprimée sur la fiche est alors fausse pour un autre mois. L'aide par l'IA n'est pas concernée (5 propositions par jour).
+- Pages publiques (tarifs, FAQ, CGV) et vidéo promo mises à jour. Le tutoriel `charte/video/formule-lecons/` dit encore « sans limite » dans la voix : à refaire avec une nouvelle voix.
