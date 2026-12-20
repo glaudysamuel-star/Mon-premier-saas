@@ -2,7 +2,7 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-DEBUTS = []  # nouvelle voix à recevoir (texte changé le 20/12/2026 : fiches du mois seulement ; fiches APC du CP1 au CM2)
+DEBUTS = [(0.48, 5.19), (5.69, 13.62), (14.10, 19.26), (19.73, 23.00), (23.47, 25.86), (26.35, 34.12), (34.60, 43.46), (43.98, 48.07), (48.48, 52.55), (52.93, 57.94), (58.45, 67.02), (67.45, 71.00)]  # voix MiniMax reçue le 20/12/2026
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)

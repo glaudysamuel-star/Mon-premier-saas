@@ -1373,6 +1373,7 @@ function openPaste(id) {
 // ---------- Navigation ----------
 function render() {
   renderUser(); setSync();
+  $("#btnAide").hidden = !state.user || !state.user.onboarded || location.hash === "#/aide";
   if (!state.user) return renderLogin();
   if (!state.user.onboarded) return renderBienvenue();
   document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove(); document.getElementById("page-paysage")?.remove();
