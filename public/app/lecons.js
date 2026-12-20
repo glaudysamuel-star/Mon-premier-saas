@@ -1,4 +1,5 @@
-// Fichéo — Fiches de leçon (fiche de préparation d'une séance, A4 portrait).
+// Fichéo — Fiches de leçon APC (fiche de préparation d'une séance, A4 portrait), pour le CM1 et le CM2 seulement :
+// du CP1 au CE2, les classes suivent le PNAPAS (plans de session) et n'utilisent pas ce modèle.
 // Cases remplies par Fichéo, sans rien inventer :
 //   - Niveau : celui de la classe ;
 //   - Date : le jour où la fiche est créée (modifiable) ;
@@ -11,6 +12,7 @@
 // Utilise app.js ($, ic, esc, update, state…), plans.js (dateFr, dateCourte) et repartition.js (rpMatieres, rpSemaines, rpTexte).
 "use strict";
 
+const LC_NIVEAUX = ["CM1", "CM2"]; // modèle APC : CM1 et CM2 seulement (pas de PNAPAS dans ces classes)
 const LC_MAX = 120; // fiches par classe (le document de la classe reste léger)
 const LC_HAB_MAX = 8, LC_DER_MAX = 15;
 const LC_LIM = { lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
@@ -54,6 +56,7 @@ const lcPrec = (d, k, sauf) => lcTri(leconsDe(d)).find((x) => x.id !== sauf && x
 
 function nouvelleLecon(id) {
   const d = state.store.classes[id].data, niv = niveauClasse(d);
+  if (!LC_NIVEAUX.includes(niv)) return;
   if (leconsDe(d).length >= LC_MAX) { toast(`${LC_MAX} fiches au plus par classe : supprimez les plus anciennes.`); return; }
   const dern = lcTri(leconsDe(d))[0], mats = rpMatieres(niv);
   const discipline = dern && mats.some(([k]) => k === dern.discipline) ? dern.discipline : mats.some(([k]) => k === "lecture") ? "lecture" : mats[0][0];
@@ -68,7 +71,10 @@ function nouvelleLecon(id) {
   location.hash = `#/classe/${id}/lecon/${f.id}`;
 }
 
-const lcSansNiveau = (id) => `<div class="alert alert-info">Indiquez d’abord le niveau de la classe (CP1 à CM2) dans <a href="#/classe/${id}">Ma classe</a> : Fichéo pourra alors retrouver la leçon de la semaine.</div>`;
+const lcSansNiveau = (id) => `<div class="alert alert-info">Indiquez d’abord le niveau de la classe (CM1 ou CM2) dans <a href="#/classe/${id}">Ma classe</a> : Fichéo pourra alors retrouver la leçon de la semaine.</div>`;
+const lcAutreNiveau = (id, niv) => `<div class="alert alert-info">Les fiches de leçon (APC) sont pour le CM1 et le CM2. Votre classe est en ${esc(niv)} : préparez vos séances avec les <a href="#/classe/${id}/plans">plans de session</a> (PNAPAS).</div>`;
+// Message à afficher si la classe n'a pas droit au modèle (sans niveau, ou niveau du CP1 au CE2), sinon ""
+const lcRefus = (id, niv) => (!niv ? lcSansNiveau(id) : LC_NIVEAUX.includes(niv) ? "" : lcAutreNiveau(id, niv));
 
 // ---------- Écran : liste ----------
 function renderLecons(id) {
@@ -76,8 +82,8 @@ function renderLecons(id) {
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data, niv = niveauClasse(d), liste = lcTri(leconsDe(d));
   const head = `<a href="#/classe/${id}" class="btn btn-text back">${ic("back")} ${esc(d.classe || "Ma classe")}</a>
-    <div class="page-head"><div><h1>Fiches de leçon</h1><p class="muted">Choisissez la discipline : Fichéo remplit la date, le niveau, la semaine et la leçon du guide.</p></div></div>`;
-  if (!niv) { setView(head + lcSansNiveau(id)); return; }
+    <div class="page-head"><div><h1>Fiches de leçon</h1><p class="muted">Modèle APC du CM1 et du CM2. Choisissez la discipline : Fichéo remplit la date, le niveau, la semaine et la leçon du guide.</p></div></div>`;
+  if (lcRefus(id, niv)) { setView(head + lcRefus(id, niv)); return; }
   setView(`${head}
     ${liste.map((f) => {
       const l = lcLecon(d, f), s = lcSemaine(d, f);
@@ -97,7 +103,7 @@ function renderLecon(id, lid) {
   const f0 = c && !c.deleted && leconsDe(c.data).find((x) => x.id === lid);
   if (!f0) { location.hash = c ? `#/classe/${id}/lecons` : "#/"; return; }
   const d = c.data, niv = niveauClasse(d);
-  if (!niv) { setView(`<a href="#/classe/${id}" class="btn btn-text back">${ic("back")} Ma classe</a>` + lcSansNiveau(id)); return; }
+  if (lcRefus(id, niv)) { setView(`<a href="#/classe/${id}" class="btn btn-text back">${ic("back")} Ma classe</a>` + lcRefus(id, niv)); return; }
   const fiche = () => leconsDe(c.data).find((x) => x.id === lid);
   const save = (fn) => update(id, (dd) => fn(leconsDe(dd).find((x) => x.id === lid)));
   const f = f0;
@@ -233,7 +239,7 @@ function renderLeconFiche(id, lid) {
   const c = state.store.classes[id];
   const f = c && !c.deleted && leconsDe(c.data).find((x) => x.id === lid);
   if (!f) { location.hash = c ? `#/classe/${id}/lecons` : "#/"; return; }
-  if (!niveauClasse(c.data)) { location.hash = `#/classe/${id}/lecon/${lid}`; return; }
+  if (!LC_NIVEAUX.includes(niveauClasse(c.data))) { location.hash = `#/classe/${id}/lecon/${lid}`; return; }
   document.body.classList.add("print-mode");
   setView(`<div class="no-print">
       <a href="#/classe/${id}/lecon/${lid}" class="btn btn-text back">${ic("back")} Fiche de leçon</a>

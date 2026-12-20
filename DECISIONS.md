@@ -534,3 +534,4 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Durée : aucune source officielle reçue sur la durée des séances par discipline ; Fichéo reprend la durée de la dernière fiche de la même discipline, sinon la laisse vide. Si le propriétaire envoie l'emploi du temps officiel, la durée pourra être proposée dès la première fiche.
 - Stockage : dans le document de la classe, comme les autres fiches, 120 fiches au plus par classe (le document est limité à 500 Ko par le serveur). Si les enseignants en font beaucoup plus, les ranger dans une table à part.
 - Impression : règle habituelle (essai, abonnement, carnet), type `lecon`.
+- **CM1 et CM2 seulement** (précision du propriétaire, 20/12/2026) : ce modèle est la fiche de leçon de l'APC, utilisée au CM1 et au CM2, qui ne font pas le PNAPAS. Du CP1 au CE2 (PNAPAS), la carte est masquée dans Ma classe et un lien direct renvoie vers les plans de session ; aucune fiche ne peut y être créée.

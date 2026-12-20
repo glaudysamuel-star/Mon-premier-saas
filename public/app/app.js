@@ -1028,10 +1028,10 @@ function renderClass(id) {
       <span class="badge mango">${ic("cal")}</span>
       <span class="grow"><h2>Répartition mensuelle</h2><span class="muted">Les leçons du mois dans chaque discipline, d’après les progressions officielles, prêtes à imprimer.</span></span>
       ${ic("chev", "ic chev")}</a>
-    <a class="card class-card" href="#/classe/${id}/lecons">
+    ${LC_NIVEAUX.includes(niveauClasse(d)) ? `<a class="card class-card" href="#/classe/${id}/lecons">
       <span class="badge orange">${ic("edit")}</span>
-      <span class="grow"><h2>Fiches de leçon</h2><span class="muted">Préparez une leçon : Fichéo remplit la date, le niveau, la semaine et la leçon du guide.</span></span>
-      ${ic("chev", "ic chev")}</a>
+      <span class="grow"><h2>Fiches de leçon (APC)</h2><span class="muted">Préparez une leçon : Fichéo remplit la date, le niveau, la semaine et la leçon du guide.</span></span>
+      ${ic("chev", "ic chev")}</a>` : ""}
     <a class="card class-card" href="#/classe/${id}/recap">
       <span class="badge orange">${ic("chart")}</span>
       <span class="grow"><h2>Tableau récapitulatif</h2><span class="muted">Scolarité, âges, redoublants et effectifs de la classe, prêts à imprimer.</span></span>
