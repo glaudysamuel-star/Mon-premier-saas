@@ -158,6 +158,7 @@ const { ok, section, fin } = suite("09-ecoles");
     await p.waitForSelector("#carteEcole");
     await p.waitForFunction(() => /demande en attente/.test(document.querySelector("#carteEcoleTxt")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
     ok(/1 demande en attente/.test(await p.textContent("#carteEcoleTxt")), "accueil du directeur : carte « Mon école » avec la demande en attente");
+    await p.waitForSelector("#sansClasse", { timeout: 8000 }).catch(() => {});
     ok(await p.isVisible("#sansClasse") && !(await p.isVisible("#newClass")), "directeur qui ne tient pas de classe : accueil sans « Mes classes », avec le rappel de la case");
     await appel(D, "/api/me/profil", "POST", { nom: "KONAN Paul", whatsapp: "0701010101", tientClasse: true });
     await p.goto(B + "/app/#/compte"); await p.waitForSelector("#carteProfil"); await p.goto(B + "/app/#/"); await p.reload(); await p.waitForSelector("#carteEcole");
