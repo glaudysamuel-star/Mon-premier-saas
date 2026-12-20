@@ -51,6 +51,26 @@ function lcSemaineDe(d, iso) {
 const lcSemaine = (d, f) => (f.semaineAuto ? lcSemaineDe(d, f.date) : Number(f.semaine) || null);
 const lcGuide = (d, f) => { const s = lcSemaine(d, f), niv = niveauClasse(d); return s && niv && rpMatieres(niv).some(([k]) => k === f.discipline) ? rpTexte(d, niv, f.discipline, s) : ""; };
 const lcLecon = (d, f) => (f.leconAuto ? lcGuide(d, f) : f.lecon || "");
+// Séance et matériel remplis par Fichéo (demande du propriétaire, 20/12/2026) tant que l'enseignant ne les change pas.
+// Anciennes fiches (sans drapeau) : remplies par Fichéo seulement si la case est vide.
+const lcAuto = (f, k) => f[k + "Auto"] === true || (f[k + "Auto"] === undefined && !f[k]);
+const LC_MATERIEL = {
+  poesie: "Texte du poème au tableau, cahiers de poésie", lecture: "Livres de lecture, texte au tableau, ardoises",
+  eo: "Images ou planche illustrée, tableau, craie", ee: "Cahiers d’expression écrite, tableau, craie",
+  et1: "Texte au tableau, ardoises, cahiers d’exercices", et2: "Texte au tableau, ardoises, cahiers d’exercices",
+  sciences: "Planches illustrées, objets réels, ardoises, craie", hg: "Carte murale, planches illustrées, ardoises",
+  edhc: "Images illustrées, tableau, ardoises", aec: "Matériel de dessin et de bricolage, modèle à reproduire",
+  maths: "Matériel de manipulation, ardoises, tableau, craie", eps: "Sifflet, plots, ballons, terrain",
+};
+// Séance : la leçon suivie du numéro de la séance (1re, 2e… fiche de cette leçon dans la discipline, par date)
+function lcSeanceAuto(d, f) {
+  const l = lcLecon(d, f); if (!l) return "";
+  const memes = leconsDe(d).filter((x) => x.discipline === f.discipline && lcLecon(d, x) === l)
+    .sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.creeLe || 0) - (b.creeLe || 0));
+  return `${l} (${Math.max(1, memes.findIndex((x) => x.id === f.id) + 1)})`.slice(0, LC_LIM.seance);
+}
+const lcSeance = (d, f) => (lcAuto(f, "seance") ? lcSeanceAuto(d, f) : f.seance || "");
+const lcMateriel = (f) => (lcAuto(f, "materiel") ? LC_MATERIEL[f.discipline] || "" : f.materiel || "");
 // Dernière fiche de la même discipline (pour la documentation et la durée)
 const lcPrec = (d, k, sauf) => lcTri(leconsDe(d)).find((x) => x.id !== sauf && x.discipline === k);
 
@@ -63,7 +83,7 @@ function nouvelleLecon(id) {
   const prec = lcPrec(d, discipline);
   const f = {
     id: uid(), creeLe: Date.now(), discipline, date: lcAujourdhui(), semaine: null, semaineAuto: true, lecon: "", leconAuto: true,
-    seance: "", materiel: "", documentation: prec?.documentation || LC_DOC_DEF, duree: prec?.duree || "",
+    seance: "", seanceAuto: true, materiel: "", materielAuto: true, documentation: prec?.documentation || LC_DOC_DEF, duree: prec?.duree || "",
     habiletes: [0, 1, 2].map(() => ({ h: "", c: "" })), situation: "",
     deroulement: LC_PHASES.map((phase) => ({ phase, ens: "", strat: "", elev: "" })),
   };
@@ -129,8 +149,10 @@ function renderLecon(id, lid) {
       </div>
       <label class="field"><span>Leçon</span><textarea class="input short" rows="2" id="lcLecon" maxlength="${LC_LIM.lecon}"></textarea></label>
       <p class="small lc-aide" id="lcAide"></p>
-      ${champ("seance", "Séance", "Ex. Identification des parties du corps humain (1)")}
-      ${champ("materiel", "Matériel", "Ex. Planche, ardoises, craie")}
+      <label class="field"><span>Séance</span><input class="input" id="lcSeance" maxlength="${LC_LIM.seance}" placeholder="Ex. Identification des parties du corps humain (1)"></label>
+      <p class="small lc-aide" id="lcSeanceAide"></p>
+      <label class="field"><span>Matériel</span><input class="input" id="lcMat" maxlength="${LC_LIM.materiel}" placeholder="Ex. Planche, ardoises, craie"></label>
+      <p class="small lc-aide" id="lcMatAide"></p>
       <div class="grid2">${champ("documentation", "Documentation", LC_DOC_DEF)}${champ("duree", "Durée", "Ex. 30 min")}</div>
     </section>
     <section class="card lc-ia" id="lcIA" hidden></section>
@@ -158,6 +180,19 @@ function renderLecon(id, lid) {
     else if (x.leconAuto) aide.innerHTML = `Rien dans le guide pour la semaine ${s} dans cette discipline : écrivez la leçon.`;
     else aide.innerHTML = g && g !== l ? `Leçon écrite par vous. <button type="button" class="btn btn-text btn-sm" id="lcGuide">Reprendre celle du guide</button>` : "";
     const b = $("#lcGuide"); if (b) b.onclick = () => { save((y) => { y.leconAuto = true; y.lecon = ""; }); maj(); };
+    majAuto();
+  };
+  // Séance et matériel : remplis par Fichéo, modifiables ; bouton pour revenir à la proposition de Fichéo
+  const AUTO = [["seance", "#lcSeance", "#lcSeanceAide", (x) => lcSeanceAuto(c.data, x)], ["materiel", "#lcMat", "#lcMatAide", (x) => LC_MATERIEL[x.discipline] || ""]];
+  const majAuto = (sauf = "") => {
+    const x = fiche();
+    for (const [k, champ, aide, auto] of AUTO) {
+      const a = auto(x), est = lcAuto(x, k);
+      if (k !== sauf) $(champ).value = est ? a : x[k] || "";
+      $(aide).innerHTML = est ? (a ? `${ic("check")} Rempli par Fichéo. Vous pouvez le modifier.` : "")
+        : a && a !== x[k] ? `Écrit par vous. <button type="button" class="btn btn-text btn-sm" data-auto="${k}">Reprendre celui de Fichéo</button>` : "";
+    }
+    view.querySelectorAll("[data-auto]").forEach((b) => (b.onclick = () => { const k = b.dataset.auto; save((y) => { y[k + "Auto"] = true; y[k] = ""; }); majAuto(); }));
   };
   maj();
 
@@ -182,6 +217,11 @@ function renderLecon(id, lid) {
     const v = e.target.value.replace(/\s+/g, " ").trim().slice(0, LC_LIM.lecon);
     save((y) => { if (v === lcGuide(c.data, y)) { y.leconAuto = true; y.lecon = ""; } else { y.leconAuto = false; y.lecon = v; } });
     maj(false);
+  });
+  for (const [k, champ, , auto] of AUTO) $(champ).addEventListener("input", (e) => {
+    const v = e.target.value.slice(0, LC_LIM[k]);
+    save((y) => { if (v.trim() === auto(y)) { y[k + "Auto"] = true; y[k] = ""; } else { y[k + "Auto"] = false; y[k] = v; } });
+    majAuto(k);
   });
   view.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => save((x) => { x[el.dataset.k] = el.value.slice(0, LC_LIM[el.dataset.k]); })));
   $("#lcSit").addEventListener("input", (e) => save((x) => { x.situation = e.target.value.slice(0, LC_LIM.situation); }));
@@ -241,7 +281,7 @@ async function lcIA(id, lid, niv, fiche, save, redessiner) {
     const b = $("#lcIABtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
     $("#lcIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
     try {
-      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, discipline: x.discipline, lecon, seance: x.seance, materiel: x.materiel,
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, discipline: x.discipline, lecon, seance: lcSeance(c0().data, x), materiel: lcMateriel(x),
         documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
       save((y) => { y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement; });
@@ -270,8 +310,8 @@ function ficheLecon(d, f) {
   return `<div class="lc-cadre"><div class="lc-t1">FICHE DE LEÇON</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}</div></div>
     <table class="lc-head"><colgroup><col style="width:24%"><col style="width:44%"><col style="width:3%"><col style="width:13%"><col style="width:16%"></colgroup>
       <tr>${l("Leçon", t(lcLecon(d, f)))}<td class="lc-gris" rowspan="4"></td>${l("Date", dateFr(f.date))}</tr>
-      <tr>${l("Séance", t(f.seance))}${l("Niveau", esc(niv))}</tr>
-      <tr>${l("Matériel", t(f.materiel))}${l("Semaine", s ? String(s).padStart(2, "0") : "")}</tr>
+      <tr>${l("Séance", t(lcSeance(d, f)))}${l("Niveau", esc(niv))}</tr>
+      <tr>${l("Matériel", t(lcMateriel(f)))}${l("Semaine", s ? String(s).padStart(2, "0") : "")}</tr>
       <tr>${l("Documentation", t(f.documentation))}${l("Durée", t(f.duree))}</tr></table>
     <h2 class="lc-h">Tableau des habiletés et des contenus</h2>
     <table class="lc-t"><colgroup><col style="width:18%"><col></colgroup><thead><tr><th>Habiletés</th><th>Contenus</th></tr></thead><tbody>${habs}</tbody></table>

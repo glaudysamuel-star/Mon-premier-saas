@@ -561,3 +561,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - **Renforcé le 20/12/2026** (30 secondes suffisent pour une capture) : dans un aperçu verrouillé, **seuls le titre et l'en-tête de la fiche restent lisibles** ; tout le reste (déroulement, notes, moyennes, rangs…) est flouté dès l'ouverture. Une capture, à n'importe quel moment, ne montre rien à recopier. Le voile est placé dans le filigrane, il reste donc quand la fiche est redessinée.
 - **Ajusté le 20/12/2026** (tout flouter cachait trop la fiche) : seule la **moitié gauche** sous l'en-tête est floutée ; la moitié droite n'est que **légèrement** floutée, pour que l'enseignant voie que c'est une vraie fiche sans pouvoir la recopier facilement. Le flou est placé **page par page** (un bulletin a une page par élève) : sur chaque page, l'en-tête, le titre et l'identité de l'élève restent lisibles, le flou commence au premier tableau (notes, déroulement…), ou juste après le titre quand il n'y a pas de tableau en haut (certificat).
 
+
+## Fiche de leçon : séance et matériel remplis par Fichéo (20/12/2026)
+- Demande du propriétaire : l'enseignant n'a plus à écrire la séance ni le matériel.
+- Séance : la leçon suivie du numéro de la séance (1re, 2e… fiche de cette leçon dans la discipline, dans l'ordre des dates), par exemple « La reproduction des vertébrés (1) ».
+- Matériel : un matériel courant par discipline (ex. sciences : planches illustrées, objets réels, ardoises, craie).
+- Les deux restent modifiables ; une case modifiée garde le texte de l'enseignant, avec un bouton « Reprendre celui de Fichéo ». Les anciennes fiches gardent ce que l'enseignant avait écrit ; une case vide est remplie par Fichéo. L'aide par l'IA reçoit ces valeurs.

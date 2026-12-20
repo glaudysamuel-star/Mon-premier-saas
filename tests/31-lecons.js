@@ -80,8 +80,11 @@ function module() {
     await p.selectOption("#lcDisc", "lecture"); await p.selectOption("#lcSem", "auto"); await sleep(150);
     await p.fill("#lcLecon", "Le corps humain"); await sleep(150);
     ok(await p.isVisible("#lcGuide"), "leçon écrite à la main : bouton pour reprendre celle du guide");
-    await p.fill('[data-k="seance"]', "Identification des parties du corps humain (1)");
-    await p.fill('[data-k="materiel"]', "Planche de prélecture sur le corps humain");
+    ok(await p.inputValue("#lcSeance") === "Le corps humain (1)" && /Livres de lecture/.test(await p.inputValue("#lcMat")) && /Rempli par Fichéo/.test(await p.textContent("#lcSeanceAide")),
+      "séance et matériel remplis par Fichéo (leçon + numéro de séance, matériel de la discipline)");
+    await p.fill("#lcSeance", "Identification des parties du corps humain (1)");
+    await p.fill("#lcMat", "Planche de prélecture sur le corps humain"); await sleep(100);
+    ok(await p.isVisible('[data-auto="seance"]') && await p.isVisible('[data-auto="materiel"]'), "séance et matériel modifiés : bouton pour reprendre ceux de Fichéo");
     await p.fill('[data-k="duree"]', "30 min");
     await p.fill('[data-hab="h"][data-i="0"]', "Identifier");
     await p.fill('[data-hab="c"][data-i="0"]', "les différentes parties du corps humain : la tête, la bouche, le nez");
@@ -96,13 +99,13 @@ function module() {
     const serveur = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === id);
     const f1 = serveur && serveur.data.lecons && serveur.data.lecons[0];
     ok(f1 && f1.date === "2026-12-08" && f1.semaineAuto === true && f1.leconAuto === false && f1.lecon === "Le corps humain" && f1.duree === "30 min"
-      && f1.habiletes[0].h === "Identifier" && f1.deroulement[0].strat === "TC" && f1.deroulement.length === 4, "fiche enregistrée sur le serveur");
+      && f1.seanceAuto === false && f1.seance === "Identification des parties du corps humain (1)" && f1.materielAuto === false && f1.habiletes[0].h === "Identifier" && f1.deroulement[0].strat === "TC" && f1.deroulement.length === 4, "fiche enregistrée sur le serveur");
 
     section("Fiche à imprimer");
     await p.goto(`${B}/app/#/classe/${id}/lecon/${f1.id}/fiche`); await p.waitForSelector("#fiche"); await sleep(400);
     ok(await p.isVisible("#print") && !(await p.$(".filigrane")), "pendant l'essai : impression possible, sans filigrane");
     const texte = await texteImprime(p);
-    ok(/FICHE DE LEÇON/.test(texte) && /FICHE DE LEÇON\s+LECTURE\b/.test(texte) && /Le corps humain/.test(texte) && /08\/12\/2026/.test(texte) && /CM1/.test(texte) && /\b12\b/.test(texte) && /30 min/.test(texte) && /Guide pédagogique/.test(texte),
+    ok(/FICHE DE LEÇON/.test(texte) && /FICHE DE LEÇON\s+LECTURE\b/.test(texte) && /Le corps humain/.test(texte) && /Identification des parties du corps humain \(1\)/.test(texte) && /Planche de prélecture/.test(texte) && /08\/12\/2026/.test(texte) && /CM1/.test(texte) && /\b12\b/.test(texte) && /30 min/.test(texte) && /Guide pédagogique/.test(texte),
       "en-tête : leçon, séance, date, niveau, semaine 12, durée, documentation");
     ok(/Tableau des habiletés et des contenus/.test(texte) && /Identifier/.test(texte) && /Situation d’apprentissage/.test(texte) && /DÉROULEMENT/.test(texte) && /ACTIVITÉS DES ÉLÈVES/.test(texte) && /Les élèves suivent/.test(texte),
       "habiletés, situation d'apprentissage et déroulement");
@@ -116,8 +119,8 @@ function module() {
     await p.goto(`${B}/app/#/classe/${id}/lecons`); await p.waitForSelector("#newLecon");
     ok(/Le corps humain/.test(await p.textContent("#view")), "liste : la fiche avec sa leçon");
     await p.click("#newLecon"); await p.waitForSelector("#lcLecon");
-    ok(await p.inputValue("#lcDisc") === "lecture" && await p.inputValue('[data-k="duree"]') === "30 min" && await p.inputValue('[data-k="seance"]') === "",
-      "nouvelle fiche : même discipline et même durée que la précédente ; séance vide");
+    ok(await p.inputValue("#lcDisc") === "lecture" && await p.inputValue('[data-k="duree"]') === "30 min" && / \(1\)$/.test(await p.inputValue("#lcSeance")) && /Livres de lecture/.test(await p.inputValue("#lcMat")),
+      "nouvelle fiche : même discipline et même durée que la précédente ; séance et matériel remplis par Fichéo");
 
     section("Du CP1 au CE2 (PNAPAS), classe sans niveau et accès expiré");
     await p.goto(`${B}/app/#/classe/${idCp}`); await p.waitForSelector("#niveau");
