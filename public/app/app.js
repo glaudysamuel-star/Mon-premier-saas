@@ -539,7 +539,7 @@ function apercuLimite(fiche, wrap) {
   window.addEventListener("hashchange", () => finApercuLimite(wrap), { once: true });
 }
 // Sur chaque page : titre et en-tête lisibles ; à partir du premier tableau (après la fiche d'identité de l'élève),
-// moitié gauche floutée, moitié droite légèrement. Sans tableau : à partir de 18 % de la page.
+// moitié gauche floutée, moitié droite légèrement. Sans tableau en haut : juste après le titre, sinon à 18 % de la page.
 function placerVoiles(fiche) {
   const zone = $(".filigrane .voiles", fiche); if (!zone) return;
   const r0 = fiche.getBoundingClientRect(), k = r0.height ? fiche.offsetHeight / r0.height : 1;
@@ -547,7 +547,10 @@ function placerVoiles(fiche) {
   zone.innerHTML = liste.map((pg) => {
     const r = pg.getBoundingClientRect(), t = [...pg.children].find((c) => c.tagName === "TABLE" && !c.classList.contains("bn-id"));
     let debut = t ? t.getBoundingClientRect().top - r.top : 0;
-    if (!t || debut > r.height * 0.45) debut = r.height * 0.18;
+    if (!t || debut > r.height * 0.45) { // pas de tableau en haut (certificat…) : juste après le titre
+      const ti = [...pg.children].find((c) => /titre|cadre/.test(c.className));
+      debut = ti && ti.getBoundingClientRect().bottom - r.top < r.height * 0.45 ? ti.getBoundingClientRect().bottom - r.top + 6 : r.height * 0.18;
+    }
     const haut = (r.top - r0.top + debut) * k, h = (r.height - debut) * k;
     return `<div class="voile" style="top:${haut}px;height:${h}px"></div><div class="voile voile-leger" style="top:${haut}px;height:${h}px"></div>`;
   }).join("");
