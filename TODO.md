@@ -109,7 +109,7 @@
 - [x] Fiches PNAPAS masquées au CM1 et au CM2 (20/12/2026)
 - [x] Formule « Fiches de leçon + IA » au mois (1 000 F) ou à l'unité (200 F) à partir du 7 janvier 2027, premiers abonnés gardés jusqu'au 31 août (20/12/2026)
   - [ ] Côté propriétaire : vérifier les prix dans l'onglet Offres avant le 7 janvier ; annoncer le changement aux enseignants (WhatsApp, TikTok)
-  - [ ] Pages publiques (Tarifs, FAQ, CGV) : à mettre à jour si elles disent que l'année scolaire comprend toutes les fiches
+  - [x] Pages publiques Tarifs, FAQ et CGV mises à jour (20/12/2026)
 - [x] Aide par l'IA sur la fiche de leçon (Claude Haiku 5.5, abonnés, 5 par jour), testée avec une imitation de l'API (20/12/2026)
   - [ ] Côté propriétaire : créer un compte sur console.anthropic.com, ajouter du crédit, créer une clé, la coller dans l'admin (Réglages → Aide par l'IA) et cocher « en service »
   - [ ] Après le déploiement : vérifier dans Cloudflare (Workers Builds) que l'installation des dépendances (`npm install`, package.json) s'est bien faite — documentation Cloudflare inaccessible d'ici
