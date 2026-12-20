@@ -136,7 +136,7 @@ function module() {
     await q.goto(`${B}/app/`); await q.waitForSelector(`a[href="#/classe/${id}"]`);
     await q.goto(`${B}/app/#/classe/${id}/lecon/${f1.id}/fiche`); await q.waitForSelector("#fiche"); await sleep(400);
     ok(await q.$(".filigrane") && /Débloquez/.test(await q.textContent("body")), "essai fini : aperçu avec filigrane, impression à débloquer");
-    ok(/YAO Koffi · 05 00 00 00 02/.test(await q.textContent(".filigrane")) && /seul l’en-tête est lisible\. Débloquez/.test(await q.textContent(".apercu-info")) && !!(await q.$(".filigrane .voile")) && !(await q.$(".apercu-fini")),
+    ok(/YAO Koffi · 05 00 00 00 02/.test(await q.textContent(".filigrane")) && /une partie de la fiche est floutée\. Débloquez/.test(await q.textContent(".apercu-info")) && !!(await q.$(".filigrane .voile")) && !(await q.$(".apercu-fini")),
       "filigrane au nom et au numéro de l'enseignant ; sous l'en-tête, fiche floutée dès l'ouverture ; aperçu limité à 30 secondes");
     await q.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
     ok(await q.$(".fiche-wrap.apercu-fini") && /Aperçu terminé/.test(await q.textContent(".apercu-fin")), "application en arrière-plan : aperçu flouté aussitôt");
