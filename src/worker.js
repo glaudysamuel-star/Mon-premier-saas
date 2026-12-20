@@ -6,7 +6,8 @@ import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } f
 import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
-import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
+import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, UNITES_LECON, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
+import { basculeLecons, vueLecons, droitLecon, droitIA } from "./lecons.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
 import { routesIepp, droitConseiller, droitInspection, opsSuppressionIepp, ieppDuCompte } from "./iepp.js";
 import { anneePassee, classesDeLAnnee } from "./synthese.js";
@@ -118,7 +119,8 @@ async function ensureSchema(db) {
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
-      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER", type_ecole: "TEXT" },
+      avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER", type_ecole: "TEXT",
+      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -148,6 +150,10 @@ async function ensureSchema(db) {
     ('conseiller_an', 'Espace conseiller – 12 mois', 10000, 365, 1, 0, 8, 'espace_conseiller', 0),
     ('iepp_mois', 'Formule IEPP – 1 mois', 15000, 30, 1, 0, 9, 'iepp', 0),
     ('iepp_an', 'Formule IEPP – 12 mois', 150000, 365, 1, 0, 10, 'iepp', 0)`).run();
+  // Fiches de leçon + IA (à partir du 7 janvier 2027, src/lecons.js) : au mois, ou une fiche de leçon à l'unité
+  await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
+    ('lecons_mois', 'Fiches de leçon + IA – 1 mois', 1000, 30, 1, 0, 3, 'lecons', 0),
+    ('lecon1', '1 fiche de leçon', 200, 365, 1, 0, 4, 'lecon_unite', 1)`).run();
   await migrationV2(db);
   schemaReady = true;
 }
@@ -268,6 +274,8 @@ function vueAcces(u, now = Date.now()) {
 // Avec la liste des fiches débloquées (réimpression sans connexion pendant 7 jours)
 async function accesComplet(env, u, now = Date.now()) {
   const a = { ...vueAcces(u, now), debloquees: u.suspendu ? {} : await fichesDebloquees(env, u.id, now) };
+  // Fiches de leçon + IA : formule au mois, fiches à l'unité, premiers abonnés, date de bascule (src/lecons.js)
+  a.lecons = await vueLecons(env, u, now);
   // Directeur : fin de l'espace directeur (formule école ou espace seul), pour imprimer les fiches de l'école
   if (u.profil === "directeur") a.espaceJusqua = u.suspendu ? null : await espaceJusqua(env, u.id);
   // Conseiller reconnu : imprime les fiches des écoles de son secteur
@@ -652,7 +660,7 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/ia/lecon" && method === "POST") {
     const etat = await etatIA(env, user);
     if (!etat.actif) return json({ error: "L'aide par l'IA n'est pas disponible pour le moment. Remplissez la fiche vous-même ou réessayez plus tard.", ...etat }, 503);
-    if (!etat.abonne) return json({ error: "L'aide par l'IA est réservée aux abonnés (année scolaire).", ...etat }, 403);
+    if (!etat.abonne) return json({ error: etat.formuleLecons ? "L'aide par l'IA fait partie de la formule « Fiches de leçon + IA »." : "L'aide par l'IA est réservée aux abonnés (année scolaire).", ...etat }, 403);
     if (etat.restantes <= 0) return json({ error: `Vous avez utilisé vos ${IA_PAR_JOUR} propositions d'aujourd'hui. Revenez demain.`, ...etat }, 429);
     if (!(await limite(env, "ia:" + user.id, 10, 3600_000))) return tropDeTentatives();
     const { erreur, demande } = lireDemande(await req.json().catch(() => ({})));
@@ -690,15 +698,16 @@ async function handleApi(req, env, ctx) {
   // ---------- Paiement ----------
   // Offres et disponibilité du paiement. En mode test, seuls les administrateurs peuvent payer (aucun enseignant ne paie « pour de faux »).
   if (path === "/api/paiement/offres" && method === "GET") {
-    const { results } = await env.DB.prepare(`SELECT id, nom, prix_xof, duree_jours, mise_en_avant, type, fiches FROM offres WHERE active = 1 AND type IN (${OFFRES_ENSEIGNANT.map(() => "?").join(", ")}) ORDER BY ordre`).bind(...OFFRES_ENSEIGNANT).all();
+    const now = Date.now(), types = await offresEnseignant(env, now);
+    const { results } = await env.DB.prepare(`SELECT id, nom, prix_xof, duree_jours, mise_en_avant, type, fiches FROM offres WHERE active = 1 AND type IN (${types.map(() => "?").join(", ")}) ORDER BY ordre`).bind(...types).all();
     const cfg = await configPaiement(env);
     const ouvert = cfg.pret && (cfg.mode === "live" || estAdmin(user));
-    const now = Date.now();
     // Date de fin si l'enseignant achète l'année scolaire maintenant (à partir de sa fin actuelle s'il est abonné)
     const finAnnee = finAnneeScolaire(Math.max(now, user.abonne_jusqua || 0));
     // Promotion en cours : prix réduit et prix normal (barré dans l'application)
     const offres = results.map((o) => { const p = prixEffectif(o, now); return p.prixNormal ? { ...o, prix_xof: p.prix, prix_normal: p.prixNormal, promo: { libelle: PROMO.libelle, finTexte: PROMO.finTexte } } : o; });
-    return json({ offres, ouvert, modeTest: cfg.mode === "sandbox", finAnnee });
+    // Avant le 7 janvier 2027 : l'application annonce la formule à part et l'avantage des premiers abonnés
+    return json({ offres, ouvert, modeTest: cfg.mode === "sandbox", finAnnee, basculeLecons: await basculeLecons(env) });
   }
 
   if (path === "/api/paiement/commande" && method === "POST") {
@@ -708,7 +717,7 @@ async function handleApi(req, env, ctx) {
     const b = await req.json().catch(() => ({}));
     const offre = typeof b.offre === "string" && /^[a-z0-9_-]{1,30}$/.test(b.offre)
       ? await env.DB.prepare(`SELECT * FROM offres WHERE id = ? AND active = 1`).bind(b.offre).first() : null;
-    if (!offre || !OFFRES_ENSEIGNANT.includes(offre.type || "duree")) return json({ error: "Cette formule n'existe pas." }, 400);
+    if (!offre || !(await offresEnseignant(env)).includes(offre.type || "duree")) return json({ error: "Cette formule n'existe pas." }, 400);
     const cfg = await configPaiement(env);
     if (!cfg.pret || (cfg.mode === "sandbox" && !estAdmin(user))) return json({ error: MSG_PAIEMENT_INDISPO, indisponible: true }, 503);
     try {
@@ -869,6 +878,14 @@ async function handleApi(req, env, ctx) {
     const a = vueAcces(user), now = Date.now();
     let pendant = a.peutImprimer ? a.statut : "refuse";
     if (type === "ecole") pendant = (await peutImprimerEcole(env, user, now)) || "refuse";
+    // Fiche de leçon : formule à part à partir du 7 janvier 2027 (src/lecons.js), ou fiche débloquée
+    else if (type === "lecon") {
+      pendant = (await droitLecon(env, user, a, now)) || "refuse";
+      if (pendant === "refuse" && !user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
+        const d = await env.DB.prepare(`SELECT origine FROM fiches_debloquees WHERE user_id = ? AND fiche_id = ? AND jusqua > ?`).bind(user.id, b.fiche, now).first();
+        if (d) pendant = d.origine === "lecon" ? "unite" : "carnet";
+      }
+    }
     // Bulletin de visite : conseiller inscrit avant les formules, espace conseiller, formule IEPP ou essai (src/iepp.js)
     else if (type === "visite") pendant = (await droitConseiller(env, user, now)) || "refuse";
     else if (!a.peutImprimer && !user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
@@ -903,12 +920,15 @@ async function handleApi(req, env, ctx) {
       if (await peutImprimerEcole(env, user, now)) return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
       return json({ error: "Pour imprimer les fiches de l'école : formule école ou espace directeur, dans Mon école.", resultat: "formule", acces: await accesComplet(env, user, now) }, 403);
     }
-    // Essai ou année scolaire : rien à retirer du carnet
-    if (vueAcces(user, now).peutImprimer) return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
-    const r = await debloquerFiche(env, user.id, fiche, type, now);
+    // Fiche de leçon : formule au mois, premiers abonnés, essai (et jusqu'au 6 janvier 2027 l'année scolaire) ; sinon,
+    // à partir du 7 janvier, une fiche de leçon achetée à l'unité (jamais le carnet)
+    const unite = type === "lecon" && now >= (await basculeLecons(env));
+    if (type === "lecon" ? await droitLecon(env, user, vueAcces(user, now), now) : vueAcces(user, now).peutImprimer)
+      return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
+    const r = await debloquerFiche(env, user.id, fiche, type, now, unite ? UNITES_LECON : undefined);
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     const acces = await accesComplet(env, u, now);
-    if (r.resultat === "vide") return json({ error: "Votre carnet est vide. Choisissez une formule pour imprimer.", resultat: "vide", acces }, 409);
+    if (r.resultat === "vide") return json({ error: unite ? "Vous n'avez plus de fiche de leçon à l'unité. Choisissez une formule pour imprimer." : "Votre carnet est vide. Choisissez une formule pour imprimer.", resultat: "vide", unite, acces }, 409);
     return json({ resultat: r.resultat, jusqua: r.jusqua, acces });
   }
 
@@ -953,15 +973,22 @@ async function handleApi(req, env, ctx) {
 }
 
 // Erreur enregistrée pour l'onglet Journaux de l'admin : lieu et message courts, sans en-têtes ni corps de requête
+// Offres que l'enseignant peut acheter : la formule « Fiches de leçon + IA » et la fiche de leçon à l'unité à partir du 7 janvier 2027
+async function offresEnseignant(env, now = Date.now()) {
+  return now >= (await basculeLecons(env)) ? OFFRES_ENSEIGNANT : OFFRES_ENSEIGNANT.filter((t) => t !== "lecons" && t !== "lecon_unite");
+}
 // Jour du quota de l'aide par l'IA (heure d'Abidjan = UTC)
 const jourIA = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 // État de l'aide par l'IA pour un compte : en service, abonné, propositions restantes aujourd'hui
 async function etatIA(env, user) {
   const reg = await lireReglages(env);
   const actif = reg["ia.actif"] === "1" && !!reg["ia.anthropic.cle"];
-  const abonne = vueAcces(user).statut === "abonne";
+  const now = Date.now();
+  // « abonne » : le compte a droit à l'IA (formule Fiches de leçon + IA, premiers abonnés, ou abonnés jusqu'au 6 janvier 2027)
+  const abonne = await droitIA(env, user, vueAcces(user, now), now);
+  const formuleLecons = now >= (await basculeLecons(env));
   const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND jour = ?`).bind(user.id, jourIA()).first()).n;
-  return { actif, abonne, restantes: Math.max(0, IA_PAR_JOUR - n), parJour: IA_PAR_JOUR };
+  return { actif, abonne, formuleLecons, restantes: Math.max(0, IA_PAR_JOUR - n), parJour: IA_PAR_JOUR };
 }
 
 async function noterErreur(env, lieu, e) {

@@ -6,9 +6,10 @@ const JOUR = 86400_000;
 export const ESSAI_JOURS = 14; // essai gratuit (sans le bonus de parrainage)
 export const DUREE_FICHE = 7 * JOUR; // une fiche débloquée se réimprime gratuitement pendant 7 jours
 export const VALIDITE_CARNET = 365 * JOUR; // les fiches achetées sont valables 12 mois
-export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet", "ecole", "espace_directeur", "espace_conseiller", "iepp"];
+export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet", "ecole", "espace_directeur", "espace_conseiller", "iepp", "lecons", "lecon_unite"];
 // Offres proposées aux enseignants (page Abonnement) ; « ecole » et « espace_directeur » se paient depuis Mon école
-export const OFFRES_ENSEIGNANT = ["duree", "annee_scolaire", "carnet"];
+// « lecons » (fiches de leçon + IA, au mois) et « lecon_unite » (une fiche de leçon) : vendues à partir du 7 janvier 2027 (src/lecons.js)
+export const OFFRES_ENSEIGNANT = ["duree", "annee_scolaire", "carnet", "lecons", "lecon_unite"];
 // Formule école : prix de l'offre « ecole » × nombre de classes, au moins 3 classes (sinon moins cher que l'espace directeur seul)
 export const MIN_CLASSES_ECOLE = 3;
 export const MAX_CLASSES_ECOLE = 60;
@@ -28,11 +29,16 @@ export function finAnneeScolaire(depart) {
 // Fiches encore utilisables (0 si le carnet a expiré)
 export const fichesValables = (u, now = Date.now()) => (u.fiches_jusqua && now < u.fiches_jusqua ? u.fiches_restantes || 0 : 0);
 
+// Deux réserves de fiches à l'unité : le carnet (toutes les fiches sauf, à partir du 7 janvier 2027, les fiches de leçon)
+// et les fiches de leçon achetées une par une. Noms de colonnes fixes, jamais venus de la requête.
+export const CARNET = { restantes: "fiches_restantes", jusqua: "fiches_jusqua", origine: "carnet" };
+export const UNITES_LECON = { restantes: "lecons_credits", jusqua: "lecons_credits_jusqua", origine: "lecon" };
+
 // Ajoute des fiches au carnet (achat, geste de l'admin). Les fiches restantes repartent pour 12 mois.
-export async function ajouterFiches(env, userId, n, now = Date.now()) {
+export async function ajouterFiches(env, userId, n, now = Date.now(), r = CARNET) {
   return env.DB.prepare(
-    `UPDATE users SET fiches_restantes = (CASE WHEN COALESCE(fiches_jusqua, 0) > ?1 THEN COALESCE(fiches_restantes, 0) ELSE 0 END) + ?2,
-       fiches_jusqua = MAX(COALESCE(fiches_jusqua, 0), ?1 + ?3) WHERE id = ?4 RETURNING fiches_restantes, fiches_jusqua`
+    `UPDATE users SET ${r.restantes} = (CASE WHEN COALESCE(${r.jusqua}, 0) > ?1 THEN COALESCE(${r.restantes}, 0) ELSE 0 END) + ?2,
+       ${r.jusqua} = MAX(COALESCE(${r.jusqua}, 0), ?1 + ?3) WHERE id = ?4 RETURNING ${r.restantes} AS restantes, ${r.jusqua} AS jusqua`
   ).bind(now, n, VALIDITE_CARNET, userId).first();
 }
 
@@ -49,18 +55,18 @@ export async function fichesDebloquees(env, userId, now = Date.now()) {
 // 2) le carnet perd une fiche seulement si l'étape 1 a bien eu lieu pour CETTE demande (jeton unique).
 // Deux appuis rapides ne retirent donc qu'une fiche.
 // Renvoie { resultat: "debloquee" | "deja" | "vide", jusqua }
-export async function debloquerFiche(env, userId, ficheId, type, now = Date.now()) {
+export async function debloquerFiche(env, userId, ficheId, type, now = Date.now(), r = CARNET) {
   const jeton = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const jusqua = now + DUREE_FICHE;
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO fiches_debloquees (user_id, fiche_id, type, debut, jusqua, origine, jeton)
-         SELECT id, ?2, ?3, ?4, ?5, 'carnet', ?6 FROM users WHERE id = ?1 AND fiches_restantes > 0 AND COALESCE(fiches_jusqua, 0) > ?4
+         SELECT id, ?2, ?3, ?4, ?5, '${r.origine}', ?6 FROM users WHERE id = ?1 AND ${r.restantes} > 0 AND COALESCE(${r.jusqua}, 0) > ?4
        ON CONFLICT(user_id, fiche_id) DO UPDATE SET type = excluded.type, debut = excluded.debut, jusqua = excluded.jusqua,
          origine = excluded.origine, jeton = excluded.jeton WHERE fiches_debloquees.jusqua <= ?4`
     ).bind(userId, ficheId, type, now, jusqua, jeton),
     env.DB.prepare(
-      `UPDATE users SET fiches_restantes = fiches_restantes - 1 WHERE id = ?1 AND fiches_restantes > 0
+      `UPDATE users SET ${r.restantes} = ${r.restantes} - 1 WHERE id = ?1 AND ${r.restantes} > 0
          AND EXISTS (SELECT 1 FROM fiches_debloquees WHERE user_id = ?1 AND fiche_id = ?2 AND jeton = ?3)`
     ).bind(userId, ficheId, jeton),
   ]);

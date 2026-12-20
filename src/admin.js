@@ -4,6 +4,7 @@
 // chaque action est inscrite dans journal_admin, sans aucun secret ni donnée inutile.
 
 import { ajouterFiches } from "./carnet.js";
+import { vueLecons } from "./lecons.js";
 import { PROFILS, etatVerification, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { secteurDuConseiller, etatSecteur, rattachementDe } from "./secteurs.js";
 import { routesAvisAdmin, avisDe } from "./avis.js";
@@ -180,7 +181,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           adhesion: adh ? { ecoleId: adh.ecole_id, ecole: adh.ecole_nom, directeur: adh.directeur_nom, statut: adh.statut, demandeLe: adh.demande_le, accepteLe: adh.accepte_le } : null,
           nomFiches: cible.nom_fiches || null, classesMax: Number.isInteger(cible.classes_max) && cible.classes_max > 0 ? cible.classes_max : 2,
           role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
-        acces: vueAcces(cible, now), commandes: commandes.results, droits: droits.results,
+        acces: vueAcces(cible, now), lecons: await vueLecons(env, cible, now), commandes: commandes.results, droits: droits.results,
         impressions: impressions.results, classes: classes.n, classesAnnee: await classesDeLAnnee(db, cible.id), journal: journalCible.results,
         parrainage: { code: cible.code_parrain || null, parrain, filleuls: filleuls.results }, fichesDebloquees: debloquees.results,
         avis: av ? { id: av.id, note: av.note, texte: av.texte, statut: av.statut, publication: !!av.publication, modifieLe: av.modifie_le }
@@ -215,8 +216,8 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       const u = await ajouterFiches(env, cible.id, fiches, now);
       await db.prepare(`INSERT INTO droits (user_id, commande_id, debut, fin, fiches, origine, motif, admin_id, cree_le) VALUES (?, NULL, ?, ?, ?, 'manuel', ?, ?, ?)`)
         .bind(cible.id, now, now, fiches, motif, user.id, now).run();
-      await journal(env, user, "utilisateur:fiches", { user: cible.id, email: cible.email, fiches, motif, restantes: u.fiches_restantes, jusqua: iso(u.fiches_jusqua) });
-      return json({ ok: true, fiches: u.fiches_restantes, fichesJusqua: u.fiches_jusqua });
+      await journal(env, user, "utilisateur:fiches", { user: cible.id, email: cible.email, fiches, motif, restantes: u.restantes, jusqua: iso(u.jusqua) });
+      return json({ ok: true, fiches: u.restantes, fichesJusqua: u.jusqua });
     }
 
     // Classes : nombre maximum (au départ 2) et nom imprimé sur les fiches (fixé par la première classe) — motif obligatoire
@@ -320,6 +321,20 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         db.prepare(`UPDATE droits SET fiches = 0, motif = ? WHERE id = ?`).bind(("Remboursé : " + motif).slice(0, 200), d.id),
       ]);
       fichesRetirees = Math.min(d.fiches, (avant && avant.fiches_restantes) || 0);
+    } else if (c.type === "lecon_unite" && d && d.fiches > 0) {
+      // Fiches de leçon à l'unité : même règle que le carnet, sur la réserve des fiches de leçon
+      const avant = await db.prepare(`SELECT lecons_credits FROM users WHERE id = ?`).bind(c.user_id).first();
+      await db.batch([
+        db.prepare(`UPDATE users SET lecons_credits = MAX(0, COALESCE(lecons_credits, 0) - ?1) WHERE id = ?2`).bind(d.fiches, c.user_id),
+        db.prepare(`UPDATE droits SET fiches = 0, motif = ? WHERE id = ?`).bind(("Remboursé : " + motif).slice(0, 200), d.id),
+      ]);
+      fichesRetirees = Math.min(d.fiches, (avant && avant.lecons_credits) || 0);
+    } else if (c.type === "lecons" && d) {
+      // Fiches de leçon + IA : la durée achetée est ôtée de la fin de cette formule (pas de l'année scolaire)
+      if (d.fin > d.debut) await db.batch([
+        db.prepare(`UPDATE droits SET fin = debut, motif = ? WHERE id = ?`).bind(("Remboursé : " + motif).slice(0, 200), d.id),
+        db.prepare(`UPDATE users SET lecons_jusqua = CASE WHEN lecons_jusqua IS NULL THEN NULL ELSE lecons_jusqua - ?1 END WHERE id = ?2`).bind(d.fin - d.debut, c.user_id),
+      ]);
     } else if ((c.type === "ecole" || c.type === "espace_directeur") && d) {
       // Formule école / espace directeur : l'espace perd la durée achetée, chaque enseignant couvert aussi
       const raison = ("Remboursé : " + motif).slice(0, 200);
@@ -363,7 +378,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     // Le type d'une offre ne change pas : la durée ne compte que pour « duree », le nombre de fiches que pour « carnet »
     const type = o.type || "duree";
     const v = { nom: texteCourt(b.nom, 2, 40), prix_xof: entier(b.prix_xof, 100, 1_000_000),
-      duree_jours: type === "duree" ? entier(b.duree_jours, 1, 3650) : o.duree_jours, fiches: type === "carnet" ? entier(b.fiches, 1, 100) : o.fiches || 0,
+      duree_jours: type === "duree" ? entier(b.duree_jours, 1, 3650) : o.duree_jours, fiches: type === "carnet" || type === "lecon_unite" ? entier(b.fiches, 1, 100) : o.fiches || 0,
       ordre: entier(b.ordre, 0, 99), active: typeof b.active === "boolean" ? b.active : null, mise_en_avant: typeof b.mise_en_avant === "boolean" ? b.mise_en_avant : null };
     const erreurs = {};
     if (!v.nom) erreurs.nom = "Nom de 2 à 40 caractères.";
@@ -374,9 +389,9 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     if (v.active == null || v.mise_en_avant == null) erreurs.active = "Choix invalide.";
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     if (!v.active) {
-      // Il faut toujours au moins une offre pour les enseignants (les offres des directeurs peuvent toutes être coupées)
-      const autres = ["ecole", "espace_directeur", "espace_conseiller", "iepp"].includes(type) ? { n: 1 }
-        : await db.prepare(`SELECT COUNT(*) AS n FROM offres WHERE active = 1 AND id != ? AND type NOT IN ('ecole', 'espace_directeur', 'espace_conseiller', 'iepp')`).bind(o.id).first();
+      // Il faut toujours au moins une offre pour les enseignants (les offres des directeurs et celles des fiches de leçon peuvent toutes être coupées)
+      const autres = ["ecole", "espace_directeur", "espace_conseiller", "iepp", "lecons", "lecon_unite"].includes(type) ? { n: 1 }
+        : await db.prepare(`SELECT COUNT(*) AS n FROM offres WHERE active = 1 AND id != ? AND type NOT IN ('ecole', 'espace_directeur', 'espace_conseiller', 'iepp', 'lecons', 'lecon_unite')`).bind(o.id).first();
       if (!autres.n) return json({ error: "Gardez au moins une offre active.", erreurs: { active: "Au moins une offre doit rester active." } }, 400);
     }
     await db.prepare(`UPDATE offres SET nom = ?, prix_xof = ?, duree_jours = ?, fiches = ?, ordre = ?, active = ?, mise_en_avant = ? WHERE id = ?`)

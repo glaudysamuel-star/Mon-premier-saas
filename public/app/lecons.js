@@ -214,7 +214,7 @@ function renderLecon(id, lid) {
   };
 }
 
-// ---------- Aide par l'IA (abonnés) : propose habiletés, situation et déroulement d'après l'en-tête ----------
+// ---------- Aide par l'IA (abonnés ; à partir du 7 janvier 2027, formule « Fiches de leçon + IA » et premiers abonnés) : propose habiletés, situation et déroulement d'après l'en-tête ----------
 // Le serveur décide de tout (en service, abonné, 5 par jour) ; sans réseau ou hors service, la carte reste cachée.
 async function lcIA(id, lid, niv, fiche, save, redessiner) {
   const zone = $("#lcIA"); if (!zone || !navigator.onLine) return; // non connecté : le serveur répond 401, la carte reste cachée
@@ -223,7 +223,7 @@ async function lcIA(id, lid, niv, fiche, save, redessiner) {
   if (!etat.actif || !document.body.contains(zone)) return;
   zone.hidden = false;
   if (!etat.abonne) {
-    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : Fichéo peut proposer les habiletés, la situation et le déroulement de cette fiche. Réservé aux abonnés. <a href="#/abonnement">Voir les formules</a></p>`;
+    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : Fichéo peut proposer les habiletés, la situation et le déroulement de cette fiche. ${etat.formuleLecons ? `Compris dans la formule « Fiches de leçon + IA ». <a href="#/abonnement/lecons">Voir la formule</a>` : `Réservé aux abonnés. <a href="#/abonnement">Voir les formules</a>`}</p>`;
     return;
   }
   const dessiner = (reste, msg = "", ok = false) => {

@@ -1,0 +1,55 @@
+// Fichéo — fiches de leçon et aide par l'IA : formule à part à partir du 7 janvier 2027.
+// Jusqu'au 6 janvier inclus : rien ne change (l'essai, l'année scolaire et le carnet couvrent les fiches de leçon ;
+// l'IA est réservée aux abonnés).
+// À partir du 7 janvier à 0 h (heure d'Abidjan = UTC) :
+//  - formule « Fiches de leçon + IA » au mois (offre de type « lecons », colonne users.lecons_jusqua) ;
+//  - ou une fiche de leçon à l'unité (offre « lecon_unite », réserve users.lecons_credits, src/carnet.js UNITES_LECON) ;
+//  - l'année scolaire et le carnet ne couvrent plus les fiches de leçon ni l'IA ;
+//  - premiers abonnés : une année scolaire payée avant le 7 janvier garde les fiches de leçon et l'IA jusqu'à sa fin (31 août) ;
+//  - l'essai gratuit permet toujours d'imprimer des fiches de leçon (pour essayer), pas l'IA.
+// Tout est décidé ici, côté serveur ; le téléphone reçoit les dates pour le mode hors ligne.
+
+export const BASCULE_LECONS = Date.UTC(2027, 0, 7);
+
+// En développement seulement, les tests peuvent avancer la date de bascule (réglage « dev.lecons.bascule »)
+export async function basculeLecons(env) {
+  if (env.DEV_LOGIN !== "1") return BASCULE_LECONS;
+  const r = await env.DB.prepare(`SELECT valeur FROM reglages WHERE cle = 'dev.lecons.bascule'`).first().catch(() => null);
+  const v = Number(r && r.valeur);
+  return Number.isFinite(v) && v > 0 ? v : BASCULE_LECONS;
+}
+
+// Premiers abonnés : fin la plus tardive des accès (année scolaire ou ancienne formule en jours, formule école
+// payée par le directeur, geste de l'admin, parrainage) accordés avant la bascule. 0 s'il n'y en a pas.
+export async function fondateurJusqua(env, userId, bascule) {
+  const r = await env.DB.prepare(
+    `SELECT MAX(d.fin) AS fin FROM droits d LEFT JOIN commandes c ON c.id = d.commande_id
+       WHERE d.user_id = ? AND d.cree_le < ? AND d.fin > d.debut AND (c.id IS NULL OR c.type IS NULL OR c.type IN ('annee_scolaire', 'duree'))`
+  ).bind(userId, bascule).first();
+  return (r && r.fin) || 0;
+}
+
+// Droits du compte pour les fiches de leçon, pour l'application (dates seulement)
+export async function vueLecons(env, u, now = Date.now()) {
+  const bascule = await basculeLecons(env);
+  const credits = u.lecons_credits_jusqua && now < u.lecons_credits_jusqua ? u.lecons_credits || 0 : 0;
+  return { bascule, jusqua: u.lecons_jusqua || null, fondateurJusqua: (await fondateurJusqua(env, u.id, bascule)) || null,
+    credits: u.suspendu ? 0 : credits, creditsJusqua: u.lecons_credits_jusqua || null };
+}
+
+// Impression d'une fiche de leçon sans rien débloquer : « lecons », « fondateur », un statut (« abonne », « essai ») ou null.
+// acces = vueAcces(u) (statut de l'essai et de l'année scolaire)
+export async function droitLecon(env, u, acces, now = Date.now()) {
+  if (u.suspendu) return null;
+  if ((u.lecons_jusqua || 0) > now) return "lecons";
+  const bascule = await basculeLecons(env);
+  if (now < bascule) return acces.peutImprimer ? acces.statut : null;
+  if ((await fondateurJusqua(env, u.id, bascule)) > now) return "fondateur";
+  return acces.statut === "essai" ? "essai" : null;
+}
+
+// Aide par l'IA : formule au mois, premiers abonnés, et jusqu'à la bascule les abonnés (jamais l'essai)
+export async function droitIA(env, u, acces, now = Date.now()) {
+  const d = await droitLecon(env, u, acces, now);
+  return !!d && d !== "essai";
+}

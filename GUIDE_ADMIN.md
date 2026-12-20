@@ -116,6 +116,9 @@ Pour les régler :
 Un champ vide = pas de bouton. Si le lien du groupe a circulé hors des abonnés, réinitialisez-le dans WhatsApp et collez le nouveau ici : l'ancien ne marche plus.
 - **Facebook** (bleu) et **TikTok** (noir), côte à côte sous les boutons WhatsApp, ouverts à tous les inscrits. Dans **Réglages**, collez le lien de la page Facebook de Fichéo (sur la page : « … » puis « Copier le lien ») et celui du compte TikTok (sur le profil : flèche « Partager » puis « Copier le lien »). Le lien est nettoyé tout seul ; un lien d'un autre site est refusé. Champ vide : pas de bouton.
 
+### Fiches de leçon + IA (à partir du 7 janvier 2027)
+Le 7 janvier à 0 h, tout bascule seul : rien à faire. Onglet **Offres** : « Fiches de leçon + IA – 1 mois » (1 000 F, 30 jours) et « 1 fiche de leçon » (200 F ; le nombre de fiches se règle). Elles ne s'affichent aux enseignants qu'à partir du 7 janvier. Ensuite, l'année scolaire et le carnet ne couvrent plus les fiches de leçon ni l'IA, sauf pour les **premiers abonnés** (année payée avant le 7 janvier, jours offerts compris) : ils les gardent jusqu'au 31 août 2027. L'essai permet toujours d'imprimer des fiches de leçon, sans l'IA. La fiche d'un utilisateur montre la fin de sa formule, l'avantage « premier abonné » et ses fiches de leçon à l'unité. Rembourser un mois retire 30 jours à la formule (pas à l'année scolaire) ; rembourser une fiche à l'unité la retire si elle n'a pas servi.
+
 ### Aide par l'IA (fiches de leçon du CM1 et du CM2)
 Les abonnés ont un bouton « Remplir avec l'aide de l'IA » sur leurs fiches de leçon (5 propositions par jour). Pour la mettre en service :
 1. Sur **console.anthropic.com**, créez un compte, ajoutez un peu de crédit (Billing), puis **API Keys → Create Key**. Copiez la clé (elle commence par `sk-ant-`) : elle ne s'affiche qu'une fois.

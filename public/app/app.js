@@ -112,7 +112,8 @@ function heureFiable() {
   return { now, ok: true };
 }
 // Statut recalculé à l'instant présent (l'essai peut finir pendant que l'application est ouverte)
-function statutAcces() {
+// type « lecon » : fiches de leçon, formule à part à partir du 7 janvier 2027 (règles du serveur, src/lecons.js)
+function statutAcces(type) {
   const a = state.acces, h = heureFiable(), now = h.now;
   if (!a) return { statut: "inconnu", peutImprimer: false };
   if (a.statut === "suspendu") return { statut: "suspendu", peutImprimer: false };
@@ -120,9 +121,20 @@ function statutAcces() {
   const abonne = a.abonneJusqua && now < a.abonneJusqua, essai = !abonne && a.essaiFin && now < a.essaiFin;
   // Carnet : fiches restantes (si le carnet n'a pas expiré). Le serveur fait foi au moment du déblocage.
   const fiches = a.fichesJusqua && now < a.fichesJusqua ? a.fiches || 0 : 0;
-  return { statut: abonne ? "abonne" : essai ? "essai" : a.essaiFin ? "expire" : "nouveau", peutImprimer: !!(abonne || essai), fin: abonne ? a.abonneJusqua : a.essaiFin,
+  const base = { statut: abonne ? "abonne" : essai ? "essai" : a.essaiFin ? "expire" : "nouveau", peutImprimer: !!(abonne || essai), fin: abonne ? a.abonneJusqua : a.essaiFin,
     fiches, fichesJusqua: a.fichesJusqua };
+  const L = a.lecons;
+  if (type !== "lecon" || !L) return base;
+  // Formule « Fiches de leçon + IA » au mois : toujours valable
+  if (L.jusqua && now < L.jusqua) return { ...base, statut: "abonne", peutImprimer: true, fin: L.jusqua };
+  if (now < L.bascule) return base;
+  // À partir du 7 janvier : premiers abonnés, essai, ou fiches de leçon achetées à l'unité (jamais le carnet)
+  if (L.fondateurJusqua && now < L.fondateurJusqua) return { ...base, statut: "abonne", peutImprimer: true, fin: L.fondateurJusqua };
+  const credits = L.creditsJusqua && now < L.creditsJusqua ? L.credits || 0 : 0;
+  return { statut: essai ? "essai" : base.statut === "nouveau" ? "nouveau" : "lecon", peutImprimer: !!essai, fin: a.essaiFin, fiches: credits, fichesJusqua: L.creditsJusqua, unite: true };
 }
+// Les fiches de leçon sont-elles déjà une formule à part ? (à partir du 7 janvier 2027)
+const leconsAPart = () => { const L = state.acces && state.acces.lecons; return !!L && heureFiable().now >= L.bascule; };
 // Fiche débloquée avec le carnet et encore réimprimable (fonctionne sans connexion)
 function ficheDebloquee(ficheId) {
   const a = state.acces, h = heureFiable();
@@ -441,6 +453,7 @@ const prixAnneeCourt = () => (state.config && state.config.promo && state.config
 // Appelée par chaque écran « Fiche à imprimer » (ASER, plan de session, réflexion), après l'affichage.
 const RAISONS = {
   get expire() { return ["Votre essai gratuit est terminé", `Votre fiche est prête et enregistrée. Pour l’imprimer : toute l’année scolaire pour ${prixAnnee()}, ou 10 fiches pour 500 F.`]; },
+  lecon: ["Les fiches de leçon ont leur propre formule", "Votre fiche est prête et enregistrée. Pour l’imprimer : formule « Fiches de leçon + IA » au mois, ou une fiche de leçon à l’unité."],
   nouveau: ["Terminez votre inscription", "Votre essai gratuit de 14 jours commence à la fin de l’inscription."],
   suspendu: ["Compte suspendu", "Écrivez-nous sur WhatsApp pour en savoir plus."],
   horloge: ["L’heure de votre téléphone semble incorrecte", "Corrigez la date et l’heure, puis connectez-vous à internet."],
@@ -459,16 +472,16 @@ function chargerPolicesFiche() {
 // Carnet : débloque une fiche auprès du serveur (retire 1 fiche du carnet), après confirmation de l'enseignant.
 // Renvoie true si la fiche peut être imprimée.
 async function debloquerAvecCarnet(type, ficheId) {
-  const s = statutAcces();
+  const s = statutAcces(type);
   if (!navigator.onLine) { toast("Connectez-vous à internet pour débloquer cette fiche. Ensuite, la réimpression marche sans réseau."); return false; }
-  if (!confirm(`Utiliser 1 fiche de votre carnet pour celle-ci ? Il vous en restera ${s.fiches - 1}. Vous pourrez la réimprimer gratuitement pendant 7 jours, même après des corrections.`)) return false;
+  if (!confirm(`Utiliser 1 ${s.unite ? "de vos fiches de leçon à l’unité" : "fiche de votre carnet"} pour celle-ci ? Il vous en restera ${s.fiches - 1}. Vous pourrez la réimprimer gratuitement pendant 7 jours, même après des corrections.`)) return false;
   try {
     const r = await api("/api/fiches/debloquer", { method: "POST", body: JSON.stringify({ type, fiche: ficheId }) });
     setAcces(r.acces);
     if (r.resultat === "debloquee") toast(`Fiche débloquée jusqu’au ${jourFr(r.jusqua)}.`);
     return true;
   } catch (e) {
-    if (e.status === 409) { if (e.acces) setAcces(e.acces); toast("Votre carnet est vide. Choisissez une formule pour imprimer."); location.hash = "#/abonnement"; return false; }
+    if (e.status === 409) { if (e.data && e.data.acces) setAcces(e.data.acces); toast(e.message || "Votre carnet est vide. Choisissez une formule pour imprimer."); location.hash = "#/abonnement"; return false; }
     toast(e.message || "Connexion trop lente. Réessayez dans un instant.");
     return false;
   }
@@ -484,7 +497,7 @@ async function autoriserFiche(type, ficheId) {
 }
 // ficheId : identifiant de la fiche (« classe:aser », « classe:plan:id », « classe:notes:2 »…), pour le carnet
 function porteImpression(type, ficheId) {
-  const s = statutAcces(), btn = $("#print"), wrap = $(".fiche-wrap"), fiche = $("#fiche");
+  const s = statutAcces(type), btn = $("#print"), wrap = $(".fiche-wrap"), fiche = $("#fiche");
   $("#essai-page")?.remove(); document.body.classList.remove("print-locked");
   const imprimer = async (pendant) => { journalImpression(type, pendant, ficheId); await chargerPolicesFiche(); window.print(); };
   if (type === "ecole") return porteEcole(s, btn, fiche, wrap, imprimer);
@@ -512,7 +525,7 @@ function porteImpression(type, ficheId) {
   ["contextmenu", "dragstart", "selectstart", "copy"].forEach((ev) => wrap.addEventListener(ev, (e) => e.preventDefault()));
   if (s.fiches > 0 && !["suspendu", "horloge", "inconnu"].includes(s.statut)) {
     // Carnet : le bouton annonce le coût ; la fiche n'est retirée qu'après confirmation et accord du serveur
-    btn.innerHTML = `${ic("print")} Imprimer (1 fiche de votre carnet, il en reste ${s.fiches})`;
+    btn.innerHTML = s.unite ? `${ic("print")} Imprimer (1 fiche de leçon à l’unité, il en reste ${s.fiches})` : `${ic("print")} Imprimer (1 fiche de votre carnet, il en reste ${s.fiches})`;
     btn.onclick = async () => {
       btn.disabled = true;
       const ok = await debloquerAvecCarnet(type, ficheId);
@@ -527,7 +540,9 @@ function porteImpression(type, ficheId) {
   }
   const [titre, texte] = RAISONS[s.statut] || RAISONS.inconnu;
   const actions = btn.closest(".row-actions");
-  actions.innerHTML = s.statut === "expire"
+  actions.innerHTML = s.statut === "lecon"
+    ? `<a class="btn btn-accent btn-block" href="#/abonnement/lecons">${ic("print")} Débloquer l’impression</a><p class="muted small" style="text-align:center;margin-top:6px;width:100%">Fiches de leçon + IA : au mois, ou à l’unité</p>`
+    : s.statut === "expire"
     ? `<a class="btn btn-accent btn-block" href="#/abonnement">${ic("print")} Débloquer l’impression</a><p class="muted small" style="text-align:center;margin-top:6px;width:100%">Année scolaire : ${prixAnneeCourt()} · 10 fiches : 500 F</p>`
     : `<a class="btn btn-ghost btn-block" href="${waLien()}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a>`;
   actions.insertAdjacentHTML("beforebegin", `<div class="alert alert-warning"><b>${titre}</b> ${texte}</div>`);
@@ -603,20 +618,26 @@ const OFFRES = [
 ];
 const moisFr = (t) => new Date(t - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const detailOffre = (o, finAnnee) => o.type === "carnet"
-  ? `${o.fiches} fiches à imprimer quand vous voulez, valables 12 mois. Chaque fiche se réimprime gratuitement pendant 7 jours.`
-  : o.type === "annee_scolaire" ? `${o.promo ? `<b class="promo-offre">${esc(o.promo.libelle)} : prix réduit jusqu’au ${esc(o.promo.finTexte)}.</b> ` : ""}Impression illimitée de toutes vos fiches jusqu’au ${finAnnee ? moisFr(finAnnee) : "31 août"}, aussi sans connexion.`
+  ? `${o.fiches} fiches à imprimer quand vous voulez, valables 12 mois${leconsAPart() ? " (sauf les fiches de leçon)" : ""}. Chaque fiche se réimprime gratuitement pendant 7 jours.`
+  : o.type === "annee_scolaire" ? `${o.promo ? `<b class="promo-offre">${esc(o.promo.libelle)} : prix réduit jusqu’au ${esc(o.promo.finTexte)}.</b> ` : ""}Impression illimitée de toutes vos fiches${leconsAPart() ? " (sauf les fiches de leçon)" : ""} jusqu’au ${finAnnee ? moisFr(finAnnee) : "31 août"}, aussi sans connexion.`
+  : o.type === "lecons" ? `Impression illimitée de vos fiches de leçon et aide par l’IA pour les remplir, pendant ${o.jours || 30} jours. Pas de prélèvement automatique : vous renouvelez quand vous voulez.`
+  : o.type === "lecon_unite" ? `${o.fiches > 1 ? `${o.fiches} fiches de leçon` : "Une fiche de leçon"} à imprimer quand vous voulez, valable 12 mois. Elle se réimprime gratuitement pendant 7 jours.`
   : `${o.jours} jours d’impression illimitée`;
 const prixTexte = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0F"; // 10 000 F, espaces insécables
-function renderAbonnement() {
-  const s = statutAcces();
+function renderAbonnement(cible) {
+  const s = statutAcces(), sl = statutAcces("lecon"), L = (state.acces && state.acces.lecons) || null, h = heureFiable();
   let choix = "annee", offres = OFFRES, ouvert = false;
   const carteOffre = (o, finAnnee) => `<button type="button" class="offre ${o.code === choix ? "on" : ""}" data-o="${esc(o.code)}" aria-pressed="${o.code === choix}">
       ${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ""}<span class="radio" aria-hidden="true"></span>
       <span class="grow"><b>${esc(o.nom)}</b><span class="muted small">${detailOffre(o, finAnnee)}</span></span><span class="prix num">${o.prixNormal ? `<s class="muted">${prixTexte(o.prixNormal)}</s> ` : ""}${prixTexte(o.prix)}</span></button>`;
   setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a>
     <div class="page-head"><div><h1>Imprimez vos fiches</h1><p class="muted">Fiches de résultats, bilans, export Excel, fiches ASER, plans de session et fiches de réflexion, pour toutes vos classes.</p></div></div>
-    ${s.statut === "abonne" ? `<div class="alert alert-success"><b>Impression illimitée jusqu’au ${jourFr(s.fin)}</b> Un nouvel achat de l’année scolaire part de cette date.</div>` : ""}
+    ${s.statut === "abonne" ? `<div class="alert alert-success"><b>Impression illimitée jusqu’au ${jourFr(s.fin)}</b> ${leconsAPart() && sl.statut !== "abonne" ? "Les fiches de leçon ont leur propre formule (ci-dessous). " : ""}Un nouvel achat de l’année scolaire part de cette date.</div>` : ""}
     ${s.fiches > 0 ? `<div class="alert alert-info"><b>${s.fiches} fiche${s.fiches > 1 ? "s" : ""} dans votre carnet</b> Valables jusqu’au ${jourFr(s.fichesJusqua)}. Un nouveau carnet s’ajoute à ces fiches.</div>` : ""}
+    ${L && L.jusqua && h.now < L.jusqua ? `<div class="alert alert-success"><b>Fiches de leçon + IA jusqu’au ${jourFr(L.jusqua)}</b> Un nouveau mois part de cette date.</div>`
+      : L && h.now >= L.bascule && L.fondateurJusqua && h.now < L.fondateurJusqua ? `<div class="alert alert-success"><b>Premier abonné : fiches de leçon et aide par l’IA incluses jusqu’au ${jourFr(L.fondateurJusqua)}</b> Merci de nous avoir fait confiance dès le début.</div>` : ""}
+    ${sl.unite && sl.fiches > 0 ? `<div class="alert alert-info"><b>${sl.fiches} fiche${sl.fiches > 1 ? "s" : ""} de leçon à l’unité</b> Valables jusqu’au ${jourFr(sl.fichesJusqua)}.</div>` : ""}
+    ${L && h.now < L.bascule ? `<div class="alert alert-info"><b>Avantage des premiers abonnés</b> ${s.statut === "abonne" ? `Vous gardez les fiches de leçon et l’aide par l’IA jusqu’au ${jourFr(s.fin)}.` : `Payez l’année scolaire avant le ${jourFr(L.bascule - 1)} : les fiches de leçon et l’aide par l’IA restent incluses jusqu’au 31 août.`} À partir du ${jourFr(L.bascule)}, elles deviennent une formule à part, au mois ou à l’unité.</div>` : ""}
     <div id="modeTest"></div>
     <div id="offres">${OFFRES.map((o) => carteOffre(o)).join("")}</div>
     <p class="muted small" style="margin:4px 0 6px">Payez avec :</p>
@@ -641,6 +662,8 @@ function renderAbonnement() {
       offres = r.offres.map((x) => ({ ...(OFFRES.find((o) => o.code === x.id) || {}), code: x.id, nom: x.nom, prix: x.prix_xof, prixNormal: x.prix_normal || null, promo: x.promo || null, jours: x.duree_jours,
         type: x.type, fiches: x.fiches, tag: x.mise_en_avant ? "Recommandé" : undefined }));
       if (!offres.length) offres = OFFRES;
+      // Arrivée depuis une fiche de leçon verrouillée : la formule « Fiches de leçon + IA » est choisie d'avance
+      if (cible === "lecons" && offres.some((o) => o.type === "lecons")) choix = offres.find((o) => o.type === "lecons").code;
       if (!offres.some((o) => o.code === choix)) choix = (offres.find((o) => o.tag) || offres[0]).code;
       $("#offres").innerHTML = offres.map((o) => carteOffre(o, r.finAnnee)).join("");
       view.querySelectorAll(".offre").forEach((b) => b.onclick = () => { choix = b.dataset.o; maj(); });
@@ -695,6 +718,10 @@ function renderPaiement(id) {
             ? `Espace conseiller actif jusqu’au <b class="num">${jourFr((r.acces.conseillerJusqua || Date.now()) - 1)}</b> : vous pouvez imprimer les fiches de visite et les fiches des écoles de votre secteur.`
             : c.type === "iepp"
             ? `Formule IEPP active jusqu’au <b class="num">${jourFr((r.acces.ieppJusqua || Date.now()) - 1)}</b> : toute l’équipe de l’inspection et les conseillers des secteurs rattachés peuvent imprimer.`
+            : c.type === "lecons"
+            ? `Fiches de leçon + IA jusqu’au <b class="num">${jourFr(((r.acces.lecons && r.acces.lecons.jusqua) || Date.now()) - 1)}</b> : impression illimitée des fiches de leçon et aide par l’IA.`
+            : c.type === "lecon_unite"
+            ? `Vous avez <b class="num">${(r.acces.lecons && r.acces.lecons.credits) || 0}</b> fiche${((r.acces.lecons && r.acces.lecons.credits) || 0) > 1 ? "s" : ""} de leçon à imprimer, valables jusqu’au <b class="num">${jourFr(r.acces.lecons && r.acces.lecons.creditsJusqua)}</b>.`
             : c.type === "carnet"
             ? `Votre carnet contient <b class="num">${r.acces.fiches}</b> fiche${r.acces.fiches > 1 ? "s" : ""}, valables jusqu’au <b class="num">${jourFr(r.acces.fichesJusqua)}</b>.`
             : `Impression illimitée jusqu’au <b class="num">${jourFr(r.acces.abonneJusqua - 1)}</b>.`}</p>
@@ -1239,6 +1266,7 @@ function render() {
   document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove(); document.getElementById("page-paysage")?.remove();
   if (ouvrirInvitationSiBesoin()) return; // le changement d'adresse relance render() sur « Rejoindre »
   if (location.hash === "#/abonnement") return renderAbonnement();
+  if (location.hash === "#/abonnement/lecons") return renderAbonnement("lecons");
   if (location.hash === "#/compte") return renderCompte();
   if (location.hash === "#/avis") return renderAvis();
   if (location.hash === "#/parrainage") return renderCompte(true);

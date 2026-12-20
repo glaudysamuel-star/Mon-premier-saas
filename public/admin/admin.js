@@ -313,6 +313,9 @@ async function vueUtilisateur(id) {
         <div class="kv"><span class="muted">Accès jusqu'au</span><b>${dateHeure(a.abonneJusqua)}</b></div>
         <div class="kv"><span class="muted">Fiches dans le carnet</span><b>${a.fiches || 0}${a.fiches ? ` <span class="muted small">jusqu'au ${jour(a.fichesJusqua)}</span>` : ""}</b></div>
         <div class="kv"><span class="muted">Fiches débloquées</span><b>${r.fichesDebloquees.length}</b></div>
+        ${r.lecons ? `<div class="kv"><span class="muted">Fiches de leçon + IA</span><b>${r.lecons.jusqua && r.lecons.jusqua > Date.now() ? `jusqu'au ${dateHeure(r.lecons.jusqua)}` : "—"}</b></div>
+        ${r.lecons.fondateurJusqua && r.lecons.fondateurJusqua > Date.now() ? `<div class="kv"><span class="muted">Premier abonné (leçons + IA)</span><b>jusqu'au ${jour(r.lecons.fondateurJusqua)}</b></div>` : ""}
+        ${r.lecons.credits ? `<div class="kv"><span class="muted">Fiches de leçon à l'unité</span><b>${r.lecons.credits} <span class="muted small">jusqu'au ${jour(r.lecons.creditsJusqua)}</span></b></div>` : ""}` : ""}
         <div class="actions"><button class="btn btn-accent btn-sm" id="ajJours">Ajouter des jours</button>
           <button class="btn btn-ghost btn-sm" id="ajFiches">Ajouter des fiches</button>
           ${u.role === "superadmin" ? "" : `<button class="btn ${u.suspendu ? "btn-primary" : "btn-danger"} btn-sm" id="suspendre">${u.suspendu ? "Réactiver le compte" : "Suspendre le compte"}</button>`}</div>
@@ -533,6 +536,8 @@ const TYPES_OFFRE = { duree: "Accès illimité pendant un nombre de jours (ancie
   ecole: "Payée par le directeur, depuis Mon école : PRIX PAR CLASSE (au moins 3 classes). Chaque enseignant choisi reçoit l'année scolaire ; l'espace directeur est inclus.",
   espace_directeur: "Payé par le directeur, depuis Mon école : impression des fiches de l'école jusqu'au 31 août qui suit, sans payer pour les enseignants.",
   espace_conseiller: "Payé par le conseiller pédagogique, depuis Mon secteur : impression des bulletins de visite et des fiches des écoles du secteur, pour la durée de l'offre (30 ou 365 jours). Les conseillers inscrits avant le 17/12/2026 impriment gratuitement jusqu'au 31/08/2027.",
+  lecons: "Fiches de leçon + IA, au mois (durée de l'offre, 30 jours). Vendue à partir du 7 janvier 2027 : impression illimitée des fiches de leçon et aide par l'IA (5 propositions par jour). Les années scolaires payées avant le 7 janvier gardent les fiches de leçon et l'IA jusqu'au 31 août.",
+  lecon_unite: "Fiches de leçon achetées à l'unité, à partir du 7 janvier 2027 (à part du carnet), valables 12 mois. Une fiche débloquée se réimprime gratuitement pendant 7 jours.",
   iepp: "Payée par l'inspecteur, depuis Mon inspection : chiffres de toute la circonscription pour l'équipe de l'IEPP, et impression pour les conseillers des secteurs rattachés, pour la durée de l'offre (30 ou 365 jours). Prix réduit par le serveur : −1/3 si au moins 30 % des classes ont une formule, −2/3 à partir de 60 %." };
 async function vueOffres() {
   const { offres, superadmin } = await api("/api/admin/offres");
@@ -545,8 +550,8 @@ async function vueOffres() {
       <div class="grille" style="gap:12px">
         <label class="field" data-champ="nom"><span>Nom affiché</span><input class="input" name="nom" value="${esc(o.nom)}" maxlength="40" ${lecture}><small class="err" hidden></small></label>
         <label class="field" data-champ="prix_xof"><span>Prix (F CFA)</span><input class="input" name="prix_xof" type="number" inputmode="numeric" min="100" step="1" value="${o.prix_xof}" ${lecture}><small class="err" hidden></small></label>
-        ${o.type === "carnet" ? `<label class="field" data-champ="fiches"><span>Nombre de fiches</span><input class="input" name="fiches" type="number" inputmode="numeric" min="1" max="100" value="${o.fiches}" ${lecture}><small class="err" hidden></small></label>`
-          : ["annee_scolaire", "ecole", "espace_directeur", "espace_conseiller", "iepp"].includes(o.type) ? (["espace_conseiller", "iepp"].includes(o.type) ? `<p class="muted small">Durée : ${o.duree_jours} jours</p>` : "") : `<label class="field" data-champ="duree_jours"><span>Durée (jours)</span><input class="input" name="duree_jours" type="number" inputmode="numeric" min="1" value="${o.duree_jours}" ${lecture}><small class="err" hidden></small></label>`}
+        ${o.type === "carnet" || o.type === "lecon_unite" ? `<label class="field" data-champ="fiches"><span>Nombre de fiches</span><input class="input" name="fiches" type="number" inputmode="numeric" min="1" max="100" value="${o.fiches}" ${lecture}><small class="err" hidden></small></label>`
+          : ["annee_scolaire", "ecole", "espace_directeur", "espace_conseiller", "iepp", "lecons"].includes(o.type) ? (["espace_conseiller", "iepp", "lecons"].includes(o.type) ? `<p class="muted small">Durée : ${o.duree_jours} jours</p>` : "") : `<label class="field" data-champ="duree_jours"><span>Durée (jours)</span><input class="input" name="duree_jours" type="number" inputmode="numeric" min="1" value="${o.duree_jours}" ${lecture}><small class="err" hidden></small></label>`}
         <label class="field" data-champ="ordre"><span>Ordre d'affichage</span><input class="input" name="ordre" type="number" inputmode="numeric" min="0" max="99" value="${o.ordre}" ${lecture}><small class="err" hidden></small></label>
       </div>
       <label class="coche" data-champ="active"><input type="checkbox" name="active" ${o.active ? "checked" : ""} ${lecture}> ${["ecole", "espace_directeur"].includes(o.type) ? "Proposée aux directeurs" : o.type === "espace_conseiller" ? "Proposée aux conseillers" : o.type === "iepp" ? "Proposée aux inspecteurs" : "Proposée aux enseignants"}<small class="err" hidden></small></label>

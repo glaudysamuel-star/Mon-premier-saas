@@ -4,7 +4,7 @@
 import { BASES, appel, montantDecimal, moyenDepuisReseau, ErreurSasPay } from "./saspay.js";
 import { lireReglages, lireSecret } from "./secrets.js";
 import { recompenserParrain, libererRecompenses } from "./parrainage.js";
-import { finAnneeScolaire, ajouterFiches } from "./carnet.js";
+import { finAnneeScolaire, ajouterFiches, UNITES_LECON } from "./carnet.js";
 import { prixEffectif } from "./promo.js";
 
 export const MODES = ["sandbox", "live"];
@@ -146,6 +146,13 @@ async function accorderAcces(env, cmd, cfg, txId) {
     // Carnet : les fiches s'ajoutent aux fiches restantes (valables 12 mois) ; aucun jour d'accès
     fiches = cmd.fiches || 0;
     await ajouterFiches(env, cmd.user_id, fiches, now);
+  } else if (cmd.type === "lecon_unite") {
+    // Fiche de leçon à l'unité : s'ajoute aux fiches de leçon restantes (valables 12 mois), à part du carnet
+    fiches = cmd.fiches || 1;
+    await ajouterFiches(env, cmd.user_id, fiches, now, UNITES_LECON);
+  } else if (cmd.type === "lecons") {
+    // Fiches de leçon + IA : en jours (30), à partir de la fin actuelle si elle est à venir
+    ({ debut, fin } = await prolongerJours(env, "users", "lecons_jusqua", cmd.user_id, cmd.duree_jours, now));
   } else if (cmd.type === "annee_scolaire") {
     ({ debut, fin } = await prolongerAnnee(env, "users", "abonne_jusqua", cmd.user_id, now));
   } else if (cmd.type === "ecole" || cmd.type === "espace_directeur") {
