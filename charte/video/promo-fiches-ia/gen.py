@@ -3,36 +3,34 @@
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
 # Voix reçue le 20/12/2026 (73,1 s) : débuts et fins relevés avec silencedetect (-35 dB, 0,2 s), paragraphes placés d'après leur nombre de syllabes
-DEBUTS = [(0.0, 4.64), (5.02, 10.25), (10.72, 16.36), (16.79, 21.17), (22.04, 25.33), (25.80, 31.30), (31.77, 37.50), (37.96, 44.99), (45.87, 52.01), (52.47, 56.24), (57.07, 59.36), (59.93, 69.65), (70.08, 72.81)]
+DEBUTS = []  # texte refait le 20/12/2026 (urgence du 7 janvier) : nouvelle voix à recevoir
 FIXES = {}
 
-P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène) — méthode AIDA
+P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène) — AIDA, axée sur l'urgence du 7 janvier
  # ATTENTION
- ("Enseignants, du CP1 au CM2 : vous passez encore vos soirées à écrire vos fiches de leçon ?",
-  ["Enseignants, du *CP1* au *CM2* :", "vous passez encore *vos soirées*", "à écrire vos fiches de leçon ?"], "soir"),
+ ("Enseignants, du CP1 au CM2 : encore une soirée à écrire vos fiches de leçon ?",
+  ["Enseignants, du *CP1* au *CM2* :", "encore *une soirée*", "à écrire vos fiches de leçon ?"], "soir"),
  # INTÉRÊT
  ("Avec Fichéo, la fiche se remplit presque toute seule : la leçon du guide, la séance, le matériel.",
   ["Avec Fichéo, la fiche se remplit", "*presque toute seule* :", "la leçon du guide, la *séance,* le *matériel.*"], "lecon"),
  ("Et l'IA vous propose les habiletés, la situation d'apprentissage et tout le déroulement.",
   ["Et l'*IA* vous propose les habiletés,", "la situation d'apprentissage", "et *tout le déroulement.*"], "ia"),
- ("Vous relisez, vous corrigez, et vous imprimez une fiche propre, prête pour l'inspection.",
-  ["Vous relisez, vous corrigez,", "et vous imprimez une *fiche propre,*", "*prête pour l'inspection.*"], "a4"),
+ ("Vous relisez, vous imprimez : une fiche propre, prête pour l'inspection.",
+  ["Vous relisez, vous imprimez :", "une *fiche propre,*", "*prête pour l'inspection.*"], "a4"),
  # DÉSIR
- ("Mais attention : les fiches de leçon et l'aide par l'IA sont réservées aux abonnés.",
-  ["Mais attention :", "les fiches de leçon et l'aide par l'IA", "sont *réservées aux abonnés.*"], "reserve"),
- ("Abonnez-vous à l'année jusqu'au 6 janvier 2027 : les fiches de leçon et l'IA sont incluses, jusqu'au 31 août.",
-  ["Abonnez-vous à l'année", "*jusqu'au 6 janvier 2027* :", "fiches de leçon et IA *incluses,*", "*jusqu'au 31 août.*"], "avantage"),
- ("Après le 6 janvier, ce sera une option payante à part : au mois, seulement pour les fiches du mois, ou à la fiche.",
-  ["*Après le 6 janvier,*", "ce sera une *option payante* à part :", "au mois, *seulement pour les fiches du mois,*", "ou à la fiche."], "apres"),
- ("Ceux qui s'abonnent maintenant impriment les fiches de leçon de toute l'année, sans rien de plus à payer jusqu'au 31 août.",
-  ["Ceux qui s'abonnent *maintenant*", "impriment les fiches de leçon *de toute l'année,*", "*sans rien de plus à payer*", "jusqu'au 31 août."], "gagne"),
- ("Et vous qui avez déjà payé l'abonnement à l'année ? Bonne nouvelle : les fiches de leçon et l'IA sont déjà incluses pour toute l'année.",
-  ["Vous avez *déjà payé* l'année ?", "*Bonne nouvelle* : fiches de leçon et IA", "*déjà incluses* pour toute l'année."], "deja"),
+ ("Mais tout change le 7 janvier. Aujourd'hui, les fiches de leçon et l'IA sont incluses dans l'abonnement à l'année. Dès le 7 janvier, elles deviennent une option payante, en plus.",
+  ["Mais *tout change le 7 janvier.*", "*Aujourd'hui* : fiches de leçon et IA", "*incluses* dans l'abonnement à l'année.", "*Dès le 7 janvier* :", "une *option payante, en plus.*"], "compare"),
+ ("Abonnez-vous avant le 7 janvier : vous les gardez jusqu'au 31 août, sans rien payer de plus. Toute l'année scolaire.",
+  ["Abonnez-vous *avant le 7 janvier* :", "vous les gardez *jusqu'au 31 août,*", "*sans rien payer de plus.*", "Toute l'année scolaire."], "gagne"),
+ ("Déjà abonné à l'année ? C'est déjà inclus pour vous.",
+  ["Déjà abonné à l'année ?", "C'est *déjà inclus* pour vous."], "deja"),
  # ACTION
- ("Alors n'attendez pas le dernier moment : abonnez-vous avant la fin du 6 janvier.",
-  ["Alors *n'attendez pas* le dernier moment :", "*abonnez-vous avant la fin du 6 janvier.*"], "limite"),
- ("Et partagez cette chance avec vos collègues : envoyez-leur cette vidéo.",
-  ["Et *partagez cette chance*", "avec vos collègues :", "*envoyez-leur cette vidéo.*"], "partage"),
+ ("Il ne reste que quelques jours. Le 6 janvier à minuit, l'offre s'arrête. Ne laissez pas passer cette chance.",
+  ["Il ne reste que *quelques jours.*", "*Le 6 janvier à minuit,*", "l'offre s'arrête.", "*Ne laissez pas passer cette chance.*"], "limite"),
+ ("Dans Fichéo, choisissez l'abonnement à l'année et payez avec Wave, Orange Money, MTN MoMo ou Moov Money.",
+  ["Dans Fichéo, choisissez", "l'*abonnement à l'année*", "et payez avec *Wave, Orange Money,*", "*MTN MoMo* ou *Moov Money.*"], "payer"),
+ ("Et pensez à vos collègues : envoyez-leur cette vidéo avant qu'il ne soit trop tard.",
+  ["Et pensez à *vos collègues* :", "*envoyez-leur cette vidéo*", "avant qu'il ne soit trop tard."], "partage"),
  ("Pas encore sur Fichéo ? Écrivez « FICHÉO » sur WhatsApp au plus deux cent vingt-cinq, zéro cinq, soixante-cinq, dix, soixante et onze, cinquante-cinq : on vous envoie le lien.",
   ["Pas encore sur Fichéo ?", "Écrivez « *FICHÉO* » sur WhatsApp", "au +225 05 65 10 71 55 :", "on vous envoie le lien."], "action"),
  ("Fichéo, toute l'école dans un seul outil. Et abonnez-vous !",
@@ -67,9 +65,13 @@ SCENES = {
   <div class="abs chip pop" style="left:200px;top:680px;font-size:44px;--d:1.6s">Toute l’année ✓</div>
   <div class="abs rond pop" style="left:280px;top:820px;--d:3.4s"><div><b>0</b><span>de plus à payer</span></div></div>''' + PERSO(790, 1220, 220, 0.8),
  "deja": chip(170, 500, "Déjà abonné à l’année ?", 0.3, fs=50) + chip(250, 700, "Fiches de leçon ✓", 2.4, fs=44) + chip(330, 840, "Aide par l’IA ✓", 2.9, fs=44) + chip(240, 1010, "Incluses jusqu’au 31 août", 3.6, False, 40) + PERSO(410, 1170, 250, 0.8),
+ "compare": chip(140, 470, "Tout change le 7 janvier", 0.2, fs=50) + '''
+  <div class="abs carte-cmp pop ok" style="left:90px;top:660px;--d:1.6s"><b>Aujourd’hui</b><span>Fiches de leçon ✓</span><span>Aide par l’IA ✓</span><em>Incluses dans l’année</em></div>
+  <div class="abs carte-cmp pop ko" style="left:560px;top:660px;--d:6.0s"><b>Dès le 7 janvier</b><span>Fiches de leçon</span><span>Aide par l’IA</span><em>Option payante en plus</em></div>''' + PERSO(420, 1200, 230, 0.8),
+ "payer": tel("cap-avantage.png", 90, 660, 0.15) + chip(560, 820, "Abonnement à l’année", 1.2, fs=30) + chip(560, 980, "Wave", 3.0, False) + chip(560, 1100, "Orange Money", 3.6, False) + chip(560, 1220, "MTN MoMo", 4.2, False) + chip(560, 1340, "Moov Money", 4.8, False) + FICTIF,
  "limite": '''
   <div class="abs grand-q" style="top:440px;--d:0.2s">N’attendez <span>pas</span></div>
-  <div class="abs compteur pop" style="left:190px;top:720px;--d:0.9s">6 JANV.<small>dernier jour pour en profiter</small></div>''' + PERSO(400, 1130, 260, 0.6),
+  <div class="abs compteur pop" style="left:190px;top:720px;--d:0.9s">6 JANV.<small>minuit : fin de l’offre</small></div>''' + PERSO(400, 1130, 260, 0.6),
  "partage": chip(150, 480, "Partagez à vos collègues", 0.1, fs=48) + '''
   <div class="abs wa pop" style="left:130px;top:640px;--d:0.6s">
     <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
@@ -115,6 +117,13 @@ scenes = "\n".join(f'<!-- {nom} -->\n<div class="scene" style="--t:{bornes[i]}s;
 
 modele = open("../comment-ca-marche/video.html", encoding="utf-8").read()
 haut = modele[:modele.index("<!-- 0. Les cinq étapes -->")]
+haut = haut.replace("</style>", """.carte-cmp { width: 430px; padding: 30px 28px; border-radius: 30px; background: #fff; border: 6px solid; display: flex; flex-direction: column; gap: 14px; font-family: PJS; box-shadow: 0 16px 30px rgba(22,27,51,.12); }
+.carte-cmp b { font-size: 42px; font-weight: 800; color: var(--encre); }
+.carte-cmp span { font-size: 34px; font-weight: 700; color: var(--texte); }
+.carte-cmp em { font-style: normal; font-size: 32px; font-weight: 800; padding: 10px 14px; border-radius: 16px; text-align: center; }
+.carte-cmp.ok { border-color: #1F9D55; } .carte-cmp.ok em { background: #1F9D55; color: #fff; }
+.carte-cmp.ko { border-color: var(--rouge); } .carte-cmp.ko em { background: var(--rouge); color: #fff; } .carte-cmp.ko span { text-decoration: line-through; opacity: .6; }
+</style>""", 1)
 haut = haut.replace("TUTORIEL · COMMENT MARCHE FICHÉO", "OFFRE · JUSQU’AU 6 JANVIER 2027")
 haut = haut.replace("Tutoriel « Comment marche Fichéo » (5 étapes). Rendu : node rendu.js (voir LISEZMOI.md). Même modèle que ../aida-parrainage/.",
                     "Promo « Fiches de leçon + IA » (AIDA). FABRIQUÉE par gen.py : ne pas modifier à la main. Même modèle que ../comment-ca-marche/.")

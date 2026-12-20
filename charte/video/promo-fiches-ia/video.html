@@ -134,6 +134,12 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 .enregistre i { display: inline-block; width: 34px; height: 34px; border-radius: 50%; background: #1FA855; margin-right: 20px; vertical-align: 4px; }
 .reseau { font-size: 200px; line-height: 1; position: relative; }
 .reseau::after { content: ""; position: absolute; left: -10px; right: -10px; top: 50%; height: 16px; background: var(--rouge); border-radius: 8px; transform: rotate(-30deg); }
+.carte-cmp { width: 430px; padding: 30px 28px; border-radius: 30px; background: #fff; border: 6px solid; display: flex; flex-direction: column; gap: 14px; font-family: PJS; box-shadow: 0 16px 30px rgba(22,27,51,.12); }
+.carte-cmp b { font-size: 42px; font-weight: 800; color: var(--encre); }
+.carte-cmp span { font-size: 34px; font-weight: 700; color: var(--texte); }
+.carte-cmp em { font-style: normal; font-size: 32px; font-weight: 800; padding: 10px 14px; border-radius: 16px; text-align: center; }
+.carte-cmp.ok { border-color: #1F9D55; } .carte-cmp.ok em { background: #1F9D55; color: #fff; }
+.carte-cmp.ko { border-color: var(--rouge); } .carte-cmp.ko em { background: var(--rouge); color: #fff; } .carte-cmp.ko span { text-decoration: line-through; opacity: .6; }
 </style>
 </head>
 <body>
@@ -192,53 +198,49 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 <div id="sous"></div>
 
 <!-- soir -->
-<div class="scene" style="--t:0s;--f:4.83s">
+<div class="scene" style="--t:0s;--f:5.88s">
   <div class="abs grand-q" style="top:470px;--d:0.2s">Encore vos <span>soirées</span><br>sur vos fiches ?</div>
   <div class="abs horloge pop" style="left:120px;top:900px;--d:1.0s">22:47<small>et la fiche n’est pas finie</small></div><div class="abs perso" style="left:620px;top:1000px;width:280px;height:532px;--d:0.6s"><svg><use href="#perso"/></svg></div>
   <div class="abs coeur" style="left:260px;top:1250px;--d:2.2s">📝</div>
   <div class="abs coeur" style="left:400px;top:1400px;--d:3.0s">😩</div>
 </div>
 <!-- lecon -->
-<div class="scene" style="--t:4.83s;--f:10.48s"><div class="abs tel in" style="left:90px;top:660px;--d:0.15s"><div class="ecran"><img src="cap-lecon.png" alt=""></div></div>
+<div class="scene" style="--t:5.88s;--f:13.12s"><div class="abs tel in" style="left:90px;top:660px;--d:0.15s"><div class="ecran"><img src="cap-lecon.png" alt=""></div></div>
   <div class="abs cadre" style="left:112px;top:940px;width:394px;height:90px;--d:2.6s"></div>
   <div class="abs cadre" style="left:112px;top:1083px;width:394px;height:104px;--d:3.8s"></div><div class="abs chip plein pop" style="left:560px;top:820px;font-size:32px;--d:1.0s">Leçon du guide ✓</div><div class="abs chip plein pop" style="left:560px;top:980px;font-size:32px;--d:2.8s">Séance ✓</div><div class="abs chip plein pop" style="left:560px;top:1130px;font-size:32px;--d:4.0s">Matériel ✓</div><div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple fictif</div>
 </div>
 <!-- ia -->
-<div class="scene" style="--t:10.48s;--f:16.57s"><div class="abs tel in" style="left:90px;top:660px;--d:0.15s"><div class="ecran"><img src="cap-ia.png" alt=""></div></div>
+<div class="scene" style="--t:13.12s;--f:19.74s"><div class="abs tel in" style="left:90px;top:660px;--d:0.15s"><div class="ecran"><img src="cap-ia.png" alt=""></div></div>
   <div class="abs cadre" style="left:150px;top:785px;width:320px;height:70px;--d:0.6s"></div>
   <div class="abs tap" style="left:290px;top:790px;--d:1.0s"></div><div class="abs chip plein pop" style="left:560px;top:860px;font-size:32px;--d:1.6s">Habiletés ✓</div><div class="abs chip plein pop" style="left:560px;top:1010px;font-size:32px;--d:2.6s">Situation ✓</div><div class="abs chip plein pop" style="left:560px;top:1160px;font-size:32px;--d:3.8s">Déroulement ✓</div><div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple fictif</div>
 </div>
 <!-- a4 -->
-<div class="scene" style="--t:16.57s;--f:21.61s">
+<div class="scene" style="--t:19.74s;--f:25.26s">
   <div class="abs a4 pop" style="left:140px;top:640px;width:800px;--d:0.2s"><img src="cap-fiche-a4.png" alt=""></div><div class="abs chip plein pop" style="left:280px;top:1560px;font-size:40px;--d:3.4s">Prête pour l’inspection ✓</div>
 </div>
-<!-- reserve -->
-<div class="scene" style="--t:21.61s;--f:25.56s">
-  <div class="abs grand-q" style="top:500px;--d:0.2s">Réservé<br>aux <span>abonnés</span></div><div class="abs chip pop" style="left:130px;top:900px;font-size:40px;--d:1.2s">Fiches de leçon</div><div class="abs chip pop" style="left:570px;top:900px;font-size:40px;--d:2.0s">Aide par l’IA</div><div class="abs perso" style="left:400px;top:1060px;width:270px;height:513px;--d:0.8s"><svg><use href="#perso"/></svg></div>
-</div>
-<!-- avantage -->
-<div class="scene" style="--t:25.56s;--f:31.54s"><div class="abs tel in" style="left:90px;top:660px;--d:0.15s"><div class="ecran"><img src="cap-avantage.png" alt=""></div></div>
-  <div class="abs cadre" style="left:114px;top:840px;width:392px;height:212px;--d:0.8s"></div><div class="abs chip plein pop" style="left:560px;top:820px;font-size:32px;--d:1.6s">Jusqu’au 6 janvier</div><div class="abs chip plein pop" style="left:560px;top:980px;font-size:32px;--d:3.4s">Fiches de leçon ✓</div><div class="abs chip plein pop" style="left:560px;top:1130px;font-size:32px;--d:4.2s">IA ✓</div><div class="abs chip pop" style="left:560px;top:1290px;font-size:32px;--d:5.2s">Jusqu’au 31 août</div><div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple fictif</div>
-</div>
-<!-- apres -->
-<div class="scene" style="--t:31.54s;--f:37.73s"><div class="abs tel in" style="left:90px;top:660px;--d:0.15s"><div class="ecran"><img src="cap-verrou.png" alt=""></div></div>
-  <div class="abs cadre" style="left:110px;top:1070px;width:396px;height:62px;--d:1.4s"></div><div class="abs chip plein pop" style="left:560px;top:820px;font-size:32px;--d:0.4s">Après le 6 janvier</div><div class="abs chip pop" style="left:560px;top:980px;font-size:32px;--d:1.8s">Option payante</div><div class="abs chip pop" style="left:560px;top:1130px;font-size:28px;--d:3.2s">Au mois : fiches du mois</div><div class="abs chip pop" style="left:560px;top:1280px;font-size:32px;--d:5.6s">À la fiche</div><div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple fictif</div>
+<!-- compare -->
+<div class="scene" style="--t:25.26s;--f:38.09s"><div class="abs chip plein pop" style="left:140px;top:470px;font-size:50px;--d:0.2s">Tout change le 7 janvier</div>
+  <div class="abs carte-cmp pop ok" style="left:90px;top:660px;--d:1.6s"><b>Aujourd’hui</b><span>Fiches de leçon ✓</span><span>Aide par l’IA ✓</span><em>Incluses dans l’année</em></div>
+  <div class="abs carte-cmp pop ko" style="left:560px;top:660px;--d:6.0s"><b>Dès le 7 janvier</b><span>Fiches de leçon</span><span>Aide par l’IA</span><em>Option payante en plus</em></div><div class="abs perso" style="left:420px;top:1200px;width:230px;height:437px;--d:0.8s"><svg><use href="#perso"/></svg></div>
 </div>
 <!-- gagne -->
-<div class="scene" style="--t:37.73s;--f:45.43s"><div class="abs chip plein pop" style="left:210px;top:520px;font-size:50px;--d:0.3s">Abonné maintenant ?</div>
+<div class="scene" style="--t:38.09s;--f:46.63s"><div class="abs chip plein pop" style="left:210px;top:520px;font-size:50px;--d:0.3s">Abonné maintenant ?</div>
   <div class="abs chip pop" style="left:200px;top:680px;font-size:44px;--d:1.6s">Toute l’année ✓</div>
   <div class="abs rond pop" style="left:280px;top:820px;--d:3.4s"><div><b>0</b><span>de plus à payer</span></div></div><div class="abs perso" style="left:790px;top:1220px;width:220px;height:418px;--d:0.8s"><svg><use href="#perso"/></svg></div>
 </div>
 <!-- deja -->
-<div class="scene" style="--t:45.43s;--f:52.24s"><div class="abs chip plein pop" style="left:170px;top:500px;font-size:50px;--d:0.3s">Déjà abonné à l’année ?</div><div class="abs chip plein pop" style="left:250px;top:700px;font-size:44px;--d:2.4s">Fiches de leçon ✓</div><div class="abs chip plein pop" style="left:330px;top:840px;font-size:44px;--d:2.9s">Aide par l’IA ✓</div><div class="abs chip pop" style="left:240px;top:1010px;font-size:40px;--d:3.6s">Incluses jusqu’au 31 août</div><div class="abs perso" style="left:410px;top:1170px;width:250px;height:475px;--d:0.8s"><svg><use href="#perso"/></svg></div>
+<div class="scene" style="--t:46.63s;--f:50.77s"><div class="abs chip plein pop" style="left:170px;top:500px;font-size:50px;--d:0.3s">Déjà abonné à l’année ?</div><div class="abs chip plein pop" style="left:250px;top:700px;font-size:44px;--d:2.4s">Fiches de leçon ✓</div><div class="abs chip plein pop" style="left:330px;top:840px;font-size:44px;--d:2.9s">Aide par l’IA ✓</div><div class="abs chip pop" style="left:240px;top:1010px;font-size:40px;--d:3.6s">Incluses jusqu’au 31 août</div><div class="abs perso" style="left:410px;top:1170px;width:250px;height:475px;--d:0.8s"><svg><use href="#perso"/></svg></div>
 </div>
 <!-- limite -->
-<div class="scene" style="--t:52.24s;--f:56.66s">
+<div class="scene" style="--t:50.77s;--f:58.77s">
   <div class="abs grand-q" style="top:440px;--d:0.2s">N’attendez <span>pas</span></div>
-  <div class="abs compteur pop" style="left:190px;top:720px;--d:0.9s">6 JANV.<small>dernier jour pour en profiter</small></div><div class="abs perso" style="left:400px;top:1130px;width:260px;height:494px;--d:0.6s"><svg><use href="#perso"/></svg></div>
+  <div class="abs compteur pop" style="left:190px;top:720px;--d:0.9s">6 JANV.<small>minuit : fin de l’offre</small></div><div class="abs perso" style="left:400px;top:1130px;width:260px;height:494px;--d:0.6s"><svg><use href="#perso"/></svg></div>
+</div>
+<!-- payer -->
+<div class="scene" style="--t:58.77s;--f:66.5s"><div class="abs tel in" style="left:90px;top:660px;--d:0.15s"><div class="ecran"><img src="cap-avantage.png" alt=""></div></div><div class="abs chip plein pop" style="left:560px;top:820px;font-size:30px;--d:1.2s">Abonnement à l’année</div><div class="abs chip pop" style="left:560px;top:980px;font-size:32px;--d:3.0s">Wave</div><div class="abs chip pop" style="left:560px;top:1100px;font-size:32px;--d:3.6s">Orange Money</div><div class="abs chip pop" style="left:560px;top:1220px;font-size:32px;--d:4.2s">MTN MoMo</div><div class="abs chip pop" style="left:560px;top:1340px;font-size:32px;--d:4.8s">Moov Money</div><div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple fictif</div>
 </div>
 <!-- partage -->
-<div class="scene" style="--t:56.66s;--f:59.64s"><div class="abs chip plein pop" style="left:150px;top:480px;font-size:48px;--d:0.1s">Partagez à vos collègues</div>
+<div class="scene" style="--t:66.5s;--f:72.77s"><div class="abs chip plein pop" style="left:150px;top:480px;font-size:48px;--d:0.1s">Partagez à vos collègues</div>
   <div class="abs wa pop" style="left:130px;top:640px;--d:0.6s">
     <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
     <div class="t">Envoyez <span>cette vidéo</span></div>
@@ -248,7 +250,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
   <div class="abs collegue" style="left:740px;top:1100px;--d:1.6s"><svg><use href="#collegue2"/></svg></div>
 </div>
 <!-- action -->
-<div class="scene" style="--t:59.64s;--f:69.87s"><div class="abs chip plein pop" style="left:220px;top:470px;font-size:50px;--d:0.3s">Pas encore inscrit ?</div>
+<div class="scene" style="--t:72.77s;--f:85.38s"><div class="abs chip plein pop" style="left:220px;top:470px;font-size:50px;--d:0.3s">Pas encore inscrit ?</div>
   <div class="abs wa pop" style="left:130px;top:640px;--d:2.0s">
     <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
     <div class="t">Écrivez <span>FICHÉO</span> sur WhatsApp</div>
@@ -257,7 +259,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
   </div><div class="abs perso" style="left:390px;top:1090px;width:260px;height:494px;--d:1.0s"><svg><use href="#perso"/></svg></div>
 </div>
 <!-- fin -->
-<div class="scene" style="--t:69.87s;--f:999s">
+<div class="scene" style="--t:85.38s;--f:999s">
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
@@ -268,8 +270,8 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 
 <script>
 // Sous-titres : [début, fin, texte] ; *mots* = surlignés en mangue. Les mots s'allument l'un après l'autre entre début et fin.
-const SOUS = [[0.0, 1.64, "Enseignants du *CM1* et du *CM2* :"], [1.64, 3.19, "vous passez encore *vos soirées*"], [3.19, 4.64, "à écrire vos fiches de leçon ?"], [5.02, 6.68, "Avec Fichéo, la fiche se remplit"], [6.68, 7.87, "*presque toute seule* :"], [7.87, 10.25, "la leçon du guide, la *séance,* le *matériel.*"], [10.72, 13.04, "Et l'*IA* vous propose les habiletés,"], [13.04, 14.79, "la situation d'apprentissage"], [14.79, 16.36, "et *tout le déroulement.*"], [16.79, 18.15, "Vous relisez, vous corrigez,"], [18.15, 19.9, "et vous imprimez une *fiche propre,*"], [19.9, 21.17, "*prête pour l'inspection.*"], [22.04, 22.67, "Mais attention :"], [22.67, 24.18, "les fiches de leçon et l'aide par l'IA"], [24.18, 25.33, "sont *réservées aux abonnés.*"], [25.8, 27.0, "Abonnez-vous à l'année"], [27.0, 28.47, "*jusqu'au 6 janvier 2027* :"], [28.47, 30.27, "fiches de leçon et IA *incluses,*"], [30.27, 31.3, "*jusqu'au 31 août.*"], [31.77, 32.8, "*Après le 6 janvier,*"], [32.8, 34.61, "ce sera une *option payante* à part :"], [34.61, 36.81, "au mois, *seulement pour les fiches du mois,*"], [36.81, 37.5, "ou à la fiche."], [37.96, 39.76, "Ceux qui s'abonnent *maintenant*"], [39.76, 42.52, "impriment les fiches de leçon *de toute l'année,*"], [42.52, 44.03, "*sans rien de plus à payer*"], [44.03, 44.99, "jusqu'au 31 août."], [45.87, 47.67, "Vous avez *déjà payé* l'année ?"], [47.67, 49.98, "*Bonne nouvelle* : fiches de leçon et IA"], [49.98, 52.01, "*déjà incluses* pour toute l'année."], [52.47, 54.38, "Alors *n'attendez pas* le dernier moment :"], [54.38, 56.24, "*abonnez-vous avant la fin du 6 janvier.*"], [57.07, 57.89, "Et *partagez cette chance*"], [57.89, 58.51, "avec vos collègues :"], [58.51, 59.36, "*envoyez-leur cette vidéo.*"], [59.93, 62.1, "Pas encore sur Fichéo ?"], [62.1, 65.21, "Écrivez « *FICHÉO* » sur WhatsApp"], [65.21, 67.48, "au +225 05 65 10 71 55 :"], [67.48, 69.65, "on vous envoie le lien."], [70.08, 71.97, "Fichéo, toute l’école dans un *seul outil.*"], [71.97, 72.81, "Et *abonnez-vous !*"]];
-const FIN = 74.41;
+const SOUS = [[0.3, 2.4, "Enseignants, du *CP1* au *CM2* :"], [2.4, 3.64, "encore *une soirée*"], [3.64, 5.61, "à écrire vos fiches de leçon ?"], [6.16, 8.28, "Avec Fichéo, la fiche se remplit"], [8.28, 9.8, "*presque toute seule* :"], [9.8, 12.85, "la leçon du guide, la *séance,* le *matériel.*"], [13.4, 15.9, "Et l'*IA* vous propose les habiletés,"], [15.9, 17.78, "la situation d'apprentissage"], [17.78, 19.47, "et *tout le déroulement.*"], [20.02, 21.96, "Vous relisez, vous imprimez :"], [21.96, 23.24, "une *fiche propre,*"], [23.24, 24.98, "*prête pour l'inspection.*"], [25.53, 28.02, "Mais *tout change le 7 janvier.*"], [28.02, 30.89, "*Aujourd'hui* : fiches de leçon et IA"], [30.89, 33.92, "*incluses* dans l'abonnement à l'année."], [33.92, 35.48, "*Dès le 7 janvier* :"], [35.48, 37.81, "une *option payante, en plus.*"], [38.36, 40.71, "Abonnez-vous *avant le 7 janvier* :"], [40.71, 43.07, "vous les gardez *jusqu'au 31 août,*"], [43.07, 44.81, "*sans rien payer de plus.*"], [44.81, 46.36, "Toute l'année scolaire."], [46.91, 48.47, "Déjà abonné à l'année ?"], [48.47, 50.5, "C'est *déjà inclus* pour vous."], [51.05, 53.26, "Il ne reste que *quelques jours.*"], [53.26, 54.87, "*Le 6 janvier à minuit,*"], [54.87, 56.01, "l'offre s'arrête."], [56.01, 58.49, "*Ne laissez pas passer cette chance.*"], [59.04, 60.56, "Dans Fichéo, choisissez"], [60.56, 62.14, "l'*abonnement à l'année*"], [62.14, 64.44, "et payez avec *Wave, Orange Money,*"], [64.44, 66.22, "*MTN MoMo* ou *Moov Money.*"], [66.77, 68.72, "Et pensez à *vos collègues* :"], [68.72, 70.47, "*envoyez-leur cette vidéo*"], [70.47, 72.49, "avant qu'il ne soit trop tard."], [73.04, 75.74, "Pas encore sur Fichéo ?"], [75.74, 79.6, "Écrivez « *FICHÉO* » sur WhatsApp"], [79.6, 82.41, "au +225 05 65 10 71 55 :"], [82.41, 85.11, "on vous envoie le lien."], [85.66, 88.48, "Fichéo, toute l’école dans un *seul outil.*"], [88.48, 89.73, "Et *abonnez-vous !*"]];
+const FIN = 90.33;
 const racine = document.getElementById("sous");
 for (const [t, f, texte] of SOUS) {
   const d = document.createElement("div");

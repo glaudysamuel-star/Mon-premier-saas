@@ -6,27 +6,25 @@ Ce texte est aussi dans `gen.py` (liste `P`) : le changer aux deux endroits.
 
 ---
 
-Enseignants, du CP1 au CM2 : vous passez encore vos soirées à écrire vos fiches de leçon ?
+Enseignants, du CP1 au CM2 : encore une soirée à écrire vos fiches de leçon ?
 
 Avec Fichéo, la fiche se remplit presque toute seule : la leçon du guide, la séance, le matériel.
 
 Et l'IA vous propose les habiletés, la situation d'apprentissage et tout le déroulement.
 
-Vous relisez, vous corrigez, et vous imprimez une fiche propre, prête pour l'inspection.
+Vous relisez, vous imprimez : une fiche propre, prête pour l'inspection.
 
-Mais attention : les fiches de leçon et l'aide par l'IA sont réservées aux abonnés.
+Mais tout change le 7 janvier. Aujourd'hui, les fiches de leçon et l'IA sont incluses dans l'abonnement à l'année. Dès le 7 janvier, elles deviennent une option payante, en plus.
 
-Abonnez-vous à l'année jusqu'au 6 janvier 2027 : les fiches de leçon et l'IA sont incluses, jusqu'au 31 août.
+Abonnez-vous avant le 7 janvier : vous les gardez jusqu'au 31 août, sans rien payer de plus. Toute l'année scolaire.
 
-Après le 6 janvier, ce sera une option payante à part : au mois, seulement pour les fiches du mois, ou à la fiche.
+Déjà abonné à l'année ? C'est déjà inclus pour vous.
 
-Ceux qui s'abonnent maintenant impriment les fiches de leçon de toute l'année, sans rien de plus à payer jusqu'au 31 août.
+Il ne reste que quelques jours. Le 6 janvier à minuit, l'offre s'arrête. Ne laissez pas passer cette chance.
 
-Et vous qui avez déjà payé l'abonnement à l'année ? Bonne nouvelle : les fiches de leçon et l'IA sont déjà incluses pour toute l'année.
+Dans Fichéo, choisissez l'abonnement à l'année et payez avec Wave, Orange Money, MTN MoMo ou Moov Money.
 
-Alors n'attendez pas le dernier moment : abonnez-vous avant la fin du 6 janvier.
-
-Et partagez cette chance avec vos collègues : envoyez-leur cette vidéo.
+Et pensez à vos collègues : envoyez-leur cette vidéo avant qu'il ne soit trop tard.
 
 Pas encore sur Fichéo ? Écrivez « FICHÉO » sur WhatsApp au plus deux cent vingt-cinq, zéro cinq, soixante-cinq, dix, soixante et onze, cinquante-cinq : on vous envoie le lien.
 
