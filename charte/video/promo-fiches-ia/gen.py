@@ -3,7 +3,7 @@
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
 # Voix reçue le 20/12/2026 (73,1 s) : débuts et fins relevés avec silencedetect (-35 dB, 0,2 s), paragraphes placés d'après leur nombre de syllabes
-DEBUTS = []  # texte refait le 20/12/2026 (urgence du 7 janvier) : nouvelle voix à recevoir
+DEBUTS = [(0.0, 5.50), (5.96, 11.22), (11.66, 14.85), (15.29, 20.08), (20.62, 29.73), (30.14, 37.23), (37.51, 41.57), (41.98, 47.90), (48.30, 53.78), (54.25, 59.49), (60.29, 68.52), (68.98, 72.50)]  # voix MiniMax reçue le 20/12/2026 (72,5 s)
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène) — AIDA, axée sur l'urgence du 7 janvier
