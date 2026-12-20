@@ -2,8 +2,8 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-# Sans voix pour l'instant : remplir DEBUTS quand la voix off sera reçue
-DEBUTS = []
+# Voix reçue le 20/12/2026 (61,5 s) : débuts et fins relevés avec silencedetect (-35 dB, 0,2 s) ; les pauses internes tombent sur les virgules du texte
+DEBUTS = [(0.05, 4.80), (5.28, 10.39), (10.85, 13.22), (13.69, 16.02), (16.51, 23.55), (24.04, 31.40), (31.96, 35.31), (35.80, 39.64), (40.21, 46.18), (46.64, 58.70), (58.93, 61.25)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)
@@ -47,9 +47,9 @@ SCENES = {
   <div class="abs chip pop" style="left:360px;top:1090px;font-size:38px;--d:4.0s">Au mois</div>
   <div class="abs perso" style="left:700px;top:1250px;width:240px;height:456px;--d:0.6s"><svg><use href="#perso"/></svg></div>''',
  "verrou": badge(1, "Débloquer") + tel("cap-verrou.png", 90, 660, 0.15) + '''
-  <div class="abs cadre" style="left:110px;top:905px;width:396px;height:150px;--d:0.6s"></div>
-  <div class="abs cadre" style="left:110px;top:1070px;width:396px;height:62px;--d:1.8s"></div>
-  <div class="abs tap" style="left:300px;top:1068px;--d:2.4s"></div>''' + FICTIF,
+  <div class="abs cadre" style="left:110px;top:905px;width:396px;height:150px;--d:0.3s"></div>
+  <div class="abs cadre" style="left:110px;top:1070px;width:396px;height:62px;--d:0.9s"></div>
+  <div class="abs tap" style="left:300px;top:1068px;--d:1.3s"></div>''' + FICTIF,
  "offres": badge(2, "Choisir") + tel("cap-offres.png", 90, 660, 0.15) + '''
   <div class="abs cadre" style="left:110px;top:915px;width:396px;height:184px;--d:0.5s"></div>
   <div class="abs tap" style="left:140px;top:990px;--d:1.0s"></div>
@@ -61,20 +61,20 @@ SCENES = {
   <div class="abs chip plein pop" style="left:560px;top:860px;font-size:30px;--d:0.8s">Mobile money · carte</div>
   <div class="abs chip pop" style="left:560px;top:1400px;font-size:30px;--d:5.4s">Sans prélèvement auto</div>''' + FICTIF,
  "libre": badge(4, "30 jours") + tel("cap-libre.png", 90, 660, 0.15) + '''
-  <div class="abs cadre" style="left:110px;top:903px;width:360px;height:62px;--d:0.8s"></div>''' + tel("cap-ia.png", 90, 660, 4.4) + '''
+  <div class="abs cadre" style="left:110px;top:903px;width:360px;height:62px;--d:0.8s"></div>''' + tel("cap-ia.png", 90, 660, 3.7) + '''
   <div class="abs chip plein pop" style="left:580px;top:800px;font-size:32px;--d:1.2s">Sans limite ✓</div>
-  <div class="abs chip plein pop" style="left:580px;top:960px;font-size:32px;--d:4.8s">Aide par l'IA ✓</div>
-  <div class="abs rond pop" style="left:600px;top:1120px;--d:6.4s"><div><b>5</b><span>par jour</span></div></div>''' + FICTIF,
+  <div class="abs chip plein pop" style="left:580px;top:960px;font-size:32px;--d:4.0s">Aide par l'IA ✓</div>
+  <div class="abs rond pop" style="left:600px;top:1120px;--d:5.8s"><div><b>5</b><span>par jour</span></div></div>''' + FICTIF,
  "unite": badge(5, "À l’unité") + tel("cap-offres.png", 90, 660, 0.15) + '''
-  <div class="abs cadre" style="left:110px;top:1108px;width:396px;height:152px;--d:0.6s"></div>
-  <div class="abs chip plein pop" style="left:560px;top:1180px;font-size:32px;--d:1.6s">1 fiche de leçon</div>''' + FICTIF,
+  <div class="abs cadre" style="left:110px;top:1108px;width:396px;height:152px;--d:1.5s"></div>
+  <div class="abs chip plein pop" style="left:560px;top:1180px;font-size:32px;--d:1.9s">1 fiche de leçon</div>''' + FICTIF,
  "essai": badge(6, "Essai gratuit") + tel("cap-essai.png", 90, 660, 0.15) + '''
   <div class="abs cadre" style="left:110px;top:903px;width:396px;height:62px;--d:0.8s"></div>
   <div class="abs chip plein pop" style="left:560px;top:1060px;font-size:32px;--d:1.6s">1 fiche par matière</div>''' + FICTIF,
  "fondateurs": '''
   <div class="abs chip plein pop" style="left:150px;top:620px;font-size:42px;--d:0.3s">Abonné avant le 7 janvier ?</div>
-  <div class="abs chip pop" style="left:190px;top:820px;font-size:38px;--d:2.6s">Fiches de leçon ✓ IA ✓</div>
-  <div class="abs chip plein pop" style="left:280px;top:990px;font-size:44px;--d:4.2s">jusqu’au 31 août</div>
+  <div class="abs chip pop" style="left:190px;top:820px;font-size:38px;--d:3.6s">Fiches de leçon ✓ IA ✓</div>
+  <div class="abs chip plein pop" style="left:280px;top:990px;font-size:44px;--d:4.8s">jusqu’au 31 août</div>
   <div class="abs perso" style="left:390px;top:1150px;width:260px;height:494px;--d:0.8s"><svg><use href="#perso"/></svg></div>''',
  "action": '''
   <div class="abs chip plein pop" style="left:220px;top:470px;font-size:50px;--d:0.3s">Pas encore inscrit ?</div>
