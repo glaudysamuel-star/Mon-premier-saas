@@ -521,7 +521,7 @@ async function autoriserFiche(type, ficheId) {
 const APERCU_SECONDES = 30;
 function apercuLimite(fiche, wrap) {
   const u = state.user || {}, marque = [u.nom || u.name, u.whatsapp ? telAffiche(u.whatsapp) : ""].filter(Boolean).join(" · ");
-  fiche.insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true"><div class="voile"></div><div class="voile voile-leger"></div>${`<span>APERÇU – FICHÉO${marque ? ` · ${esc(marque)}` : ""}</span>`.repeat(60)}</div>`);
+  fiche.insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true"><div class="voiles"></div>${`<span>APERÇU – FICHÉO${marque ? ` · ${esc(marque)}` : ""}</span>`.repeat(60)}</div>`);
   wrap.insertAdjacentHTML("beforebegin", `<p class="small muted apercu-info">Aperçu : une partie de la fiche est floutée. Débloquez l’impression pour voir toute la fiche.</p>`);
   const finir = () => {
     if (!wrap.isConnected || !document.body.classList.contains("print-locked") || wrap.classList.contains("apercu-fini")) return;
@@ -530,12 +530,30 @@ function apercuLimite(fiche, wrap) {
     const info = wrap.previousElementSibling; if (info && info.classList.contains("apercu-info")) info.textContent = "Aperçu terminé.";
   };
   const cache = () => { if (document.hidden) finir(); };
-  wrap._apercu = { t: setTimeout(finir, APERCU_SECONDES * 1000), cache };
+  // Voiles placés page par page (un bulletin = une page par élève), recalculés quand la fiche est redessinée
+  let prevu = 0; const placer = () => { if (!prevu) prevu = requestAnimationFrame(() => { prevu = 0; placerVoiles(fiche); }); };
+  const ro = window.ResizeObserver ? new ResizeObserver(placer) : null, mo = new MutationObserver(placer);
+  ro?.observe(fiche); mo.observe(fiche, { childList: true }); placerVoiles(fiche);
+  wrap._apercu = { t: setTimeout(finir, APERCU_SECONDES * 1000), cache, obs: [ro, mo] };
   document.addEventListener("visibilitychange", cache);
   window.addEventListener("hashchange", () => finApercuLimite(wrap), { once: true });
 }
+// Sur chaque page : titre et en-tête lisibles ; à partir du premier tableau (après la fiche d'identité de l'élève),
+// moitié gauche floutée, moitié droite légèrement. Sans tableau : à partir de 18 % de la page.
+function placerVoiles(fiche) {
+  const zone = $(".filigrane .voiles", fiche); if (!zone) return;
+  const r0 = fiche.getBoundingClientRect(), k = r0.height ? fiche.offsetHeight / r0.height : 1;
+  const pages = [...fiche.querySelectorAll(".fiche-page")], liste = pages.length ? pages : [fiche];
+  zone.innerHTML = liste.map((pg) => {
+    const r = pg.getBoundingClientRect(), t = [...pg.children].find((c) => c.tagName === "TABLE" && !c.classList.contains("bn-id"));
+    let debut = t ? t.getBoundingClientRect().top - r.top : 0;
+    if (!t || debut > r.height * 0.45) debut = r.height * 0.18;
+    const haut = (r.top - r0.top + debut) * k, h = (r.height - debut) * k;
+    return `<div class="voile" style="top:${haut}px;height:${h}px"></div><div class="voile voile-leger" style="top:${haut}px;height:${h}px"></div>`;
+  }).join("");
+}
 function finApercuLimite(wrap) {
-  if (wrap._apercu) { clearTimeout(wrap._apercu.t); document.removeEventListener("visibilitychange", wrap._apercu.cache); wrap._apercu = null; }
+  if (wrap._apercu) { clearTimeout(wrap._apercu.t); wrap._apercu.obs.forEach((o) => o?.disconnect()); document.removeEventListener("visibilitychange", wrap._apercu.cache); wrap._apercu = null; }
   wrap.classList.remove("apercu-fini"); $(".apercu-fin", wrap)?.remove();
   const info = wrap.previousElementSibling; if (info && info.classList.contains("apercu-info")) info.remove();
 }
