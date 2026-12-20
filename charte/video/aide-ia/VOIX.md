@@ -28,4 +28,4 @@ Fichéo, toute l'école dans un seul outil. Et abonnez-vous !
 
 ---
 
-Repères sans voix (secondes) : 0 intro · 5,6 ouvrir Fiches de leçon · 10,1 l'en-tête · 17,9 le bouton · 23,1 la proposition · 35,5 relire et corriger · 43,3 la fiche · 48,9 abonnés · 54,3 WhatsApp · 66,9 fin.
+Repères avec la voix (secondes) : 0 intro · 4,3 ouvrir Fiches de leçon · 8 l'en-tête · 16 le bouton · 19,7 la proposition · 30,5 relire et corriger · 36 la fiche · 41,3 abonnés · 46,1 WhatsApp · 57,8 fin.

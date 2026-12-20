@@ -2,7 +2,8 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-DEBUTS = None  # à remplir quand la voix arrive
+# Voix reçue le 20/12/2026 (61,4 s) : débuts et fins relevés avec silencedetect (-35 dB, 0,2 s) ; les pauses internes tombent sur les virgules du texte
+DEBUTS = [(0.05, 4.09), (4.57, 7.79), (8.10, 15.72), (16.18, 19.44), (19.92, 30.32), (30.76, 35.70), (36.20, 41.07), (41.55, 45.91), (46.33, 57.54), (58.07, 61.15)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)
@@ -57,10 +58,10 @@ SCENES = {
   <div class="abs chip plein pop" style="left:580px;top:900px;font-size:32px;--d:4.2s">Situation ✓</div>
   <div class="abs chip plein pop" style="left:580px;top:1040px;font-size:32px;--d:7.6s">Déroulement ✓</div>
   <div class="abs chip pop" style="left:580px;top:1180px;font-size:26px;--d:9.0s">TC · TG · TI</div>''' + FICTIF,
- "corriger": badge(5, "Relire") + tel("cap-rempli.png", 90, 660, 0.15) + tel("cap-corriger.png", 90, 660, 3.6) + '''
+ "corriger": badge(5, "Relire") + tel("cap-rempli.png", 90, 660, 0.15) + tel("cap-corriger.png", 90, 660, 2.4) + '''
   <div class="abs cadre" style="left:106px;top:905px;width:400px;height:150px;--d:0.8s"></div>
-  <div class="abs cadre" style="left:106px;top:990px;width:400px;height:220px;--d:4.2s"></div>
-  <div class="abs chip plein pop" style="left:580px;top:1260px;font-size:32px;--d:5.0s">Vous corrigez ✍️</div>''' + FICTIF,
+  <div class="abs cadre" style="left:106px;top:990px;width:400px;height:220px;--d:2.9s"></div>
+  <div class="abs chip plein pop" style="left:580px;top:1260px;font-size:32px;--d:3.3s">Vous corrigez ✍️</div>''' + FICTIF,
  "fiche": badge(6, "La fiche") + '''
   <div class="abs a4 pop" style="left:140px;top:660px;width:800px;--d:0.2s"><img src="cap-fiche-a4.png" alt=""></div>
   <div class="abs chip plein pop" style="left:720px;top:1600px;--d:3.0s">PDF ✓</div>
@@ -93,7 +94,7 @@ else:
     T = []; t = 0.3
     for voix, _, _ in P:
         d = len(voix) / 14.5; T.append((round(t, 2), round(t + d, 2))); t += d + 0.55
-FIN = round(T[-1][1] + 0.6, 2)
+FIN = round(T[-1][1] + (1.6 if DEBUTS else 0.6), 2)  # avec la voix : l'écran de fin reste un peu après « abonnez-vous »
 bornes = [0] + [round((T[i][1] + T[i + 1][0]) / 2, 2) for i in range(len(T) - 1)] + [999]
 
 sous = []
