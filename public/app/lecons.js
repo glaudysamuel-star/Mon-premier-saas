@@ -1,4 +1,4 @@
-// Fichéo — Fiches de leçon APC (fiche de préparation d'une séance, A4 portrait), pour le CM1 et le CM2 seulement :
+// Fichéo — Fiches de leçon APC (fiche de préparation d'une séance, A4 portrait), du CP1 au CM2 (au CP et au CE, hors français et maths) :
 // du CP1 au CE2, les classes suivent le PNAPAS (plans de session) et n'utilisent pas ce modèle.
 // Cases remplies par Fichéo, sans rien inventer :
 //   - Niveau : celui de la classe ;
@@ -12,7 +12,11 @@
 // Utilise app.js ($, ic, esc, update, state…), plans.js (dateFr, dateCourte) et repartition.js (rpMatieres, rpSemaines, rpTexte).
 "use strict";
 
-const LC_NIVEAUX = ["CM1", "CM2"]; // modèle APC : CM1 et CM2 seulement (pas de PNAPAS) ; même liste que NIVEAUX_APC (app.js, chargé après)
+const LC_NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"]; // modèle APC : tout le primaire (au CP et au CE, hors français et maths)
+// Au CP et au CE, le français et les mathématiques se font en PNAPAS (plans de session) : pas de fiche de leçon APC pour ces matières
+const LC_PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "maths"];
+const lcCpCe = (niv) => /^C[PE][12]$/.test(niv || "");
+const lcMatieres = (niv) => (lcCpCe(niv) ? rpMatieres(niv).filter(([k]) => !LC_PNAPAS.includes(k)) : rpMatieres(niv));
 const LC_MAX = 120; // fiches par classe (le document de la classe reste léger)
 const LC_HAB_MAX = 8, LC_DER_MAX = 15;
 const LC_LIM = { lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
@@ -78,7 +82,7 @@ function nouvelleLecon(id) {
   const d = state.store.classes[id].data, niv = niveauClasse(d);
   if (!LC_NIVEAUX.includes(niv)) return;
   if (leconsDe(d).length >= LC_MAX) { toast(`${LC_MAX} fiches au plus par classe : supprimez les plus anciennes.`); return; }
-  const dern = lcTri(leconsDe(d))[0], mats = rpMatieres(niv);
+  const dern = lcTri(leconsDe(d))[0], mats = lcMatieres(niv);
   const discipline = dern && mats.some(([k]) => k === dern.discipline) ? dern.discipline : mats.some(([k]) => k === "lecture") ? "lecture" : mats[0][0];
   const prec = lcPrec(d, discipline);
   const f = {
@@ -91,8 +95,8 @@ function nouvelleLecon(id) {
   location.hash = `#/classe/${id}/lecon/${f.id}`;
 }
 
-const lcSansNiveau = (id) => `<div class="alert alert-info">Indiquez d’abord le niveau de la classe (CM1 ou CM2) dans <a href="#/classe/${id}">Ma classe</a> : Fichéo pourra alors retrouver la leçon de la semaine.</div>`;
-const lcAutreNiveau = (id, niv) => `<div class="alert alert-info">Les fiches de leçon (APC) sont pour le CM1 et le CM2. Votre classe est en ${esc(niv)} : préparez vos séances avec les <a href="#/classe/${id}/plans">plans de session</a> (PNAPAS).</div>`;
+const lcSansNiveau = (id) => `<div class="alert alert-info">Indiquez d’abord le niveau de la classe (du CP1 au CM2) dans <a href="#/classe/${id}">Ma classe</a> : Fichéo pourra alors retrouver la leçon de la semaine.</div>`;
+const lcAutreNiveau = (id, niv) => `<div class="alert alert-info">Les fiches de leçon (APC) sont pour les classes du CP1 au CM2. Votre classe est en ${esc(niv)}.</div>`;
 // Message à afficher si la classe n'a pas droit au modèle (sans niveau, ou niveau du CP1 au CE2), sinon ""
 const lcRefus = (id, niv) => (!niv ? lcSansNiveau(id) : LC_NIVEAUX.includes(niv) ? "" : lcAutreNiveau(id, niv));
 
@@ -142,7 +146,7 @@ function renderLecon(id, lid) {
     <section class="card">
       <div class="card-head"><span class="badge">${ic("school")}</span><h2>En-tête de la fiche</h2></div>
       <div class="grid2">
-        <label class="field"><span>Discipline</span><select class="input" id="lcDisc">${rpMatieres(niv).map(([k, l]) => `<option value="${k}"${f.discipline === k ? " selected" : ""}>${lcMinus(l)}</option>`).join("")}</select></label>
+        <label class="field"><span>Discipline</span><select class="input" id="lcDisc">${lcMatieres(niv).map(([k, l]) => `<option value="${k}"${f.discipline === k ? " selected" : ""}>${lcMinus(l)}</option>`).join("")}</select></label>
         <label class="field"><span>Date</span><input class="input" type="date" id="lcDate" value="${esc(f.date)}"></label>
         <label class="field"><span>Semaine</span><select class="input" id="lcSem">${optSem()}</select></label>
         <div class="field"><span>Niveau</span><div class="lc-fixe" id="lcNiv">${esc(niv)}</div></div>

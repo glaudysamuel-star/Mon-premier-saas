@@ -45,7 +45,9 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     sql(`UPDATE users SET abonne_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:2'`);
 
     section("Demande vérifiée par le serveur");
-    ok((await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "CP1" }))).s === 400, "CP1 : refusé (CM1 et CM2 seulement)");
+    ok((await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "PS" }))).s === 400, "préscolaire : refusé (du CP1 au CM2)");
+    let rp = await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "CE1", discipline: "lecture" }));
+    ok(rp.s === 400 && /PNAPAS/.test(rp.j.error) && (await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "CP2", discipline: "maths" }))).s === 400, "CP et CE : français et maths refusés (PNAPAS)");
     ok((await appel(S, "/api/ia/lecon", "POST", demande({ discipline: "danse" }))).s === 400, "discipline inconnue : refusée");
     ok((await appel(S, "/api/ia/lecon", "POST", demande({ lecon: " " }))).s === 400, "sans leçon : refusé");
     ok((await appel(S, "/api/ia/lecon", "POST", "pas du json")).s === 400, "corps illisible : refusé");

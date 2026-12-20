@@ -1,5 +1,5 @@
 // Fichéo — service worker : l'application s'ouvre même sans connexion.
-const CACHE = "ficheo-app-v95";
+const CACHE = "ficheo-app-v96";
 const SHELL = ["/app/", "/app/app.css", "/polices/marque.css", "/polices/plus-jakarta-sans-latin.woff2", "/polices/source-sans-3-latin.woff2", "/polices/dm-mono-500-latin.woff2", "/app/polices/polices.css", "/app/polices/arimo-droit-vf-latin.woff2", "/app/polices/arimo-italique-400-latin.woff2", "/app/polices/tinos-droit-400-latin.woff2", "/app/polices/tinos-droit-700-latin.woff2", "/app/polices/tinos-italique-400-latin.woff2", "/app/polices/carlito-400-latin.woff2", "/app/polices/carlito-700-latin.woff2", "/app/polices/saira-etroite-600-latin.woff2", "/app/app.js", "/app/aser.js", "/app/plans.js", "/app/reflexion.js", "/app/notes.js", "/app/eps.js", "/app/presences.js", "/app/progressions.js", "/app/repartition.js", "/app/lecons.js", "/app/certificat.js", "/app/bulletins.js", "/app/recap.js", "/app/ecole.js", "/app/visites.js", "/app/iepp.js", "/app/examens.js", "/app/avis.js", "/app/aide.js", "/app/manifest.webmanifest", "/logo/ficheo-favicon.svg", "/logo/ficheo-icone-app.svg", "/logo/ficheo-icone-192.png", "/logo/ficheo-apple-touch-180.png"];
 
 self.addEventListener("install", (e) => {

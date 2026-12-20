@@ -665,7 +665,7 @@ async function handleApi(req, env, ctx) {
     return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}` });
   }
 
-  // ---------- Aide par l'IA : fiche de leçon APC (CM1, CM2), abonnés seulement, 5 propositions par jour ----------
+  // ---------- Aide par l'IA : fiche de leçon APC (CP1 à CM2), abonnés seulement, 5 propositions par jour ----------
   if (path === "/api/ia/lecon" && method === "GET") return json(await etatIA(env, user));
   if (path === "/api/ia/lecon" && method === "POST") {
     const etat = await etatIA(env, user);

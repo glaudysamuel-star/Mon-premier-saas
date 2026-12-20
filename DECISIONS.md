@@ -581,3 +581,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Connaissances : mode d'emploi de l'app + textes des pages FAQ, tarifs et installer (`src/support-pages.js`, généré par `site/build.py`), mis en cache côté Anthropic. Contexte du compte : profil, accès, dates ; jamais d'email, de numéro ni de clé.
 - Le serveur ne garde pas les conversations (seulement le nombre de jetons, pour le coût) ; la conversation reste dans l'onglet (sessionStorage). Les échecs ne comptent pas dans les 20.
 - L'assistant ne fait aucune action sur le compte et ne promet rien : paiement ou problème de compte → WhatsApp.
+
+## Fiches de leçon APC + IA aussi au CP et au CE (20/12/2026)
+- Correction du propriétaire : au CP et au CE, seuls le français et les mathématiques suivent le PNAPAS ; toutes les autres matières suivent l'APC.
+- Fiches de leçon APC et aide par l'IA : CM1-CM2 toutes matières ; CP-CE toutes les matières sauf le français (poésie, lecture, expression orale et écrite, exploitation de texte) et les mathématiques. Au CP : EDHC, AEC, EPS (comme les progressions du guide). Les cartes PNAPAS restent au CP et au CE.
+- Le serveur refuse l'IA pour le français et les maths au CP et au CE (`IA_PNAPAS`, `src/ia.js`).
