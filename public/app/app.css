@@ -390,6 +390,11 @@ textarea.input.short { min-height: 64px; }
 .filigrane span { font: 800 30px var(--font-title); color: rgba(36,59,122,.16); white-space: nowrap; transform: rotate(-30deg); }
 body.print-locked .fiche-wrap { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .print-locked-msg { display: none; }
+/* Aperçu verrouillé : flouté après 30 secondes (app.js, apercuLimite) */
+.fiche-wrap.apercu-fini { position: relative; }
+.fiche-wrap.apercu-fini > *:not(.apercu-fin) { filter: blur(9px); }
+.apercu-fin { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; background: rgba(255,255,255,.55); color: var(--color-text, #1d2433); }
+.apercu-fin b { font-size: 18px; }
 @media print {
   body.print-locked .view > *:not(.print-locked-msg) { display: none !important; }
   body.print-locked .print-locked-msg { display: block !important; text-align: center; padding-top: 60mm; font-family: 'Fiche Sans', Arial, sans-serif; color: #000; }

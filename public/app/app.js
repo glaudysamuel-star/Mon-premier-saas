@@ -514,6 +514,30 @@ async function autoriserFiche(type, ficheId) {
   if (!(s.fiches > 0)) { toast(`Pour exporter : toute l’année scolaire pour ${prixAnnee()}, ou 10 fiches pour 500 F.`); location.hash = "#/abonnement"; }
   return null;
 }
+// Aperçu d'une fiche pas encore débloquée (demande du propriétaire, 20/12/2026) : un site ne peut pas empêcher une capture
+// d'écran, alors on la rend peu utile. Filigrane au nom et au numéro de l'enseignant, fiche visible 30 secondes puis floutée,
+// floutée aussi dès que l'application passe en arrière-plan (aperçu des applications récentes). Recharger la page relance l'aperçu.
+const APERCU_SECONDES = 30;
+function apercuLimite(fiche, wrap) {
+  const u = state.user || {}, marque = [u.nom || u.name, u.whatsapp ? telAffiche(u.whatsapp) : ""].filter(Boolean).join(" · ");
+  fiche.insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true">${`<span>APERÇU – FICHÉO${marque ? ` · ${esc(marque)}` : ""}</span>`.repeat(60)}</div>`);
+  wrap.insertAdjacentHTML("beforebegin", `<p class="small muted apercu-info">Aperçu visible ${APERCU_SECONDES} secondes.</p>`);
+  const finir = () => {
+    if (!wrap.isConnected || !document.body.classList.contains("print-locked") || wrap.classList.contains("apercu-fini")) return;
+    wrap.classList.add("apercu-fini");
+    wrap.insertAdjacentHTML("beforeend", `<div class="apercu-fin"><b>Aperçu terminé</b><span>Pour voir et imprimer cette fiche, débloquez l’impression.</span></div>`);
+    const info = wrap.previousElementSibling; if (info && info.classList.contains("apercu-info")) info.textContent = "Aperçu terminé.";
+  };
+  const cache = () => { if (document.hidden) finir(); };
+  wrap._apercu = { t: setTimeout(finir, APERCU_SECONDES * 1000), cache };
+  document.addEventListener("visibilitychange", cache);
+  window.addEventListener("hashchange", () => finApercuLimite(wrap), { once: true });
+}
+function finApercuLimite(wrap) {
+  if (wrap._apercu) { clearTimeout(wrap._apercu.t); document.removeEventListener("visibilitychange", wrap._apercu.cache); wrap._apercu = null; }
+  wrap.classList.remove("apercu-fini"); $(".apercu-fin", wrap)?.remove();
+  const info = wrap.previousElementSibling; if (info && info.classList.contains("apercu-info")) info.remove();
+}
 // ficheId : identifiant de la fiche (« classe:aser », « classe:plan:id », « classe:notes:2 »…), pour le carnet
 // Essai : prend la fiche d'essai de la matière auprès du serveur (après confirmation). Renvoie true si elle peut être imprimée.
 async function prendreFicheEssai(ficheId, disc) {
@@ -571,7 +595,7 @@ function porteImpression(type, ficheId) {
   }
   // Verrouillé : aperçu avec filigrane, impression remplacée par un message
   document.body.classList.add("print-locked");
-  fiche.insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true">${"<span>APERÇU – FICHÉO</span>".repeat(60)}</div>`);
+  apercuLimite(fiche, wrap);
   view.insertAdjacentHTML("beforeend", `<div class="print-locked-msg"><h1>Débloquez l’impression de cette fiche</h1><p>Votre fiche est enregistrée dans Fichéo. Pour l’imprimer, choisissez une formule dans l’application.</p></div>`);
   // Le filigrane reste la vraie protection ; on évite aussi la copie trop facile de l'aperçu
   ["contextmenu", "dragstart", "selectstart", "copy"].forEach((ev) => wrap.addEventListener(ev, (e) => e.preventDefault()));
@@ -583,7 +607,7 @@ function porteImpression(type, ficheId) {
       const ok = await debloquerAvecCarnet(type, ficheId);
       btn.disabled = false;
       if (!ok) return;
-      document.body.classList.remove("print-locked"); $(".filigrane", fiche)?.remove(); $(".print-locked-msg")?.remove();
+      document.body.classList.remove("print-locked"); $(".filigrane", fiche)?.remove(); $(".print-locked-msg")?.remove(); finApercuLimite(wrap);
       btn.innerHTML = `${ic("print")} Imprimer ou enregistrer en PDF`;
       btn.onclick = () => imprimer("carnet");
       imprimer("carnet");
@@ -619,7 +643,7 @@ function porteEcole(s, btn, fiche, wrap, imprimer) {
     return true;
   }
   document.body.classList.add("print-locked");
-  fiche.insertAdjacentHTML("beforeend", `<div class="filigrane" aria-hidden="true">${"<span>APERÇU – FICHÉO</span>".repeat(60)}</div>`);
+  apercuLimite(fiche, wrap);
   ["contextmenu", "dragstart", "selectstart", "copy"].forEach((ev) => wrap.addEventListener(ev, (e) => e.preventDefault()));
   const actions = btn.closest(".row-actions");
   actions.innerHTML = a.statut === "suspendu" || !h.ok

@@ -136,6 +136,16 @@ function module() {
     await q.goto(`${B}/app/`); await q.waitForSelector(`a[href="#/classe/${id}"]`);
     await q.goto(`${B}/app/#/classe/${id}/lecon/${f1.id}/fiche`); await q.waitForSelector("#fiche"); await sleep(400);
     ok(await q.$(".filigrane") && /Débloquez/.test(await q.textContent("body")), "essai fini : aperçu avec filigrane, impression à débloquer");
+    ok(/YAO Koffi · 05 00 00 00 02/.test(await q.textContent(".filigrane")) && /visible 30 secondes/.test(await q.textContent(".apercu-info")) && !(await q.$(".apercu-fini")),
+      "filigrane au nom et au numéro de l'enseignant ; aperçu limité à 30 secondes");
+    await q.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+    ok(await q.$(".fiche-wrap.apercu-fini") && /Aperçu terminé/.test(await q.textContent(".apercu-fin")), "application en arrière-plan : aperçu flouté aussitôt");
+    const q2 = await page(nav, "telephone", S);
+    await q2.clock.install();
+    await q2.goto(`${B}/app/`); await q2.waitForSelector(`a[href="#/classe/${id}"]`);
+    await q2.goto(`${B}/app/#/classe/${id}/lecon/${f1.id}/fiche`); await q2.waitForSelector(".filigrane");
+    await q2.clock.runFor(31_000);
+    ok(await q2.$(".fiche-wrap.apercu-fini"), "après 30 secondes : aperçu flouté");
   } catch (e) { ok(false, "erreur : " + e.message); }
   finally { await nav.close(); remiseAZero(); }
   fin();
