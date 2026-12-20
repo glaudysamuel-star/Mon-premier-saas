@@ -1,0 +1,133 @@
+// Aide par l'IA pour les fiches de leçon APC (CM1, CM2) : réglage de la clé Anthropic (chiffrée, masquée, super-admin seulement),
+// interrupteur, abonnés seulement, 5 propositions par jour, demande vérifiée, réponse raccourcie, refus et pannes avec un message clair,
+// bouton dans l'application. Tout passe par l'imitation de l'API Anthropic (tests/mock-saspay.js) : aucun appel réel, aucun coût.
+// Comptes dev:1 (super-admin) et dev:2. Ne dépend d'aucun autre test.
+const { chromium } = require("playwright");
+const { B, M, J, sleep, sql, suite, session, appel, remiseAZero, page } = require("./outils");
+const { ok, section, fin } = suite("32-ia");
+
+const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fausse clé, reconnue seulement par l'imitation locale
+const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le corps humain", seance: "Identification des parties du corps humain (1)",
+  materiel: "Planche", documentation: "Guide pédagogique", duree: "30 min", semaine: 12, ...o });
+
+(async () => {
+  const nav = await chromium.launch();
+  try {
+    remiseAZero();
+    sql("DELETE FROM ia_generations"); sql("DELETE FROM reglages WHERE cle LIKE 'ia.%'");
+    const A = await session(1), S = await session(2);
+
+    section("Hors service tant que la clé n'est pas enregistrée");
+    let r = await appel(S, "/api/ia/lecon");
+    ok(r.s === 200 && r.j.actif === false && r.j.parJour === 5, "état : hors service, 5 propositions par jour");
+    r = await appel(S, "/api/ia/lecon", "POST", demande());
+    ok(r.s === 503 && /pas disponible/.test(r.j.error), "hors service : message clair, rien n'est envoyé");
+
+    section("Admin : clé Anthropic et interrupteur");
+    ok((await appel(S, "/api/admin/ia")).s === 403 && (await appel(S, "/api/admin/ia", "POST", { cle: CLE })).s === 403, "un enseignant n'a pas accès au réglage");
+    r = await appel(A, "/api/admin/ia", "POST", { actif: true });
+    ok(r.s === 400 && r.j.erreurs.actif, "mise en service refusée sans clé");
+    r = await appel(A, "/api/admin/ia", "POST", { cle: "sk_live_pas-la-bonne-cle-1234567890" });
+    ok(r.s === 400 && /sk-ant-/.test(r.j.erreurs.cle), "clé qui ne commence pas par sk-ant- : refusée");
+    r = await appel(A, "/api/admin/ia", "POST", { cle: CLE, actif: true });
+    ok(r.s === 200, "clé enregistrée et aide mise en service");
+    r = await appel(A, "/api/admin/ia");
+    ok(r.j.actif === true && r.j.cle === "sk-ant-••••WXYZ" && !r.t.includes(CLE) && r.j.modele === "claude-haiku-5-5", "la clé n'est jamais renvoyée : seulement « sk-ant-••••WXYZ »");
+    const stockee = sql("SELECT valeur FROM reglages WHERE cle = 'ia.anthropic.cle'")[0].valeur;
+    ok(/^v1\./.test(stockee) && !stockee.includes("sk-ant"), "clé chiffrée dans la base");
+    ok(sql("SELECT detail FROM journal_admin WHERE action = 'ia:reglages' ORDER BY id DESC LIMIT 1").every((x) => !x.detail.includes(CLE)), "journal de l'admin sans la clé");
+
+    section("Abonnés seulement");
+    r = await appel(S, "/api/ia/lecon");
+    ok(r.j.actif === true && r.j.abonne === false, "essai gratuit : pas abonné");
+    r = await appel(S, "/api/ia/lecon", "POST", demande());
+    ok(r.s === 403 && /abonnés/.test(r.j.error), "essai gratuit : refusé, réservé aux abonnés");
+    sql(`UPDATE users SET abonne_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:2'`);
+
+    section("Demande vérifiée par le serveur");
+    ok((await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "CP1" }))).s === 400, "CP1 : refusé (CM1 et CM2 seulement)");
+    ok((await appel(S, "/api/ia/lecon", "POST", demande({ discipline: "danse" }))).s === 400, "discipline inconnue : refusée");
+    ok((await appel(S, "/api/ia/lecon", "POST", demande({ lecon: " " }))).s === 400, "sans leçon : refusé");
+    ok((await appel(S, "/api/ia/lecon", "POST", "pas du json")).s === 400, "corps illisible : refusé");
+
+    section("Proposition de l'IA");
+    await fetch(M + "/__anthropic"); // (vide au départ)
+    r = await appel(S, "/api/ia/lecon", "POST", demande({ lecon: "Le corps humain\u0000" + "y".repeat(400) }));
+    ok(r.s === 200 && r.j.restantes === 4, "proposition reçue ; encore 4 aujourd'hui");
+    const f = r.j.fiche || {};
+    ok(f.habiletes?.length === 2 && f.habiletes[0].h === "Identifier" && f.habiletes[0].c, "habiletés : lignes vides retirées, clés de la fiche (h, c)");
+    ok(f.situation?.length === 1500, "situation trop longue : coupée à 1 500 caractères");
+    ok(f.deroulement?.length === 3 && f.deroulement[1].strat === "TG" && f.deroulement[1].ens.includes("\n"), "déroulement : 3 étapes, retours à la ligne gardés");
+    const envois = await (await fetch(M + "/__anthropic")).json(), dernier = envois[envois.length - 1];
+    ok(dernier.model === "claude-haiku-5-5" && dernier.format === "json_schema" && dernier.thinking === "adaptive" && dernier.version, "envoi : Claude Haiku 5.5, réponse JSON imposée, version d'API");
+    ok(dernier.cle === CLE.slice(0, 12) && /Niveau : CM1/.test(dernier.msg) && /Discipline : Sciences/.test(dernier.msg) && !/\u0000/.test(dernier.msg) && !/y{201}/.test(dernier.msg),
+      "envoi : clé déchiffrée côté serveur, en-tête de la fiche nettoyé et raccourci");
+    const g = sql("SELECT user_id, discipline, jetons_entree, jetons_sortie FROM ia_generations")[0];
+    ok(g && g.user_id === "dev:2" && g.discipline === "sciences" && g.jetons_entree === 900 && g.jetons_sortie === 1200, "proposition notée (jetons, pour suivre le coût)");
+
+    section("Refus et pannes : message clair, quota non entamé");
+    r = await appel(S, "/api/ia/lecon", "POST", demande({ lecon: "REFUS" }));
+    ok(r.s === 422 && /Reformulez/.test(r.j.error), "refus de l'IA : message clair");
+    r = await appel(S, "/api/ia/lecon", "POST", demande({ lecon: "PANNE" }));
+    ok(r.s === 502 && /WhatsApp/.test(r.j.error) && !/500|api_error|imitation/.test(r.j.error), "panne : message sans détail technique, avec WhatsApp");
+    r = await appel(S, "/api/ia/lecon", "POST", demande({ lecon: "CLE" }));
+    ok(r.s === 502, "clé refusée par Anthropic : même message pour l'enseignant");
+    ok(sql("SELECT message FROM erreurs WHERE lieu = 'ia.lecon'").every((e) => !e.message.includes(CLE.slice(8))) && sql("SELECT COUNT(*) n FROM erreurs WHERE lieu = 'ia.lecon'")[0].n >= 3,
+      "erreurs notées pour l'admin, sans la clé");
+    ok((await appel(S, "/api/ia/lecon")).j.restantes === 4, "les échecs ne comptent pas dans les 5 du jour");
+
+    section("5 propositions par jour");
+    sql("DELETE FROM rate"); // les essais ci-dessus comptent dans la limite de 10 par heure
+    for (let i = 0; i < 4; i++) r = await appel(S, "/api/ia/lecon", "POST", demande());
+    ok(r.s === 200 && r.j.restantes === 0, "5e proposition : plus rien aujourd'hui");
+    r = await appel(S, "/api/ia/lecon", "POST", demande());
+    ok(r.s === 429 && /Revenez demain/.test(r.j.error), "6e : refusée, « Revenez demain »");
+    sql("UPDATE ia_generations SET jour = '2000-01-01'");
+    ok((await appel(S, "/api/ia/lecon")).j.restantes === 5, "le lendemain : de nouveau 5");
+    sql("UPDATE users SET suspendu = 1 WHERE id = 'dev:2'");
+    ok((await appel(S, "/api/ia/lecon", "POST", demande())).s === 403, "compte suspendu : refusé");
+    sql("UPDATE users SET suspendu = 0 WHERE id = 'dev:2'");
+    r = await appel(A, "/api/admin/ia");
+    ok(r.j.usage.jours30 === 5 && r.j.usage.comptes30 === 1 && r.j.usage.jetonsEntree30 === 4500, "admin : utilisation des 30 derniers jours");
+
+    section("Application (téléphone)");
+    sql("DELETE FROM ia_generations"); sql("DELETE FROM rate");
+    for (const c of (await appel(S, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(S, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
+    const id = "iaCm" + Date.now().toString(36), lid = "lc" + Date.now().toString(36);
+    const lecon = { id: lid, creeLe: Date.now(), discipline: "sciences", date: "2026-12-08", semaine: null, semaineAuto: true, lecon: "Le corps humain", leconAuto: false,
+      seance: "Identification (1)", materiel: "Planche", documentation: "Guide pédagogique", duree: "30 min", habiletes: [{ h: "Lire", c: "un texte" }], situation: "Ma situation", deroulement: [{ phase: "", ens: "", strat: "", elev: "" }] };
+    await appel(S, `/api/classes/${id}`, "PUT", { data: { classe: "CM1 A", niveau: "CM1", annee: "2026-2027", ecole: "EPP Les Flamboyants", eleves: [], lecons: [lecon] }, updatedAt: Date.now() });
+    const p = await page(nav, "telephone", S);
+    await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${id}"]`);
+    await p.goto(`${B}/app/#/classe/${id}/lecon/${lid}`); await p.waitForSelector("#lcIABtn", { timeout: 10000 }).catch(() => {});
+    ok(await p.isVisible("#lcIABtn") && /Encore 5 propositions/.test(await p.textContent("#lcIAInfo")), "abonné : bouton « Remplir avec l'aide de l'IA », 5 propositions restantes");
+    let dialogue = "";
+    p.once("dialog", (dl) => { dialogue = dl.message(); dl.accept(); });
+    await p.click("#lcIABtn");
+    await p.waitForSelector("#lcIAMsg", { timeout: 15000 }).catch(() => {});
+    ok(/remplacer/.test(dialogue), "fiche déjà commencée : confirmation avant de remplacer");
+    ok(/relisez-la et corrigez-la/.test(await p.textContent("#lcIAMsg")) && /Encore 4/.test(await p.textContent("#lcIAInfo")), "après : « relisez et corrigez », encore 4");
+    ok(/Awa se blesse/.test(await p.inputValue("#lcSit")) && await p.inputValue('[data-hab="h"][data-i="0"]') === "Identifier" && (await p.$$("#lcDer details")).length === 3,
+      "habiletés, situation et déroulement remplis");
+    await sleep(1800);
+    const enr = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === id);
+    ok(enr && enr.data.lecons[0].deroulement.length === 3 && enr.data.lecons[0].lecon === "Le corps humain", "fiche enregistrée (synchronisée), en-tête inchangé");
+    ok(p.erreurs.length === 0, "aucune erreur JavaScript" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
+    sql("UPDATE users SET abonne_jusqua = NULL WHERE id = 'dev:2'");
+    await p.goto(`${B}/app/#/classe/${id}`); await p.goto(`${B}/app/#/classe/${id}/lecon/${lid}`);
+    await p.waitForSelector("#lcIA:not([hidden])", { timeout: 10000 }).catch(() => {});
+    ok(!(await p.$("#lcIABtn")) && await p.$('#lcIA a[href="#/abonnement"]'), "non abonné : pas de bouton, lien vers les formules");
+    await appel(A, "/api/admin/ia", "POST", { actif: false });
+    await p.goto(`${B}/app/#/classe/${id}`); await p.goto(`${B}/app/#/classe/${id}/lecon/${lid}`); await p.waitForSelector("#lcLecon"); await sleep(800);
+    ok(await p.isHidden("#lcIA"), "aide hors service : rien n'apparaît");
+
+    section("Admin (écran)");
+    const pa = await page(nav, "ordinateur", A);
+    await pa.goto(`${B}/admin/#/reglages`); await pa.waitForSelector("#fIA", { timeout: 10000 }).catch(() => {});
+    ok(/sk-ant-••••WXYZ/.test(await pa.getAttribute('#fIA [name="cle"]', "placeholder") || "") && !(await pa.content()).includes(CLE), "carte « Aide par l'IA » : clé masquée");
+  } finally {
+    sql("DELETE FROM ia_generations"); sql("DELETE FROM reglages WHERE cle LIKE 'ia.%'"); sql("UPDATE users SET abonne_jusqua = NULL, suspendu = 0 WHERE id = 'dev:2'");
+    await nav.close();
+    fin();
+  }
+})();

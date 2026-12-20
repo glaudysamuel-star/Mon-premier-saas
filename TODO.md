@@ -106,6 +106,11 @@
 - [x] Répartition mensuelle : progressions officielles DPFC du CP1 au CM2, semaines de chaque mois réglables, cases modifiables, fiche du mois A4 paysage (16/12/2026)
   - [ ] Côté propriétaire : faire relire un mois par un enseignant de chaque cycle (CP, CE, CM) ; EPS du CE1 absente du guide reçu (si une progression existe, l'envoyer)
 - [x] Fiches de leçon APC (CM1 et CM2 seulement ; du CP1 au CE2 : PNAPAS) : en-tête rempli par Fichéo (date, niveau, semaine d'après la date, leçon de la Répartition mensuelle, documentation et durée de la fiche précédente), habiletés, situation d'apprentissage, déroulement, fiche A4 portrait (20/12/2026)
+- [x] Fiches PNAPAS masquées au CM1 et au CM2 (20/12/2026)
+- [x] Aide par l'IA sur la fiche de leçon (Claude Haiku 5.5, abonnés, 5 par jour), testée avec une imitation de l'API (20/12/2026)
+  - [ ] Côté propriétaire : créer un compte sur console.anthropic.com, ajouter du crédit, créer une clé, la coller dans l'admin (Réglages → Aide par l'IA) et cocher « en service »
+  - [ ] Après le déploiement : vérifier dans Cloudflare (Workers Builds) que l'installation des dépendances (`npm install`, package.json) s'est bien faite — documentation Cloudflare inaccessible d'ici
+  - [ ] Faire un vrai essai avec la clé, relire 3 ou 4 propositions (qualité pédagogique, vocabulaire APC) et ajuster le texte d'instructions de `src/ia.js` si besoin
   - [ ] Côté propriétaire : envoyer l'emploi du temps officiel (durée de chaque séance par discipline et par niveau) pour proposer la durée dès la première fiche ; faire tester par un enseignant de CM
   - [x] Fiches PNAPAS (plans de session, ASER, fiches de réflexion) masquées au CM1 et au CM2 (20/12/2026)
   - [ ] Étape suivante : remplir habiletés, situation d'apprentissage et déroulement avec une IA (côté serveur, clé jamais dans le navigateur, limite par jour, « proposition à vérifier ») : choisir le fournisseur, lire sa documentation officielle et ses tarifs, autoriser son adresse dans le réseau

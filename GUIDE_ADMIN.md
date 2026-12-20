@@ -116,6 +116,14 @@ Pour les régler :
 Un champ vide = pas de bouton. Si le lien du groupe a circulé hors des abonnés, réinitialisez-le dans WhatsApp et collez le nouveau ici : l'ancien ne marche plus.
 - **Facebook** (bleu) et **TikTok** (noir), côte à côte sous les boutons WhatsApp, ouverts à tous les inscrits. Dans **Réglages**, collez le lien de la page Facebook de Fichéo (sur la page : « … » puis « Copier le lien ») et celui du compte TikTok (sur le profil : flèche « Partager » puis « Copier le lien »). Le lien est nettoyé tout seul ; un lien d'un autre site est refusé. Champ vide : pas de bouton.
 
+### Aide par l'IA (fiches de leçon du CM1 et du CM2)
+Les abonnés ont un bouton « Remplir avec l'aide de l'IA » sur leurs fiches de leçon (5 propositions par jour). Pour la mettre en service :
+1. Sur **console.anthropic.com**, créez un compte, ajoutez un peu de crédit (Billing), puis **API Keys → Create Key**. Copiez la clé (elle commence par `sk-ant-`) : elle ne s'affiche qu'une fois.
+2. Dans l'admin : **Réglages → Aide par l'IA** → collez la clé → cochez **Aide par l'IA en service** → **Enregistrer**. La clé est chiffrée ; l'admin n'affiche ensuite que « sk-ant-••••1234 ».
+3. Ne collez jamais cette clé ailleurs (WhatsApp, email, capture d'écran). Si elle a circulé : supprimez-la dans la console Anthropic, créez-en une autre et collez-la ici.
+
+La même carte montre l'utilisation et le coût approximatif des 30 derniers jours (environ 0,002 $ par fiche). Pour couper l'aide (crédit épuisé, souci), décochez la case : le bouton disparaît pour tout le monde. Si les enseignants signalent « L'aide par l'IA n'a pas répondu », regardez **Journaux → Erreurs** (lieu `ia.lecon`) : « cle 401 » ou « cle 403 » : la clé est refusée (supprimée ou mal copiée) ; « panne 400 BadRequestError » : souvent le crédit Anthropic épuisé (rechargez-le dans la console).
+
 ### Changer le numéro WhatsApp du support
 **Réglages** → numéro → **Enregistrer**. Tous les boutons « WhatsApp » de l'application changent aussitôt. Les pages publiques gardent l'ancien numéro jusqu'à leur mise à jour : prévenez le développeur.
 

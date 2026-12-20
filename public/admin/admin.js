@@ -630,6 +630,7 @@ async function vueReglages() {
         <input class="input" name="tiktok" type="url" inputmode="url" placeholder="https://www.tiktok.com/@…" value="${esc(r.tiktok || "")}" ${lecture}>
         <small>Bouton noir « TikTok » sur l'accueil de tous les inscrits. Vide : pas de bouton.</small><small class="err" hidden></small></label>
       ${r.superadmin ? `<button class="btn btn-accent btn-sm">Enregistrer</button>` : ""}</form>
+    <div id="carteIA"></div>
     ${r.superadmin ? `<div class="card"><h2>Sauvegarde</h2>
       <p class="small">Cloudflare garde automatiquement l'historique de la base pendant 7 jours. Une fois par mois, téléchargez aussi une sauvegarde complète et gardez-la en lieu sûr (Google Drive personnel, clé USB).</p>
       <p class="small muted" style="margin:6px 0 10px">Ce fichier contient les données de tous les enseignants : ne l'envoyez jamais sur WhatsApp ni par email.</p>
@@ -642,12 +643,40 @@ async function vueReglages() {
     try { await api("/api/admin/reglages", { method: "POST", body: JSON.stringify({ whatsapp: f.whatsapp.value.trim(), email: f.email.value.trim(), communaute: f.communaute.value.trim(), chaine: f.chaine.value.trim(), facebook: f.facebook.value.trim(), tiktok: f.tiktok.value.trim() }) }); toast("Réglages enregistrés."); await vueReglages(); }
     catch (e) { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); }
   };
+  await carteIA();
+}
+
+// Aide par l'IA (fiches de leçon CM1-CM2) : clé Anthropic chiffrée, interrupteur, utilisation des 30 derniers jours
+async function carteIA() {
+  const zone = $("#carteIA"); if (!zone) return;
+  const ia = await api("/api/admin/ia");
+  const lecture = ia.superadmin ? "" : "disabled";
+  const u = ia.usage;
+  // Prix publics de Claude Haiku 5.5 (0,10 $ / 0,50 $ par million de jetons, vérifiés le 20/12/2026) : ordre de grandeur seulement
+  const cout = (u.jetonsEntree30 * 0.10 + u.jetonsSortie30 * 0.50) / 1e6;
+  zone.innerHTML = `<form class="card" id="fIA" novalidate><h2>Aide par l'IA (fiches de leçon)</h2>
+    <p class="small muted" style="margin-bottom:10px">Bouton « Remplir avec l'aide de l'IA » sur les fiches de leçon du CM1 et du CM2, pour les abonnés seulement, ${ia.parJour} propositions par jour et par enseignant. Modèle : ${esc(ia.modele)}.</p>
+    ${ia.masterKey ? "" : `<p class="small" style="color:#B3261E;margin-bottom:8px">MASTER_KEY manque dans Cloudflare : la clé ne peut pas être enregistrée.</p>`}
+    ${ia.illisible ? `<p class="small" style="color:#B3261E;margin-bottom:8px">La clé enregistrée ne se lit plus (MASTER_KEY a changé) : enregistrez-la de nouveau.</p>` : ""}
+    <label class="field" data-champ="cle"><span>Clé de l'API Anthropic</span>
+      <input class="input" name="cle" type="password" autocomplete="off" placeholder="${ia.cle ? esc(ia.cle) : "sk-ant-…"}" ${lecture}>
+      <small>Créée dans la console Anthropic (console.anthropic.com → API Keys). Elle est chiffrée et n'est jamais réaffichée. Laissez vide pour garder la clé actuelle.</small><small class="err" hidden></small></label>
+    <label class="field" data-champ="actif" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="actif" ${ia.actif ? "checked" : ""} ${lecture}> <span>Aide par l'IA en service</span><small class="err" hidden></small></label>
+    <p class="small" style="margin:8px 0">Aujourd'hui : <b>${u.aujourdhui}</b> proposition(s). 30 derniers jours : <b>${u.jours30}</b> proposition(s) pour <b>${u.comptes30}</b> enseignant(s), environ ${cout.toFixed(2).replace(".", ",")} $ (${u.jetonsEntree30 + u.jetonsSortie30} jetons).</p>
+    ${ia.superadmin ? `<button class="btn btn-accent btn-sm">Enregistrer</button>` : ""}</form>`;
+  $("#fIA").onsubmit = async (ev) => {
+    ev.preventDefault(); const f = ev.target;
+    f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
+    const corps = { actif: f.actif.checked }; if (f.cle.value.trim()) corps.cle = f.cle.value.trim();
+    try { await api("/api/admin/ia", { method: "POST", body: JSON.stringify(corps) }); toast("Aide par l'IA enregistrée."); await carteIA(); }
+    catch (e) { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); }
+  };
 }
 
 // ---------- Journaux ----------
 const ACTIONS = { "paiement:reglages": "Réglages de paiement", "paiement:test_connexion": "Test de connexion SasPay", "commande:verifier": "Vérification d'un paiement",
   "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:fiches": "Fiches ajoutées", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
-  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée", "parrainage:reglages": "Règles du parrainage", "ecole:verification": "Vérification d'une école" };
+  "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée", "parrainage:reglages": "Règles du parrainage", "ecole:verification": "Vérification d'une école", "ia:reglages": "Aide par l'IA" };
 async function vueJournaux(params) {
   const onglet = params.get("voir") || "actions";
   const j = await api("/api/admin/journaux");

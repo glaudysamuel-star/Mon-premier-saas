@@ -15,6 +15,7 @@ import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPo
 import { PROFILS, TYPES_ECOLE, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
+import { IA_PAR_JOUR, IA_MODELE, lireDemande, genererLecon, ErreurIA } from "./ia.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -107,6 +108,10 @@ async function ensureSchema(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS iepp_secteurs_iepp ON iepp_secteurs(iepp_id, statut)`),
     // Service examens et concours : écoles saisies à la main (absentes de Fichéo)
     ...tableExamens(db),
+    // Aide par l'IA (fiches de leçon) : une ligne par proposition réussie, pour le quota du jour et le suivi des coûts
+    db.prepare(`CREATE TABLE IF NOT EXISTS ia_generations (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, jour TEXT NOT NULL,
+      discipline TEXT, jetons_entree INTEGER NOT NULL DEFAULT 0, jetons_sortie INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS ia_generations_jour ON ia_generations(user_id, jour)`),
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
@@ -623,6 +628,7 @@ async function handleApi(req, env, ctx) {
     const anonyme = "supprime:" + (await sha256("compte:" + user.id)).slice(0, 16);
     const ops = [
       env.DB.prepare(`DELETE FROM classes WHERE user_id = ?`).bind(user.id),
+      env.DB.prepare(`DELETE FROM ia_generations WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM impressions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM fiches_debloquees WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM droits WHERE user_id = ?`).bind(user.id),
@@ -639,6 +645,32 @@ async function handleApi(req, env, ctx) {
       .bind(await sha256("essai:" + user.id), Date.now()));
     await env.DB.batch(ops);
     return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}` });
+  }
+
+  // ---------- Aide par l'IA : fiche de leçon APC (CM1, CM2), abonnés seulement, 5 propositions par jour ----------
+  if (path === "/api/ia/lecon" && method === "GET") return json(await etatIA(env, user));
+  if (path === "/api/ia/lecon" && method === "POST") {
+    const etat = await etatIA(env, user);
+    if (!etat.actif) return json({ error: "L'aide par l'IA n'est pas disponible pour le moment. Remplissez la fiche vous-même ou réessayez plus tard.", ...etat }, 503);
+    if (!etat.abonne) return json({ error: "L'aide par l'IA est réservée aux abonnés (année scolaire).", ...etat }, 403);
+    if (etat.restantes <= 0) return json({ error: `Vous avez utilisé vos ${IA_PAR_JOUR} propositions d'aujourd'hui. Revenez demain.`, ...etat }, 429);
+    if (!(await limite(env, "ia:" + user.id, 10, 3600_000))) return tropDeTentatives();
+    const { erreur, demande } = lireDemande(await req.json().catch(() => ({})));
+    if (erreur) return json({ error: erreur }, 400);
+    const cle = await lireSecret(env, await lireReglages(env), "ia.anthropic.cle");
+    if (!cle) return json({ error: "L'aide par l'IA n'est pas disponible pour le moment. Remplissez la fiche vous-même ou réessayez plus tard.", ...etat }, 503);
+    try {
+      const { fiche, usage } = await genererLecon(env, cle, demande);
+      await env.DB.prepare(`INSERT INTO ia_generations (user_id, jour, discipline, jetons_entree, jetons_sortie, cree_le) VALUES (?, ?, ?, ?, ?, ?)`)
+        .bind(user.id, jourIA(), demande.discipline, usage.entree, usage.sortie, Date.now()).run();
+      return json({ fiche, restantes: etat.restantes - 1, parJour: IA_PAR_JOUR });
+    } catch (e) {
+      const raison = e instanceof ErreurIA ? e.raison : "panne";
+      await noterErreur(env, "ia.lecon", `${raison} ${e instanceof ErreurIA ? e.detail : e?.name || ""}`);
+      if (raison === "refus") return json({ error: "L'IA n'a pas pu proposer cette fiche. Reformulez la leçon ou remplissez la fiche vous-même." }, 422);
+      if (raison === "occupe") return json({ error: "L'aide par l'IA est très demandée en ce moment. Réessayez dans une minute." }, 503);
+      return json({ error: "L'aide par l'IA n'a pas répondu. Réessayez dans un instant ; si cela continue, écrivez-nous sur WhatsApp." }, 502);
+    }
   }
 
   // ---------- Écoles (version 3) ----------
@@ -772,6 +804,38 @@ async function handleApi(req, env, ctx) {
       return json({ ok: true });
     }
 
+    // Aide par l'IA : clé Anthropic (chiffrée, jamais renvoyée en clair), interrupteur, utilisation
+    if (path === "/api/admin/ia" && method === "GET") {
+      const r = await lireReglages(env);
+      const cle = await lireSecret(env, r, "ia.anthropic.cle");
+      const depuis = Date.now() - 30 * 86400_000;
+      const u = await env.DB.prepare(`SELECT COUNT(*) AS n, COUNT(DISTINCT user_id) AS comptes, COALESCE(SUM(jetons_entree), 0) AS entree, COALESCE(SUM(jetons_sortie), 0) AS sortie
+        FROM ia_generations WHERE cree_le >= ?`).bind(depuis).first();
+      const auj = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE jour = ?`).bind(jourIA()).first();
+      return json({ actif: r["ia.actif"] === "1", cle: masquer(cle), illisible: !!(r["ia.anthropic.cle"] && !cle), masterKey: masterKeyPresente(env),
+        superadmin: estSuperAdmin(user), parJour: IA_PAR_JOUR, modele: IA_MODELE,
+        usage: { aujourdhui: auj.n, jours30: u.n, comptes30: u.comptes, jetonsEntree30: u.entree, jetonsSortie30: u.sortie } });
+    }
+    if (path === "/api/admin/ia" && method === "POST") {
+      if (!estSuperAdmin(user)) return json({ error: "Seul le super-administrateur peut modifier l'aide par l'IA." }, 403);
+      const b = await req.json().catch(() => ({}));
+      const modifies = [];
+      if (b.cle != null && b.cle !== "") {
+        const v = String(b.cle).trim();
+        if (!/^sk-ant-[A-Za-z0-9_-]{20,300}$/.test(v)) return json({ error: "Vérifiez les champs en rouge.", erreurs: { cle: "La clé Anthropic commence par sk-ant-." } }, 400);
+        if (!masterKeyPresente(env)) return json({ error: "Ajoutez d'abord MASTER_KEY dans Cloudflare (page « Première installation »)." }, 400);
+        await ecrireReglage(env, "ia.anthropic.cle", v, user.id); modifies.push("ia.anthropic.cle");
+      }
+      if (b.actif != null) {
+        if (typeof b.actif !== "boolean") return json({ error: "Choix invalide.", erreurs: { actif: "Choix invalide." } }, 400);
+        if (b.actif && !(await lireSecret(env, await lireReglages(env), "ia.anthropic.cle")))
+          return json({ error: "Enregistrez d'abord la clé Anthropic.", erreurs: { actif: "Clé manquante." } }, 400);
+        await ecrireReglage(env, "ia.actif", b.actif ? "1" : "0", user.id); modifies.push("ia.actif=" + (b.actif ? "1" : "0"));
+      }
+      await journal(env, user, "ia:reglages", { modifies });
+      return json({ ok: true });
+    }
+
     if (path === "/api/admin/paiement/tester" && method === "POST") {
       const b = await req.json().catch(() => ({}));
       if (!MODES.includes(b.mode)) return json({ error: "Mode inconnu." }, 400);
@@ -889,9 +953,20 @@ async function handleApi(req, env, ctx) {
 }
 
 // Erreur enregistrée pour l'onglet Journaux de l'admin : lieu et message courts, sans en-têtes ni corps de requête
+// Jour du quota de l'aide par l'IA (heure d'Abidjan = UTC)
+const jourIA = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
+// État de l'aide par l'IA pour un compte : en service, abonné, propositions restantes aujourd'hui
+async function etatIA(env, user) {
+  const reg = await lireReglages(env);
+  const actif = reg["ia.actif"] === "1" && !!reg["ia.anthropic.cle"];
+  const abonne = vueAcces(user).statut === "abonne";
+  const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND jour = ?`).bind(user.id, jourIA()).first()).n;
+  return { actif, abonne, restantes: Math.max(0, IA_PAR_JOUR - n), parJour: IA_PAR_JOUR };
+}
+
 async function noterErreur(env, lieu, e) {
   try {
-    const msg = String((e && (e.message || e.code)) || e || "erreur").replace(/(sk_(test|live)_|whsec_)[A-Za-z0-9_-]+/g, "$1•••").slice(0, 300);
+    const msg = String((e && (e.message || e.code)) || e || "erreur").replace(/(sk_(test|live)_|sk-ant-|whsec_)[A-Za-z0-9_-]+/g, "$1•••").slice(0, 300);
     await env.DB.prepare(`INSERT INTO erreurs (lieu, message, cree_le) VALUES (?, ?, ?)`).bind(String(lieu).slice(0, 120), msg, Date.now()).run();
   } catch {}
 }

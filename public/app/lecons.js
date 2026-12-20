@@ -133,6 +133,7 @@ function renderLecon(id, lid) {
       ${champ("materiel", "Matériel", "Ex. Planche, ardoises, craie")}
       <div class="grid2">${champ("documentation", "Documentation", LC_DOC_DEF)}${champ("duree", "Durée", "Ex. 30 min")}</div>
     </section>
+    <section class="card lc-ia" id="lcIA" hidden></section>
     <h2 class="part">Habiletés et contenus</h2>
     <section class="card"><div id="lcHab"></div><button class="btn btn-text" id="addHab">${ic("plus")} Ligne</button></section>
     <datalist id="lc-hab">${["Identifier", "Nommer", "Connaître", "Lire", "Écrire", "Dire", "Produire", "Utiliser", "Appliquer", "Expliquer"].map((x) => `<option value="${x}">`).join("")}</datalist>
@@ -205,11 +206,56 @@ function renderLecon(id, lid) {
   });
   $("#addHab").onclick = () => { if (fiche().habiletes.length < LC_HAB_MAX) { save((y) => y.habiletes.push({ h: "", c: "" })); drawHab(); } };
   $("#addDer").onclick = () => { if (fiche().deroulement.length < LC_DER_MAX) { save((y) => y.deroulement.push({ phase: "", ens: "", strat: "", elev: "" })); drawDer(); const t = view.querySelectorAll("#lcDer details"); t[t.length - 1].open = true; } };
+  lcIA(id, lid, niv, fiche, save, () => { drawHab(); drawDer(); $("#lcSit").value = fiche().situation; });
   $("#delLecon").onclick = () => {
     if (!confirm("Supprimer cette fiche de leçon ? Cette action est définitive.")) return;
     update(id, (dd) => { dd.lecons = leconsDe(dd).filter((x) => x.id !== lid); });
     toast("Fiche supprimée."); location.hash = `#/classe/${id}/lecons`;
   };
+}
+
+// ---------- Aide par l'IA (abonnés) : propose habiletés, situation et déroulement d'après l'en-tête ----------
+// Le serveur décide de tout (en service, abonné, 5 par jour) ; sans réseau ou hors service, la carte reste cachée.
+async function lcIA(id, lid, niv, fiche, save, redessiner) {
+  const zone = $("#lcIA"); if (!zone || !navigator.onLine) return; // non connecté : le serveur répond 401, la carte reste cachée
+  let etat;
+  try { etat = await api("/api/ia/lecon"); } catch { return; }
+  if (!etat.actif || !document.body.contains(zone)) return;
+  zone.hidden = false;
+  if (!etat.abonne) {
+    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : Fichéo peut proposer les habiletés, la situation et le déroulement de cette fiche. Réservé aux abonnés. <a href="#/abonnement">Voir les formules</a></p>`;
+    return;
+  }
+  const dessiner = (reste, msg = "", ok = false) => {
+    zone.innerHTML = `<button type="button" class="btn btn-primary btn-block" id="lcIABtn"${reste > 0 ? "" : " disabled"}>${ic("bulb")} Remplir avec l’aide de l’IA</button>
+      <p class="small muted" style="margin-top:8px" id="lcIAInfo">${reste > 0 ? `D’après la leçon, la séance et la durée. Encore ${reste} proposition${reste > 1 ? "s" : ""} aujourd’hui.` : "Vous avez utilisé vos propositions d’aujourd’hui. Revenez demain."}</p>
+      ${msg ? `<div class="alert ${ok ? "alert-info" : "alert-error"}" id="lcIAMsg" style="margin-top:8px">${msg}</div>` : ""}`;
+    const b = $("#lcIABtn"); if (b) b.onclick = () => lancer(reste);
+  };
+  const lancer = async (reste) => {
+    const x = fiche(), lecon = lcLecon(c0().data, x);
+    if (!lecon || lecon.length < 3) { toast("Écrivez d’abord la leçon."); $("#lcLecon").focus(); return; }
+    if (!navigator.onLine) { toast("Pas de connexion internet. Réessayez quand vous êtes connecté."); return; }
+    const rempli = x.situation.trim() || x.habiletes.some((h) => h.h || h.c) || x.deroulement.some((r) => r.ens || r.elev);
+    if (rempli && !confirm("L’IA va remplacer les habiletés, la situation et le déroulement déjà écrits. Continuer ?")) return;
+    const b = $("#lcIABtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
+    $("#lcIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
+    try {
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, discipline: x.discipline, lecon, seance: x.seance, materiel: x.materiel,
+        documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
+      if (!document.body.contains(zone)) return;
+      save((y) => { y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement; });
+      redessiner();
+      dessiner(r.restantes, "Proposition de l’IA : relisez-la et corrigez-la avant d’imprimer. Vous restez l’auteur de votre fiche.", true);
+    } catch (e) {
+      if (!document.body.contains(zone)) return;
+      const d = e.data || {};
+      dessiner(typeof d.restantes === "number" ? d.restantes : reste, esc(e.status ? e.message : "Pas de connexion internet. Réessayez quand vous êtes connecté.")
+        + (e.status >= 500 ? ` <a href="${waLien("Bonjour Fichéo, l’aide par l’IA ne marche pas sur ma fiche de leçon.")}" target="_blank" rel="noopener">Écrire sur WhatsApp</a>` : ""));
+    }
+  };
+  const c0 = () => state.store.classes[id];
+  dessiner(etat.restantes);
 }
 
 // ---------- Fiche à imprimer (A4 portrait) ----------

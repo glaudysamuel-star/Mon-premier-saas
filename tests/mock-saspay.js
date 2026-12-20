@@ -1,7 +1,7 @@
 // Imitation locale de SasPay pour les tests (formes de réponse copiées de l'OpenAPI officielle).
 const http = require("http"), crypto = require("crypto");
 const PORT = 8790, WORKER = "http://127.0.0.1:8787";
-const sessions = {}, txs = {}, journal = [];
+const sessions = {}, txs = {}, journal = [], anthropic = [];
 const options = { refuseExp: false }; // réglable par /__option?refuse_exp=1 (simule un refus de expires_at)
 const env = (data, code = 200) => ({ success: true, data, code });
 const err = (message, codeErr, code) => ({ success: false, error: { message, code: codeErr }, code });
@@ -33,9 +33,35 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   let body = ""; for await (const c of req) body += c;
   const p = url.pathname, auth = req.headers.authorization || "";
-  journal.push({ m: req.method, p, auth: auth ? auth.slice(0, 15) + "…" : "", body: body ? JSON.parse(body) : null });
+  if (!p.startsWith("/anthropic/")) journal.push({ m: req.method, p, auth: auth ? auth.slice(0, 15) + "…" : "", body: body ? JSON.parse(body) : null });
+
+  // Imitation de l'API Anthropic (aide par l'IA) : POST /anthropic/v1/messages. La leçon décide du cas :
+  // « REFUS » → stop_reason refusal ; « PANNE » → 500 ; « CLE » → 401 ; sinon une fiche valide (avec un champ trop long pour tester la coupe).
+  if (p === "/anthropic/v1/messages" && req.method === "POST") {
+    const b = JSON.parse(body || "{}"), msg = String(b.messages?.[0]?.content || "");
+    const cle = String(req.headers["x-api-key"] || auth.replace(/^Bearer /, "")); // le kit officiel envoie la clé en « Authorization: Bearer »
+    anthropic.push({ cle: cle.slice(0, 12), version: req.headers["anthropic-version"] || "", model: b.model, format: b.output_config?.format?.type, thinking: b.thinking?.type, msg });
+    const erreur = (code, type) => send(res, code, { type: "error", error: { type, message: "imitation" } });
+    if (!cle.startsWith("sk-ant-")) return erreur(401, "authentication_error");
+    if (/CLE/.test(msg)) return erreur(401, "authentication_error");
+    if (/PANNE/.test(msg)) return erreur(500, "api_error");
+    const usage = { input_tokens: 900, output_tokens: 1200 };
+    const base = { id: "msg_" + uuid().replace(/-/g, "").slice(0, 20), type: "message", role: "assistant", model: b.model, stop_sequence: null, usage };
+    if (/REFUS/.test(msg)) return send(res, 200, { ...base, content: [{ type: "text", text: "Je ne peux pas." }], stop_reason: "refusal", stop_details: { category: "general_harms" } });
+    const fiche = {
+      habiletes: [{ habilete: "Identifier", contenu: "les parties du corps humain" }, { habilete: "Nommer", contenu: "la tête, le tronc et les membres" }, { habilete: "", contenu: "" }],
+      situation: "Pendant la récréation, Awa se blesse au genou. Ses camarades veulent savoir comment s'appelle chaque partie du corps. " + "x".repeat(2000),
+      deroulement: [
+        { phase: "Présentation – Rappel", activites_enseignant: "Quelles parties de la plante connaissez-vous ?", strategie: "TC", activites_eleves: "Les racines, la tige, les feuilles." },
+        { phase: "Développement – Analyse", activites_enseignant: "Observez la planche.\nQue voyez-vous ?", strategie: "TG", activites_eleves: "Un corps humain." },
+        { phase: "Évaluation", activites_enseignant: "Complétez le schéma.", strategie: "TI", activites_eleves: "Les élèves complètent." },
+      ],
+    };
+    return send(res, 200, { ...base, content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "text", text: JSON.stringify(fiche) }], stop_reason: "end_turn" });
+  }
 
   // Contrôle des tests
+  if (p === "/__anthropic") return send(res, 200, anthropic);
   if (p === "/__journal") return send(res, 200, journal);
   if (p === "/__option") { options.refuseExp = url.searchParams.get("refuse_exp") === "1"; return send(res, 200, options); }
   if (p === "/__payer") { const s = sessions[url.searchParams.get("s")]; const tx = payer(s, url.searchParams.get("phone"), url.searchParams.get("network") || "wave_ci", url.searchParams.get("sanslien") === "1");

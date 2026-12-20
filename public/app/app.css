@@ -1031,3 +1031,4 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .lc-sit { margin: 1mm 0 3mm !important; text-align: justify; }
 .lc-sit b { font-family: 'Fiche Serif', 'Times New Roman', serif; font-style: italic; }
 @media print { body.print-mode .lc-fiche { width: 198mm; padding: 0; } .lc-t thead { display: table-header-group; } }
+.lc-ia .ic { width: 18px; height: 18px; vertical-align: -3px; }

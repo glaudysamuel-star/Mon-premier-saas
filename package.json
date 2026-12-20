@@ -1,0 +1,8 @@
+{
+  "name": "ficheo",
+  "private": true,
+  "description": "Fichéo : site, application et API (Cloudflare Workers). Seule dépendance : le kit officiel d'Anthropic pour l'aide par l'IA (src/ia.js).",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0"
+  }
+}

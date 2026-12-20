@@ -36,12 +36,12 @@ export async function dechiffrer(env, valeur, nom) {
 // Version affichable : « sk_test_••••AbCd »
 export function masquer(secret) {
   if (!secret) return null;
-  const prefixe = (secret.match(/^(sk_(?:test|live)_)/) || [""])[0];
+  const prefixe = (secret.match(/^(sk_(?:test|live)_|sk-ant-)/) || [""])[0];
   return `${prefixe}••••${secret.slice(-4)}`;
 }
 
 // ---- Réglages (table reglages) ----
-export const SECRETS = new Set(["saspay.sandbox.cle", "saspay.live.cle", "saspay.sandbox.webhook", "saspay.live.webhook"]);
+export const SECRETS = new Set(["saspay.sandbox.cle", "saspay.live.cle", "saspay.sandbox.webhook", "saspay.live.webhook", "ia.anthropic.cle"]);
 
 export async function lireReglages(env) {
   const { results } = await env.DB.prepare(`SELECT cle, valeur FROM reglages`).all();
