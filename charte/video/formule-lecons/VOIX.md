@@ -6,7 +6,9 @@ Ce texte est aussi dans `gen.py` (liste `P`) : le changer aux deux endroits.
 
 ---
 
-Fiches de leçon plus IA : la formule pour vos fiches de leçon du CM1 et du CM2.
+Fiches de leçon plus IA : la formule pour vos fiches de leçon APC, du CP1 au CM2.
+
+Au CM1 et au CM2, toutes les matières. Au CP et au CE, toutes les matières sauf le français et les mathématiques, qui restent en PNAPAS.
 
 À partir du 7 janvier, les fiches de leçon et l'aide par l'IA ont leur propre formule, au mois.
 

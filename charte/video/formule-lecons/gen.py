@@ -2,12 +2,14 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-DEBUTS = []  # nouvelle voix à recevoir (texte changé le 20/12/2026 : fiches du mois seulement)
+DEBUTS = []  # nouvelle voix à recevoir (texte changé le 20/12/2026 : fiches du mois seulement ; fiches APC du CP1 au CM2)
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)
- ("Fiches de leçon plus IA : la formule pour vos fiches de leçon du CM1 et du CM2.",
-  ["*Fiches de leçon + IA* :", "la formule pour vos fiches de leçon", "du *CM1* et du *CM2.*"], "intro"),
+ ("Fiches de leçon plus IA : la formule pour vos fiches de leçon APC, du CP1 au CM2.",
+  ["*Fiches de leçon + IA* :", "la formule pour vos fiches de leçon APC,", "du *CP1* au *CM2.*"], "intro"),
+ ("Au CM1 et au CM2, toutes les matières. Au CP et au CE, toutes les matières sauf le français et les mathématiques, qui restent en PNAPAS.",
+  ["Au *CM1* et au *CM2,* toutes les matières.", "Au *CP* et au *CE,* toutes les matières", "*sauf le français et les mathématiques,*", "qui restent en PNAPAS."], "niveaux"),
  ("À partir du 7 janvier, les fiches de leçon et l'aide par l'IA ont leur propre formule, au mois.",
   ["À partir du *7 janvier,*", "les fiches de leçon et l'aide par l'IA", "ont leur *propre formule,* au mois."], "date"),
  ("Sur une fiche de leçon, touchez Débloquer l'impression.",
@@ -40,6 +42,12 @@ SCENES = {
   <div class="abs coeur" style="left:240px;top:1130px;--d:1.2s">📝</div>
   <div class="abs coeur" style="left:730px;top:1100px;--d:1.6s">💡</div>
   <div class="abs coeur" style="left:740px;top:1350px;--d:2.0s">🖨️</div>''',
+ "niveaux": '''
+  <div class="abs chip plein pop" style="left:250px;top:700px;font-size:58px;--d:0.2s">Du CP1 au CM2</div>
+  <div class="abs chip pop" style="left:120px;top:900px;font-size:40px;--d:0.8s">CM1 · CM2 : toutes les matières ✓</div>
+  <div class="abs chip pop" style="left:120px;top:1030px;font-size:40px;--d:3.0s">CP · CE : sciences, EDHC, AEC, EPS… ✓</div>
+  <div class="abs chip pop" style="left:120px;top:1160px;font-size:40px;--d:5.2s">Français et maths : PNAPAS</div>
+  <div class="abs perso" style="left:800px;top:1250px;width:190px;height:361px;--d:0.6s"><svg><use href="#perso"/></svg></div>''',
  "date": '''
   <div class="abs chip plein pop" style="left:290px;top:760px;font-size:64px;--d:0.4s">7 janvier</div>
   <div class="abs chip pop" style="left:200px;top:960px;font-size:38px;--d:2.4s">Fiches de leçon + IA</div>
