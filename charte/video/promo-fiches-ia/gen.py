@@ -2,7 +2,8 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-DEBUTS = []
+# Voix reçue le 20/12/2026 (73,1 s) : débuts et fins relevés avec silencedetect (-35 dB, 0,2 s), paragraphes placés d'après leur nombre de syllabes
+DEBUTS = [(0.0, 4.64), (5.02, 10.25), (10.72, 16.36), (16.79, 21.17), (22.04, 25.33), (25.80, 31.30), (31.77, 37.50), (37.96, 44.99), (45.87, 52.01), (52.47, 56.24), (57.07, 59.36), (59.93, 69.65), (70.08, 72.81)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène) — méthode AIDA
@@ -69,14 +70,14 @@ SCENES = {
  "limite": '''
   <div class="abs grand-q" style="top:440px;--d:0.2s">N’attendez <span>pas</span></div>
   <div class="abs compteur pop" style="left:190px;top:720px;--d:0.9s">6 JANV.<small>dernier jour pour en profiter</small></div>''' + PERSO(400, 1130, 260, 0.6),
- "partage": chip(150, 480, "Partagez à vos collègues", 0.3, fs=48) + '''
-  <div class="abs wa pop" style="left:130px;top:640px;--d:1.4s">
+ "partage": chip(150, 480, "Partagez à vos collègues", 0.1, fs=48) + '''
+  <div class="abs wa pop" style="left:130px;top:640px;--d:0.6s">
     <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
     <div class="t">Envoyez <span>cette vidéo</span></div>
   </div>
-  <div class="abs collegue" style="left:120px;top:1100px;--d:2.2s"><svg><use href="#collegue1"/></svg></div>
-  <div class="abs collegue" style="left:430px;top:1060px;--d:2.6s"><svg><use href="#perso"/></svg></div>
-  <div class="abs collegue" style="left:740px;top:1100px;--d:3.0s"><svg><use href="#collegue2"/></svg></div>''',
+  <div class="abs collegue" style="left:120px;top:1100px;--d:1.0s"><svg><use href="#collegue1"/></svg></div>
+  <div class="abs collegue" style="left:430px;top:1060px;--d:1.3s"><svg><use href="#perso"/></svg></div>
+  <div class="abs collegue" style="left:740px;top:1100px;--d:1.6s"><svg><use href="#collegue2"/></svg></div>''',
  "action": chip(220, 470, "Pas encore inscrit ?", 0.3, fs=50) + '''
   <div class="abs wa pop" style="left:130px;top:640px;--d:2.0s">
     <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
