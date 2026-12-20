@@ -22,6 +22,8 @@ Après le 6 janvier, ce sera une option payante à part : au mois, ou à la fich
 
 Ceux qui s'abonnent maintenant n'auront rien de plus à payer jusqu'au 31 août.
 
+Et vous qui avez déjà payé l'abonnement à l'année ? Bonne nouvelle : les fiches de leçon et l'IA sont déjà incluses pour toute l'année.
+
 Alors n'attendez pas le dernier moment : abonnez-vous avant la fin du 6 janvier.
 
 Et partagez cette chance avec vos collègues : envoyez-leur cette vidéo.
