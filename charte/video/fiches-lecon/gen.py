@@ -2,7 +2,9 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-DEBUTS = None  # à remplir quand la voix arrive
+# Voix reçue le 20/12/2026 (75,3 s) : débuts et fins relevés avec silencedetect (-35 dB, 0,2 s), d'après les pauses des virgules et des points
+DEBUTS = [(0.05, 6.17), (6.56, 12.75), (13.25, 14.64), (15.10, 20.03), (20.50, 26.19), (26.68, 31.29), (31.78, 41.35), (41.80, 46.84),
+          (47.31, 53.06), (53.54, 57.97), (58.46, 71.00), (71.50, 75.02)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)
@@ -56,10 +58,10 @@ SCENES = {
   <div class="abs chip plein pop" style="left:580px;top:1000px;font-size:30px;--d:0.9s">Mathématiques</div>
   <div class="abs chip pop" style="left:580px;top:1180px;font-size:30px;--d:2.6s">Date · niveau · semaine ✓</div>''' + FICTIF,
  "lecon": badge(3, "La leçon du guide") + tel("cap-entete-maths.png", 90, 660, 0.15) + '''
-  <div class="abs cadre" style="left:104px;top:806px;width:330px;height:80px;--d:0.8s"></div>''' + tel("cap-entete-sciences.png", 90, 660, 4.4) + tel("cap-lecon-sciences.png", 90, 660, 6.4) + '''
+  <div class="abs cadre" style="left:104px;top:806px;width:330px;height:80px;--d:0.8s"></div>''' + tel("cap-entete-sciences.png", 90, 660, 3.6) + tel("cap-lecon-sciences.png", 90, 660, 4.8) + '''
   <div class="abs chip plein pop" style="left:560px;top:820px;font-size:30px;--d:1.2s">« Le pourcentage » ✓</div>
-  <div class="abs chip plein pop" style="left:560px;top:1010px;font-size:28px;--d:4.8s">Sciences : la leçon suit ✓</div>
-  <div class="abs cadre" style="left:104px;top:964px;width:384px;height:168px;--d:6.8s"></div>''' + FICTIF,
+  <div class="abs chip plein pop" style="left:560px;top:1010px;font-size:28px;--d:3.9s">Sciences : la leçon suit ✓</div>
+  <div class="abs cadre" style="left:104px;top:964px;width:384px;height:168px;--d:5.1s"></div>''' + FICTIF,
  "champs": badge(4, "À écrire") + tel("cap-champs.png", 90, 660, 0.15) + '''
   <div class="abs cadre" style="left:104px;top:850px;width:384px;height:180px;--d:0.6s"></div>
   <div class="abs cadre" style="left:104px;top:1180px;width:384px;height:72px;--d:1.8s"></div>
