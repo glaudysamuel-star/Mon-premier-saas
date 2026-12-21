@@ -2,7 +2,7 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-DEBUTS = []  # à remplir quand la voix off sera reçue
+DEBUTS = [(0.0, 5.27), (5.69, 12.68), (13.12, 19.24), (19.67, 25.40), (25.99, 33.95), (34.41, 44.32), (44.77, 50.59), (51.05, 55.39), (56.04, 66.86), (67.30, 71.30)]  # voix MiniMax reçue le 21/12/2026 (72,5 s)
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)
@@ -112,8 +112,8 @@ SCENES = {
   <div class="abs cadre" style="left:128px;top:1204px;width:362px;height:66px;--d:3.6s"></div>
   <div class="abs tap" style="left:300px;top:1212px;--d:4.2s"></div>''' + chip(560, 980, "Code de l’école", 1.0) + chip(560, 1250, "WhatsApp ✓", 4.4, False) + FICTIF,
  "rejoindre": badge(2, "L’enseignant") + tel("cap-rejoindre.png", 90, 660, 0.15) + '''
-  <div class="abs cadre" style="left:128px;top:1149px;width:362px;height:66px;--d:3.0s"></div>
-  <div class="abs tap" style="left:300px;top:1157px;--d:3.6s"></div>''' + chip(560, 860, "Son téléphone", 0.9, False) + chip(560, 980, "Son compte", 1.8, False) + tel("cap-envoye.png", 90, 660, 5.6) + chip(560, 1150, "Demande envoyée ✓", 6.2, fs=30) + FICTIF,
+  <div class="abs cadre" style="left:128px;top:1149px;width:362px;height:66px;--d:2.6s"></div>
+  <div class="abs tap" style="left:300px;top:1157px;--d:3.1s"></div>''' + chip(560, 860, "Son téléphone", 0.9, False) + chip(560, 980, "Son compte", 1.8, False) + tel("cap-envoye.png", 90, 660, 4.3) + chip(560, 1150, "Demande envoyée ✓", 4.8, fs=30) + FICTIF,
  "accepter": badge(3, "Accepter") + tel("cap-demande.png", 90, 660, 0.15) + '''
   <div class="abs cadre" style="left:369px;top:1152px;width:123px;height:58px;--d:2.4s"></div>
   <div class="abs tap" style="left:405px;top:1158px;--d:3.0s"></div>''' + chip(560, 860, "Un de vos enseignants ?", 1.0, False, 30) + chip(560, 1240, "Accepter ✓", 3.2) + FICTIF,
@@ -122,14 +122,14 @@ SCENES = {
   <div class="abs coeur" style="left:640px;top:820px;--d:1.4s">🔒</div>''' + chip(560, 1000, "Protection", 4.0) + chip(560, 1130, "Seul le vrai directeur", 5.6, False, 30) + FICTIF,
  "deux": '''
   <div class="abs chip plein pop" style="left:200px;top:470px;font-size:46px;--d:0.2s">Votre école est vérifiée si :</div>
-  <div class="abs compteur pop" style="left:120px;top:640px;--d:1.4s">2<small>enseignants</small></div>''' + chip(520, 700, "ont rejoint l’école", 2.4, False, 36) + chip(520, 830, "1 numéro WhatsApp chacun", 4.6, False, 30) + chip(400, 1030, "OU", 8.0, fs=52) + chip(150, 1190, "L’équipe Fichéo vérifie", 9.0, fs=40) + chip(250, 1320, "que vous êtes le directeur", 10.4, False, 36) + '''
+  <div class="abs compteur pop" style="left:120px;top:640px;--d:1.0s">2<small>enseignants</small></div>''' + chip(520, 700, "ont rejoint l’école", 1.8, False, 36) + chip(520, 830, "1 numéro WhatsApp chacun", 3.2, False, 30) + chip(400, 1030, "OU", 4.9, fs=52) + chip(150, 1190, "L’équipe Fichéo vérifie", 5.6, fs=40) + chip(250, 1320, "que vous êtes le directeur", 6.8, False, 36) + '''
   <div class="abs perso" style="left:800px;top:1300px;width:180px;height:342px;--d:0.6s"><svg><use href="#perso"/></svg></div>''',
  "verifiee": badge(5, "Vérifiée") + tel("cap-verifiee.png", 90, 660, 0.15) + '''
   <div class="abs cadre" style="left:110px;top:925px;width:400px;height:77px;--d:0.5s"></div>
   <div class="abs cadre" style="left:110px;top:1008px;width:400px;height:139px;--d:2.0s"></div>
   <div class="abs tap" style="left:300px;top:1050px;--d:2.6s"></div>''' + chip(560, 880, "Ouvert ✓", 1.0) + chip(560, 1180, "Effectifs · moyennes", 3.2, False, 28) + chip(560, 1290, "Admis · ASER", 4.0, False, 28) + FICTIF,
  "rassurer": '''
-  <div class="abs chip plein pop" style="left:170px;top:560px;font-size:46px;--d:0.3s">Le directeur voit :</div>''' + chip(180, 720, "✓ des chiffres", 1.4, False, 48) + chip(180, 880, "✗ les noms des élèves", 3.6, False, 48) + chip(180, 1040, "✗ leurs notes", 4.6, False, 48) + '''
+  <div class="abs chip plein pop" style="left:170px;top:560px;font-size:46px;--d:0.3s">Le directeur voit :</div>''' + chip(180, 720, "✓ des chiffres", 1.0, False, 48) + chip(180, 880, "✗ les noms des élèves", 2.4, False, 48) + chip(180, 1040, "✗ leurs notes", 3.2, False, 48) + '''
   <div class="abs perso" style="left:420px;top:1200px;width:220px;height:418px;--d:0.6s"><svg><use href="#perso"/></svg></div>''',
  "action": SCENES["action"], "fin": SCENES["fin"],
 }
