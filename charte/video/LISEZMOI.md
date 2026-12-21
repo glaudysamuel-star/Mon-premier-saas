@@ -34,6 +34,7 @@ Ajouter la bande son à la vidéo : `ffmpeg -i ficheo-tiktok.mp4 -i bande-son.wa
 - `fiches-lecon/` : tutoriel « Les fiches de leçon » (CM1 et CM2 : nouvelle fiche, en-tête et leçon du guide remplis par Fichéo, séance, matériel, durée, habiletés, situation, déroulement, enregistré sans connexion, fiche A4 ; 76,6 s avec voix off, voir son `LISEZMOI.md`).
 - `formule-lecons/` : tutoriel « La formule Fiches de leçon + IA » (fiches APC du CP1 au CM2, hors français et maths au CP et au CE ; à partir du 7 janvier : débloquer, choisir la formule, payer sans prélèvement automatique, 30 jours : fiches du mois (7 jours de marge) + IA 5 par jour, fiche à l'unité, essai : une fiche par matière, abonnés avant le 7 janvier gardés jusqu'au 31 août ; 77,8 s, nouvelle voix à recevoir, voir son `LISEZMOI.md`).
 - `assistant-ia/` : tutoriel « L'assistant Fichéo » (bouton Aide, question toute prête ou écrite, réponse, 20 questions par jour, WhatsApp pour l'équipe, Mon compte).
+- `code-ecole/` : tutoriel directeurs « Le code de votre école » (partager le code, l'enseignant demande à rejoindre, accepter, pourquoi le tableau de bord est fermé, vérification par 2 enseignants ou par l'équipe Fichéo).
 - `promo-fiches-ia/` : vidéo promo AIDA « Fiches de leçon + IA : abonnez-vous jusqu'au 6 janvier 2027 » (réservé aux abonnés, inclus jusqu'au 31 août pour les abonnés à l'année avant le 7 janvier, ensuite option payante au mois ou à la fiche, déjà abonnés : déjà inclus, partager ; 74,4 s avec voix off ; voir son `LISEZMOI.md`).
 
 ## Règle pour les tutoriels (depuis le 18/12/2026)
