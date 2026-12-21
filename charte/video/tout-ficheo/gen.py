@@ -2,7 +2,7 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-DEBUTS = []  # à remplir quand la voix off sera reçue
+DEBUTS = [(0.0, 4.49), (4.92, 11.32), (11.74, 19.32), (19.73, 27.96), (28.37, 40.36), (40.75, 46.67), (47.41, 57.16), (57.63, 63.15), (63.96, 70.38), (71.12, 74.32), (74.67, 79.10), (79.42, 84.26), (84.67, 94.32), (94.57, 98.49)]  # voix MiniMax reçue le 21/12/2026 (99,8 s)
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)
@@ -119,7 +119,7 @@ SCENES = {
   <div class="abs coeur" style="left:750px;top:1340px;--d:2.2s">🖨️</div>''',
  "pnapas": badge(1, "Enseignants") + tel("../ce-que-fait-ficheo/cap-aser.png", 90, 660, 0.15) + chips(["Fiches PNAPAS", "Test ASER", "Plans de session", "Fiches de réflexion"], 1.0, 1.3) + FICTIF,
  "lecons": badge(2, "Fiches de leçon") + tel("../fiches-lecon/cap-fiche-tel.png", 90, 660, 0.15) + tel("../aide-ia/cap-rempli.png", 90, 660, 4.2) + chip(560, 880, "APC · CP1 au CM2", 1.0, fs=30) + chip(560, 1010, "Presque seules", 2.4, False) + chip(560, 1180, "Aide par l’IA ✓", 4.6) + FICTIF,
- "classe": badge(3, "Ma classe") + tel("../ce-que-fait-ficheo/cap-eleves.png", 90, 660, 0.15) + tel("../registre-appel/cap-appel.png", 90, 660, 4.8) + chips(["Saisie une fois", "Liste des élèves", "Registre d’appel", "Répartition mensuelle", "Groupes d’EPS", "Tableau récap", "Certificat"], 1.0, 1.3, y0=760, dy=105, fs=28) + FICTIF,
+ "classe": badge(3, "Ma classe") + tel("../ce-que-fait-ficheo/cap-eleves.png", 90, 660, 0.15) + tel("../registre-appel/cap-appel.png", 90, 660, 4.8) + chips(["Saisie une fois", "Liste des élèves", "Registre d’appel", "Répartition mensuelle", "Groupes d’EPS", "Tableau récap", "Certificat"], 1.0, 1.0, y0=760, dy=105, fs=28) + FICTIF,
  "notes": badge(4, "Notes") + tel("../aida-compositions/cap-resultats.png", 90, 660, 0.15) + tel("../bulletins/cap-bul-tel.png", 90, 660, 5.0) + chips(["Toutes seules", "Moyennes · rangs", "Fiches de résultats", "Bilan de fin d’année", "Bulletins", "Export Excel"], 1.0, 1.2, y0=780, dy=110, fs=28) + FICTIF,
  "partout": '''
   <div class="abs chip plein pop" style="left:150px;top:560px;font-size:50px;--d:0.3s">📶 Même sans connexion</div>
@@ -129,8 +129,8 @@ SCENES = {
  "directeur": badge(5, "Directeurs") + tel("../code-ecole/cap-verifiee.png", 90, 660, 0.15) + tel("../directeurs/cap-tableau-ecran.png", 90, 660, 4.0) + chips(["Code de l’école", "Tableau de bord", "Effectifs · moyennes", "Admis · ASER", "Fiches de l’école"], 1.0, 1.9, fs=28) + FICTIF,
  "conseiller": badge(6, "Conseillers") + tel("../espace-conseiller/cap-secteur.png", 90, 660, 0.15) + tel("../conseillers/cap-bulletin-ecran.png", 90, 660, 4.0) + chips(["Écoles du secteur", "Bulletins de visite", "Sur le téléphone"], 1.0, 2.2) + FICTIF,
  "iepp": badge(7, "Inspections") + tel("../examens/cap-iepp.png", 90, 660, 0.15) + chips(["Circonscription", "Secteur par secteur", "Examens et concours"], 1.0, 1.8) + FICTIF,
- "aide": badge(8, "Aide") + tel("../assistant-ia/cap-reponse.png", 90, 660, 0.15) + chips(["Assistant IA", "Tout de suite", "Jour et nuit"], 1.0, 1.3) + '<div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple de réponse</div>',
- "parrainage": badge(9, "Ensemble") + tel("../parrainage/cap-inviter.png", 90, 660, 0.15) + chips(["Lien de parrainage", "Communauté", "WhatsApp ✓"], 1.0, 1.6) + FICTIF,
+ "aide": badge(8, "Aide") + tel("../assistant-ia/cap-reponse.png", 90, 660, 0.15) + chips(["Assistant IA", "Tout de suite", "Jour et nuit"], 0.6, 0.9) + '<div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple de réponse</div>',
+ "parrainage": badge(9, "Ensemble") + tel("../parrainage/cap-inviter.png", 90, 660, 0.15) + chips(["Lien de parrainage", "Communauté", "WhatsApp ✓"], 0.8, 1.2) + FICTIF,
  "essai": '''
   <div class="abs chip plein pop" style="left:230px;top:470px;font-size:48px;--d:0.2s">Essai gratuit</div>
   <div class="abs compteur pop" style="left:150px;top:640px;--d:1.4s">14<small>jours</small></div>
