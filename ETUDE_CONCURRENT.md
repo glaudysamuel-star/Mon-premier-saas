@@ -131,3 +131,11 @@ Demande du 14/12/2026 : à l'inscription, chacun choisit son profil, et chaque p
 3. La formule d'abonnement (A, B, C, ou A + C) et le prix.
 4. Le slogan (1, 2, 3, 4 ou un autre).
 5. Fait : `CAHIER_DES_CHARGES_V2.md` (version 2) ; les trois profils sont dans `CAHIER_DES_CHARGES.md` (version 3, 15/12/2026).
+
+## 7. Point au 21/12/2026 : Fichéo face à HDM
+
+Site public de HDM relu le 21/12/2026 : mêmes 5 modules (présence, moyennes, liste de classe, tableau récapitulatif, groupes d'EPS) et la répartition mensuelle ; compte toujours validé à la main par l'administrateur, données seulement sur le téléphone (fichier de sauvegarde à faire soi-même).
+
+- **Fichéo a aussi tous les modules de HDM** : liste de classe (export Excel), moyennes et rangs, présences (registre d'appel), tableau récapitulatif (15/12), groupes d'EPS (15/12), répartition mensuelle (16/12).
+- **Ce que Fichéo a en plus** (axes de la publicité) : fiches PNAPAS ; fiche de leçon APC remplie par l'IA ; bulletins de notes ; données gardées en ligne (téléphone perdu = rien de perdu) ; accès immédiat (Google, paiement Mobile Money automatique) ; espaces directeur, conseiller, inspection, examens et concours ; parrainage ; assistant d'aide.
+- Publicité : ne jamais nommer HDM ; « Le seul outil qui… ».
