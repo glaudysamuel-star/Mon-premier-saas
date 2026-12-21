@@ -267,3 +267,5 @@ Bouton principal (exemple Tailwind) : `class="inline-flex items-center gap-2 min
 ## 9. Fichiers de référence (dépôt, dossier `charte/`)
 
 `palettes.html` · `typographies.html` · `logos-concepts.html` · `logo/planche-logo.html` + SVG · `apercu-accueil.html` (aperçu validé de la page d'accueil)
+
+- `pub-images/` : 6 images publicitaires 1080 × 1350 (voir son LISEZMOI).
