@@ -13,5 +13,5 @@
 - Pour de vraies photos : en remplaçant le personnage par une photo détourée (droits d'utilisation obligatoires, accord écrit de la personne photographiée).
 
 ## Version avec photo
-- `ficheo-pub-photo-1.png` à `-3.png` : photo d'enseignante en classe (`photo-enseignante-classe.png`, fournie par le propriétaire de Fichéo, personne générée par IA : ne jamais la présenter comme une vraie utilisatrice ni lui prêter un témoignage) + téléphone avec l'écran de Fichéo + slogan.
+- `ficheo-pub-photo-1.png` à `-3.png` (enseignante, `photo-enseignante-classe.png`) et `-4.png` à `-6.png` (enseignant, `photo-enseignant-classe.png`) : photos fournies par le propriétaire de Fichéo, personnes générées par IA : ne jamais la présenter comme une vrai utilisateur ni leur prêter un témoignage) + téléphone avec l'écran de Fichéo + slogan.
 - Mise en page : `affiche-photo.html` ; rendu : `node rendu-photo.js` (liste `A` : photo, textes, capture). Pour une nouvelle photo : l'ajouter ici (format 4:5, espace libre à gauche) et une ligne dans `A`.
