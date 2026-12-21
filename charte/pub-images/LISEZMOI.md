@@ -6,3 +6,8 @@
 
 ## Refaire les images
 `node rendu.js` (Playwright). Textes et captures dans la liste `A` de `rendu.js`, mise en page dans `affiche.html`.
+
+## Version avec enseignants dessinés
+- `ficheo-pub-enseignant-1.png` à `-6.png` : mêmes thèmes, avec un enseignant ou une enseignante dessiné (illustration, pas une photo), en classe (tableau noir) ou à la maison. Le personnage tient la feuille imprimée, le téléphone montre l'écran de Fichéo.
+- Personnages et décors : `personnages.js` (`femme()`, `homme()`, `decor('classe' | 'maison')`). Mise en page : `affiche-perso.html`. Rendu : `node rendu-perso.js` (ou `node rendu-perso.js 3` pour une seule image).
+- Pour de vraies photos : en remplaçant le personnage par une photo détourée (droits d'utilisation obligatoires, accord écrit de la personne photographiée).
