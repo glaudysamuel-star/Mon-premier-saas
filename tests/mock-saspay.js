@@ -57,6 +57,15 @@ http.createServer(async (req, res) => {
     if (/PANNE/.test(msg)) return erreur(500, "api_error");
     const usage = { input_tokens: 900, output_tokens: 1200 };
     const base = { id: "msg_" + uuid().replace(/-/g, "").slice(0, 20), type: "message", role: "assistant", model: b.model, stop_sequence: null, usage };
+    // Photo d'une liste d'élèves : l'image décide du cas (« PANNE » encodé → 500, image courte → illisible, sinon 4 noms dont un doublon et un vide)
+    const img = Array.isArray(b.messages?.[0]?.content) ? b.messages[0].content.find((x) => x.type === "image") : null;
+    if (img) {
+      anthropic.at(-1).image = { type: img.source?.type, media: img.source?.media_type, taille: (img.source?.data || "").length };
+      if ((img.source?.data || "").startsWith("/9j/UEFOTk")) return erreur(500, "api_error");
+      const liste = (img.source?.data || "").length < 200 ? { lisible: false, eleves: [] }
+        : { lisible: true, eleves: [{ nom: "1. KOUADIO Marie", sexe: "F" }, { nom: "KONAN Paul", sexe: "G" }, { nom: "KONAN Paul", sexe: "G" }, { nom: "", sexe: "" }, { nom: "TRAORÉ Awa <b>", sexe: "" }] };
+      return send(res, 200, { ...base, content: [{ type: "text", text: JSON.stringify(liste) }], stop_reason: "end_turn" });
+    }
     if (/REFUS/.test(msg)) return send(res, 200, { ...base, content: [{ type: "text", text: "Je ne peux pas." }], stop_reason: "refusal", stop_details: { category: "general_harms" } });
     // Assistant de support (pas de format JSON imposé) : répond d'après la dernière question
     if (!b.output_config?.format) {

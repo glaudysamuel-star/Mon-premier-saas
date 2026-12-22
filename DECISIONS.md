@@ -594,6 +594,13 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Accord : case **non cochée d'avance** à l'inscription (« J'accepte de recevoir des messages de Fichéo sur WhatsApp ») et dans Mon compte (`users.wa_optin`). Sans accord : aucun message.
 - Un seul envoi par compte et par événement (`whatsapp_envois`, UNIQUE) ; un échec est noté dans les erreurs et ne bloque jamais l'inscription ni l'accès payé.
 
+## 22/12/2026 — Photo de la liste d'élèves et carte « Prochaine étape »
+- Constat (carte « Utilisation ») : 141 inscrits sur 208 créent une classe, mais seulement 77 ajoutent des élèves, et 28 impriment ; 10 des 28 qui impriment paient. Taper 40 à 60 noms sur un téléphone est le principal frein.
+- Photo lue par Claude Haiku 5.5 (le moins cher, même clé que l'aide par l'IA), réponse en JSON imposé, noms nettoyés par le serveur. Rien n'est ajouté sans que l'enseignant vérifie et touche « Ajouter » : l'IA peut mal lire une écriture.
+- Ouvert à tous, essai compris (c'est le moment où l'enseignant décide), 5 photos par jour et 10 par heure, quota séparé des fiches de leçon. La photo n'est pas gardée ; la page de confidentialité le dit.
+- L'image est réduite dans le téléphone (1600 px, JPEG) pour la 3G. `createImageBitmap`, sinon lecture « data: » : les images « blob: » sont bloquées par la politique de sécurité de la page, qu'on ne relâche pas.
+- Carte « Prochaine étape » calculée dans le téléphone, sauf « a déjà imprimé », donné par le serveur.
+
 ## 22/12/2026 — Relances WhatsApp de fin d'essai
 - Constat du propriétaire : 208 inscrits, 11 abonnés, presque tous encore en essai (inscrits la dernière semaine). Les essais finissent fin décembre et début janvier, juste avant la rentrée.
 - Deux modèles Meta (messages envoyés en premier = modèles approuvés, documentation lue le 20/12/2026) : `fin_essai` 2 jours avant, `essai_termine` dans les 3 jours après. Une fois par essai (`whatsapp_envois`, clé = date de fin de l'essai).

@@ -103,6 +103,11 @@ Dans *Ma classe → Fiches de leçon (APC)*, **pour le CM1 et le CM2 seulement**
   - Admin : **Réglages → Aide par l'IA** (super-admin) : clé Anthropic chiffrée (`ia.anthropic.cle`, jamais réaffichée, seulement « sk-ant-••••1234 »), interrupteur `ia.actif`, utilisation et coût approximatif des 30 derniers jours.
 - Code : `public/app/lecons.js` ; données dans le document de la classe (`d.lecons`, 120 fiches au plus par classe) ; impression de type `lecon`.
 
+## Photo de la liste d'élèves et « Prochaine étape »
+- Dans une classe, « Photo ou liste à coller » puis « Photographier la liste » : la photo (cahier d'appel, liste imprimée ou écrite à la main) est réduite dans le téléphone, envoyée au serveur, lue par Claude Haiku 5.5 (`POST /api/ia/liste`, `src/ia.js`), puis oubliée. Les noms arrivent dans la zone de texte : l'enseignant vérifie, puis touche « Ajouter ».
+- Tous les comptes (essai compris), 5 photos par jour, quota séparé des fiches de leçon. Seulement si l'aide par l'IA est en service dans l'admin.
+- Accueil : carte « Prochaine étape » (2 sur 3 : ajoutez vos élèves, avec la photo ; 3 sur 3 : imprimez votre première fiche, ou saisissez vos notes au Burkina). Elle disparaît après la première impression (`aImprime` dans `/api/me`).
+
 ## Groupes d'EPS
 Module de l'application : `public/app/eps.js`. Depuis *Ma classe → Groupes d’EPS* : l'enseignant choisit le nombre de groupes (2 à 8), Fichéo mélange les élèves et met autant de filles et de garçons dans chaque groupe (à un près). L'enseignant change un élève de groupe avec la liste à côté de son nom, renomme les groupes (« Les Lions »…), place les nouveaux élèves sans défaire les groupes, et imprime la **fiche des groupes** (A4, en-tête DRENA / IEPP / EPP, un tableau par groupe avec effectif, garçons et filles).
 - Les groupes sont dans le document de la classe (`data.eps`), donc enregistrés hors connexion et synchronisés comme le reste.

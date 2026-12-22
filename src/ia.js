@@ -134,3 +134,82 @@ export async function genererLecon(env, cle, d) {
   if (!fiche) throw new ErreurIA("panne", "réponse incomplète");
   return { fiche, usage };
 }
+
+// ---------- Photo d'une liste d'élèves → noms (tous les comptes, 5 photos par jour) ----------
+// La photo est réduite dans le téléphone (JPEG), envoyée ici, transmise à Claude, puis oubliée : Fichéo ne la garde pas.
+export const LISTE_PAR_JOUR = 5;
+export const LISTE_MAX = 80; // élèves lus au plus sur une photo
+const IMAGE_MAX = 1_500_000; // caractères base64 (≈ 1,1 Mo)
+
+// Vérifie l'image envoyée : JPEG en base64. Renvoie { erreur } ou { image }.
+export function lireImage(b) {
+  const s = String((b && b.image) || "");
+  if (!s) return { erreur: "Prenez d'abord la photo de la liste." };
+  if (s.length > IMAGE_MAX) return { erreur: "La photo est trop lourde. Reprenez-la de plus près, ou en plusieurs fois." };
+  if (!/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(s)) return { erreur: "Cette image n'a pas pu être lue. Reprenez la photo." };
+  return { image: s };
+}
+
+const SYSTEME_LISTE = `Tu lis la photo d'une liste d'élèves d'une classe du primaire (Côte d'Ivoire ou Burkina Faso) : cahier d'appel, registre, liste imprimée ou écrite à la main.
+Recopie le nom de chaque élève, dans l'ordre de la liste, tel qu'il est écrit (en général le NOM de famille puis les prénoms). Corrige seulement les majuscules : nom de famille en majuscules, prénoms avec une majuscule au début.
+Pour le sexe : « G » ou « F » seulement si la liste l'indique (colonne Sexe, G/F, M/F, garçon/fille) ; sinon laisse vide. Ne devine jamais le sexe d'après le prénom.
+Ignore tout ce qui n'est pas un nom d'élève : titres, nom de l'école ou de l'enseignant, numéros d'ordre, dates, notes, signatures, cases cochées.
+Si la photo n'est pas une liste de noms ou si elle est trop floue pour lire les noms, mets « lisible » à false et une liste vide. N'invente aucun nom.`;
+
+const SCHEMA_LISTE = {
+  type: "object",
+  properties: {
+    lisible: { type: "boolean" },
+    eleves: { type: "array", items: { type: "object", properties: { nom: { type: "string" }, sexe: { type: "string", enum: ["G", "F", ""] } }, required: ["nom", "sexe"], additionalProperties: false } },
+  },
+  required: ["lisible", "eleves"],
+  additionalProperties: false,
+};
+
+// Nettoie la réponse : noms sur une ligne, sans numéro devant, sans doublon voisin, 80 au plus
+export function nettoyerListe(o) {
+  if (!o || typeof o !== "object" || !Array.isArray(o.eleves)) return null;
+  const eleves = [];
+  for (const e of o.eleves) {
+    const nom = ligne(e && e.nom, 80).replace(/<[^>]*>/g, "").replace(/^\d+\s*[.)\-–:]?\s*/, "").replace(/[<>{}]/g, "").trim();
+    if (nom.length < 2 || !/\p{L}/u.test(nom)) continue;
+    const sexe = e.sexe === "G" || e.sexe === "F" ? e.sexe : "";
+    if (eleves.length && eleves[eleves.length - 1].nom === nom) continue;
+    eleves.push({ nom, sexe });
+    if (eleves.length >= LISTE_MAX) break;
+  }
+  return { lisible: o.lisible !== false && eleves.length > 0, eleves };
+}
+
+// Appelle Claude avec la photo et renvoie { liste, usage }. Mêmes erreurs que genererLecon.
+export async function lireListePhoto(env, cle, image) {
+  const baseURL = env.DEV_LOGIN === "1" ? env.ANTHROPIC_TEST_BASE || "http://127.0.0.1:8790/anthropic" : undefined;
+  const client = new Anthropic({ apiKey: cle, baseURL, timeout: 90_000, maxRetries: 1 });
+  let r;
+  try {
+    r = await client.messages.create({
+      model: IA_MODELE,
+      max_tokens: 8000,
+      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA_LISTE } },
+      system: SYSTEME_LISTE,
+      messages: [{ role: "user", content: [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
+        { type: "text", text: "Recopie les noms des élèves de cette liste." },
+      ] }],
+    });
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ErreurIA("cle", `${e.status}`);
+    if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.OverloadedError) throw new ErreurIA("occupe", "429");
+    if (e instanceof Anthropic.APIConnectionTimeoutError) throw new ErreurIA("panne", "délai dépassé");
+    if (e instanceof Anthropic.APIError) throw new ErreurIA("panne", `${e.status ?? "réseau"} ${e.constructor.name}`);
+    throw new ErreurIA("panne", e?.name || "inconnue");
+  }
+  const usage = { entree: r.usage?.input_tokens || 0, sortie: r.usage?.output_tokens || 0 };
+  if (r.stop_reason === "refusal") throw new ErreurIA("refus", r.stop_details?.category || "");
+  if (r.stop_reason === "max_tokens") throw new ErreurIA("panne", "max_tokens");
+  let brut = null;
+  try { brut = JSON.parse((r.content || []).filter((b) => b.type === "text").map((b) => b.text).join("")); } catch { brut = null; }
+  const liste = nettoyerListe(brut);
+  if (!liste) throw new ErreurIA("panne", "réponse incomplète");
+  return { liste, usage };
+}

@@ -1089,3 +1089,10 @@ table.jc tbody tr { height: 25%; }
 .jc-gan { font-size: 14pt; } .jc-gan b { color: #C0272D; font-size: 18pt; }
 .jc-gl { text-align: left; margin: 14mm 10mm 0; display: grid; grid-template-columns: auto 1fr; gap: 7mm 4mm; font-size: 13pt; }
 .jc-gl dt { font-style: italic; text-decoration: underline; } .jc-gl dd { color: #C0272D; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* Carte « Prochaine étape » de l'accueil : trois traits de progression */
+.etape { border: 2px solid var(--mangue, #F4A621); }
+.etape h2 { margin: 2px 0 6px; }
+.etape p { margin: 0 0 12px; }
+.etape-pas { display: flex; gap: 6px; margin-bottom: 8px; }
+.etape-pas span { flex: 1; height: 6px; border-radius: 3px; background: var(--color-border, #E3E7F0); }
+.etape-pas span.fait { background: var(--color-primary, #243B7A); }

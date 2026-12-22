@@ -17,7 +17,7 @@ import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPo
 import { PROFILS, TYPES_ECOLE, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
-import { IA_PAR_JOUR, IA_MODELE, lireDemande, genererLecon, ErreurIA } from "./ia.js";
+import { IA_PAR_JOUR, IA_MODELE, lireDemande, genererLecon, ErreurIA, LISTE_PAR_JOUR, lireImage, lireListePhoto } from "./ia.js";
 import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR } from "./wa-bot.js";
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
@@ -526,7 +526,11 @@ async function handleApi(req, env, ctx) {
   const user = await currentUser(req, env);
   if (!user) return json({ error: "Non connecté." }, 401);
 
-  if (path === "/api/me" && method === "GET") return json({ user: vueUser(user), acces: await accesComplet(env, user) });
+  if (path === "/api/me" && method === "GET") {
+    // aImprime : sert à la carte « Prochaine étape » de l'accueil (disparaît après la première impression)
+    const imp = await env.DB.prepare(`SELECT 1 AS x FROM impressions WHERE user_id = ? LIMIT 1`).bind(user.id).first();
+    return json({ user: { ...vueUser(user), aImprime: !!imp }, acces: await accesComplet(env, user) });
+  }
 
   // Fin de l'inscription : nom, WhatsApp, acceptation des CGU. Démarre l'essai gratuit (une seule fois).
   if (path === "/api/me/inscription" && method === "POST") {
@@ -729,6 +733,37 @@ async function handleApi(req, env, ctx) {
       if (raison === "refus") return json({ error: "L'IA n'a pas pu proposer cette fiche. Reformulez la leçon ou remplissez la fiche vous-même." }, 422);
       if (raison === "occupe") return json({ error: "L'aide par l'IA est très demandée en ce moment. Réessayez dans une minute." }, 503);
       return json({ error: "L'aide par l'IA n'a pas répondu. Réessayez dans un instant ; si cela continue, écrivez-nous sur WhatsApp." }, 502);
+    }
+  }
+
+  // ---------- Photo d'une liste d'élèves lue par l'IA : tous les comptes (essai compris), 5 photos par jour ----------
+  // Rien n'est ajouté à la classe ici : l'application montre les noms lus, l'enseignant les corrige puis les ajoute lui-même.
+  if (path === "/api/ia/liste" && (method === "GET" || method === "POST")) {
+    const reg = await lireReglages(env);
+    const actif = reg["ia.actif"] === "1" && !!reg["ia.anthropic.cle"] && !user.suspendu;
+    const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND jour = ? AND discipline = 'liste'`).bind(user.id, jourIA()).first()).n;
+    const etat = { actif, restantes: Math.max(0, LISTE_PAR_JOUR - n), parJour: LISTE_PAR_JOUR };
+    if (method === "GET") return json(etat);
+    const indispo = "La lecture des photos n'est pas disponible pour le moment. Tapez ou collez la liste.";
+    if (!actif) return json({ error: indispo, ...etat }, 503);
+    if (etat.restantes <= 0) return json({ error: `Vous avez déjà envoyé ${LISTE_PAR_JOUR} photos aujourd'hui. Revenez demain, ou tapez la liste.`, ...etat }, 429);
+    if (!(await limite(env, "ialiste:" + user.id, 10, 3600_000))) return tropDeTentatives();
+    const { erreur, image } = lireImage(await req.json().catch(() => ({})));
+    if (erreur) return json({ error: erreur }, 400);
+    const cle = await lireSecret(env, reg, "ia.anthropic.cle");
+    if (!cle) return json({ error: indispo, ...etat }, 503);
+    try {
+      const { liste, usage } = await lireListePhoto(env, cle, image);
+      await env.DB.prepare(`INSERT INTO ia_generations (user_id, jour, discipline, jetons_entree, jetons_sortie, cree_le) VALUES (?, ?, 'liste', ?, ?, ?)`)
+        .bind(user.id, jourIA(), usage.entree, usage.sortie, Date.now()).run();
+      if (!liste.lisible) return json({ error: "Aucun nom n'a pu être lu. Reprenez la photo bien à plat, à la lumière, la liste entière dans l'image.", restantes: etat.restantes - 1 }, 422);
+      return json({ eleves: liste.eleves, restantes: etat.restantes - 1, parJour: LISTE_PAR_JOUR });
+    } catch (e) {
+      const raison = e instanceof ErreurIA ? e.raison : "panne";
+      await noterErreur(env, "ia.liste", `${raison} ${e instanceof ErreurIA ? e.detail : e?.name || ""}`);
+      if (raison === "refus") return json({ error: "Cette photo n'a pas pu être lue. Tapez ou collez la liste." }, 422);
+      if (raison === "occupe") return json({ error: "La lecture des photos est très demandée en ce moment. Réessayez dans une minute." }, 503);
+      return json({ error: "La lecture de la photo n'a pas répondu. Réessayez dans un instant ; si cela continue, écrivez-nous sur WhatsApp." }, 502);
     }
   }
 
@@ -1155,7 +1190,7 @@ async function etatIA(env, user) {
   // « abonne » : le compte a droit à l'IA (formule Fiches de leçon + IA, premiers abonnés, ou abonnés jusqu'au 6 janvier 2027)
   const abonne = await droitIA(env, user, vueAcces(user, now), now);
   const formuleLecons = now >= (await basculeLecons(env));
-  const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND jour = ?`).bind(user.id, jourIA()).first()).n;
+  const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND jour = ? AND discipline <> 'liste'`).bind(user.id, jourIA()).first()).n;
   return { actif, abonne, formuleLecons, restantes: Math.max(0, IA_PAR_JOUR - n), parJour: IA_PAR_JOUR };
 }
 

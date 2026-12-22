@@ -36,6 +36,7 @@ const MAX_ELEVES = 54;
 
 // Icônes pleines (style Tabler « filled »)
 const IC = {
+  camera: '<path d="M9.2 3h5.6a1.5 1.5 0 0 1 1.3.8L17 5.5h2.5A2.5 2.5 0 0 1 22 8v10a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 18V8a2.5 2.5 0 0 1 2.5-2.5H7l.9-1.7A1.5 1.5 0 0 1 9.2 3ZM12 8.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z"/>',
   plus: '<path d="M12 3a1.5 1.5 0 0 1 1.5 1.5v6h6a1.5 1.5 0 0 1 0 3h-6v6a1.5 1.5 0 0 1-3 0v-6h-6a1.5 1.5 0 0 1 0-3h6v-6A1.5 1.5 0 0 1 12 3Z"/>',
   users: '<path d="M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm8 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM9 13c3.9 0 7 2 7 4.5V20a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2.5C2 15 5.1 13 9 13Zm8.6.1c2.5.4 4.4 1.9 4.4 3.9V20a1 1 0 0 1-1 1h-3v-3.5c0-1.6-.5-3.1-1.4-4.4h1Z"/>',
   school: '<path d="M11.4 2.2a1.5 1.5 0 0 1 1.2 0l9 4a1 1 0 0 1 0 1.8L19 9.2V15a1 1 0 0 1-.4.8C17 17 14.6 18 12 18s-5-1-6.6-2.2A1 1 0 0 1 5 15V9.2L2.4 8a1 1 0 0 1 0-1.8l9-4ZM21 10a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1Z"/>',
@@ -349,13 +350,37 @@ function renderHome() {
     return;
   }
   setView(`${bandeauPaiement()}${banniereAcces()}${carteEspaceProfil()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
-    ${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches.</p></div>`}
+    ${carteEtape(list)}${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches.</p></div>`}
     <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>
     ${carteInstaller()}`);
   $("#newClass").onclick = newClass;
+  const ouvrir = $("#etapeListe");
+  if (ouvrir) ouvrir.onclick = () => { sessionStorage.setItem("ficheo:ouvrirListe", ouvrir.dataset.id); };
   majCommunaute();
   brancherInstaller();
   majCarteEcole();
+}
+
+// Carte « Prochaine étape » : guide les nouveaux inscrits jusqu'à leur première impression (classe → élèves → fiche), puis disparaît.
+// Les élèves sont l'étape où beaucoup s'arrêtent : on propose tout de suite la photo de la liste.
+function carteEtape(list) {
+  if (!list.length || state.user?.aImprime) return "";
+  const bf = estBf();
+  const sansEleves = list.find((c) => !(c.data.eleves || []).length);
+  const avecEleves = list.find((c) => (c.data.eleves || []).length);
+  const barre = (n) => `<div class="etape-pas" aria-label="Étape ${n} sur 3">${[1, 2, 3].map((i) => `<span class="${i <= n ? "fait" : ""}"></span>`).join("")}</div>`;
+  if (!avecEleves) {
+    const c = sansEleves;
+    return `<div class="card etape" id="carteEtape">${barre(2)}<p class="small muted">Prochaine étape · 2 sur 3</p>
+      <h2>Ajoutez vos élèves</h2>
+      <p>Le plus rapide : photographiez votre cahier d’appel ou votre liste. Fichéo lit les noms, vous vérifiez.</p>
+      <a class="btn btn-accent btn-block" id="etapeListe" data-id="${esc(c.id)}" href="#/classe/${esc(c.id)}">${ic("camera")} Ajouter mes élèves</a></div>`;
+  }
+  const c = avecEleves;
+  return `<div class="card etape" id="carteEtape">${barre(3)}<p class="small muted">Prochaine étape · 3 sur 3</p>
+    <h2>${bf ? "Saisissez vos notes" : "Imprimez votre première fiche"}</h2>
+    <p>${bf ? "Écrivez vos matières, puis les notes d’une composition : Fichéo calcule les moyennes et les rangs, et prépare les bulletins." : "Vos élèves sont enregistrés. Ouvrez votre classe et choisissez une fiche : notes, test ASER, bulletins… Fichéo la remplit pour vous."}</p>
+    <a class="btn btn-accent btn-block" id="etapeFiche" href="#/classe/${esc(c.id)}${bf ? "/notes" : ""}">${ic(bf ? "edit" : "print")} ${bf ? "Saisir mes notes" : "Ouvrir ma classe"}</a></div>`;
 }
 
 // Communauté : chaîne WhatsApp ouverte à tous + groupe des abonnés (mis en avant), puis Facebook et TikTok.
@@ -714,6 +739,7 @@ function exporterListe(id) {
 // Statistique : est-ce que les maîtres impriment ? (sans bloquer l'impression si le réseau manque)
 function journalImpression(type, pendant, fiche) {
   if (!navigator.onLine) return;
+  if (state.user && !state.user.aImprime) state.user.aImprime = true;
   fetch("/api/impressions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ type, pendant, fiche }), keepalive: true })
     .then((r) => (r.ok ? r.json() : {})).then((r) => { if (r.nomFiches) { appliquerNomFiches(r.nomFiches); saveStore(); } if (r.proposerAvis) proposerAvisApresImpression(); }).catch(() => {});
 }
@@ -1165,7 +1191,7 @@ ${estBf() ? `<label class="field"><span>CEB</span><input class="input" data-k="i
       <ol class="pupils" id="pupils"></ol>
       <div class="row-actions">
         <button id="addPupil" class="btn btn-accent">${ic("plus")} Ajouter un élève</button>
-        <button id="pasteList" class="btn btn-ghost">${ic("clip")} Coller une liste</button>
+        <button id="pasteList" class="btn btn-ghost">${ic("camera")} Photo ou liste à coller</button>
         <a id="printList" class="btn btn-ghost" href="#/classe/${id}/liste">${ic("print")} Imprimer la liste de classe</a>
         <button id="exportList" class="btn btn-ghost">${ic("download")} Exporter la liste (Excel)</button>
       </div>
@@ -1244,6 +1270,8 @@ ${estApc(d) ? `<p class="muted small" style="margin:4px 4px 16px" id="noteApc">C
     drawPupils(id, true);
   };
   $("#pasteList").onclick = () => openPaste(id);
+  // Venu de la carte « Prochaine étape » : la fenêtre de la liste s'ouvre tout de suite
+  if (sessionStorage.getItem("ficheo:ouvrirListe") === id) { sessionStorage.removeItem("ficheo:ouvrirListe"); openPaste(id); }
   $("#exportList").onclick = () => exporterListe(id);
   $("#delClass").onclick = () => {
     if (!confirm(`Supprimer la classe « ${d.classe || "sans nom"} » et tous ses élèves ? Cette action est définitive.`)) return;
@@ -1369,6 +1397,30 @@ function detailsEleve(id, i) {
   };
 }
 
+// Réduit une photo dans le téléphone avant l'envoi (3G) : 1600 px au plus, JPEG, renvoie le base64 sans en-tête.
+// createImageBitmap d'abord ; sinon lecture en « data: » (les images « blob: » sont bloquées par la politique de sécurité de la page).
+async function reduirePhoto(f) {
+  const echec = () => { const e = new Error("Cette image n’a pas pu être ouverte. Reprenez la photo."); e.status = 400; return e; };
+  let src;
+  try { src = await createImageBitmap(f); }
+  catch {
+    src = await new Promise((ok, ko) => {
+      const fr = new FileReader();
+      fr.onload = () => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => ko(echec()); img.src = fr.result; };
+      fr.onerror = () => ko(echec()); fr.readAsDataURL(f);
+    });
+  }
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+  if (!w || !h) throw echec();
+  const k = Math.min(1, 1600 / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  if (src.close) src.close();
+  let q = 0.8, d = c.toDataURL("image/jpeg", q);
+  while (d.length > 1_400_000 && q > 0.4) { q -= 0.15; d = c.toDataURL("image/jpeg", q); }
+  return d.slice(d.indexOf(",") + 1);
+}
+
 // Lit une liste collée : une ligne par élève, sexe facultatif en fin de ligne
 function parseList(text) {
   return text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
@@ -1384,7 +1436,12 @@ function openPaste(id) {
   const bg = document.createElement("div");
   bg.className = "sheet-bg";
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
-    <h2 id="pasteTitle">Coller une liste d’élèves</h2>
+    <h2 id="pasteTitle">Ajouter une liste d’élèves</h2>
+    <div id="photoBloc" hidden>
+      <button class="btn btn-accent btn-block" id="photoListe" type="button">${ic("camera")} Photographier la liste</button>
+      <input type="file" id="photoFichier" accept="image/*" capture="environment" hidden>
+      <p class="muted small" id="photoAide" style="margin:6px 0 12px">Cahier d’appel ou liste imprimée, bien à plat et à la lumière. Fichéo lit les noms : vous vérifiez avant d’ajouter.</p>
+    </div>
     <p>Une ligne par élève. Vous pouvez ajouter G ou F à la fin de la ligne.<br><span class="num" style="font-size:14px">KOUASSI Aïcha F<br>YAO Jean-Marc G</span></p>
     <textarea class="input" id="pasteText" placeholder="Collez ou tapez la liste ici"></textarea>
     <p id="pasteCount" class="muted" style="margin:8px 0 0"></p>
@@ -1393,6 +1450,29 @@ function openPaste(id) {
   document.body.appendChild(bg);
   const ta = $("#pasteText", bg), ok = $("#pasteOk", bg);
   const close = () => bg.remove();
+  const compter = () => ta.dispatchEvent(new Event("input"));
+  // Photo de la liste : proposée seulement si la lecture par l'IA est en service
+  api("/api/ia/liste").then((e) => { if (e.actif && document.body.contains(bg)) { $("#photoBloc", bg).hidden = false; if (!e.restantes) photoEpuise(); } }).catch(() => {});
+  let epuise = false;
+  const photoEpuise = () => { epuise = true; $("#photoListe", bg).disabled = true; $("#photoAide", bg).textContent = "Vous avez utilisé vos photos d’aujourd’hui. Revenez demain, ou tapez la liste."; };
+  $("#photoListe", bg).onclick = () => $("#photoFichier", bg).click();
+  $("#photoFichier", bg).onchange = async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f) return;
+    const b = $("#photoListe", bg), aide = $("#photoAide", bg);
+    b.disabled = true; b.innerHTML = `${ic("camera")} Lecture de la photo…`; aide.textContent = "Cela peut prendre jusqu’à une minute.";
+    try {
+      const image = await reduirePhoto(f);
+      const r = await api("/api/ia/liste", { method: "POST", body: JSON.stringify({ image }) });
+      const lignes = r.eleves.map((e) => e.nom + (e.sexe ? " " + e.sexe : "")).join("\n");
+      ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + lignes; compter();
+      aide.textContent = `${r.eleves.length} nom${r.eleves.length > 1 ? "s" : ""} lu${r.eleves.length > 1 ? "s" : ""}. Vérifiez l’orthographe et ajoutez G ou F si besoin, puis touchez « Ajouter ». Autre page ? Reprenez une photo.`;
+      if (!r.restantes) { photoEpuise(); aide.textContent = `${r.eleves.length} nom(s) lu(s). Vérifiez-les puis touchez « Ajouter ».`; }
+    } catch (e) {
+      aide.textContent = e.status ? e.message : "Pas de connexion. Réessayez quand le réseau revient, ou tapez la liste.";
+      if (e.status === 429 && e.data && e.data.restantes === 0) photoEpuise();
+    } finally { b.innerHTML = `${ic("camera")} Photographier la liste`; b.disabled = epuise; }
+  };
   ta.addEventListener("input", () => { const n = parseList(ta.value).length; $("#pasteCount", bg).textContent = n ? `${n} élève${n > 1 ? "s" : ""} détecté${n > 1 ? "s" : ""}` : ""; ok.disabled = !n; ok.textContent = n ? `Ajouter ${n} élève${n > 1 ? "s" : ""}` : "Ajouter"; });
   $("#pasteCancel", bg).onclick = close;
   bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
