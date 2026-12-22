@@ -628,3 +628,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Pas de détection des réponses tapées par l'équipe dans l'application WhatsApp Business (`smb_message_echoes` non vérifié) : la pause se fait par « HUMAIN » ou par le bouton « Je réponds moi-même » de l'admin.
 - Vie privée : le texte des messages n'est jamais gardé ; `wa_contacts` garde numéro, nom WhatsApp, compte lié, dates et compteurs ; effacé après 12 mois sans message et à la suppression du compte lié.
 - Secrets nouveaux, chiffrés (AES-GCM) et seulement masqués : `wa.app_secret`, `wa.webhook_verif`. Interrupteur `wa.bot.actif` (super-admin).
+
+## 22/12/2026 — Photos des élèves sur les bulletins
+- Demande du propriétaire : la photo de chaque élève en haut de son bulletin, prise par le maître avec son téléphone et gardée par Fichéo.
+- Gardée sur le serveur (D1, table `photos_eleves`), pas dans les données de la classe : la synchronisation de la classe reste légère en 3G ; les photos ne sont chargées qu'à l'ouverture des bulletins.
+- Taille fixée dans le téléphone : portrait 240 × 320 px, JPEG (10 à 20 Ko ; 60 000 caractères base64 au plus côté serveur). Assez pour un cadre de 24 × 30 mm imprimé.
+- Le serveur vérifie que l'élève est bien dans une classe du compte (déjà synchronisée), que l'image est un JPEG, la taille, 150 photos par classe, 300 envois par heure.
+- Données d'enfants : rappel « avec l'accord des parents » à l'écran, visibles par le seul enseignant, jamais envoyées à un prestataire, effacées avec l'élève, la classe ou le compte ; politique de confidentialité complétée.
+- Placée à droite du tableau d'identité (en haut du bulletin, sous l'en-tête officiel) plutôt qu'entre les deux blocs de l'en-tête, pour garder l'en-tête officiel intact.

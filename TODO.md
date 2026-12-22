@@ -127,6 +127,8 @@
   - [ ] Après le 7 janvier : vérifier que la page Impression du conseiller propose bien les formules payantes
   - [ ] Plus tard : mettre en cache le tableau de la circonscription si une IEPP dépasse quelques dizaines d'écoles
 - [ ] Plus tard (face à HDM) : bilan des présences par trimestre et sur l'année ; répartition mensuelle de la maternelle (PS, MS, GS) quand les progressions DPFC du préscolaire seront reçues
+- [x] Photos des élèves en haut des bulletins, prises avec le téléphone (22/12/2026, `src/photos.js`, test 40)
+- [ ] Vérifier sur un vrai téléphone Android : appareil photo arrière qui s'ouvre, photo bien droite
 - [ ] Suite des modules vus chez le concurrent : bulletin individuel (modèle reçu : bulletin d'une école privée ; un modèle d'école publique est-il différent ?)
 
 ## Bloqué / à faire de votre côté

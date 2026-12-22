@@ -18,6 +18,7 @@ import { PROFILS, TYPES_ECOLE, routesEcole, vueMonEcole, changementProfil, opsSu
 import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
 import { IA_PAR_JOUR, IA_MODELE, lireDemande, genererLecon, ErreurIA, LISTE_PAR_JOUR, lireImage, lireListePhoto } from "./ia.js";
+import { schemaPhotos, routePhotos, opsSuppressionPhotos, opSuppressionPhotosClasse, nettoyerPhotos, photosPourExport } from "./photos.js";
 import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR } from "./wa-bot.js";
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
@@ -39,6 +40,7 @@ async function ensureSchema(db) {
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL, data TEXT NOT NULL,
       updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS classes_user ON classes(user_id)`),
+    ...schemaPhotos(db),
     db.prepare(`CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS impressions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, pendant TEXT NOT NULL, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS impressions_user ON impressions(user_id, cree_le)`),
@@ -667,6 +669,7 @@ async function handleApi(req, env, ctx) {
         ecoles: monSecteur.ecoles.map((e) => ({ nom: e.nom, accepte_le: iso(e.accepteLe) })), demandes: monSecteur.demandes.map((e) => ({ nom: e.nom, demande_le: iso(e.demandeLe) })) } : null,
       adhesion_ecole: monEcole.adhesion ? { ecole: monEcole.adhesion.ecole.nom, directeur: monEcole.adhesion.ecole.directeur, statut: monEcole.adhesion.statut, demande_le: iso(monEcole.adhesion.demandeLe), acceptee_le: iso(monEcole.adhesion.accepteLe) } : null,
       classes: classes.results.map((c) => ({ ...JSON.parse(c.data), modifiee_le: iso(c.updated_at) })),
+      photos_des_eleves: await photosPourExport(env, user.id),
       paiements: commandes.results.map((c) => ({ ...c, cree_le: iso(c.cree_le), payee_le: iso(c.payee_le) })),
       impressions: impressions.results.map((i) => ({ ...i, cree_le: iso(i.cree_le) })),
       avis_sur_ficheo: monAvis,
@@ -687,6 +690,7 @@ async function handleApi(req, env, ctx) {
     const anonyme = "supprime:" + (await sha256("compte:" + user.id)).slice(0, 16);
     const ops = [
       env.DB.prepare(`DELETE FROM classes WHERE user_id = ?`).bind(user.id),
+      ...opsSuppressionPhotos(env, user.id),
       env.DB.prepare(`DELETE FROM ia_generations WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM support_questions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM whatsapp_envois WHERE user_id = ?`).bind(user.id),
@@ -1135,6 +1139,12 @@ async function handleApi(req, env, ctx) {
     return json({ resultat: r.resultat, jusqua: r.jusqua, acces });
   }
 
+  // Photos des élèves (en-tête des bulletins) : src/photos.js
+  if (path.startsWith("/api/classes/") && /\/photos(\/|$)/.test(path)) {
+    const r = await routePhotos(req, env, user, path, method, { json, limite, tropDeTentatives });
+    if (r) return r;
+  }
+
   const m = path.match(/^\/api\/classes\/([A-Za-z0-9_-]{8,64})$/);
   if (m && (method === "PUT" || method === "DELETE")) {
     if (!(await limite(env, "sync:" + user.id, 600, 600_000))) return tropDeTentatives();
@@ -1146,10 +1156,10 @@ async function handleApi(req, env, ctx) {
     // La version la plus récente gagne
     if (owner && owner.updated_at > updatedAt) return json({ ok: true, stale: true, updatedAt: owner.updated_at });
     if (method === "DELETE") {
-      await env.DB.prepare(
+      await env.DB.batch([env.DB.prepare(
         `INSERT INTO classes (id, user_id, data, updated_at, deleted) VALUES (?, ?, '{}', ?, 1)
          ON CONFLICT(id) DO UPDATE SET data = '{}', updated_at = excluded.updated_at, deleted = 1`
-      ).bind(id, user.id, updatedAt).run();
+      ).bind(id, user.id, updatedAt), opSuppressionPhotosClasse(env, user.id, id)]);
       return json({ ok: true, updatedAt });
     }
     const d = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
@@ -1257,6 +1267,7 @@ export default {
     await ensureSchema(env.DB);
     ctx.waitUntil(verifierEnAttente(env).catch((e) => noterErreur(env, "tache:verification", e)));
     ctx.waitUntil(relancesEssai(env).catch((e) => noterErreur(env, "tache:relances", e)));
+    if (new Date().getUTCMinutes() < 10) ctx.waitUntil(nettoyerPhotos(env).catch((e) => noterErreur(env, "tache:photos", e))); // une fois par heure
     ctx.waitUntil(env.DB.prepare(`DELETE FROM erreurs WHERE cree_le < ?`).bind(Date.now() - 90 * 86400_000).run());
     ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_messages_recus WHERE recu_le < ?`).bind(Date.now() - 30 * 86400_000).run());
     ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_contacts WHERE dernier_le < ?`).bind(Date.now() - 365 * 86400_000).run()); // prospects : 12 mois sans message

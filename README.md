@@ -108,6 +108,11 @@ Dans *Ma classe → Fiches de leçon (APC)*, **pour le CM1 et le CM2 seulement**
 - Tous les comptes (essai compris), 5 photos par jour, quota séparé des fiches de leçon. Seulement si l'aide par l'IA est en service dans l'admin.
 - Accueil : carte « Prochaine étape » (2 sur 3 : ajoutez vos élèves, avec la photo ; 3 sur 3 : imprimez votre première fiche, ou saisissez vos notes au Burkina). Elle disparaît après la première impression (`aImprime` dans `/api/me`).
 
+## Photos des élèves (bulletins)
+- *Bulletins de notes → Photos des élèves* : une case par élève ; l'enseignant la touche, photographie l'élève avec son téléphone. La photo est recadrée en portrait et réduite dans le téléphone (240 × 320 px, JPEG, 10 à 20 Ko), puis gardée par le serveur (`src/photos.js`, table `photos_eleves`), à part des données de la classe pour que la synchronisation reste légère.
+- Sur chaque bulletin (évaluations et fin d'année), la photo s'imprime à droite de l'identité de l'élève. Si la classe n'a aucune photo, rien ne change ; sinon un élève sans photo a un cadre « Photo » vide.
+- Seul le compte de l'enseignant y accède. Effacée avec « Retirer », avec la classe, avec le compte, et par un ménage horaire quand l'élève est retiré de la classe. Comprise dans « Télécharger mes données ».
+
 ## Groupes d'EPS
 Module de l'application : `public/app/eps.js`. Depuis *Ma classe → Groupes d’EPS* : l'enseignant choisit le nombre de groupes (2 à 8), Fichéo mélange les élèves et met autant de filles et de garçons dans chaque groupe (à un près). L'enseignant change un élève de groupe avec la liste à côté de son nom, renomme les groupes (« Les Lions »…), place les nouveaux élèves sans défaire les groupes, et imprime la **fiche des groupes** (A4, en-tête DRENA / IEPP / EPP, un tableau par groupe avec effectif, garçons et filles).
 - Les groupes sont dans le document de la classe (`data.eps`), donc enregistrés hors connexion et synchronisés comme le reste.

@@ -183,7 +183,7 @@ function compo(N, d, c, notes) {
     section("Bulletins de notes");
     await p.goto(`${B}/app/#/classe/${id}/notes`); await p.waitForSelector("#bulletins");
     await p.click("#bulletins"); await p.waitForSelector(`a[href="#/classe/${id}/bulletins/annuel"]`);
-    ok((await p.$$(`a[href^="#/classe/${id}/bulletins/"]`)).length === 5, "bulletins : 4 évaluations et le bulletin de fin d'année");
+    ok((await p.$$(`a[href^="#/classe/${id}/bulletins/"]:not([href$="/photos"])`)).length === 5 && !!(await p.$(`a[href="#/classe/${id}/bulletins/photos"]`)), "bulletins : 4 évaluations, le bulletin de fin d'année et les photos des élèves");
     await p.evaluate((i) => sessionStorage.removeItem("ficheo:bulletin:" + i), id);
     await p.click(`a[href="#/classe/${id}/bulletins/1"]`); await p.waitForSelector("#fiche .bn-page"); await sleep(300);
     const bn = await p.textContent("#fiche");
