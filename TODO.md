@@ -151,4 +151,5 @@
   - [ ] Côté propriétaire : brancher le webhook dans Meta (GUIDE_ADMIN.md, « Mettre en service la réponse automatique »), passer l'app en mode Live, essayer depuis un autre téléphone
   - [x] Relances de fin d'essai (2 jours avant, puis essai terminé) — 22/12/2026, test 27/27
   - [ ] Côté propriétaire : faire approuver `ficheo_fin_essai` et `ficheo_essai_termine` dans WhatsApp Manager (textes dans GUIDE_ADMIN.md), puis écrire leurs noms dans l'admin
+  - [x] Admin, Vue d'ensemble : carte « Utilisation » (inscrits → classe → élèves → impression → paiement, revenus en 7 jours, essais qui finissent) — 22/12/2026
   - [ ] Ensuite : relances abonnement qui expire et inactif ; tableau de bord prospects → inscrits → abonnés par source

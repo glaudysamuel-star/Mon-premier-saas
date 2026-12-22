@@ -95,3 +95,8 @@ ol.etapes li { margin: 6px 0; }
 .avis-tete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .etoiles-txt { color: #D98B0B; font-size: 20px; letter-spacing: 2px; }
 .avis-texte { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 8px; font-size: 16px; }
+/* Carte « Utilisation » : barre fine par étape (part des inscrits) */
+.usage-l { margin-bottom: 10px; }
+.usage-l .kv { border: 0; padding-bottom: 4px; }
+.usage-barre { height: 8px; border-radius: 4px; background: var(--color-border); overflow: hidden; }
+.usage-barre span { display: block; height: 100%; border-radius: 4px; background: var(--color-primary, #243B7A); }

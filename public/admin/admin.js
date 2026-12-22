@@ -252,6 +252,18 @@ async function vueVue() {
       ${tuile("Abonnés actifs", nombre(v.actifs.abonnes), `${nombre(v.actifs.essais)} en essai gratuit`)}
       ${tuile("Conversion", pct(v.conversion.payeurs, v.conversion.inscrits), `${v.conversion.payeurs} payeur(s) sur ${v.conversion.inscrits} inscrit(s) · 30 j : ${pct(v.conversion.payeurs30, v.conversion.inscrits30)}`)}
     </div>
+    ${v.usage ? (() => { const u = v.usage, base = u.inscrits || 1;
+      const etape = (nom, n, aide) => `<div class="usage-l"><div class="kv"><span>${nom}<br><span class="small muted">${aide}</span></span><b>${nombre(n)} <span class="small muted">${pct(n, u.inscrits)}</span></b></div>
+        <div class="usage-barre"><span style="width:${Math.round((n / base) * 100)}%"></span></div></div>`;
+      return `<div class="card" id="usage"><h2>Utilisation</h2>
+      <p class="small muted" style="margin-bottom:10px">Parmi les ${nombre(u.inscrits)} inscrits : qui a vraiment commencé ? Un inscrit qui n'a pas créé de classe ne paiera pas.</p>
+      ${etape("Inscrits", u.inscrits, "inscription terminée")}
+      ${etape("Ont créé une classe", u.classe, "au moins une classe")}
+      ${etape("Ont ajouté des élèves", u.eleves, "au moins un élève dans une classe")}
+      ${etape("Ont imprimé", u.imprime, "au moins une fiche imprimée ou en PDF")}
+      ${etape("Ont payé", u.payeurs, "au moins un paiement réel")}
+      <div class="kv" style="margin-top:10px"><span class="muted">Revenus dans les 7 derniers jours</span><b>${nombre(u.revenus7)}</b></div>
+      <div class="kv"><span class="muted">Essais qui finissent dans les 7 jours</span><b>${nombre(u.finEssai7)}</b></div></div>`; })() : ""}
     <div class="card"><h2>Ventes des 30 derniers jours</h2>
       <p class="small muted" style="margin-bottom:10px">Touchez une barre pour voir le détail du jour.</p>
       <div class="barres" role="img" aria-label="Montant des ventes par jour sur 30 jours">

@@ -66,7 +66,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
        FROM commandes WHERE statut = 'payee' AND mode = 'live' AND payee_le >= ?`).bind(depuis).first();
     const inscrits = (depuis) => db.prepare(`SELECT COUNT(*) AS n FROM users WHERE cgu_at IS NOT NULL AND cgu_at >= ?`).bind(depuis).first();
     const [jour, semaine, mois, total, insJour, insSemaine, insMois, insTotal, payeurs, payeurs30, parOffre, serieVentes, serieInscrits,
-      derniers, enAttente, whRefuses, erreurs, statuts] = await Promise.all([
+      derniers, enAttente, whRefuses, erreurs, statuts, usage] = await Promise.all([
       ca(debutJour), ca(now - 7 * JOUR), ca(now - 30 * JOUR), ca(0),
       inscrits(debutJour), inscrits(now - 7 * JOUR), inscrits(now - 30 * JOUR), inscrits(0),
       db.prepare(`SELECT COUNT(DISTINCT c.user_id) AS n FROM commandes c JOIN users u ON u.id = c.user_id
@@ -87,6 +87,14 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) > ?1 THEN 1 ELSE 0 END) AS abonnes,
           SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) <= ?1 AND COALESCE(essai_fin, 0) > ?1 THEN 1 ELSE 0 END) AS essais
         FROM users`).bind(now).first(),
+      // Utilisation : parmi les inscrits, combien ont commencé à se servir de Fichéo (classe, élèves, impression), sont revenus, finissent leur essai bientôt
+      db.prepare(`SELECT
+          SUM(CASE WHEN EXISTS (SELECT 1 FROM classes c WHERE c.user_id = u.id AND c.deleted = 0) THEN 1 ELSE 0 END) AS classe,
+          SUM(CASE WHEN EXISTS (SELECT 1 FROM classes c WHERE c.user_id = u.id AND c.deleted = 0 AND json_array_length(c.data, '$.eleves') > 0) THEN 1 ELSE 0 END) AS eleves,
+          SUM(CASE WHEN EXISTS (SELECT 1 FROM impressions i WHERE i.user_id = u.id) THEN 1 ELSE 0 END) AS imprime,
+          SUM(CASE WHEN COALESCE(u.last_login, 0) >= ?2 THEN 1 ELSE 0 END) AS revenus7,
+          SUM(CASE WHEN COALESCE(u.abonne_jusqua, 0) <= ?1 AND u.essai_fin > ?1 AND u.essai_fin <= ?3 THEN 1 ELSE 0 END) AS finEssai7
+        FROM users u WHERE u.cgu_at IS NOT NULL`).bind(now, now - 7 * JOUR, now + 7 * JOUR).first(),
     ]);
     // Série sur 30 jours, jour par jour (zéros compris)
     const ventesParJour = new Map(serieVentes.results.map((r) => [r.j, r]));
@@ -101,6 +109,8 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       inscrits: { jour: insJour.n, semaine: insSemaine.n, mois: insMois.n, total: insTotal.n },
       actifs: { abonnes: statuts.abonnes || 0, essais: statuts.essais || 0 },
       conversion: { payeurs: payeurs.n, inscrits: insTotal.n, payeurs30: payeurs30.n, inscrits30: insMois.n },
+      usage: { inscrits: insTotal.n, classe: usage.classe || 0, eleves: usage.eleves || 0, imprime: usage.imprime || 0, payeurs: payeurs.n,
+        revenus7: usage.revenus7 || 0, finEssai7: usage.finEssai7 || 0 },
       parOffre: parOffre.results, serie, derniers: derniers.results,
       alertes: { enAttente: enAttente.n, webhooksRefuses: whRefuses.n, erreurs: erreurs.n },
     });

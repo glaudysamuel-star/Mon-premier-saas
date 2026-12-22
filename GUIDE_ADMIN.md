@@ -175,6 +175,9 @@ Quand quelqu'un écrit au numéro WhatsApp de Fichéo, le serveur répond tout d
 - Le texte des messages n'est pas gardé par Fichéo : seulement le numéro, le nom WhatsApp, les dates et des compteurs (contacts effacés après 12 mois sans message).
 - Ne collez jamais la clé secrète de l'app ailleurs que dans l'admin. Si elle a circulé : Meta → Paramètres de l'app → Général → **Réinitialiser**, puis collez la nouvelle ici.
 
+### Lire la carte « Utilisation » (Vue d'ensemble)
+Parmi les inscrits : combien ont créé une classe, ajouté des élèves, imprimé, payé. Un grand écart entre « Inscrits » et « Ont créé une classe » veut dire que les nouveaux inscrits ne savent pas par où commencer (vidéo tutoriel, message d'accueil) ; un écart entre « Ont imprimé » et « Ont payé », que le prix ou la fin d'essai pose question (relances de fin d'essai). « Essais qui finissent dans les 7 jours » : les personnes à qui écrire en priorité.
+
 ### Voir l'espace du Burkina Faso (compte de démonstration)
 Connectez-vous à Fichéo avec un autre compte Google (fenêtre privée) et inscrivez-vous. Puis, dans l'admin : **Utilisateurs** → ce compte → **Pays** → « Changer de pays », motif « Compte de démonstration ». Au Burkina, l'application montre seulement les notes, moyennes, rangs et bulletins. Le même bouton remet le compte en Côte d'Ivoire.
 
