@@ -143,7 +143,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     return json({ utilisateurs: lignes, suite: results.length > limite, page });
   }
 
-  const mu = path.match(/^\/api\/admin\/utilisateurs\/([A-Za-z0-9:%_.-]{3,160})(?:\/(jours|fiches|suspension|classes))?$/);
+  const mu = path.match(/^\/api\/admin\/utilisateurs\/([A-Za-z0-9:%_.-]{3,160})(?:\/(jours|fiches|suspension|classes|pays))?$/);
   if (mu) {
     // L'identifiant arrive encodé dans l'adresse (« : » devient %3A)
     let idCible; try { idCible = decodeURIComponent(mu[1]); } catch { idCible = ""; }
@@ -179,7 +179,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         utilisateur: { id: cible.id, email: cible.email, nom: cible.nom || cible.name, nomGoogle: cible.name, whatsapp: cible.whatsapp,
           profil: PROFILS.includes(cible.profil) ? cible.profil : "enseignant", ecole, secteur,
           adhesion: adh ? { ecoleId: adh.ecole_id, ecole: adh.ecole_nom, directeur: adh.directeur_nom, statut: adh.statut, demandeLe: adh.demande_le, accepteLe: adh.accepte_le } : null,
-          nomFiches: cible.nom_fiches || null, classesMax: Number.isInteger(cible.classes_max) && cible.classes_max > 0 ? cible.classes_max : 2,
+          pays: cible.pays === "BF" ? "BF" : "CI", nomFiches: cible.nom_fiches || null, classesMax: Number.isInteger(cible.classes_max) && cible.classes_max > 0 ? cible.classes_max : 2,
           role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
         acces: vueAcces(cible, now), lecons: await vueLecons(env, cible, now), commandes: commandes.results, droits: droits.results,
         impressions: impressions.results, classes: classes.n, classesAnnee: await classesDeLAnnee(db, cible.id), journal: journalCible.results,
@@ -221,6 +221,19 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     }
 
     // Classes : nombre maximum (au départ 2) et nom imprimé sur les fiches (fixé par la première classe) — motif obligatoire
+    // Pays du compte (Côte d'Ivoire ou Burkina Faso) : pour un compte de démonstration ou une erreur à l'inscription.
+    // Le numéro WhatsApp n'est pas modifié ; au Burkina, l'application montre seulement les notes et moyennes.
+    if (mu[2] === "pays" && method === "POST") {
+      const b = await lireCorps();
+      const pays = ["CI", "BF"].includes(b.pays) ? b.pays : null, motif = texteCourt(b.motif, 3, 200);
+      const erreurs = {};
+      if (!pays) erreurs.pays = "Choisissez Côte d'Ivoire ou Burkina Faso.";
+      if (!motif) erreurs.motif = "Indiquez un motif (3 à 200 caractères).";
+      if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+      await db.prepare(`UPDATE users SET pays = ? WHERE id = ?`).bind(pays, cible.id).run();
+      await journal(env, user, "utilisateur:pays", { user: cible.id, email: cible.email, pays, avant: cible.pays === "BF" ? "BF" : "CI", motif });
+      return json({ ok: true, pays });
+    }
     if (mu[2] === "classes" && method === "POST") {
       const b = await lireCorps();
       const max = entier(b.max, 1, 20), motif = texteCourt(b.motif, 3, 200);

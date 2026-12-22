@@ -322,6 +322,7 @@ async function vueUtilisateur(id) {
         <p class="small muted" style="margin-top:8px">Un compte suspendu peut se connecter et exporter ses données, mais ne peut plus imprimer ni payer.</p></div>
       <div class="card"><h2>Compte</h2>
         <div class="kv"><span class="muted">Profil</span><b>${esc(PROFILS[u.profil] || u.profil || "Enseignant")}</b></div>
+        <div class="kv"><span class="muted">Pays</span><b>${u.pays === "BF" ? "Burkina Faso" : "Côte d'Ivoire"} <button class="btn btn-ghost btn-sm" id="chPays">Changer de pays</button></b></div>
         <div class="kv"><span class="muted">École</span><b>${u.ecole ? `<a href="#/ecoles?q=${encodeURIComponent(u.ecole.code)}">${esc(u.ecole.nom)}</a> <span class="muted small">(dirigée · ${u.ecole.enseignants} enseignant(s) · ${u.ecole.verification.verifiee ? "vérifiée" : "non vérifiée"})</span>`
           : u.adhesion ? `<a href="#/ecoles?q=${encodeURIComponent(u.adhesion.ecole)}">${esc(u.adhesion.ecole)}</a> <span class="muted small">(${u.adhesion.statut === "accepte" ? "membre" : "demande en attente"})</span>` : "—"}</b></div>
         <div class="kv"><span class="muted">Avis sur Fichéo</span><b>${r.avis && !r.avis.aucun ? `<a href="#/avis?statut=${esc(r.avis.statut)}">${etoilesTexte(r.avis.note)}</a> <span class="muted small">${ETATS_AVIS[r.avis.statut][1]}</span>`
@@ -387,6 +388,16 @@ async function vueUtilisateur(id) {
     if (!v) return;
     try { await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/classes`, { method: "POST", body: JSON.stringify({ max: parseInt(v.max, 10), nomFiches: v.nomFiches, motif: v.motif }) });
       toast("Enregistré."); await vueUtilisateur(id); }
+    catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
+  };
+  $("#chPays").onclick = async () => {
+    const vers = u.pays === "BF" ? "CI" : "BF", nomVers = vers === "BF" ? "Burkina Faso" : "Côte d'Ivoire";
+    const v = await demander({ titre: `Passer ce compte en ${nomVers}`,
+      texte: vers === "BF" ? "Au Burkina Faso, l'application montre seulement les notes, moyennes, rangs et bulletins (en-tête « BURKINA FASO »). Le numéro WhatsApp ne change pas." : "Le compte retrouve toutes les fiches de Côte d'Ivoire. Le numéro WhatsApp ne change pas.",
+      champs: [{ nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Compte de démonstration" }], bouton: `Passer en ${nomVers}` });
+    if (!v) return;
+    try { await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/pays`, { method: "POST", body: JSON.stringify({ pays: vers, motif: v.motif }) });
+      toast(`Compte passé en ${nomVers}. L'enseignant le verra à sa prochaine ouverture de Fichéo.`); await vueUtilisateur(id); }
     catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
   };
   $("#ajJours").onclick = async () => {
@@ -775,7 +786,7 @@ async function contactsWA() {
 
 // ---------- Journaux ----------
 const ACTIONS = { "paiement:reglages": "Réglages de paiement", "whatsapp:contact": "Contact WhatsApp (robot en pause ou relancé)", "paiement:test_connexion": "Test de connexion SasPay", "commande:verifier": "Vérification d'un paiement",
-  "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:fiches": "Fiches ajoutées", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
+  "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:pays": "Pays changé", "utilisateur:fiches": "Fiches ajoutées", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
   "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée", "parrainage:reglages": "Règles du parrainage", "ecole:verification": "Vérification d'une école", "ia:reglages": "Aide par l'IA", "whatsapp:reglages": "Messages WhatsApp", "whatsapp:test": "Test WhatsApp" };
 async function vueJournaux(params) {
   const onglet = params.get("voir") || "actions";

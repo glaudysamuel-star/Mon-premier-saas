@@ -80,6 +80,17 @@ const { ok, section, fin } = suite("38-burkina");
     const c = (await appel(S, "/api/classes")).j.classes.find((x) => x.id === id);
     ok(c && c.data.notes.perso.libres.length === 3 && c.data.notes.perso.sur === 10, "matières enregistrées dans le compte");
     await appel(S, `/api/classes/${id}`, "DELETE", { updatedAt: Date.now() });
+
+    section("Admin : changer le pays d'un compte");
+    const A = await session(1);
+    r = await appel(A, "/api/admin/utilisateurs/dev%3A2/pays", "POST", { pays: "CI" });
+    ok(r.s === 400 && r.j.erreurs?.motif, "motif obligatoire");
+    r = await appel(S, "/api/admin/utilisateurs/dev%3A2/pays", "POST", { pays: "CI", motif: "test" });
+    ok(r.s === 403 || r.s === 401, "réservé à l'admin");
+    r = await appel(A, "/api/admin/utilisateurs/dev%3A2/pays", "POST", { pays: "CI", motif: "Compte de démonstration" });
+    ok(r.s === 200 && (await appel(S, "/api/me")).j.user.pays === "CI", "l'admin repasse le compte en Côte d'Ivoire");
+    r = await appel(A, "/api/admin/utilisateurs/dev%3A2", "GET");
+    ok(r.j.utilisateur?.pays === "CI" || r.j.user?.pays === "CI" || JSON.stringify(r.j).includes('"pays":"CI"'), "pays affiché dans la fiche du compte");
   } catch (e) { ok(false, "erreur : " + e.message); }
   remiseAZero();
   await nav.close(); fin();

@@ -171,6 +171,9 @@ Quand quelqu'un écrit au numéro WhatsApp de Fichéo, le serveur répond tout d
 - Le texte des messages n'est pas gardé par Fichéo : seulement le numéro, le nom WhatsApp, les dates et des compteurs (contacts effacés après 12 mois sans message).
 - Ne collez jamais la clé secrète de l'app ailleurs que dans l'admin. Si elle a circulé : Meta → Paramètres de l'app → Général → **Réinitialiser**, puis collez la nouvelle ici.
 
+### Voir l'espace du Burkina Faso (compte de démonstration)
+Connectez-vous à Fichéo avec un autre compte Google (fenêtre privée) et inscrivez-vous. Puis, dans l'admin : **Utilisateurs** → ce compte → **Pays** → « Changer de pays », motif « Compte de démonstration ». Au Burkina, l'application montre seulement les notes, moyennes, rangs et bulletins. Le même bouton remet le compte en Côte d'Ivoire.
+
 ## Sécurité : les règles d'or
 - **Validation en 2 étapes** sur votre compte Google : c'est la clé de l'admin. Activez-la aussi sur Cloudflare, GitHub et SasPay.
 - Ne donnez jamais votre accès. Pour une aide, demandez au développeur de donner le rôle « admin » au compte Google de cette personne.
