@@ -143,6 +143,8 @@
 - [x] Service examens et concours de l'IEPP (2 personnes), type d'école public / privé, niveaux du préscolaire (18/12/2026)
 - [ ] Côté propriétaire : faire vérifier par le service examens et concours les fiches « Effectif par classe et par école », évaluations et CEPE ; envoyer le modèle officiel des résultats du CEPE s'il existe
 
+- [x] Journal de classe du CP1 (double page par semaine, page de garde) — 22/12/2026, test 13/13
+  - [ ] Côté propriétaire : faire vérifier la page imprimée par un maître de CP1 et un directeur ; envoyer les modèles du CP2, du CE et du CM
 - [x] Réponse automatique sur WhatsApp (accueil + lien d'essai, assistant IA, HUMAIN, STOP, contacts dans l'admin) — 22/12/2026, test 31/31
   - [ ] Côté propriétaire : brancher le webhook dans Meta (GUIDE_ADMIN.md, « Mettre en service la réponse automatique »), passer l'app en mode Live, essayer depuis un autre téléphone
   - [ ] Ensuite : relances automatiques (fin d'essai, abonnement qui expire, inactif) avec de nouveaux modèles Meta ; tableau de bord prospects → inscrits → abonnés par source

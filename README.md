@@ -36,6 +36,9 @@ Fichéo s'installe sans Play Store ni App Store, depuis le navigateur (applicati
 ## Parrainage
 Chaque enseignant a un lien personnel (`…/?p=CODE`) dans *Mon compte → Inviter des collègues*. Le collègue invité a un essai plus long ; à son premier paiement confirmé par SasPay, le parrain reçoit des jours gratuits, automatiquement, s'il a lui-même déjà payé (une formule, ou la formule école de son directeur). Sinon la récompense est « en attente » et s'ajoute à son accès dès son premier paiement. Code serveur : `src/parrainage.js` (table `parrainages`) ; règles réglables dans l'admin, onglet **Parrainage** ; mode d'emploi dans `GUIDE_ADMIN.md`.
 
+## Journal de classe
+Au CP1 : « Journal de classe » dans la classe (`public/app/journal.js`). Une semaine = une double page A4 (à gauche le français oral : discriminations, expression orale, graphisme ; à droite prélecture, enrichissement du vocabulaire, mathématiques, EDHC / AEC, EPS), quatre jours (lundi, mardi, jeudi, vendredi), dates mises par Fichéo, titre de la leçon sous chaque rubrique (case vide = lignes à remplir à la main), « Visa du Directeur ». Page de garde : ministère, direction régionale, IEPP, année, école, directeur (saisi dans le journal), cours, maître. Impression de type `journal` (comme les autres fiches). Modèle reçu : journal du CP1 de l'IEPP 2 de Tiassalé ; autres niveaux à venir avec leur modèle.
+
 ## Réponse automatique sur WhatsApp
 Quelqu'un écrit au numéro WhatsApp de Fichéo : le serveur répond aussitôt (accueil avec le lien d'essai, puis l'assistant IA répond aux questions ; « HUMAIN » passe la main à l'équipe, « STOP » arrête). Webhook `/api/whatsapp/webhook` (signature Meta vérifiée), `src/wa-bot.js`, réglages et contacts dans l'admin. Mise en service : `GUIDE_ADMIN.md`.
 

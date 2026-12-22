@@ -1170,6 +1170,10 @@ ${estApc(d) ? "" : `
       <span class="badge">${ic("check")}</span>
       <span class="grow"><h2>Présences</h2><span class="muted">Faites l’appel matin et après-midi : Fichéo compte les absences et remplit le registre du mois.</span></span>
       ${ic("chev", "ic chev")}</a>
+    ${modeleJournal(d) ? `<a class="card class-card" href="#/classe/${id}/journal">
+      <span class="badge orange">${ic("cal")}</span>
+      <span class="grow"><h2>Journal de classe</h2><span class="muted">Le titre de chaque leçon, jour par jour : Fichéo met les dates et imprime la double page de la semaine.</span></span>
+      ${ic("chev", "ic chev")}</a>` : ""}
     <a class="card class-card" href="#/classe/${id}/repartition">
       <span class="badge mango">${ic("cal")}</span>
       <span class="grow"><h2>Répartition mensuelle</h2><span class="muted">Les leçons du mois dans chaque discipline, d’après les progressions officielles, prêtes à imprimer.</span></span>
@@ -1392,6 +1396,7 @@ function render() {
   if (routeAser(location.hash)) return;
   if (routePlans(location.hash)) return;
   if (routeReflexion(location.hash)) return;
+  if (routeJournal(location.hash)) return;
   if (routeNotes(location.hash)) return;
   if (routePresences(location.hash)) return;
   if (routeRepartition(location.hash)) return;

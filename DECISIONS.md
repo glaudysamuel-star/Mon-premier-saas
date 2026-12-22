@@ -594,6 +594,12 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Accord : case **non cochée d'avance** à l'inscription (« J'accepte de recevoir des messages de Fichéo sur WhatsApp ») et dans Mon compte (`users.wa_optin`). Sans accord : aucun message.
 - Un seul envoi par compte et par événement (`whatsapp_envois`, UNIQUE) ; un échec est noté dans les erreurs et ne bloque jamais l'inscription ni l'accès payé.
 
+## 22/12/2026 — Journal de classe (CP1)
+- Demande du propriétaire, avant l'ouverture au Burkina Faso. Modèle reçu en photo : journal de classe du CP1 de l'IEPP 2 de Tiassalé, année 2026-2027 (page de garde + double page par semaine « PREAPPRENTISSAGE »). Les photos (vrais noms d'école et de maître) ne sont pas gardées.
+- Reproduit tel quel : 4 jours (pas de mercredi), rubriques imprimées dans chaque case (Discrimination Auditive / Visuelle, Expression Orale 1 à 10, Graphisme ; Prélecture, Enrichissement du Vocabulaire, Mathématiques, Comptine / Chant / AEC, EPS / EDHC / Graphisme et le drapeau du salut aux couleurs), « Visa du Directeur », pied de page « IEPP DE … ».
+- Seulement au CP1 tant que les modèles des autres niveaux ne sont pas reçus (rien d'inventé). Le modèle est enregistré dans chaque semaine (`modele`), pour en ajouter d'autres sans toucher aux semaines déjà saisies.
+- Saisie libre (titre de la leçon) : pas de remplissage automatique depuis les fiches de leçon, qui ne couvrent pas le français et les mathématiques au CP (PNAPAS). Données dans la classe (`data.journal`), synchronisées et lisibles sans connexion comme les autres fiches.
+
 ## 22/12/2026 — Réponse automatique sur WhatsApp
 - Demande du propriétaire (vidéo « système client complet » : répondre à chaque prospect en quelques secondes, 24 h/24). Les publicités disent « écrivez FICHÉO sur WhatsApp ».
 - Documentation officielle de Meta lue le 22/12/2026 : vérification GET (`hub.mode`, `hub.verify_token`, `hub.challenge`), signature `X-Hub-Signature-256` (HMAC-SHA256 du corps brut avec l'App Secret), notification `messages` (contacts, messages : from, from_user_id, id, timestamp, type, text.body ; statuses ignorés), message libre seulement dans les 24 h après un message de la personne, envoi `type: "text"` (4096 caractères au plus), « lu » avec `status: "read"`, notifications renvoyées jusqu'à 7 jours et parfois en double. Non lus : formats des messages bouton, interactif et image, page « typing indicators », `smb_message_echoes` (réponses tapées dans l'application WhatsApp Business) : non utilisés.
