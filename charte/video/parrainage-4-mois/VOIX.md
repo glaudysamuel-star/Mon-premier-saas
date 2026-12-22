@@ -1,4 +1,4 @@
-# Voix off — « Un enseignant a déjà gagné 4 mois gratuits » (parrainage, 68,5 s)
+# Voix off — « Un enseignant a déjà gagné 4 mois gratuits » (parrainage, 63,5 s, enregistrée : voix-off.mp3)
 
 Une voix posée, enthousiaste. Chaque paragraphe = une scène ; laissez une courte pause entre les paragraphes : la vidéo sera recalée dessus.
 Aucun prix (règle des vidéos). Le numéro WhatsApp est écrit en lettres pour la voix ; l'écran le montre en chiffres.

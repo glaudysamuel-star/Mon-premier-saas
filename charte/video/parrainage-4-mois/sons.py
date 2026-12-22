@@ -6,7 +6,7 @@
 import numpy as np, wave, os, re
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "68.5"))
+DUREE = float(os.environ.get("DUREE", "63.5"))
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
