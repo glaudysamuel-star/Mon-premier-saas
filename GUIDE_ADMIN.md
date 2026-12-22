@@ -159,6 +159,18 @@ Ne touchez à rien et prévenez le développeur **vite**, en donnant l'heure app
 3. Admin → Réglages → « Messages WhatsApp automatiques » : identifiant du numéro, jeton, noms des modèles, langue `fr`, puis « Envoyer un message de test » vers votre numéro.
 4. Cocher « Messages automatiques en service ». Seuls les enseignants qui ont coché la case WhatsApp reçoivent les messages.
 
+### Mettre en service la réponse automatique sur WhatsApp
+Quand quelqu'un écrit au numéro WhatsApp de Fichéo, le serveur répond tout de suite : un message d'accueil avec le lien d'essai gratuit (suivi « whatsapp » dans les statistiques), puis l'assistant IA répond aux questions (10 par personne et par jour ; sans IA, un message d'attente). La personne écrit **HUMAIN** pour parler à l'équipe : le robot se tait 24 h et vous répondez depuis votre application WhatsApp Business. **STOP** arrête les réponses automatiques (**FICHÉO** les relance).
+1. Admin → Réglages → carte « Réponse automatique sur WhatsApp » : touchez **Copier l'adresse** (adresse de rappel).
+2. Inventez un **jeton de vérification** (au moins 16 caractères, lettres et chiffres) et collez-le dans le champ de l'admin.
+3. Dans Meta (developers.facebook.com → votre app → **Paramètres de l'app → Général**) : touchez « Afficher » à côté de **Clé secrète** et collez-la dans le champ « Clé secrète de l'app » de l'admin. Touchez **Enregistrer**.
+4. Dans Meta → **WhatsApp → Configuration → Webhook** : collez l'adresse de rappel et le même jeton de vérification, touchez **Vérifier et enregistrer**. Puis, dans la liste des champs, abonnez **messages**.
+5. L'app Meta doit être en mode **Live** (en développement, Meta n'envoie pas tous les messages).
+6. Dans l'admin, cochez **Réponse automatique en service** et enregistrez. Écrivez « FICHÉO » au numéro depuis un autre téléphone : la réponse arrive en quelques secondes.
+- **Voir les contacts** : les personnes qui ont écrit ces 30 derniers jours (prospect, inscrit, attend l'équipe, a écrit STOP), avec un lien pour leur répondre sur WhatsApp. **Je réponds moi-même** fait taire le robot 24 h pour cette personne ; **Relancer le robot** le remet en marche.
+- Le texte des messages n'est pas gardé par Fichéo : seulement le numéro, le nom WhatsApp, les dates et des compteurs (contacts effacés après 12 mois sans message).
+- Ne collez jamais la clé secrète de l'app ailleurs que dans l'admin. Si elle a circulé : Meta → Paramètres de l'app → Général → **Réinitialiser**, puis collez la nouvelle ici.
+
 ## Sécurité : les règles d'or
 - **Validation en 2 étapes** sur votre compte Google : c'est la clé de l'admin. Activez-la aussi sur Cloudflare, GitHub et SasPay.
 - Ne donnez jamais votre accès. Pour une aide, demandez au développeur de donner le rôle « admin » au compte Google de cette personne.

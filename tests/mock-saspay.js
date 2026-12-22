@@ -39,8 +39,9 @@ http.createServer(async (req, res) => {
   const mg = p.match(/^\/graph\/(v[\d.]+)\/(\d+)\/messages$/);
   if (mg && req.method === "POST") {
     const b = JSON.parse(body || "{}");
-    graph.push({ version: mg[1], numero: mg[2], auth: auth.slice(0, 12), to: b.to, type: b.type, modele: b.template?.name, langue: b.template?.language?.code, params: (b.template?.components?.[0]?.parameters || []).map((x) => x.text), produit: b.messaging_product });
+    graph.push({ version: mg[1], numero: mg[2], auth: auth.slice(0, 12), to: b.to, type: b.type, modele: b.template?.name, langue: b.template?.language?.code, params: (b.template?.components?.[0]?.parameters || []).map((x) => x.text), produit: b.messaging_product, texte: b.text?.body, statut: b.status, messageId: b.message_id, recipient: b.recipient });
     if (!auth.startsWith("Bearer EAA")) return send(res, 401, { error: { message: "imitation", type: "OAuthException", code: 190 } });
+    if (b.status === "read") return send(res, 200, { success: true });
     if (/9999$/.test(b.to || "")) return send(res, 400, { error: { message: "imitation", type: "OAuthException", code: 131026 } });
     return send(res, 200, { messaging_product: "whatsapp", contacts: [{ input: b.to, wa_id: b.to }], messages: [{ id: "wamid.imitation" + graph.length }] });
   }

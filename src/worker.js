@@ -18,6 +18,7 @@ import { PROFILS, TYPES_ECOLE, routesEcole, vueMonEcole, changementProfil, opsSu
 import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
 import { IA_PAR_JOUR, IA_MODELE, lireDemande, genererLecon, ErreurIA } from "./ia.js";
+import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR } from "./wa-bot.js";
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
@@ -122,6 +123,15 @@ async function ensureSchema(db) {
     // Messages WhatsApp automatiques (src/whatsapp.js) : un seul envoi par compte, événement et commande
     db.prepare(`CREATE TABLE IF NOT EXISTS whatsapp_envois (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, cle TEXT NOT NULL DEFAULT '',
       statut TEXT NOT NULL, detail TEXT, cree_le INTEGER NOT NULL, UNIQUE (user_id, type, cle))`),
+    // Réponse automatique WhatsApp (src/wa-bot.js) : contacts (prospects), messages déjà traités, questions à l'IA. Le texte des messages n'est pas gardé.
+    db.prepare(`CREATE TABLE IF NOT EXISTS wa_contacts (id TEXT PRIMARY KEY, numero TEXT, nom TEXT, user_id TEXT, premier_le INTEGER NOT NULL, dernier_le INTEGER NOT NULL,
+      nb_messages INTEGER NOT NULL DEFAULT 0, nb_reponses INTEGER NOT NULL DEFAULT 0, derniere_reponse TEXT, accueilli INTEGER NOT NULL DEFAULT 0,
+      humain_jusqua INTEGER, stop INTEGER NOT NULL DEFAULT 0)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS wa_contacts_dernier ON wa_contacts(dernier_le)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS wa_messages_recus (message_id TEXT PRIMARY KEY, recu_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS wa_questions (id INTEGER PRIMARY KEY AUTOINCREMENT, contact_id TEXT NOT NULL, jour TEXT NOT NULL,
+      jetons_entree INTEGER NOT NULL DEFAULT 0, jetons_sortie INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS wa_questions_jour ON wa_questions(jour, contact_id)`),
     // Essai gratuit : une fiche de leçon par matière (src/lecons.js)
     db.prepare(`CREATE TABLE IF NOT EXISTS essai_lecons (user_id TEXT NOT NULL, discipline TEXT NOT NULL, fiche_id TEXT NOT NULL, cree_le INTEGER NOT NULL,
       PRIMARY KEY (user_id, discipline))`),
@@ -439,6 +449,9 @@ async function handleApi(req, env, ctx) {
   // Webhooks SasPay : une adresse par mode, chacune avec son propre secret
   const wh = path.match(/^\/api\/saspay\/webhook\/(sandbox|live)$/);
   if (wh && method === "POST") return recevoirWebhook(req, env, ctx, wh[1]);
+  // Webhook WhatsApp (Meta) : vérification (GET) et messages reçus (POST signés) → réponse automatique (src/wa-bot.js)
+  if (path === "/api/whatsapp/webhook") return routeWebhookWhatsapp(req, env, ctx, { url, json, limite, ipDe, noterErreur,
+    contexteCompte: async (id) => { const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(id).first(); return u && !u.suspendu ? contexteSupport(env, u) : null; } });
 
   // Protection simple contre les requêtes venant d'autres sites
   if (method !== "GET") {
@@ -655,6 +668,7 @@ async function handleApi(req, env, ctx) {
       env.DB.prepare(`DELETE FROM ia_generations WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM support_questions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM whatsapp_envois WHERE user_id = ?`).bind(user.id),
+      env.DB.prepare(`DELETE FROM wa_contacts WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM impressions WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM fiches_debloquees WHERE user_id = ?`).bind(user.id),
       env.DB.prepare(`DELETE FROM essai_lecons WHERE user_id = ?`).bind(user.id),
@@ -863,7 +877,24 @@ async function handleApi(req, env, ctx) {
       const r = await lireReglages(env), cfg = await configWhatsapp(env, r);
       const s = await env.DB.prepare(`SELECT type, statut, COUNT(*) AS n FROM whatsapp_envois WHERE cree_le >= ? GROUP BY type, statut`).bind(Date.now() - 30 * 86400_000).all();
       return json({ actif: cfg.actif, numeroId: cfg.numeroId, jeton: masquer(cfg.jeton), illisible: !!(r["wa.jeton"] && !cfg.jeton), langue: cfg.langue, modeles: cfg.modeles,
-        masterKey: masterKeyPresente(env), superadmin: estSuperAdmin(user), envois30: s.results || [] });
+        masterKey: masterKeyPresente(env), superadmin: estSuperAdmin(user), envois30: s.results || [],
+        bot: await etatBotAdmin(env, r, url) });
+    }
+    // Réponse automatique : contacts (prospects) des 30 derniers jours, pour le fichier client
+    if (path === "/api/admin/whatsapp/contacts" && method === "GET") {
+      const { results } = await env.DB.prepare(`SELECT c.id, c.numero, c.nom, c.premier_le, c.dernier_le, c.nb_messages, c.nb_reponses, c.derniere_reponse, c.humain_jusqua, c.stop,
+        u.id AS compte, COALESCE(u.nom, u.name) AS nom_compte FROM wa_contacts c LEFT JOIN users u ON u.id = c.user_id
+        WHERE c.dernier_le >= ? ORDER BY c.dernier_le DESC LIMIT 300`).bind(Date.now() - 30 * 86400_000).all();
+      return json({ contacts: results || [] });
+    }
+    const wc = path.match(/^\/api\/admin\/whatsapp\/contacts\/([^/]{1,100})$/);
+    if (wc && method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      if (!["pause", "reprendre"].includes(b.action)) return json({ error: "Action invalide." }, 400);
+      const r = await env.DB.prepare(`UPDATE wa_contacts SET humain_jusqua = ? WHERE id = ?`).bind(b.action === "pause" ? Date.now() + 24 * 3600_000 : null, decodeURIComponent(wc[1])).run();
+      if (!r.meta || r.meta.changes !== 1) return json({ error: "Contact introuvable." }, 404);
+      await journal(env, user, "whatsapp:contact", { action: b.action });
+      return json({ ok: true });
     }
     if (path === "/api/admin/whatsapp" && method === "POST") {
       if (!estSuperAdmin(user)) return json({ error: "Seul le super-administrateur peut modifier les messages WhatsApp." }, 403);
@@ -876,14 +907,22 @@ async function handleApi(req, env, ctx) {
       const aEcrire = [];
       for (const [k, cle, re, msg] of champs) if (b[k] != null && b[k] !== "") { const v = String(b[k]).trim(); if (!re.test(v)) erreurs[k] = msg; else aEcrire.push([cle, v]); }
       if (b.jeton != null && b.jeton !== "") { const v = String(b.jeton).trim(); if (!/^[A-Za-z0-9_-]{20,1000}$/.test(v)) erreurs.jeton = "Jeton d'accès invalide."; else aEcrire.push(["wa.jeton", v]); }
+      if (b.appSecret != null && b.appSecret !== "") { const v = String(b.appSecret).trim(); if (!/^[0-9a-f]{32}$/i.test(v)) erreurs.appSecret = "Clé secrète de l'app : 32 caractères (chiffres et lettres a à f)."; else aEcrire.push(["wa.app_secret", v]); }
+      if (b.verif != null && b.verif !== "") { const v = String(b.verif).trim(); if (!/^[A-Za-z0-9_-]{16,100}$/.test(v)) erreurs.verif = "Au moins 16 caractères : lettres, chiffres, - ou _."; else aEcrire.push(["wa.webhook_verif", v]); }
       if (b.actif != null && typeof b.actif !== "boolean") erreurs.actif = "Choix invalide.";
+      if (b.botActif != null && typeof b.botActif !== "boolean") erreurs.botActif = "Choix invalide.";
       if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
-      if (aEcrire.some(([c]) => c === "wa.jeton") && !masterKeyPresente(env)) return json({ error: "Ajoutez d'abord MASTER_KEY dans Cloudflare (page « Première installation »)." }, 400);
+      if (aEcrire.some(([c]) => ["wa.jeton", "wa.app_secret", "wa.webhook_verif"].includes(c)) && !masterKeyPresente(env)) return json({ error: "Ajoutez d'abord MASTER_KEY dans Cloudflare (page « Première installation »)." }, 400);
       for (const [c, v] of aEcrire) { await ecrireReglage(env, c, v, user.id); modifies.push(c); }
       if (b.actif != null) {
         const cfg = await configWhatsapp(env);
         if (b.actif && (!cfg.jeton || !cfg.numeroId)) return json({ error: "Enregistrez d'abord l'identifiant du numéro et le jeton.", erreurs: { actif: "Réglages manquants." } }, 400);
         await ecrireReglage(env, "wa.actif", b.actif ? "1" : "0", user.id); modifies.push("wa.actif=" + (b.actif ? "1" : "0"));
+      }
+      if (b.botActif != null) {
+        const cfg = await configWhatsapp(env), bot = await configBot(env);
+        if (b.botActif && (!cfg.jeton || !cfg.numeroId || !bot.appSecret || !bot.verif)) return json({ error: "Enregistrez d'abord l'identifiant du numéro, le jeton, la clé secrète de l'app et le jeton de vérification.", erreurs: { botActif: "Réglages manquants." } }, 400);
+        await ecrireReglage(env, "wa.bot.actif", b.botActif ? "1" : "0", user.id); modifies.push("wa.bot.actif=" + (b.botActif ? "1" : "0"));
       }
       await journal(env, user, "whatsapp:reglages", { modifies });
       return json({ ok: true });
@@ -1127,6 +1166,16 @@ async function contexteSupport(env, user, now = Date.now()) {
   ].join("\n");
 }
 
+// Réponse automatique WhatsApp : état pour l'admin (secrets seulement masqués) et chiffres des 30 derniers jours
+async function etatBotAdmin(env, r, url) {
+  const bot = await configBot(env, r), depuis = Date.now() - 30 * 86400_000;
+  const c = await env.DB.prepare(`SELECT COUNT(*) AS contacts, SUM(nb_messages) AS messages, SUM(nb_reponses) AS reponses, SUM(CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END) AS inscrits,
+    SUM(CASE WHEN humain_jusqua > ? THEN 1 ELSE 0 END) AS humain FROM wa_contacts WHERE dernier_le >= ?`).bind(Date.now(), depuis).first();
+  const q = await env.DB.prepare(`SELECT COUNT(*) AS n FROM wa_questions WHERE cree_le >= ?`).bind(depuis).first();
+  return { actif: bot.actif, appSecret: masquer(bot.appSecret), verif: masquer(bot.verif), ia: bot.iaActive && !!bot.cleIA, iaParJour: BOT_IA_PAR_JOUR,
+    adresse: `${url.origin}/api/whatsapp/webhook`, contacts30: c.contacts || 0, messages30: c.messages || 0, reponses30: c.reponses || 0, inscrits30: c.inscrits || 0, humain: c.humain || 0, ia30: q.n || 0 };
+}
+
 async function noterErreur(env, lieu, e) {
   try {
     const msg = String((e && (e.message || e.code)) || e || "erreur").replace(/(sk_(test|live)_|sk-ant-|whsec_)[A-Za-z0-9_-]+/g, "$1•••").slice(0, 300);
@@ -1153,5 +1202,7 @@ export default {
     await ensureSchema(env.DB);
     ctx.waitUntil(verifierEnAttente(env).catch((e) => noterErreur(env, "tache:verification", e)));
     ctx.waitUntil(env.DB.prepare(`DELETE FROM erreurs WHERE cree_le < ?`).bind(Date.now() - 90 * 86400_000).run());
+    ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_messages_recus WHERE recu_le < ?`).bind(Date.now() - 30 * 86400_000).run());
+    ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_contacts WHERE dernier_le < ?`).bind(Date.now() - 365 * 86400_000).run()); // prospects : 12 mois sans message
   },
 };

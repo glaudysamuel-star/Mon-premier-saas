@@ -703,7 +703,8 @@ async function carteWA() {
     ${w.superadmin ? `<form class="card" id="fWAtest" novalidate><h2>Envoyer un message de test</h2>
       <label class="field" data-champ="numero"><span>Votre numéro WhatsApp</span><input class="input" name="numero" inputmode="tel" placeholder="07 12 34 56 78"><small class="err" hidden></small></label>
       <label class="field"><span>Modèle</span><select class="input" name="type"><option value="inscription">Bienvenue</option><option value="abonnement">Paiement reçu</option></select></label>
-      <button class="btn btn-ghost btn-sm">Envoyer le test</button></form>` : ""}`;
+      <button class="btn btn-ghost btn-sm">Envoyer le test</button></form>` : ""}
+    ${carteBotHtml(w.bot, lecture)}`;
   const erreursForm = (f, e) => { for (const [k, m] of Object.entries(e.erreurs || {})) { const err = f.querySelector(`[data-champ=${k}] .err`); if (err) { err.hidden = false; err.textContent = m; } } toast(e.message); };
   $("#fWA").onsubmit = async (ev) => {
     ev.preventDefault(); const f = ev.target;
@@ -713,6 +714,16 @@ async function carteWA() {
     try { await api("/api/admin/whatsapp", { method: "POST", body: JSON.stringify(corps) }); toast("Messages WhatsApp enregistrés."); await carteWA(); }
     catch (e) { erreursForm(f, e); }
   };
+  $("#fBot").onsubmit = async (ev) => {
+    ev.preventDefault(); const f = ev.target;
+    f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
+    const corps = { botActif: f.botActif.checked };
+    for (const k of ["appSecret", "verif"]) if (f[k].value.trim()) corps[k] = f[k].value.trim();
+    try { await api("/api/admin/whatsapp", { method: "POST", body: JSON.stringify(corps) }); toast("Réponse automatique enregistrée."); await carteWA(); }
+    catch (e) { erreursForm(f, e); }
+  };
+  $("#copierAdrWA").onclick = () => navigator.clipboard.writeText(w.bot.adresse).then(() => toast("Adresse copiée."), () => toast(w.bot.adresse));
+  $("#voirContactsWA").onclick = () => contactsWA();
   const ft = $("#fWAtest");
   if (ft) ft.onsubmit = async (ev) => {
     ev.preventDefault(); ft.querySelectorAll(".err").forEach((e) => { e.hidden = true; });
@@ -721,8 +732,37 @@ async function carteWA() {
   };
 }
 
+// Réponse automatique WhatsApp (src/wa-bot.js) : réglages, chiffres, contacts
+function carteBotHtml(b, lecture) {
+  const secret = (nom, label, val, aide) => `<label class="field" data-champ="${nom}"><span>${label}</span><input class="input" name="${nom}" type="password" autocomplete="off" placeholder="${val ? esc(val) : ""}" ${lecture}><small>${aide}</small><small class="err" hidden></small></label>`;
+  return `<form class="card" id="fBot" novalidate><h2>Réponse automatique sur WhatsApp</h2>
+    <p class="small muted" style="margin-bottom:10px">Quand quelqu'un écrit au numéro WhatsApp de Fichéo, le serveur répond aussitôt : message d'accueil avec le lien d'essai gratuit, puis réponses de l'assistant IA aux questions (${b.iaParJour} par personne et par jour${b.ia ? "" : " ; <b>aide par l'IA hors service : réponse d'attente à la place</b>"}). La personne écrit HUMAIN pour parler à l'équipe : le robot se tait 24 h. STOP arrête les réponses.</p>
+    <label class="field"><span>Adresse de rappel (Callback URL) à coller dans Meta</span><input class="input" value="${esc(b.adresse)}" readonly><small>Tableau de bord Meta → WhatsApp → Configuration → Webhook. Puis abonnez le champ « messages ».</small></label>
+    <button type="button" class="btn btn-ghost btn-sm" id="copierAdrWA" style="margin-bottom:12px">Copier l'adresse</button>
+    ${secret("verif", "Jeton de vérification (Verify token)", b.verif, "Inventez-le (au moins 16 caractères) et collez le même dans Meta. Chiffré, jamais réaffiché.")}
+    ${secret("appSecret", "Clé secrète de l'app (App Secret)", b.appSecret, "Meta → Paramètres de l'app → Général → Clé secrète. Sert à vérifier que les messages viennent bien de Meta. Chiffrée, jamais réaffichée.")}
+    <label class="field" data-champ="botActif" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="botActif" ${b.actif ? "checked" : ""} ${lecture}> <span>Réponse automatique en service</span><small class="err" hidden></small></label>
+    <p class="small" style="margin:8px 0">30 derniers jours : <b>${b.contacts30}</b> personne(s) ont écrit (<b>${b.messages30}</b> messages), <b>${b.reponses30}</b> réponse(s) envoyée(s) dont <b>${b.ia30}</b> par l'IA ; <b>${b.inscrits30}</b> ont un compte Fichéo ; <b>${b.humain}</b> attendent l'équipe.</p>
+    ${lecture ? "" : `<button class="btn btn-accent btn-sm">Enregistrer</button>`} <button type="button" class="btn btn-ghost btn-sm" id="voirContactsWA">Voir les contacts</button>
+    <div id="contactsWA"></div></form>`;
+}
+async function contactsWA() {
+  const zone = $("#contactsWA");
+  const { contacts } = await api("/api/admin/whatsapp/contacts");
+  const d = (t) => new Date(t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const etat = (c) => c.stop ? "a écrit STOP" : c.humain_jusqua > Date.now() ? "<b style='color:#B3261E'>attend l'équipe</b>" : c.compte ? "inscrit" : "prospect";
+  zone.innerHTML = contacts.length ? `<div class="defile" style="margin-top:12px"><table class="liste"><thead><tr><th>Personne</th><th>Numéro</th><th>État</th><th>Dernier message</th><th>Messages</th><th></th></tr></thead><tbody>
+    ${contacts.map((c) => `<tr><td>${esc(c.nom_compte || c.nom || "—")}</td><td>${c.numero ? `<a href="https://wa.me/${esc(c.numero)}" target="_blank" rel="noopener">+${esc(c.numero)}</a>` : "—"}</td><td>${etat(c)}</td><td>${d(c.dernier_le)}</td><td>${c.nb_messages}</td>
+      <td><button type="button" class="btn btn-ghost btn-sm" data-wa="${esc(c.id)}" data-action="${c.humain_jusqua > Date.now() ? "reprendre" : "pause"}">${c.humain_jusqua > Date.now() ? "Relancer le robot" : "Je réponds moi-même"}</button></td></tr>`).join("")}</tbody></table></div>`
+    : `<p class="small muted" style="margin-top:12px">Personne n'a encore écrit ces 30 derniers jours.</p>`;
+  zone.querySelectorAll("[data-wa]").forEach((bt) => bt.onclick = async () => {
+    try { await api(`/api/admin/whatsapp/contacts/${encodeURIComponent(bt.dataset.wa)}`, { method: "POST", body: JSON.stringify({ action: bt.dataset.action }) }); toast(bt.dataset.action === "pause" ? "Le robot se tait 24 h pour ce contact." : "Le robot répond de nouveau."); await contactsWA(); }
+    catch (e) { toast(e.message); }
+  });
+}
+
 // ---------- Journaux ----------
-const ACTIONS = { "paiement:reglages": "Réglages de paiement", "paiement:test_connexion": "Test de connexion SasPay", "commande:verifier": "Vérification d'un paiement",
+const ACTIONS = { "paiement:reglages": "Réglages de paiement", "whatsapp:contact": "Contact WhatsApp (robot en pause ou relancé)", "paiement:test_connexion": "Test de connexion SasPay", "commande:verifier": "Vérification d'un paiement",
   "commande:rembourser": "Paiement marqué remboursé", "utilisateur:jours": "Jours ajoutés", "utilisateur:fiches": "Fiches ajoutées", "utilisateur:suspendre": "Compte suspendu", "utilisateur:reactiver": "Compte réactivé",
   "offre:modifier": "Offre modifiée", "reglages:general": "Réglages généraux", "utilisateurs:export": "Export des utilisateurs", "commandes:export": "Export des paiements", "base:sauvegarde": "Sauvegarde téléchargée", "parrainage:reglages": "Règles du parrainage", "ecole:verification": "Vérification d'une école", "ia:reglages": "Aide par l'IA", "whatsapp:reglages": "Messages WhatsApp", "whatsapp:test": "Test WhatsApp" };
 async function vueJournaux(params) {
