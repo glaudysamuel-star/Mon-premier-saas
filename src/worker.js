@@ -995,8 +995,8 @@ async function handleApi(req, env, ctx) {
         await journal(env, user, "whatsapp:test", { type, ok: true });
         return json({ ok: true });
       } catch (e) {
-        await journal(env, user, "whatsapp:test", { type, ok: false, code: e.code || e.status || "reseau" });
-        return json({ error: `WhatsApp a refusé l'envoi (${e.status || "réseau"}${e.code ? ", code " + e.code : ""}). Vérifiez le numéro de test, le jeton et le nom du modèle (approuvé par Meta).` }, 502);
+        await journal(env, user, "whatsapp:test", { type, ok: false, code: e.code || e.status || "reseau", meta: e.meta || "" });
+        return json({ error: `WhatsApp a refusé l'envoi (${e.status || "réseau"}${e.code ? ", code " + e.code : ""}). Vérifiez le numéro de test, le jeton et le nom du modèle (approuvé par Meta).${e.meta ? " Message de Meta : « " + e.meta + " »" : ""}` }, 502);
       }
     }
 

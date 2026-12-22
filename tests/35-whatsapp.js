@@ -90,6 +90,8 @@ const envois = async () => (await (await fetch(M + "/__graph")).json());
     section("Test depuis l'admin, écrans");
     r = await appel(A, "/api/admin/whatsapp/tester", "POST", { numero: "07 12 34 56 78", type: "inscription" });
     ok(r.s === 200 && (await envois()).at(-1).to === "2250712345678", "message de test envoyé");
+    r = await appel(A, "/api/admin/whatsapp/tester", "POST", { numero: "07 12 34 88 88", type: "inscription" });
+    ok(r.s === 502 && /code 10/.test(r.j.error) && /Message de Meta : « \(#10\) Application does not have permission for this action — Numéro non lié »/.test(r.j.error) && !/<b>/.test(r.t), "test refusé : code et message exact de Meta, sans balise");
     sql("UPDATE users SET role = 'user' WHERE id = 'dev:2'");
     ok((await appel(S, "/api/admin/whatsapp")).s === 403 && (await appel(S, "/api/admin/whatsapp", "POST", { actif: false })).s === 403, "un compte non super-admin n'y a pas accès");
     const pa = await page(nav, "ordinateur", A);

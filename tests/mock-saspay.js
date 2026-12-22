@@ -43,6 +43,7 @@ http.createServer(async (req, res) => {
     if (!auth.startsWith("Bearer EAA")) return send(res, 401, { error: { message: "imitation", type: "OAuthException", code: 190 } });
     if (b.status === "read") return send(res, 200, { success: true });
     if (/9999$/.test(b.to || "")) return send(res, 400, { error: { message: "imitation", type: "OAuthException", code: 131026 } });
+    if (/8888$/.test(b.to || "")) return send(res, 403, { error: { message: "(#10) Application does not have permission for this action", type: "OAuthException", code: 10, error_data: { details: "<b>Numéro</b> non lié" } } });
     return send(res, 200, { messaging_product: "whatsapp", contacts: [{ input: b.to, wa_id: b.to }], messages: [{ id: "wamid.imitation" + graph.length }] });
   }
   // Imitation de l'API Anthropic (aide par l'IA) : POST /anthropic/v1/messages. La leçon décide du cas :

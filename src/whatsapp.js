@@ -35,7 +35,12 @@ export async function envoyerModele(env, cfg, to, nom, params) {
   const r = await fetch(`${base}/${WA_VERSION}/${encodeURIComponent(cfg.numeroId)}/messages`, {
     method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + cfg.jeton }, body: JSON.stringify(corps), signal: AbortSignal.timeout(10_000) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error("whatsapp"); e.status = r.status; e.code = j?.error?.code ?? ""; throw e; }
+  if (!r.ok) {
+    const e = new Error("whatsapp"); e.status = r.status; e.code = j?.error?.code ?? "";
+    // Message de Meta (jamais de secret dedans) : montré au super-admin seulement, pour savoir quoi corriger dans Meta
+    e.meta = String([j?.error?.message, j?.error?.error_data?.details].filter(Boolean).join(" — ")).replace(/<[^>]*>/g, "").replace(/[\u0000-\u001F<>]/g, " ").slice(0, 300);
+    throw e;
+  }
   return j?.messages?.[0]?.id || "";
 }
 
