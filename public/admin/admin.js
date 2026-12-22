@@ -718,17 +718,19 @@ async function carteWA() {
     ev.preventDefault(); const f = ev.target;
     f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
     const corps = { botActif: f.botActif.checked };
-    if (f.appSecret.value.trim()) corps.appSecret = f.appSecret.value.replace(/\s+/g, "");
+    if (f.appSecret.value.trim()) corps.appSecret = f.appSecret.value.replace(/\s+/g, "").toLowerCase();
     if (f.verif.value.trim()) corps.verif = f.verif.value.trim();
     try { await api("/api/admin/whatsapp", { method: "POST", body: JSON.stringify(corps) }); toast("Réponse automatique enregistrée."); await carteWA(); }
     catch (e) { erreursForm(f, e); }
   };
   const champSecret = $("#fBot").appSecret, compte = $("#compteSecret");
+  // On ne modifie jamais le champ pendant la frappe (les claviers Android écrivent en plusieurs temps) : la clé est seulement recopiée en dessous, par groupes de 4
   if (champSecret) champSecret.oninput = () => {
-    const v = champSecret.value.toLowerCase().replace(/[^0-9a-f]/g, "").slice(0, 32);
-    const groupes = v.match(/.{1,4}/g) || [];
-    champSecret.value = groupes.join(" ");
-    compte.innerHTML = v ? `<b style="color:${v.length === 32 ? "#1B7F3B" : "#B3261E"}">${v.length} / 32 caractères</b>${v.length === 32 ? " ✓ Comparez groupe par groupe avec Meta, puis Enregistrez." : ""}` : "";
+    const brut = champSecret.value.replace(/\s+/g, "").toLowerCase();
+    const faux = brut.replace(/[0-9a-f]/g, "");
+    const groupes = (brut.match(/.{1,4}/g) || []).join(" ");
+    compte.innerHTML = brut ? `<span style="font-family:monospace;font-size:1.05em;letter-spacing:1px">${esc(groupes)}</span><br><b style="color:${brut.length === 32 && !faux ? "#1B7F3B" : "#B3261E"}">${brut.length} / 32 caractères</b>`
+      + (faux ? ` — caractère(s) impossible(s) : ${esc([...new Set(faux)].join(" "))} (seulement 0 à 9 et a à f)` : brut.length === 32 ? " ✓ Comparez groupe par groupe avec Meta, puis Enregistrez." : "") : "";
   };
   $("#copierAdrWA").onclick = () => navigator.clipboard.writeText(w.bot.adresse).then(() => toast("Adresse copiée."), () => toast(w.bot.adresse));
   $("#voirContactsWA").onclick = () => contactsWA();
@@ -749,8 +751,8 @@ function carteBotHtml(b, lecture) {
     <button type="button" class="btn btn-ghost btn-sm" id="copierAdrWA" style="margin-bottom:12px">Copier l'adresse</button>
     ${secret("verif", "Jeton de vérification (Verify token)", b.verif, "Inventez-le (au moins 16 caractères) et collez le même dans Meta. Chiffré, jamais réaffiché.")}
     <label class="field" data-champ="appSecret"><span>Clé secrète de l'app (App Secret)</span>
-      <input class="input" name="appSecret" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40" style="font-family:monospace;letter-spacing:1px" placeholder="${b.appSecret ? esc(b.appSecret) : "32 caractères : 0 à 9 et a à f"}" ${lecture}>
-      <small id="compteSecret">Meta → Paramètres de l'app → Général → Clé secrète. Vous pouvez la taper à la main : elle s'affiche ici en clair, par groupes de 4, pour la comparer. Chiffrée une fois enregistrée, jamais réaffichée.</small><small class="err" hidden></small></label>
+      <input class="input" name="appSecret" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" style="font-family:monospace;letter-spacing:1px" placeholder="${b.appSecret ? esc(b.appSecret) : "32 caractères : 0 à 9 et a à f"}" ${lecture}>
+      <small id="compteSecret">Meta → Paramètres de l'app → Général → Clé secrète. Vous pouvez la taper à la main : elle s'affiche en clair, recopiée ici par groupes de 4, pour la comparer. Chiffrée une fois enregistrée, jamais réaffichée.</small><small class="err" hidden></small></label>
     <label class="field" data-champ="botActif" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="botActif" ${b.actif ? "checked" : ""} ${lecture}> <span>Réponse automatique en service</span><small class="err" hidden></small></label>
     <p class="small" style="margin:8px 0">30 derniers jours : <b>${b.contacts30}</b> personne(s) ont écrit (<b>${b.messages30}</b> messages), <b>${b.reponses30}</b> réponse(s) envoyée(s) dont <b>${b.ia30}</b> par l'IA ; <b>${b.inscrits30}</b> ont un compte Fichéo ; <b>${b.humain}</b> attendent l'équipe.</p>
     ${lecture ? "" : `<button class="btn btn-accent btn-sm">Enregistrer</button>`} <button type="button" class="btn btn-ghost btn-sm" id="voirContactsWA">Voir les contacts</button>
