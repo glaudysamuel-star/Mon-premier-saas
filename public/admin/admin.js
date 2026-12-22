@@ -707,6 +707,8 @@ async function carteWA() {
       <small>Jeton permanent d'un utilisateur système (Paramètres de l'entreprise → Utilisateurs système). Chiffré, jamais réaffiché. Laissez vide pour garder le jeton actuel.</small><small class="err" hidden></small></label>
     ${champ("modeleInscription", "Modèle « bienvenue » (nom exact)", w.modeles.inscription, "Modèle approuvé par Meta, avec {{1}} = nom de l'enseignant.")}
     ${champ("modeleAbonnement", "Modèle « paiement reçu » (nom exact)", w.modeles.abonnement, "Modèle approuvé par Meta, avec {{1}} = nom, {{2}} = formule payée.")}
+    ${champ("modeleFinEssai", "Modèle « essai bientôt fini » (nom exact)", w.modeles.fin_essai || "", "Envoyé 2 jours avant la fin de l'essai, entre 8 h et 19 h, si l'enseignant n'a rien payé. {{1}} = nom. Vide = pas d'envoi.")}
+    ${champ("modeleEssaiTermine", "Modèle « essai terminé » (nom exact)", w.modeles.essai_termine || "", "Envoyé une fois, dans les 3 jours après la fin de l'essai, si l'enseignant n'a rien payé. {{1}} = nom. Vide = pas d'envoi.")}
     ${champ("langue", "Langue des modèles", w.langue, "Code de langue choisi dans Meta pour les modèles, par exemple fr.")}
     <label class="field" data-champ="actif" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="actif" ${w.actif ? "checked" : ""} ${lecture}> <span>Messages automatiques en service</span><small class="err" hidden></small></label>
     <p class="small" style="margin:8px 0">30 derniers jours : bienvenue <b>${nb("inscription", "envoye")}</b> envoyé(s)${nb("inscription", "echec") ? `, <b style="color:#B3261E">${nb("inscription", "echec")}</b> échec(s)` : ""} ; paiement reçu <b>${nb("abonnement", "envoye")}</b> envoyé(s)${nb("abonnement", "echec") ? `, <b style="color:#B3261E">${nb("abonnement", "echec")}</b> échec(s)` : ""}. Le détail des échecs est dans Journaux → Erreurs.</p>
@@ -721,7 +723,7 @@ async function carteWA() {
     ev.preventDefault(); const f = ev.target;
     f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
     const corps = { actif: f.actif.checked };
-    for (const k of ["numeroId", "jeton", "modeleInscription", "modeleAbonnement", "langue"]) if (f[k].value.trim()) corps[k] = f[k].value.trim();
+    for (const k of ["numeroId", "jeton", "modeleInscription", "modeleAbonnement", "modeleFinEssai", "modeleEssaiTermine", "langue"]) if (f[k].value.trim()) corps[k] = f[k].value.trim();
     try { await api("/api/admin/whatsapp", { method: "POST", body: JSON.stringify(corps) }); toast("Messages WhatsApp enregistrés."); await carteWA(); }
     catch (e) { erreursForm(f, e); }
   };

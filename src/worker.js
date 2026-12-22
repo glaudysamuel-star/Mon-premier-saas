@@ -5,7 +5,7 @@
 import { masterKeyPresente, lireReglages, lireSecret, ecrireReglage, masquer } from "./secrets.js";
 import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
-import { messageAuto, configWhatsapp, envoyerModele, versInternational } from "./whatsapp.js";
+import { messageAuto, configWhatsapp, envoyerModele, versInternational, relancesEssai } from "./whatsapp.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, UNITES_LECON, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { basculeLecons, vueLecons, droitLecon, droitLeconFiche, droitIA, estFicheEssai, prendreEssaiLecon } from "./lecons.js";
@@ -921,7 +921,9 @@ async function handleApi(req, env, ctx) {
       const champs = [["numeroId", "wa.numero_id", /^\d{5,30}$/, "L'identifiant du numéro ne contient que des chiffres."],
         ["langue", "wa.langue", /^[a-z]{2,3}(_[A-Z]{2})?$/, "Code de langue du modèle, par exemple fr."],
         ["modeleInscription", "wa.modele.inscription", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
-        ["modeleAbonnement", "wa.modele.abonnement", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."]];
+        ["modeleAbonnement", "wa.modele.abonnement", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
+        ["modeleFinEssai", "wa.modele.fin_essai", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
+        ["modeleEssaiTermine", "wa.modele.essai_termine", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."]];
       const aEcrire = [];
       for (const [k, cle, re, msg] of champs) if (b[k] != null && b[k] !== "") { const v = String(b[k]).trim(); if (!re.test(v)) erreurs[k] = msg; else aEcrire.push([cle, v]); }
       if (b.jeton != null && b.jeton !== "") { const v = String(b.jeton).trim(); if (!/^[A-Za-z0-9_-]{20,1000}$/.test(v)) erreurs.jeton = "Jeton d'accès invalide."; else aEcrire.push(["wa.jeton", v]); }
@@ -1219,6 +1221,7 @@ export default {
     if (!env.DB) return;
     await ensureSchema(env.DB);
     ctx.waitUntil(verifierEnAttente(env).catch((e) => noterErreur(env, "tache:verification", e)));
+    ctx.waitUntil(relancesEssai(env).catch((e) => noterErreur(env, "tache:relances", e)));
     ctx.waitUntil(env.DB.prepare(`DELETE FROM erreurs WHERE cree_le < ?`).bind(Date.now() - 90 * 86400_000).run());
     ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_messages_recus WHERE recu_le < ?`).bind(Date.now() - 30 * 86400_000).run());
     ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_contacts WHERE dernier_le < ?`).bind(Date.now() - 365 * 86400_000).run()); // prospects : 12 mois sans message

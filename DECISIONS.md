@@ -594,6 +594,12 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Accord : case **non cochée d'avance** à l'inscription (« J'accepte de recevoir des messages de Fichéo sur WhatsApp ») et dans Mon compte (`users.wa_optin`). Sans accord : aucun message.
 - Un seul envoi par compte et par événement (`whatsapp_envois`, UNIQUE) ; un échec est noté dans les erreurs et ne bloque jamais l'inscription ni l'accès payé.
 
+## 22/12/2026 — Relances WhatsApp de fin d'essai
+- Constat du propriétaire : 208 inscrits, 11 abonnés, presque tous encore en essai (inscrits la dernière semaine). Les essais finissent fin décembre et début janvier, juste avant la rentrée.
+- Deux modèles Meta (messages envoyés en premier = modèles approuvés, documentation lue le 20/12/2026) : `fin_essai` 2 jours avant, `essai_termine` dans les 3 jours après. Une fois par essai (`whatsapp_envois`, clé = date de fin de l'essai).
+- Jamais à un compte qui a déjà payé (droit en cours ou paiement passé, carnet compris), ni sans la case WhatsApp, ni aux comptes sans vrai essai. Entre 8 h et 19 h (heure d'Abidjan), 40 au plus toutes les 10 minutes.
+- Les numéros du Burkina (+226) reçoivent aussi les messages.
+
 ## 22/12/2026 — Burkina Faso : notes et moyennes d'abord
 - Demande du propriétaire : commencer au Burkina par le calcul des notes et des moyennes, puis obtenir les autres fiches par les premiers inscrits.
 - Aucun barème officiel burkinabè trouvé en ligne (recherche du 22/12/2026) : rien d'inventé, l'enseignant écrit ses matières et leurs maximums (choix du propriétaire : « barème réglable »). Dès qu'un bulletin réel est reçu, on pourra proposer un barème par défaut.

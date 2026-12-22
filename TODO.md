@@ -149,4 +149,6 @@
   - [ ] Côté propriétaire : faire vérifier la page imprimée par un maître de CP1 et un directeur ; envoyer les modèles du CP2, du CE et du CM
 - [x] Réponse automatique sur WhatsApp (accueil + lien d'essai, assistant IA, HUMAIN, STOP, contacts dans l'admin) — 22/12/2026, test 31/31
   - [ ] Côté propriétaire : brancher le webhook dans Meta (GUIDE_ADMIN.md, « Mettre en service la réponse automatique »), passer l'app en mode Live, essayer depuis un autre téléphone
-  - [ ] Ensuite : relances automatiques (fin d'essai, abonnement qui expire, inactif) avec de nouveaux modèles Meta ; tableau de bord prospects → inscrits → abonnés par source
+  - [x] Relances de fin d'essai (2 jours avant, puis essai terminé) — 22/12/2026, test 27/27
+  - [ ] Côté propriétaire : faire approuver `ficheo_fin_essai` et `ficheo_essai_termine` dans WhatsApp Manager (textes dans GUIDE_ADMIN.md), puis écrire leurs noms dans l'admin
+  - [ ] Ensuite : relances abonnement qui expire et inactif ; tableau de bord prospects → inscrits → abonnés par source

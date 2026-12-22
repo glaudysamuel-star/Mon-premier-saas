@@ -60,6 +60,28 @@ const envois = async () => (await (await fetch(M + "/__graph")).json());
     ok(sql(`SELECT statut FROM commandes WHERE id = '${c2}'`)[0].statut === "payee", "WhatsApp refuse : le paiement est quand même validé");
     ok(sql(`SELECT statut, detail FROM whatsapp_envois WHERE user_id = 'dev:3'`)[0]?.statut === "echec" && sql("SELECT COUNT(*) n FROM erreurs WHERE lieu = 'whatsapp'")[0].n >= 1, "échec noté pour l'admin");
 
+    section("Relances de fin d'essai (tâche planifiée)");
+    const J = 86400_000, tache = async () => { await fetch(B + "/cdn-cgi/handler/scheduled?cron=*/10+*+*+*+*"); await sleep(1500); };
+    sql("DELETE FROM sessions WHERE user_id = 'dev:4'"); sql("DELETE FROM users WHERE id = 'dev:4'");
+    const U = await session(4);
+    r = await inscrire(U, { nom: "TRAORÉ Awa", whatsapp: "0505050505", waOk: true }); await sleep(500);
+    if (r.s !== 200) console.log("inscription dev:4", r.s, r.t);
+    ok((await appel(A, "/api/admin/whatsapp", "POST", { modeleFinEssai: "ficheo_fin_essai", modeleEssaiTermine: "ficheo_essai_termine" })).s === 200, "modèles de relance enregistrés");
+    const avant = (await envois()).length;
+    sql(`UPDATE users SET cgu_at = ${Date.now() - 13 * J}, essai_fin = ${Date.now() + J} WHERE id = 'dev:4'`);
+    sql(`UPDATE users SET essai_fin = ${Date.now() + J} WHERE id = 'dev:3'`); // a payé un carnet : pas de relance
+    await tache();
+    g = await envois(); d = g[g.length - 1];
+    ok(g.length === avant + 1 && d.modele === "ficheo_fin_essai" && d.to === "2250505050505" && d.params[0] === "TRAORÉ Awa", "2 jours avant la fin : « essai bientôt fini », seulement à qui n'a rien payé");
+    await tache();
+    ok((await envois()).length === avant + 1, "pas de deuxième relance pour le même essai");
+    sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:4'`); await tache();
+    g = await envois(); d = g[g.length - 1];
+    ok(g.length === avant + 2 && d.modele === "ficheo_essai_termine", "essai fini depuis 1 jour : « essai terminé »");
+    sql(`UPDATE users SET wa_optin = 0, essai_fin = ${Date.now() + J + 3600_000} WHERE id = 'dev:4'`); await tache();
+    ok((await envois()).length === avant + 2, "sans accord pour les messages : aucune relance");
+    sql("DELETE FROM sessions WHERE user_id = 'dev:4'"); sql("DELETE FROM users WHERE id = 'dev:4'");
+
     section("Mon compte : arrêter les messages");
     ok((await appel(S, "/api/me")).j.user.waOk === true, "accord visible dans le compte");
     await appel(S, "/api/me/profil", "POST", { nom: "KONAN Paul", whatsapp: "0708080808", waOk: false });

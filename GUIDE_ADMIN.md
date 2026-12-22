@@ -158,6 +158,10 @@ Ne touchez à rien et prévenez le développeur **vite**, en donnant l'heure app
    - `ficheo_paiement` : « Bonjour {{1}}, votre paiement pour {{2}} est bien reçu. Merci de votre confiance ! Vos fiches sont débloquées dans Fichéo. »
 3. Admin → Réglages → « Messages WhatsApp automatiques » : identifiant du numéro, jeton, noms des modèles, langue `fr`, puis « Envoyer un message de test » vers votre numéro.
 4. Cocher « Messages automatiques en service ». Seuls les enseignants qui ont coché la case WhatsApp reçoivent les messages.
+5. **Relances de fin d'essai** (facultatif) : créer deux autres modèles, catégorie « Marketing » (Meta range les rappels qui poussent à payer dans « Marketing »), en français, puis écrire leurs noms dans l'admin :
+   - `ficheo_fin_essai` : « Bonjour {{1}}, votre essai gratuit de Fichéo se termine dans 2 jours. Vos classes et vos notes restent enregistrées. Pour continuer à imprimer vos fiches à la rentrée, ouvrez Fichéo et touchez « Formules ». Une question ? Répondez à ce message. »
+   - `ficheo_essai_termine` : « Bonjour {{1}}, votre essai gratuit de Fichéo est terminé. Rien n'est perdu : vos classes, vos élèves et vos notes vous attendent. Pour imprimer de nouveau, ouvrez Fichéo et touchez « Formules ». Une question ? Répondez à ce message. »
+   Envoi automatique (toutes les 10 minutes, entre 8 h et 19 h, 40 au plus à chaque fois) : 2 jours avant la fin de l'essai, puis dans les 3 jours après, une seule fois chacun. Jamais à un enseignant qui a déjà payé, ni sans son accord WhatsApp. Laisser un nom vide = pas d'envoi.
 
 ### Mettre en service la réponse automatique sur WhatsApp
 Quand quelqu'un écrit au numéro WhatsApp de Fichéo, le serveur répond tout de suite : un message d'accueil avec le lien d'essai gratuit (suivi « whatsapp » dans les statistiques), puis l'assistant IA répond aux questions (10 par personne et par jour ; sans IA, un message d'attente). La personne écrit **HUMAIN** pour parler à l'équipe : le robot se tait 24 h et vous répondez depuis votre application WhatsApp Business. **STOP** arrête les réponses automatiques (**FICHÉO** les relance).

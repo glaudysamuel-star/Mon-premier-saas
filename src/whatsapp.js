@@ -5,24 +5,26 @@
 // - envoi : POST https://graph.facebook.com/v23.0/{ID du numéro}/messages, en-tête « Authorization: Bearer <jeton> »,
 //   corps { messaging_product: "whatsapp", recipient_type: "individual", to, type: "template", template: { name, language: { code }, components } } ;
 // - l'enseignant doit avoir accepté de recevoir des messages de Fichéo (opt-in) : case à l'inscription (users.wa_optin).
-// Réglages de l'admin : wa.actif, wa.numero_id, wa.jeton (chiffré), wa.langue, wa.modele.inscription, wa.modele.abonnement.
+// Réglages de l'admin : wa.actif, wa.numero_id, wa.jeton (chiffré), wa.langue, wa.modele.inscription, wa.modele.abonnement,
+// wa.modele.fin_essai (2 jours avant la fin de l'essai), wa.modele.essai_termine (essai fini, pas encore abonné).
 import { lireReglages, lireSecret } from "./secrets.js";
 
 export const WA_VERSION = "v23.0";
-export const TYPES_WA = ["inscription", "abonnement"];
+export const TYPES_WA = ["inscription", "abonnement", "fin_essai", "essai_termine"];
 const FORMULES = { annee_scolaire: "l'année scolaire", carnet: "le carnet de fiches", lecons: "Fiches de leçon + IA (30 jours)", lecon_unite: "une fiche de leçon à l'unité",
   ecole: "la formule école", espace_directeur: "l'espace directeur", espace_conseiller: "l'espace conseiller", iepp: "la formule IEPP", duree: "l'abonnement" };
 export const libelleFormule = (type) => FORMULES[type] || "votre formule";
 
-// Numéro ivoirien enregistré (10 chiffres, ex. 0708080808) → format international sans « + » (ex. 2250708080808)
-export const versInternational = (n) => { const d = String(n || "").replace(/\D/g, ""); return /^0\d{9}$/.test(d) ? "225" + d : /^225\d{10}$/.test(d) ? d : null; };
+// Numéro enregistré → format international sans « + » : Côte d'Ivoire (ex. 0708080808 → 2250708080808), Burkina Faso (+22670123456 → 22670123456)
+export const versInternational = (n) => { const d = String(n || "").replace(/\D/g, ""); return /^0\d{9}$/.test(d) ? "225" + d : /^225\d{10}$/.test(d) || /^226\d{8}$/.test(d) ? d : null; };
 const texteParam = (v) => String(v ?? "").replace(/[\n\r\t]+/g, " ").replace(/ {4,}/g, "   ").trim().slice(0, 60) || "-";
 
 export async function configWhatsapp(env, reglages = null) {
   const r = reglages || (await lireReglages(env));
   const jeton = await lireSecret(env, r, "wa.jeton");
   return { actif: r["wa.actif"] === "1", numeroId: r["wa.numero_id"] || "", jeton, langue: r["wa.langue"] || "fr",
-    modeles: { inscription: r["wa.modele.inscription"] || "", abonnement: r["wa.modele.abonnement"] || "" } };
+    modeles: { inscription: r["wa.modele.inscription"] || "", abonnement: r["wa.modele.abonnement"] || "",
+      fin_essai: r["wa.modele.fin_essai"] || "", essai_termine: r["wa.modele.essai_termine"] || "" } };
 }
 
 // Envoie un modèle. Lance une erreur { status, code } si Meta refuse. Jamais le jeton dans une erreur.
@@ -56,4 +58,29 @@ export async function messageAuto(env, userId, type, cle = "", formule = "") {
     if (statut === "echec") await env.DB.prepare(`INSERT INTO erreurs (lieu, message, cree_le) VALUES ('whatsapp', ?, ?)`).bind(`${type} ${detail}`.slice(0, 200), Date.now()).run().catch(() => {});
     return statut;
   } catch (e) { console.error("whatsapp", e && e.message); return "erreur"; }
+}
+
+// Relances de fin d'essai (tâche planifiée, toutes les 10 minutes) : « fin_essai » 2 jours avant la fin, « essai_termine » dans les 3 jours après.
+// Seulement les comptes qui ont accepté les messages, ont eu un vrai essai et n'ont aucun accès payé en cours. Une fois par essai (clé = fin de l'essai).
+// Entre 8 h et 19 h (heure d'Abidjan = UTC), au plus 40 messages par passage (limites de Meta).
+export async function relancesEssai(env, now = Date.now()) {
+  const cfg = await configWhatsapp(env);
+  if (!cfg.actif || !cfg.jeton || !cfg.numeroId) return 0;
+  const h = new Date(now).getUTCHours();
+  if (env.DEV_LOGIN !== "1" && (h < 8 || h >= 19)) return 0;
+  const J = 86400_000;
+  let n = 0;
+  for (const [type, de, a] of [["fin_essai", now, now + 2 * J], ["essai_termine", now - 3 * J, now]]) {
+    if (!cfg.modeles[type] || n >= 40) continue;
+    const { results } = await env.DB.prepare(
+      `SELECT u.id, u.essai_fin FROM users u
+       WHERE u.wa_optin = 1 AND COALESCE(u.suspendu, 0) = 0 AND u.cgu_at IS NOT NULL AND u.whatsapp IS NOT NULL
+         AND u.essai_fin > ?1 AND u.essai_fin <= ?2 AND u.essai_fin - u.cgu_at >= ?3
+         AND COALESCE(u.abonne_jusqua, 0) <= ?4
+         AND NOT EXISTS (SELECT 1 FROM droits d WHERE d.user_id = u.id AND (d.fin > ?4 OR d.origine = 'paiement'))
+         AND NOT EXISTS (SELECT 1 FROM whatsapp_envois w WHERE w.user_id = u.id AND w.type = ?5 AND w.cle = CAST(u.essai_fin AS TEXT))
+       ORDER BY u.essai_fin LIMIT ?6`).bind(de, a, J, now, type, 40 - n).all();
+    for (const u of results || []) { await messageAuto(env, u.id, type, String(u.essai_fin)); n++; }
+  }
+  return n;
 }
