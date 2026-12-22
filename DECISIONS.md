@@ -594,6 +594,13 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Accord : case **non cochée d'avance** à l'inscription (« J'accepte de recevoir des messages de Fichéo sur WhatsApp ») et dans Mon compte (`users.wa_optin`). Sans accord : aucun message.
 - Un seul envoi par compte et par événement (`whatsapp_envois`, UNIQUE) ; un échec est noté dans les erreurs et ne bloque jamais l'inscription ni l'accès payé.
 
+## 22/12/2026 — Burkina Faso : notes et moyennes d'abord
+- Demande du propriétaire : commencer au Burkina par le calcul des notes et des moyennes, puis obtenir les autres fiches par les premiers inscrits.
+- Aucun barème officiel burkinabè trouvé en ligne (recherche du 22/12/2026) : rien d'inventé, l'enseignant écrit ses matières et leurs maximums (choix du propriétaire : « barème réglable »). Dès qu'un bulletin réel est reçu, on pourra proposer un barème par défaut.
+- Numéros burkinabè : 8 chiffres commençant par 5, 6 ou 7 (mobiles). Profils directeur, conseiller et services de l'IEPP : pas encore au Burkina (structures ivoiriennes).
+- En-tête des bulletins : seulement « BURKINA FASO » et la devise (lue sur les documents du ministère burkinabè 2023-2025), la CEB et l'école ; pas de nom de ministère (il a changé plusieurs fois).
+- Non vérifié : le paiement SasPay depuis un numéro burkinabè. À essayer avec un premier abonné avant d'en faire la publicité.
+
 ## 22/12/2026 — Journal de classe (CP1)
 - Demande du propriétaire, avant l'ouverture au Burkina Faso. Modèle reçu en photo : journal de classe du CP1 de l'IEPP 2 de Tiassalé, année 2026-2027 (page de garde + double page par semaine « PREAPPRENTISSAGE »). Les photos (vrais noms d'école et de maître) ne sont pas gardées.
 - Reproduit tel quel : 4 jours (pas de mercredi), rubriques imprimées dans chaque case (Discrimination Auditive / Visuelle, Expression Orale 1 à 10, Graphisme ; Prélecture, Enrichissement du Vocabulaire, Mathématiques, Comptine / Chant / AEC, EPS / EDHC / Graphisme et le drapeau du salut aux couleurs), « Visa du Directeur », pied de page « IEPP DE … ».

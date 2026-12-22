@@ -38,6 +38,7 @@ function fete() {
 try {
   const q = new URLSearchParams(location.search), keys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "ttclid", "gclid"];
   const src = {}; keys.forEach((k) => { if (q.get(k)) src[k] = q.get(k).slice(0, 200); });
+  if (/^bf$/i.test(q.get("pays") || "")) localStorage.setItem("ficheo:pays", "BF"); // lien des publicités au Burkina Faso
   if (Object.keys(src).length) localStorage.setItem("ficheo:source", JSON.stringify({ ...src, page: location.pathname, le: Date.now() }));
   else if (!localStorage.getItem("ficheo:source") && document.referrer && !document.referrer.startsWith(location.origin))
     localStorage.setItem("ficheo:source", JSON.stringify({ referrer: document.referrer.slice(0, 200), page: location.pathname, le: Date.now() }));

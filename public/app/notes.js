@@ -31,14 +31,29 @@ const COMPOS = [1, 2, 3, 4];
 // Mon barème : matières au choix (dans l'ordre des fiches), maximums proposés, moyenne sur 10 ou sur 20
 const PERSO_MATIERES = [...CE, "eps"];
 const PERSO_MAX = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100];
+// Matières libres (Burkina Faso) : d.notes.perso.libres = [{ id: "l1", nom: "Calcul", max: 20 }, …] ; nom et maximum écrits par l'enseignant
+const LIBRE_ID = /^l\d{1,2}$/, LIBRES_MAX = 15;
+function libresDe(p) {
+  const vus = new Set();
+  return p.libres.filter((x) => x && typeof x === "object" && LIBRE_ID.test(x.id) && !vus.has(x.id) && vus.add(x.id)
+    && typeof x.nom === "string" && x.nom.trim() && Number.isInteger(x.max) && x.max >= 1 && x.max <= 200).slice(0, LIBRES_MAX);
+}
 function persoDe(d) {
   const n = d.notes && typeof d.notes === "object" ? d.notes : {}, p = n.perso;
-  if (n.bareme !== "perso" || !p || typeof p !== "object" || !Array.isArray(p.matieres)) return null;
+  if (n.bareme !== "perso" || !p || typeof p !== "object") return null;
+  if (Array.isArray(p.libres)) {
+    const l = libresDe(p);
+    if (!l.length) return null;
+    return { matieres: l.map((x) => x.id), max: Object.fromEntries(l.map((x) => [x.id, x.max])), sur: p.sur === 10 ? 10 : 20,
+      noms: Object.fromEntries(l.map((x) => [x.id, x.nom.replace(/\s+/g, " ").trim().slice(0, 30)])) };
+  }
+  if (!Array.isArray(p.matieres)) return null;
   const matieres = PERSO_MATIERES.filter((id) => p.matieres.includes(id)), max = p.max && typeof p.max === "object" ? p.max : {};
   if (!matieres.length) return null;
   return { matieres, max: Object.fromEntries(matieres.map((id) => [id, Number.isInteger(max[id]) && max[id] >= 1 && max[id] <= 200 ? max[id] : 20])), sur: p.sur === 10 ? 10 : 20 };
 }
-const libelleCompo = (niv, c, court = false) => niv === "CM2" && c >= 3
+const paysBf = () => typeof state !== "undefined" && state.user?.pays === "BF";
+const libelleCompo = (niv, c, court = false) => niv === "CM2" && c >= 3 && !paysBf()
   ? (court ? `Ex. blanc ${c - 2}` : `Examen blanc ${c - 2}`) : (court ? `Éval. ${c}` : `Évaluation ${c}`);
 const arrondi = (x) => Math.round((x + 1e-9) * 100) / 100;
 const nombreFr = (x, dec = 2) => (x == null ? "—" : x.toFixed(dec).replace(".", ","));
@@ -53,13 +68,13 @@ function notesDe(d) {
 function bareme(d, c) {
   const niv = niveauClasse(d), b = BAREMES[niv];
   if (!b) return null;
-  const perso = b.reglable ? persoDe(d) : null;
+  const p0 = persoDe(d), perso = p0 && (b.reglable || p0.noms) ? p0 : null, libre = !!(perso && perso.noms);
   const reglage = (d.notes && d.notes.max) || {};
   const ids = perso ? perso.matieres : b.matieres(c), sur = perso ? perso.sur : b.sur;
-  const matieres = ids.map((id) => ({ id, nom: MATIERES[id][0], fiche: MATIERES[id][1], officiel: MATIERES[id][2] || MATIERES[id][1],
+  const matieres = ids.map((id) => ({ id, nom: libre ? perso.noms[id] : MATIERES[id][0], fiche: libre ? perso.noms[id] : MATIERES[id][1], officiel: libre ? perso.noms[id] : MATIERES[id][2] || MATIERES[id][1],
     max: perso ? perso.max[id] : b.reglable && Number(reglage[id]) > 0 ? Number(reglage[id]) : b.max[id] || b.sur }));
   const totalMax = matieres.reduce((s, m) => s + m.max, 0);
-  return { niveau: niv, sur, seuil: sur / 2, matieres, totalMax, diviseur: totalMax / sur, reglable: b.reglable, perso: !!perso, sansBilan: !!b.sansBilan };
+  return { niveau: niv, sur, seuil: sur / 2, matieres, totalMax, diviseur: totalMax / sur, reglable: b.reglable, perso: !!perso, libre, sansBilan: !!b.sansBilan && !libre };
 }
 // Appréciation selon la note de référence (10 ou 20)
 function appreciation(moy, sur) {
@@ -112,17 +127,22 @@ function statistiques(lignes, cle, seuil) {
     taux: cl.length ? arrondi((admis.length / cl.length) * 100) : null,
   };
 }
-// Bilan annuel. « officielle » : (moyenne des compositions 1 à 3 + composition 4 × 2) ÷ 3 ; « iepp » : (C1 + C2 + C3 + C4 × 2) ÷ 5 (sur les compositions faites)
+// Bilan annuel. « officielle » : (moyenne des compositions 1 à 3 + composition 4 × 2) ÷ 3 ; « iepp » : (C1 + C2 + C3 + C4 × 2) ÷ 5 (sur les compositions faites) ;
+// « moyenne » : moyenne simple des compositions faites (par défaut avec les matières libres du Burkina Faso)
+const FORMULES = ["officielle", "iepp", "moyenne"];
 function bilanAnnuel(d) {
-  const formule = notesDe(d).formule === "iepp" ? "iepp" : "officielle";
   const parCompo = COMPOS.map((c) => resultatsCompo(d, c));
   const b = parCompo[3].b;
+  const formule = FORMULES.includes(notesDe(d).formule) ? notesDe(d).formule : b.libre ? "moyenne" : "officielle";
   const lignes = (d.eleves || []).map((e, i) => {
     const moys = parCompo.map((r) => r.lignes[i].moyenne), abs = parCompo.map((r) => r.lignes[i].absent);
     let annuelle = null;
     if (formule === "officielle") {
       const avant = moys.slice(0, 3).filter((x) => x != null);
       if (moys[3] != null && avant.length) annuelle = arrondi((avant.reduce((s, x) => s + x, 0) / avant.length + moys[3] * 2) / 3);
+    } else if (formule === "moyenne") {
+      const faites = moys.filter((x) => x != null);
+      if (faites.length) annuelle = arrondi(faites.reduce((s, x) => s + x, 0) / faites.length);
     } else {
       const poids = moys.map((x, k) => (x == null ? 0 : k === 3 ? 2 : 1)), p = poids.reduce((s, x) => s + x, 0);
       if (p) annuelle = arrondi(moys.reduce((s, x, k) => s + (x || 0) * poids[k], 0) / p);
@@ -142,7 +162,7 @@ function decisionsFin(d) {
   const b = BAREMES[niveauClasse(d)];
   const fa = d.notes && d.notes.finAnnee, choix = fa && typeof fa === "object" ? fa : {};
   const auto = new Map();
-  if (b && !b.sansBilan) bilanAnnuel(d).lignes.forEach((l) => { if (l.annuelle != null) auto.set(l.e.id, l.admis ? "admis" : "redouble"); });
+  if (b && !bareme(d, 4).sansBilan) bilanAnnuel(d).lignes.forEach((l) => { if (l.annuelle != null) auto.set(l.e.id, l.admis ? "admis" : "redouble"); });
   return (d.eleves || []).map((e) => {
     const a = auto.get(e.id) || "", c = Object.prototype.hasOwnProperty.call(DECISIONS, choix[e.id]) ? choix[e.id] : "";
     return { e, auto: a, choisi: !!c, decision: c || a };
@@ -175,6 +195,13 @@ function renderNotesHome(id) {
     return;
   }
   const b1 = bareme(d, 1);
+  if (paysBf() && !b1.libre) {
+    setView(`${enTeteNotes(id, "Notes et moyennes", `#/classe/${id}`, esc(d.classe || niv))}
+      <div class="alert alert-info" id="bfDabord">Écrivez d’abord les matières de vos compositions et la note maximale de chacune. Fichéo calculera ensuite les totaux, les moyennes et les rangs.</div>
+      <section class="card" id="carteBareme"></section>`);
+    carteBareme(id);
+    return;
+  }
   const cartes = COMPOS.map((k) => {
     const r = resultatsCompo(d, k), total = r.lignes.length * r.b.matieres.length, saisies = r.lignes.reduce((s, l) => s + (l.absent ? r.b.matieres.length : l.saisies), 0);
     const fini = total && saisies === total;
@@ -196,7 +223,7 @@ function renderNotesHome(id) {
     ${(() => { const f = comptesFin(decisionsFin(d)).T; return `<a class="card class-card" href="#/classe/${id}/notes/fin"><span class="badge mango">${ic("check")}</span>
         <span class="grow"><h2>Fin d’année</h2><span class="muted">${f.effectif && !f.nonDecides ? `${f.admis} admis · ${f.redoublants} redoublant${f.redoublants > 1 ? "s" : ""} · ${f.abandons} abandon${f.abandons > 1 ? "s" : ""}` : "Admis, redoublants, abandons et exclus : pour le bilan de l’école."}</span></span>${ic("chev", "ic chev")}</a>`; })()}
     <section class="card" id="carteBareme"></section>
-    ${niv === "CM2" ? `<section class="card"><div class="card-head"><span class="badge mango">${ic("phone")}</span><h2>Fiche officielle du CM2</h2></div>
+    ${niv === "CM2" && !b1.libre ? `<section class="card"><div class="card-head"><span class="badge mango">${ic("phone")}</span><h2>Fiche officielle du CM2</h2></div>
       <p class="muted small" style="margin:-6px 0 10px">Ces informations de votre IEPP s’impriment dans l’en-tête et dans le bandeau bleu. Facultatif.</p>
       <label class="field"><span>Secteur pédagogique</span><input class="input" data-cel="secteur" placeholder="Ex. Boudoukou" value="${esc(d.secteur)}"></label>
       <label class="field"><span>Contact de la cellule des évaluations</span><input class="input" data-cel="celluleContact" maxlength="60" placeholder="Ex. M. KOUAMÉ Jean" value="${esc(d.celluleContact)}"></label>
@@ -212,6 +239,7 @@ function carteBareme(id) {
   const zone = $("#carteBareme");
   if (!zone) return;
   const d = state.store.classes[id].data, niv = niveauClasse(d), b = BAREMES[niv], actif = bareme(d, 1);
+  if (paysBf()) return carteBaremeLibre(id, zone, d, actif);
   const officiel = bareme({ ...d, notes: { ...(d.notes || {}), bareme: "" } }, 1);
   const div = (x) => nombreFr(arrondi(x), x % 1 ? 2 : 0);
   const legacy = b.reglable && d.notes && d.notes.max && Object.entries(d.notes.max).some(([k, v]) => Number(v) > 0 && Number(v) !== b.max[k]);
@@ -288,6 +316,53 @@ function carteBareme(id) {
       toast("Mon barème est enregistré. Les moyennes sont recalculées."); renderNotesHome(id);
     };
   }
+  rendre();
+}
+
+// Burkina Faso : l'enseignant écrit ses matières (nom et note maximale) et choisit la moyenne sur 10 ou sur 20
+function carteBaremeLibre(id, zone, d, actif) {
+  const p = d.notes && d.notes.perso && typeof d.notes.perso === "object" && Array.isArray(d.notes.perso.libres) ? d.notes.perso : null;
+  let lignes = p ? libresDe(p).map((x) => ({ ...x })) : [], sur = p && p.sur === 10 ? 10 : 20;
+  if (!lignes.length) lignes = [{ id: "", nom: "", max: 20 }, { id: "", nom: "", max: 20 }, { id: "", nom: "", max: 20 }];
+  const opts = (v) => [...new Set([...PERSO_MAX, v])].sort((x, y) => x - y).map((n) => `<option value="${n}" ${n === v ? "selected" : ""}>/ ${n}</option>`).join("");
+  const lire = () => lignes.forEach((l, i) => { l.nom = $(`[data-ln="${i}"]`, zone).value; l.max = Number($(`[data-lx="${i}"]`, zone).value); });
+  const rendre = () => {
+    zone.innerHTML = `<div class="card-head"><span class="badge">${ic("edit")}</span><h2>Mes matières</h2></div>
+      ${actif.libre ? `<p class="small" style="margin:0 0 10px"><b class="txt-accent">Total sur ${actif.totalMax}, moyenne sur ${actif.sur}</b></p>` : ""}
+      <p class="muted small" style="margin:0 0 10px">Écrivez chaque matière de vos compositions et sa note maximale. Elles servent aux 4 compositions, au bilan annuel et aux bulletins.</p>
+      ${lignes.map((l, i) => `<div class="kv perso-mat"><input class="input" data-ln="${i}" maxlength="30" placeholder="Matière ${i + 1}" aria-label="Nom de la matière ${i + 1}" value="${esc(l.nom)}" style="flex:1;min-width:0">
+        <select class="input num" data-lx="${i}" aria-label="Note maximale de la matière ${i + 1}" style="width:auto;min-width:88px">${opts(l.max)}</select>
+        <button type="button" class="btn btn-text danger" data-lsup="${i}" aria-label="Retirer la matière ${i + 1}">${ic("trash")}</button></div>`).join("")}
+      ${lignes.length < LIBRES_MAX ? `<button type="button" class="btn btn-ghost btn-sm" id="libAjout" style="margin-top:6px">${ic("plus")} Ajouter une matière</button>` : ""}
+      <div class="field" style="margin-top:12px"><span>Moyenne sur</span><div class="seg" style="margin:6px 0 0"><button type="button" data-sur="10" class="${sur === 10 ? "on" : ""}">10</button><button type="button" data-sur="20" class="${sur === 20 ? "on" : ""}">20</button></div></div>
+      <p class="small" id="libResume" style="margin:10px 0"></p>
+      <button class="btn btn-accent btn-block" id="libEnreg">Enregistrer mes matières</button>`;
+    const resume = () => { lire(); const ok = lignes.filter((l) => l.nom.trim()), t = ok.reduce((x, l) => x + l.max, 0);
+      $("#libResume", zone).innerHTML = ok.length ? `<b>Total sur ${t}</b> · moyenne sur ${sur} · admis à partir de ${sur / 2}` : ""; };
+    zone.querySelectorAll("[data-ln], [data-lx]").forEach((i) => i.addEventListener("input", resume));
+    zone.querySelectorAll("[data-lsup]").forEach((bt) => (bt.onclick = () => { lire(); lignes.splice(Number(bt.dataset.lsup), 1); if (!lignes.length) lignes.push({ id: "", nom: "", max: 20 }); rendre(); }));
+    const aj = $("#libAjout", zone);
+    if (aj) aj.onclick = () => { lire(); lignes.push({ id: "", nom: "", max: 20 }); rendre(); $(`[data-ln="${lignes.length - 1}"]`, zone).focus(); };
+    zone.querySelectorAll("[data-sur]").forEach((bt) => (bt.onclick = () => { lire(); sur = Number(bt.dataset.sur); rendre(); }));
+    resume();
+    $("#libEnreg", zone).onclick = () => {
+      lire();
+      const ok = lignes.map((l) => ({ ...l, nom: l.nom.replace(/\s+/g, " ").trim() })).filter((l) => l.nom);
+      if (!ok.length) return toast("Écrivez au moins une matière.");
+      if (ok.some((l) => /[<>{}]/.test(l.nom))) return toast("Le nom d’une matière ne peut pas contenir < > { }.");
+      const noms = ok.map((l) => l.nom.toLowerCase());
+      if (new Set(noms).size !== noms.length) return toast("Deux matières ont le même nom.");
+      // Identifiant stable : une matière gardée garde ses notes ; une nouvelle reçoit un numéro jamais utilisé dans cette classe
+      const compos = notesDe(d).compositions, utilises = new Set([...(p ? p.libres.map((x) => x && x.id) : []), ...Object.values(compos).flatMap((cp) => Object.keys((cp && cp.m) || {}))]);
+      let n = 1;
+      ok.forEach((l) => { if (!LIBRE_ID.test(l.id)) { while (utilises.has("l" + n)) n++; l.id = "l" + n; utilises.add(l.id); } });
+      if (ok.length > 99) return;
+      const trop = ok.filter((l) => Object.values(compos).some((cp) => cp && cp.m && cp.m[l.id] && Object.values(cp.m[l.id]).some((x) => typeof x === "number" && x > l.max)));
+      if (trop.length) return toast(`Des notes déjà saisies dépassent la nouvelle note maximale en ${trop.map((l) => l.nom).join(", ")}. Choisissez un maximum plus grand ou corrigez ces notes d’abord.`);
+      update(id, (dd) => { const nn = notesDe(dd); nn.bareme = "perso"; nn.perso = { libres: ok.map(({ id: i, nom, max }) => ({ id: i, nom, max })), sur }; });
+      toast("Vos matières sont enregistrées."); renderNotesHome(id);
+    };
+  };
   rendre();
 }
 
@@ -385,7 +460,8 @@ function renderNotesBilan(id) {
     <section class="card"><h2>Formule de la moyenne annuelle</h2>
       <label class="check" style="margin-top:10px"><input type="radio" name="formule" value="officielle" ${r.formule === "officielle" ? "checked" : ""}><span>(Moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3</span></label>
       <label class="check"><input type="radio" name="formule" value="iepp" ${r.formule === "iepp" ? "checked" : ""}><span>(E1 + E2 + E3 + E4 × 2) ÷ 5</span></label>
-      <p class="muted small" style="margin-top:6px">Suivez la consigne de votre IEPP. L’évaluation 4 est celle du passage.</p></section>
+      ${r.b.libre || r.formule === "moyenne" ? `<label class="check"><input type="radio" name="formule" value="moyenne" ${r.formule === "moyenne" ? "checked" : ""}><span>Moyenne simple des évaluations faites</span></label>` : ""}
+      <p class="muted small" style="margin-top:6px">${paysBf() ? "Suivez la consigne de votre CEB." : "Suivez la consigne de votre IEPP. L’évaluation 4 est celle du passage."}</p></section>
     <section class="card"><div class="stats">
         <div class="stat"><b>${nombreFr(s.moyenne)}</b><span>moyenne annuelle de la classe</span></div>
         <div class="stat"><b>${s.admis}/${s.classes}</b><span>admis</span></div>
@@ -456,7 +532,8 @@ const lieux = (d) => { const u = (typeof state !== "undefined" && state.user) ||
 function enTeteDivo(d, titre) {
   d = lieux(d);
   return `<div class="dv-head">
-      <div class="dv-gauche"><p><u class="dv-esp">DRENA</u> : ${esc(d.drena) || pts(30)}</p><p><u class="dv-esp">IEPP</u> : ${esc(d.iepp) || pts(30)}</p><p><u>EPP</u> : ${esc(sansEpp(d.ecole)) || pts(36)}</p></div>
+      <div class="dv-gauche">${paysBf() ? `${d.drena ? `<p><u>RÉGION</u> : ${esc(d.drena)}</p>` : ""}<p><u class="dv-esp">CEB</u> : ${esc(d.iepp) || pts(30)}</p><p><u>ÉCOLE</u> : ${esc(d.ecole) || pts(36)}</p>`
+        : `<p><u class="dv-esp">DRENA</u> : ${esc(d.drena) || pts(30)}</p><p><u class="dv-esp">IEPP</u> : ${esc(d.iepp) || pts(30)}</p><p><u>EPP</u> : ${esc(sansEpp(d.ecole)) || pts(36)}</p>`}</div>
       <div class="dv-droite"><p><u>ANNEE SCOLAIRE</u> : ${esc(d.annee) || pts(20)}</p><p class="dv-cours"><u>COURS</u> : ${esc(d.classe || niveauClasse(d))}</p></div>
     </div><div class="dv-titre">${titre}</div>`;
 }
@@ -472,7 +549,7 @@ function statsDivo(lignes, cle, sur) {
 }
 function ficheCompo(d, k) {
   const r = resultatsCompo(d, k), b = r.b, compo = notesDe(d).compositions[k] || {};
-  if (b.niveau === "CM2") return ficheCm2(d, k, r, compo);
+  if (b.niveau === "CM2" && !b.libre) return ficheCm2(d, k, r, compo);
   const nb = b.matieres.length;
   return `${enTeteDivo(d, `EVALUATION N° ${k} DU ${dateFr(compo.date) || pts(34)}`)}
     <table class="dv"><colgroup><col class="c-rang"><col class="c-nom">${b.matieres.map(() => "<col>").join("")}<col class="c-tot"><col class="c-tot"></colgroup>
@@ -522,7 +599,7 @@ function ficheCm2(d, k, r, compo) {
 }
 function ficheBilan(d, admisSeuls) {
   const r = bilanAnnuel(d), niv = r.b.niveau;
-  const formule = r.formule === "iepp" ? "(E1 + E2 + E3 + E4 × 2) ÷ 5" : "(moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3";
+  const formule = r.formule === "moyenne" ? "moyenne simple des évaluations faites" : r.formule === "iepp" ? "(E1 + E2 + E3 + E4 × 2) ÷ 5" : "(moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3";
   const note = `<p class="dv-note">Moyennes sur ${r.b.sur}. Moyenne annuelle = ${formule}. Admis à partir de ${r.b.seuil}.</p>`;
   if (admisSeuls) {
     const admis = alpha(r.lignes.filter((l) => l.admis));
@@ -553,7 +630,7 @@ function renderNotesFiche(id, quoi) {
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data;
   if (!BAREMES[niveauClasse(d)]) { location.hash = `#/classe/${id}/notes`; return; }
-  const k = Number(quoi), compo = COMPOS.includes(k), paysage = compo && niveauClasse(d) === "CM2";
+  const k = Number(quoi), compo = COMPOS.includes(k), paysage = compo && niveauClasse(d) === "CM2" && !bareme(d, k).libre;
   const retour = compo ? `#/classe/${id}/notes/${k}/resultats` : `#/classe/${id}/notes/bilan`;
   const manque = compo ? manquants(d, k) : [];
   const sansMat = paysage ? (d.eleves || []).filter((e) => !e.matricule).length : 0;
@@ -595,7 +672,15 @@ async function exporterNotes(id, quoi) {
   journalImpression("notes-export", pendant, `${id}:notes:${quoi === "bilan" ? "bilan" : quoi}`);
 }
 
+// Burkina Faso : sans matières écrites, toutes les pages de notes ramènent à la carte « Mes matières »
+function bfSansMatieres(id) {
+  const c = state.store.classes[id];
+  if (!paysBf() || !c || c.deleted || !BAREMES[niveauClasse(c.data)] || bareme(c.data, 1).libre) return false;
+  location.hash = `#/classe/${id}/notes`; return true;
+}
 function routeNotes(hash) {
+  const bf = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/(?:notes\/.+|bulletins.*)$/);
+  if (bf && bfSansMatieres(bf[1])) return true;
   let m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/([1-4]|bilan|admis)\/fiche$/);
   if (m) { renderNotesFiche(m[1], m[2]); return true; }
   m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/fin$/);

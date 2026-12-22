@@ -62,7 +62,7 @@ function remiseAZero({ inscrits = true } = {}) {
   for (const [id, nom, wa] of [["dev:1", "KOUAMÉ Awa", "+2250712345678"], ["dev:2", "YAO Koffi", "+2250500000002"]]) {
     sql(`UPDATE users SET role = CASE WHEN id = 'dev:1' THEN role ELSE 'user' END, suspendu = 0, abonne_jusqua = NULL,
       nom = ${inscrits ? `'${nom}'` : "NULL"}, whatsapp = ${inscrits ? `'${wa}'` : "NULL"}, cgu_at = ${inscrits ? now : "NULL"},
-      essai_fin = ${inscrits ? now + 3 * J : "NULL"}, classes_max = 20, nom_fiches = NULL, drena = ${inscrits ? "'Divo'" : "NULL"}, iepp = ${inscrits ? "'Divo 3'" : "NULL"}, secteur = ${inscrits ? "'Boudoukou'" : "NULL"} WHERE id = '${id}'`);
+      essai_fin = ${inscrits ? now + 3 * J : "NULL"}, classes_max = 20, nom_fiches = NULL, drena = ${inscrits ? "'Divo'" : "NULL"}, iepp = ${inscrits ? "'Divo 3'" : "NULL"}, secteur = ${inscrits ? "'Boudoukou'" : "NULL"}, pays = NULL WHERE id = '${id}'`);
   }
 }
 

@@ -23,6 +23,14 @@ const bnNe = (e) => (e.sexe === "F" ? "Née" : e.sexe === "G" ? "Né" : "Né(e)"
 
 function bnEntete(d) {
   d = lieux(d);
+  // Burkina Faso : en-tête sans les services ivoiriens (CEB et école écrites par l'enseignant)
+  if (paysBf()) return `<div class="cs-head">
+      <div class="cs-min">${d.drena ? `<p class="g">RÉGION ${esc(String(d.drena).toUpperCase())}</p><p class="tiret">------------------------------</p>` : ""}
+        <p class="g">CEB ${esc(String(d.iepp || "").toUpperCase()) || pts(20)}</p><p class="tiret">------------------------------</p>
+        <p class="g">ÉCOLE ${esc(String(d.ecole || "").toUpperCase()) || pts(24)}</p></div>
+      <div class="cs-rep"><p class="g">BURKINA FASO</p><p class="i">La Patrie ou la Mort, nous Vaincrons</p><p class="tiret">---------------------------</p>
+        <p style="margin-top:3mm">Année scolaire : <b>${esc(d.annee || "")}</b></p></div>
+    </div>`;
   const drena = String(d.drena || "").trim().toUpperCase(), de = /^[AEIOUYÉH]/.test(drena) ? "D’" : "DE ";
   return `<div class="cs-head">
       <div class="cs-min"><p>MINISTERE DE L’EDUCATION NATIONALE,<br>DE L’ALPHABETISATION ET DE L’ENSEIGNEMENT TECHNIQUE</p><p class="tiret">------------------------------</p>
@@ -81,7 +89,7 @@ function bulletinAnnuel(d, ctx, i) {
   }).join("");
   const suiv = BN_SUIVANTE[niv] || "la classe supérieure";
   const choix = [["admis", `${g("Admis", "Admise")} en ${suiv}`], ["redouble", `Redouble le ${niv}`], ["exclu", g("Exclu", "Exclue")], ["abandon", "Abandon"]];
-  const formule = bil.formule === "iepp" ? "(Évaluations 1 + 2 + 3 + évaluation 4 × 2) ÷ 5" : "(moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3";
+  const formule = bil.formule === "moyenne" ? "moyenne simple des évaluations faites" : bil.formule === "iepp" ? "(Évaluations 1 + 2 + 3 + évaluation 4 × 2) ÷ 5" : "(moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3";
   return `<div class="fiche-page bn-page">${bnEntete(d)}
     <div class="cs-titre bn-titre">BULLETIN DE FIN D’ANNEE</div><p class="bn-sous">Synthèse des évaluations de l’année</p>
     ${bnIdentite(d, e, bil.lignes.length)}
@@ -121,7 +129,7 @@ function renderBulletinsHome(id) {
     <div class="page-head"><div><h1>Bulletins de notes</h1><p class="muted">${esc(d.classe || niv)} · un bulletin par élève, prêt à imprimer et à remettre aux parents.</p></div></div>
     ${(d.eleves || []).length ? "" : `<div class="alert alert-info">Ajoutez d’abord vos élèves dans <a href="#/classe/${id}">Ma classe</a>.</div>`}
     ${cartes}
-    ${BAREMES[niv].sansBilan ? `<p class="muted small" style="margin:4px 4px 16px">Au CM2, pas de bulletin de fin d’année : le passage en 6e dépend du CEPE.</p>` : carte(`#/classe/${id}/bulletins/annuel`, `<span class="badge orange">${ic("check")}</span>`, "Bulletin de fin d’année",
+    ${bareme(d, 4).sansBilan ? `<p class="muted small" style="margin:4px 4px 16px">Au CM2, pas de bulletin de fin d’année : le passage en 6e dépend du CEPE.</p>` : carte(`#/classe/${id}/bulletins/annuel`, `<span class="badge orange">${ic("check")}</span>`, "Bulletin de fin d’année",
       f.effectif && !f.nonDecides ? "Moyennes de l’année, moyenne annuelle, rang et décision du maître." : "Moyennes de l’année et décision du maître (à choisir dans « Fin d’année »).")}`);
 }
 
@@ -132,7 +140,7 @@ function renderBulletins(id, p) {
   if (!BAREMES[niv]) { location.hash = `#/classe/${id}/notes`; return; }
   if (!eleves.length) { toast("Ajoutez d’abord les élèves de votre classe."); location.hash = `#/classe/${id}`; return; }
   // CM2 : pas de bulletin de fin d'année, le passage en 6e dépend du CEPE
-  if (p === "annuel" && BAREMES[niv].sansBilan) { location.hash = `#/classe/${id}/bulletins`; return; }
+  if (p === "annuel" && bareme(d, 4).sansBilan) { location.hash = `#/classe/${id}/bulletins`; return; }
   const annuel = p === "annuel", titre = annuel ? "Bulletin de fin d’année" : `Bulletins · ${libelleCompo(niv, Number(p))}`;
   let eid = sessionStorage.getItem(`ficheo:bulletin:${id}`) || "";
   if (eid && !eleves.some((e) => e.id === eid)) eid = "";

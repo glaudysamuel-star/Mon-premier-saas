@@ -143,6 +143,8 @@
 - [x] Service examens et concours de l'IEPP (2 personnes), type d'école public / privé, niveaux du préscolaire (18/12/2026)
 - [ ] Côté propriétaire : faire vérifier par le service examens et concours les fiches « Effectif par classe et par école », évaluations et CEPE ; envoyer le modèle officiel des résultats du CEPE s'il existe
 
+- [x] Burkina Faso : pays à l'inscription, notes et moyennes avec matières libres — 22/12/2026, test 18/18
+  - [ ] Côté propriétaire : essayer un paiement depuis un numéro burkinabè ; obtenir un bulletin et des fiches réelles des premiers inscrits
 - [x] Journal de classe du CP1 (double page par semaine, page de garde) — 22/12/2026, test 13/13
   - [ ] Côté propriétaire : faire vérifier la page imprimée par un maître de CP1 et un directeur ; envoyer les modèles du CP2, du CE et du CM
 - [x] Réponse automatique sur WhatsApp (accueil + lien d'essai, assistant IA, HUMAIN, STOP, contacts dans l'admin) — 22/12/2026, test 31/31

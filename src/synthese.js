@@ -29,9 +29,19 @@ const objet = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
 
 // Mon barème (d.notes.bareme = "perso") : copie de persoDe dans public/app/notes.js. Données lues avec prudence (document de l'enseignant).
 const PERSO_MATIERES = [...CE, "eps"];
+// Matières libres (Burkina Faso) : d.notes.perso.libres = [{ id: "l1", nom, max }, …]
+const LIBRE_ID = /^l\d{1,2}$/;
 function persoDe(d) {
   const n = objet(d.notes), p = n.perso;
-  if (n.bareme !== "perso" || !p || typeof p !== "object" || !Array.isArray(p.matieres)) return null;
+  if (n.bareme !== "perso" || !p || typeof p !== "object") return null;
+  if (Array.isArray(p.libres)) {
+    const vus = new Set();
+    const l = p.libres.filter((x) => x && typeof x === "object" && LIBRE_ID.test(x.id) && !vus.has(x.id) && vus.add(x.id)
+      && typeof x.nom === "string" && x.nom.trim() && Number.isInteger(x.max) && x.max >= 1 && x.max <= 200).slice(0, 15);
+    if (!l.length) return null;
+    return { matieres: l.map((x) => x.id), max: Object.fromEntries(l.map((x) => [x.id, x.max])), sur: p.sur === 10 ? 10 : 20, libre: true };
+  }
+  if (!Array.isArray(p.matieres)) return null;
   const matieres = PERSO_MATIERES.filter((id) => p.matieres.includes(id)), max = objet(p.max);
   if (!matieres.length) return null;
   return { matieres, max: Object.fromEntries(matieres.map((id) => [id, Number.isInteger(max[id]) && max[id] >= 1 && max[id] <= 200 ? max[id] : 20])), sur: p.sur === 10 ? 10 : 20 };
@@ -39,11 +49,11 @@ function persoDe(d) {
 export function bareme(d, c) {
   const b = BAREMES[niveauClasse(d)];
   if (!b) return null;
-  const perso = b.reglable ? persoDe(d) : null;
+  const p0 = persoDe(d), perso = p0 && (b.reglable || p0.libre) ? p0 : null, libre = !!(perso && perso.libre);
   const reglage = objet(objet(d.notes).max), sur = perso ? perso.sur : b.sur;
   const matieres = (perso ? perso.matieres : b.matieres(c)).map((id) => ({ id, max: perso ? perso.max[id] : b.reglable && Number(reglage[id]) > 0 ? Number(reglage[id]) : b.max[id] || b.sur }));
   const totalMax = matieres.reduce((s, m) => s + m.max, 0);
-  return { sur, seuil: sur / 2, matieres, diviseur: totalMax / sur, sansBilan: !!b.sansBilan };
+  return { sur, seuil: sur / 2, matieres, diviseur: totalMax / sur, libre, sansBilan: !!b.sansBilan && !libre };
 }
 const eleves = (d) => (Array.isArray(d.eleves) ? d.eleves.filter((e) => e && typeof e === "object") : []);
 
@@ -76,15 +86,18 @@ function comptes(lignes, cle) {
   return { G: par("G"), F: par("F"), T: par(null) };
 }
 function bilanAnnuel(d) {
-  const formule = objet(d.notes).formule === "iepp" ? "iepp" : "officielle";
   const parCompo = COMPOS.map((c) => lignesCompo(d, c));
-  const b = parCompo[3].b;
+  const b = parCompo[3].b, f = objet(d.notes).formule;
+  const formule = ["officielle", "iepp", "moyenne"].includes(f) ? f : b.libre ? "moyenne" : "officielle";
   const lignes = eleves(d).map((e, i) => {
     const moys = parCompo.map((r) => r.lignes[i].moyenne);
     let annuelle = null;
     if (formule === "officielle") {
       const avant = moys.slice(0, 3).filter((x) => x != null);
       if (moys[3] != null && avant.length) annuelle = arrondi((avant.reduce((s, x) => s + x, 0) / avant.length + moys[3] * 2) / 3);
+    } else if (formule === "moyenne") {
+      const faites = moys.filter((x) => x != null);
+      if (faites.length) annuelle = arrondi(faites.reduce((s, x) => s + x, 0) / faites.length);
     } else {
       const poids = moys.map((x, k) => (x == null ? 0 : k === 3 ? 2 : 1)), p = poids.reduce((s, x) => s + x, 0);
       if (p) annuelle = arrondi(moys.reduce((s, x, k) => s + (x || 0) * poids[k], 0) / p);
@@ -99,7 +112,7 @@ function bilanAnnuel(d) {
 const DECISIONS = ["admis", "redouble", "abandon", "exclu"];
 function finAnnee(d) {
   const b = BAREMES[niveauClasse(d)], choix = objet(objet(d.notes).finAnnee), auto = new Map();
-  if (b && !b.sansBilan) bilanAnnuel(d).lignes.forEach((l) => { if (l.annuelle != null) auto.set(l.id, l.admis ? "admis" : "redouble"); });
+  if (b && !bareme(d, 4).sansBilan) bilanAnnuel(d).lignes.forEach((l) => { if (l.annuelle != null) auto.set(l.id, l.admis ? "admis" : "redouble"); });
   const lignes = eleves(d).map((e) => {
     const c = Object.prototype.hasOwnProperty.call(choix, e.id) && DECISIONS.includes(choix[e.id]) ? choix[e.id] : "";
     return { sexe: e.sexe, decision: c || auto.get(e.id) || "" };
@@ -154,7 +167,7 @@ export function syntheseClasse(d) {
       if (!r.lignes.some((l) => l.saisies > 0 || l.absent)) continue; // évaluation pas commencée
       out.evaluations.push({ k, libelle: libelleCompo(niveau, k), date: r.date, sur: r.b.sur, ...comptes(r.lignes, "moyenne") });
     }
-    if (!BAREMES[niveau].sansBilan && out.evaluations.length) {
+    if (!bareme(d, 4).sansBilan && out.evaluations.length) {
       const bl = bilanAnnuel(d);
       if (bl.c.T.classes) out.bilan = { sur: bareme(d, 4).sur, formule: bl.formule, ...bl.c };
     }

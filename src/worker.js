@@ -142,7 +142,7 @@ async function ensureSchema(db) {
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
       avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER", type_ecole: "TEXT",
-      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER" },
+      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER", pays: "TEXT" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -255,7 +255,7 @@ async function currentUser(req, env) {
 // Ce que le navigateur reçoit du compte (jamais de champ interne)
 const vueUser = (u) => ({
   id: u.id, email: u.email, name: u.nom || u.name, picture: u.picture, whatsapp: u.whatsapp || null, waOk: u.wa_optin === 1,
-  drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", onboarded: !!(u.whatsapp && u.cgu_at), role: u.role || "user",
+  drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", pays: paysDe(u), onboarded: !!(u.whatsapp && u.cgu_at), role: u.role || "user",
   profil: PROFILS.includes(u.profil) ? u.profil : "enseignant",
   nomFiches: u.nom_fiches || null, classesMax: classesMax(u),
   // Directeur : tient-il aussi une classe ? (inconnu pour les comptes d'avant la case : oui, rien ne change pour eux)
@@ -333,26 +333,41 @@ async function limite(env, cle, max, fenetreMs) {
 const ipDe = (req) => req.headers.get("cf-connecting-ip") || "local";
 const tropDeTentatives = () => json({ error: "Trop de tentatives. Patientez quelques minutes puis réessayez." }, 429);
 
-// Numéro WhatsApp ivoirien : 10 chiffres commençant par 01, 05 ou 07 (avec ou sans +225)
-function normaliserWhatsapp(v) {
+// Pays des enseignants : Côte d'Ivoire (par défaut) et Burkina Faso (notes et moyennes d'abord)
+const PAYS = ["CI", "BF"];
+const paysDe = (u) => (u && PAYS.includes(u.pays) ? u.pays : "CI");
+// Numéro WhatsApp. Côte d'Ivoire : 10 chiffres commençant par 01, 05 ou 07 (avec ou sans +225).
+// Burkina Faso : 8 chiffres commençant par 5, 6 ou 7 (mobiles), avec ou sans +226.
+function normaliserWhatsapp(v, pays = "CI") {
   let d = String(v || "").replace(/[\s.\-()]/g, "");
   if (d.startsWith("+")) d = d.slice(1);
   if (d.startsWith("00")) d = d.slice(2);
+  if (pays === "BF") {
+    if (d.length === 11 && d.startsWith("226")) d = d.slice(3);
+    return /^[5-7]\d{7}$/.test(d) ? "+226" + d : null;
+  }
   if (d.length === 13 && d.startsWith("225")) d = d.slice(3);
   return /^0[157]\d{8}$/.test(d) ? "+225" + d : null;
 }
-function validerProfil(b) {
+function validerProfil(b, pays = "CI") {
   const nom = String(b.nom || "").replace(/\s+/g, " ").trim();
   const erreurs = {};
   if (nom.length < 2 || nom.length > 80 || /[<>{}]/.test(nom)) erreurs.nom = "Indiquez votre nom tel qu'il doit apparaître sur vos fiches.";
-  const whatsapp = normaliserWhatsapp(b.whatsapp);
-  if (!whatsapp) erreurs.whatsapp = "Numéro invalide : 10 chiffres commençant par 01, 05 ou 07 (ex. 07 12 34 56 78).";
+  const whatsapp = normaliserWhatsapp(b.whatsapp, pays);
+  if (!whatsapp) erreurs.whatsapp = pays === "BF" ? "Numéro invalide : 8 chiffres commençant par 5, 6 ou 7 (ex. 70 12 34 56)."
+    : "Numéro invalide : 10 chiffres commençant par 01, 05 ou 07 (ex. 07 12 34 56 78).";
   // DRENA et inspection : imprimées en haut des fiches (obligatoires à l'inscription, modifiables dans Mon compte)
   const lieu = (v) => String(v || "").replace(/\s+/g, " ").trim();
   const drena = lieu(b.drena), iepp = lieu(b.iepp), secteur = lieu(b.secteur);
   if (drena.length < 2 || drena.length > 60 || /[<>{}]/.test(drena)) erreurs.drena = "Indiquez votre DRENA (ex. Divo).";
   if (iepp.length < 2 || iepp.length > 60 || /[<>{}]/.test(iepp)) erreurs.iepp = "Indiquez votre inspection (ex. Divo 3).";
   if (secteur.length < 2 || secteur.length > 60 || /[<>{}]/.test(secteur)) erreurs.secteur = "Indiquez votre secteur pédagogique (ex. Boudoukou).";
+  // Burkina Faso : seule la CEB (circonscription d'éducation de base, rangée dans « iepp ») est demandée ; région facultative, pas de secteur
+  if (pays === "BF") {
+    delete erreurs.secteur;
+    if (!drena) delete erreurs.drena;
+    if (erreurs.iepp) erreurs.iepp = "Indiquez votre CEB (circonscription d’éducation de base).";
+  }
   // Profil : enseignant, directeur ou conseiller (absent = inchangé)
   const profil = b.profil === undefined ? null : String(b.profil);
   if (profil !== null && !PROFILS.includes(profil)) erreurs.profil = "Choisissez votre profil.";
@@ -361,7 +376,8 @@ function validerProfil(b) {
   // Type d'école (absent = inchangé)
   const typeEcole = b.typeEcole === undefined || b.typeEcole === null ? null : String(b.typeEcole);
   if (typeEcole !== null && !TYPES_ECOLE.includes(typeEcole)) erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
-  return { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs };
+  if (pays === "BF" && profil && profil !== "enseignant") erreurs.profil = "Au Burkina Faso, Fichéo s’ouvre d’abord aux enseignants.";
+  return { nom, whatsapp, drena, iepp, secteur: pays === "BF" ? "" : secteur, profil, tientClasse, typeEcole, erreurs };
 }
 // Source de la visite (publicité, lien) : seulement des champs connus, courts
 function nettoyerSource(src) {
@@ -516,7 +532,9 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/inscription" && method === "POST") {
     if (!(await limite(env, "insc:" + user.id, 10, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b);
+    // Pays : choisi à la première inscription seulement, ensuite il ne change plus
+    const pays = !user.cgu_at && PAYS.includes(b.pays) ? b.pays : paysDe(user);
+    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, pays);
     if (exerceEnEcole(profil || user.profil || "enseignant") && !typeEcole && !TYPES_ECOLE.includes(user.type_ecole) && !erreurs.typeEcole)
       erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
     if (b.cgu !== true) erreurs.cgu = "Cochez la case pour accepter les conditions d'utilisation.";
@@ -531,8 +549,8 @@ async function handleApi(req, env, ctx) {
       ? await enregistrerFilleul(env, user, whatsapp, b.parrain, now) : 0;
     await env.DB.prepare(
       `UPDATE users SET nom = ?1, whatsapp = ?2, cgu_at = COALESCE(cgu_at, ?3),
-         essai_fin = COALESCE(essai_fin, ?4), source = COALESCE(source, ?5), drena = ?7, iepp = ?8, secteur = ?9 WHERE id = ?6`
-    ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS + bonus * 86400_000, nettoyerSource(b.source), user.id, drena, iepp, secteur).run();
+         essai_fin = COALESCE(essai_fin, ?4), source = COALESCE(source, ?5), drena = ?7, iepp = ?8, secteur = ?9, pays = ?10 WHERE id = ?6`
+    ).bind(nom, whatsapp, now, dejaEu ? now : now + ESSAI_MS + bonus * 86400_000, nettoyerSource(b.source), user.id, drena, iepp, secteur, pays).run();
     if (profil) await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET profil = ? WHERE id = ?`).bind(profil, user.id)]);
     if (tientClasse !== null) await env.DB.prepare(`UPDATE users SET tient_classe = ? WHERE id = ?`).bind(tientClasse, user.id).run();
     if (typeEcole) await env.DB.prepare(`UPDATE users SET type_ecole = ? WHERE id = ?`).bind(typeEcole, user.id).run();
@@ -591,7 +609,7 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/profil" && method === "POST") {
     if (!(await limite(env, "profil:" + user.id, 20, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b);
+    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, paysDe(user));
     // Passer à un profil qui exerce dans une école : le type d'école est demandé s'il manque
     if (profil && profil !== user.profil && exerceEnEcole(profil) && !typeEcole && !TYPES_ECOLE.includes(user.type_ecole) && !erreurs.typeEcole)
       erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
