@@ -87,18 +87,27 @@ export async function traiterNotification(env, corps, { origine, noterErreur, co
   if (!corps || corps.object !== "whatsapp_business_account" || !Array.isArray(corps.entry)) return;
   const reg = await lireReglages(env);
   const bot = await configBot(env, reg), cfg = await configWhatsapp(env, reg);
-  if (!bot.actif || !cfg.jeton || !cfg.numeroId) return;
+  const aDesMessages = corps.entry.some((e) => (e && e.changes || []).some((c) => c && c.field === "messages" && c.value && Array.isArray(c.value.messages)));
+  if (!bot.actif || !cfg.jeton || !cfg.numeroId) {
+    if (aDesMessages) await noterErreur(env, "whatsapp:bot", !bot.actif ? "message reçu, mais la réponse automatique est hors service (case à cocher dans l'admin)" : "message reçu, mais l'identifiant du numéro ou le jeton manque");
+    return;
+  }
   const lien = `${origine}/?utm_source=whatsapp&utm_medium=reponse_auto&utm_campaign=bot`;
   for (const entree of corps.entry.slice(0, 20)) for (const ch of (entree && Array.isArray(entree.changes) ? entree.changes : []).slice(0, 20)) {
     const v = ch && ch.field === "messages" && ch.value;
     if (!v || !Array.isArray(v.messages)) continue; // accusés de réception (statuses) et autres champs : rien à faire
-    if (v.metadata && v.metadata.phone_number_id && String(v.metadata.phone_number_id) !== cfg.numeroId) continue; // autre numéro
+    if (v.metadata && v.metadata.phone_number_id && String(v.metadata.phone_number_id) !== cfg.numeroId) { // autre numéro : noté pour l'admin (ces identifiants ne sont pas secrets)
+      await noterErreur(env, "whatsapp:bot", `message reçu pour le numéro d'identifiant ${String(v.metadata.phone_number_id).slice(0, 30)}, mais l'admin attend ${cfg.numeroId} : vérifiez « Identifiant du numéro »`);
+      continue;
+    }
     for (const m of v.messages.slice(0, 20)) {
       try { await traiterMessage(env, cfg, bot, m, v.contacts || [], lien, contexteCompte); }
       catch (e) { await noterErreur(env, "whatsapp:bot", e && e.status ? `${e.status} ${e.code || ""}` : e); }
     }
   }
 }
+
+const noterErreurBot = (env, msg) => env.DB.prepare(`INSERT INTO erreurs (lieu, message, cree_le) VALUES ('whatsapp:bot', ?, ?)`).bind(msg, Date.now()).run().catch(() => {});
 
 async function traiterMessage(env, cfg, bot, m, contacts, lien, contexteCompte) {
   const now = Date.now();
@@ -117,7 +126,7 @@ async function traiterMessage(env, cfg, bot, m, contacts, lien, contexteCompte) 
     ON CONFLICT(id) DO UPDATE SET nom = COALESCE(NULLIF(?3, ''), nom), numero = COALESCE(?2, numero), user_id = COALESCE(?4, user_id), dernier_le = ?5, nb_messages = nb_messages + 1`)
     .bind(id, numero, nomWa, compte ? compte.id : null, now).run();
   const c = await env.DB.prepare(`SELECT * FROM wa_contacts WHERE id = ?`).bind(id).first();
-  if (!Number.isFinite(ts) || now - ts > FRAICHEUR_MS) return; // trop ancien : la fenêtre de 24 h est peut-être fermée, et la réponse n'aurait plus de sens
+  if (!Number.isFinite(ts) || now - ts > FRAICHEUR_MS) { await noterErreurBot(env, "message trop ancien (plus de 6 h) : pas de réponse"); return; } // trop ancien : la fenêtre de 24 h est peut-être fermée, et la réponse n'aurait plus de sens
   await marquerLu(env, cfg, msgId);
 
   const prenom = nomWa.split(" ")[0] || "";

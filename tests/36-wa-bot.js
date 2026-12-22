@@ -95,6 +95,7 @@ const textes = async (to) => (await envois()).filter((g) => g.type === "text" &&
   ok((await textes("2250303030303")).length === 0, "message de plus de 6 h (notification en retard) : pas de réponse");
   await poster(notif("2250404040404", "Bonjour", { numeroId: "999" })); await sleep(500);
   ok((await textes("2250404040404")).length === 0, "message pour un autre numéro : ignoré");
+  ok(sql("SELECT COUNT(*) n FROM erreurs WHERE lieu = 'whatsapp:bot' AND message LIKE '%attend 123456789012345%'")[0].n >= 1, "… et noté pour l'admin (identifiant reçu et attendu)");
   ok((await poster({ object: "whatsapp_business_account", entry: [{ changes: [{ field: "messages", value: { statuses: [{ id: "x", status: "delivered" }] } }] }] })).status === 200, "accusé de réception : 200, rien à faire");
 
   section("Contacts (admin) et vie privée");
