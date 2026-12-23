@@ -1027,7 +1027,31 @@ async function carteParrainage(defiler) {
   if (!box || !navigator.onLine) return;
   let p; try { p = await api("/api/me/parrainage"); } catch { return; }
   if (!p.actif || !box.isConnected) return;
-  const message = `Bonjour, je calcule les moyennes de mes élèves et je prépare mes fiches de résultats et mes fiches PNAPAS avec Fichéo, directement sur le téléphone. Ça fait gagner beaucoup de temps. Avec ce lien, tu peux l'essayer gratuitement pendant ${p.essaiTotal} jours : ${p.lien}`;
+  // Message d'invitation : tout ce que fait Fichéo, fiches de préparation en premier (la plus grande difficulté des enseignants). Sans prix.
+  const message = estBf()
+    ? `Collègue, tu passes encore des heures à calculer les moyennes à la main ? 😩
+
+Moi, j'utilise *Fichéo*, directement sur mon téléphone 📱
+🧮 Je saisis les notes : Fichéo calcule les totaux, les moyennes et les rangs tout seul
+📝 Les appréciations s'écrivent toutes seules
+🖨️ Les fiches de résultats sont prêtes à imprimer
+
+Plus d'erreurs de calcul, plus de soirées perdues.
+🎁 Essaie gratuitement pendant ${p.essaiTotal} jours, sans rien payer :
+👉 ${p.lien}`
+    : `Collègue, tu passes encore tes soirées à écrire tes fiches à la main ? 😩
+
+Moi, j'ai trouvé *Fichéo* : je prépare ma classe directement sur mon téléphone 📱
+
+✍️ *Fiches de leçon APC* du CP1 au CM2 : l'IA te propose les habiletés, la situation d'apprentissage et tout le déroulement. Tu relis, tu imprimes.
+📘 *Fiches pratiques PNAPAS* en français et en maths (CP1 au CE2), aussi avec l'IA
+📋 *Plans de session, test ASER, fiches de réflexion* PNAPAS prêts à imprimer
+🧮 *Notes et moyennes* : totaux, moyennes, rangs et appréciations calculés tout seuls
+📅 Présences, journal de classe, répartition mensuelle, tableau récapitulatif…
+
+Plus de nuits blanches, plus d'erreurs de calcul.
+🎁 Essaie gratuitement pendant ${p.essaiTotal} jours, sans rien payer :
+👉 ${p.lien}`;
   const recompense = p.joursMois === p.joursAn ? `<b>${dureeTexte(p.joursMois)} gratuit${p.joursMois > 1 ? "s" : ""}</b>`
     : `<b>${dureeTexte(p.joursMois)} gratuit</b> (${dureeTexte(p.joursAn)} s’il choisit l’année scolaire)`;
   box.innerHTML = `<b class="card-t">Inviter des collègues</b>
