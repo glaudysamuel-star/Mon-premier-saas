@@ -216,13 +216,13 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     }
 
     // Accès à vie (super-administrateur seulement) : toutes les fonctionnalités, fiches de leçon et aide par l'IA comprises,
-    // sans date de fin ; 20 classes. Retirable. Motif obligatoire, noté dans le journal. Les 5 propositions de l'IA par jour restent.
+    // sans date de fin. Le nombre de classes ne change pas (2, sauf réglage « Classes » de l'admin). Retirable. Motif obligatoire, noté dans le journal. Les 5 propositions de l'IA par jour restent.
     if (mu[2] === "vie" && method === "POST") {
       if (!estSuperAdmin(user)) return json({ error: "Réservé au super-administrateur." }, 403);
       const b = await lireCorps();
       const actif = b.actif === true, motif = texteCourt(b.motif, 3, 200);
       if (!motif) return json({ error: "Vérifiez les champs en rouge.", erreurs: { motif: "Indiquez un motif (3 à 200 caractères)." } }, 400);
-      if (actif) await db.prepare(`UPDATE users SET acces_vie = 1, classes_max = MAX(COALESCE(classes_max, 2), 20) WHERE id = ?`).bind(cible.id).run();
+      if (actif) await db.prepare(`UPDATE users SET acces_vie = 1 WHERE id = ?`).bind(cible.id).run();
       else await db.prepare(`UPDATE users SET acces_vie = 0 WHERE id = ?`).bind(cible.id).run();
       await journal(env, user, actif ? "utilisateur:vie" : "utilisateur:vie-retire", { user: cible.id, email: cible.email, motif });
       return json({ ok: true, aVie: actif });

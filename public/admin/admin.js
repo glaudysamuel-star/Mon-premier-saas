@@ -425,7 +425,7 @@ async function vueUtilisateur(id) {
   const bVie = $("#aVie");
   if (bVie) bVie.onclick = async () => {
     const v = await demander({ titre: u.aVie ? "Retirer l'accès à vie" : "Offrir l'accès à vie",
-      texte: u.aVie ? "Le compte revient à ses accès payés (année scolaire, formule, fiches)." : "Toutes les fonctionnalités de Fichéo, sans date de fin : impression illimitée, fiches de leçon APC et PNAPAS, aide par l'IA (5 propositions par jour), 20 classes.",
+      texte: u.aVie ? "Le compte revient à ses accès payés (année scolaire, formule, fiches)." : "Toutes les fonctionnalités de Fichéo, sans date de fin : impression illimitée, fiches de leçon APC et PNAPAS, aide par l'IA (5 propositions par jour). Le compte garde 2 classes.",
       champs: [{ nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Accès offert par le propriétaire" }], bouton: u.aVie ? "Retirer" : "Offrir à vie" });
     if (!v) return;
     try { await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/vie`, { method: "POST", body: JSON.stringify({ actif: !u.aVie, motif: v.motif }) });
