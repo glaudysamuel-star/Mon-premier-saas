@@ -20,7 +20,7 @@ const { ok, section, fin } = suite("06-parrainage");
 
     section("Lien personnel");
     const p1 = (await appel(E, "/api/me/parrainage")).j;
-    ok(p1.actif && /^[A-HJKMNP-Z2-9]{6}$/.test(p1.code) && p1.lien.endsWith("/?p=" + p1.code), `chaque enseignant a un code lisible et un lien (${p1.code})`);
+    ok(p1.actif && /^[A-HJKMNP-Z2-9]{6}$/.test(p1.code) && p1.lien.endsWith("/?p=" + p1.code + "&v=2"), `chaque enseignant a un code lisible et un lien (${p1.code})`);
     ok((await appel(E, "/api/me/parrainage")).j.code === p1.code, "le code ne change pas d'une visite à l'autre");
     ok(p1.essaiTotal === 18 && p1.essaiJours === 14 && p1.joursMois === 30 && p1.joursAn === 60, "règles de départ : 18 jours d'essai pour l'invité (14 + 4), 1 mois au parrain pour un carnet, 2 pour l'année scolaire");
     ok((await appel(A, "/api/parrainage/code/ZZZZZZ")).j.valide === false, "code inconnu : refusé");

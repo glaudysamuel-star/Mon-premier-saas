@@ -170,7 +170,7 @@ export async function vueParrainage(env, user, origine) {
   const s = await env.DB.prepare(`SELECT COUNT(*) AS inscrits, SUM(CASE WHEN statut IN ('recompense', 'attente') THEN 1 ELSE 0 END) AS abonnes,
       COALESCE(SUM(CASE WHEN statut = 'recompense' THEN jours ELSE 0 END), 0) AS jours,
       COALESCE(SUM(CASE WHEN statut = 'attente' THEN jours ELSE 0 END), 0) AS attente FROM parrainages WHERE parrain_id = ?`).bind(user.id).first();
-  return { actif: true, code, lien: `${origine}/?p=${code}`, inscrits: s.inscrits || 0, abonnes: s.abonnes || 0, joursGagnes: s.jours || 0,
+  return { actif: true, code, lien: `${origine}/?p=${code}&v=2`, /* v : à changer quand l'aperçu (image, slogan) change, sinon WhatsApp garde l'ancien en mémoire */ inscrits: s.inscrits || 0, abonnes: s.abonnes || 0, joursGagnes: s.jours || 0,
     joursAttente: s.attente || 0, aPaye: await aPaye(env, user.id),
     joursMois: cfg.joursMois, joursAn: cfg.joursAn, bonusEssai: cfg.bonusEssai, essaiJours: ESSAI_JOURS, essaiTotal: ESSAI_JOURS + cfg.bonusEssai };
 }
