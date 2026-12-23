@@ -124,14 +124,14 @@ function module() {
 
     section("Du CP1 au CE2 (PNAPAS en maths, fiches de leçon ailleurs, français compris), classe sans niveau et accès expiré");
     await p.goto(`${B}/app/#/classe/${idCp}`); await p.waitForSelector("#niveau");
-    ok(/sauf les mathématiques/.test(await p.textContent(`a[href="#/classe/${idCp}/lecons"]`)) && await p.isVisible(`a[href="#/classe/${idCp}/plans"]`), "classe de CP1 : carte « Fiches de leçon » (sauf maths) et plans de session");
+    ok(/PNAPAS en français et en maths/.test(await p.textContent(`a[href="#/classe/${idCp}/lecons"]`)) && await p.isVisible(`a[href="#/classe/${idCp}/plans"]`), "classe de CP1 : carte « Fiches de leçon » (sauf maths) et plans de session");
     ok(await p.isVisible(`a[href="#/classe/${idCp}/aser"]`) && await p.isVisible(`a[href="#/classe/${idCp}/reflexions"]`) && !(await p.$("#noteApc")), "classe de CP1 : test ASER et fiches de réflexion présents");
     await p.selectOption("#niveau", "CM2"); await p.waitForSelector("#noteApc");
     ok(!(await p.$(`a[href="#/classe/${idCp}/plans"]`)) && await p.isVisible(`a[href="#/classe/${idCp}/lecons"]`), "niveau changé en CM2 : les cartes changent aussitôt");
     await p.selectOption("#niveau", "CP1"); await p.waitForSelector(`a[href="#/classe/${idCp}/plans"]`);
     await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon"); await p.click("#newLecon"); await p.waitForSelector("#lcDisc");
     const optsCp = await p.$$eval("#lcDisc option", (o) => o.map((x) => x.value));
-    ok(optsCp.includes("lecture") && !optsCp.includes("maths") && ["edhc", "aec", "eps"].every((k) => optsCp.includes(k)), "fiche de leçon en CP1 : le français (lecture…), EDHC, AEC, EPS, pas les maths" + " [" + optsCp.join() + "]");
+    ok(optsCp.includes("lecture") && optsCp.includes("maths") && !optsCp.includes("ecriture") && ["edhc", "aec", "eps"].every((k) => optsCp.includes(k)), "fiche de leçon en CP1 : le français (lecture-écriture…), les maths, EDHC, AEC, EPS (pas d'écriture à part)" + " [" + optsCp.join() + "]");
     await p.goto(`${B}/app/#/classe/${idSans}/lecons`); await p.waitForSelector(".alert");
     ok(/Indiquez d’abord le niveau/.test(await p.textContent(".alert")), "classe sans niveau : message clair");
     sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:2'`);

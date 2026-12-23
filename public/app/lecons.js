@@ -13,11 +13,18 @@
 "use strict";
 
 const LC_NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"]; // modèle APC : tout le primaire (au CP et au CE, hors maths)
-// Au CP et au CE, les mathématiques se font en PNAPAS (plans de session) : pas de fiche de leçon pour elles.
-// Le français (lecture, expression, exploitation de texte, poésie) a sa fiche de leçon depuis le 23/12/2026 (demande du propriétaire).
-const LC_PNAPAS = ["maths"];
+// Au CP et au CE, le français et les mathématiques suivent le PNAPAS : la fiche devient une « fiche pratique PNAPAS »
+// (même saisie ; titre, rubriques et aide par l'IA sur le modèle PNAPAS), depuis le 23/12/2026 (demande du propriétaire).
+// L'écriture a sa propre fiche au CE (au CP, elle fait partie de la lecture-écriture).
+const LC_PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths"];
 const lcCpCe = (niv) => /^C[PE][12]$/.test(niv || "");
-const lcMatieres = (niv) => (lcCpCe(niv) ? rpMatieres(niv).filter(([k]) => !LC_PNAPAS.includes(k)) : rpMatieres(niv));
+const lcPnapas = (niv, k) => lcCpCe(niv) && LC_PNAPAS.includes(k);
+const lcMatieres = (niv) => {
+  const m = rpMatieres(niv);
+  if (!/^CE[12]$/.test(niv || "")) return m;
+  const i = m.findIndex(([k]) => k === "ee") + 1;
+  return [...m.slice(0, i), ["ecriture", "ÉCRITURE"], ...m.slice(i)];
+};
 const LC_MAX = 120; // fiches par classe (le document de la classe reste léger)
 const LC_HAB_MAX = 8, LC_DER_MAX = 15;
 const LC_LIM = { lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
@@ -27,7 +34,7 @@ const LC_STRAT = ["TC", "TI", "TG", "TPE"];
 
 const leconsDe = (d) => (d.lecons = d.lecons || []);
 const lcTri = (l) => l.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.creeLe - a.creeLe);
-const lcNomDisc = (niv, k) => { const m = rpMatieres(niv).find(([x]) => x === k); return m ? m[1] : ""; };
+const lcNomDisc = (niv, k) => { const m = lcMatieres(niv).find(([x]) => x === k); return m ? m[1] : ""; };
 const lcMinus = (t) => (t ? t[0] + t.slice(1).toLowerCase() : "");
 const lcAujourdhui = () => new Date(heureFiable().now).toISOString().slice(0, 10);
 
@@ -61,7 +68,7 @@ const lcLecon = (d, f) => (f.leconAuto ? lcGuide(d, f) : f.lecon || "");
 const lcAuto = (f, k) => f[k + "Auto"] === true || (f[k + "Auto"] === undefined && !f[k]);
 const LC_MATERIEL = {
   poesie: "Texte du poème au tableau, cahiers de poésie", lecture: "Livres de lecture, texte au tableau, ardoises",
-  eo: "Images ou planche illustrée, tableau, craie", ee: "Cahiers d’expression écrite, tableau, craie",
+  eo: "Images ou planche illustrée, tableau, craie", ecriture: "Tableau réglé, ardoises, craie, cahiers d’exercices", ee: "Cahiers d’expression écrite, tableau, craie",
   et1: "Texte au tableau, ardoises, cahiers d’exercices", et2: "Texte au tableau, ardoises, cahiers d’exercices",
   sciences: "Planches illustrées, objets réels, ardoises, craie", hg: "Carte murale, planches illustrées, ardoises",
   edhc: "Images illustrées, tableau, ardoises", aec: "Matériel de dessin et de bricolage, modèle à reproduire",
@@ -107,7 +114,7 @@ function renderLecons(id) {
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data, niv = niveauClasse(d), liste = lcTri(leconsDe(d));
   const head = `<a href="#/classe/${id}" class="btn btn-text back">${ic("back")} ${esc(d.classe || "Ma classe")}</a>
-    <div class="page-head"><div><h1>Fiches de leçon</h1><p class="muted">Modèle APC du CM1 et du CM2. Choisissez la discipline : Fichéo remplit la date, le niveau, la semaine et la leçon du guide.</p></div></div>`;
+    <div class="page-head"><div><h1>Fiches de leçon</h1><p class="muted">${lcCpCe(niv) ? "Fiches pratiques PNAPAS en français et en mathématiques, modèle APC pour les autres matières." : "Modèle APC du CM1 et du CM2."} Choisissez la discipline : Fichéo remplit la date, le niveau, la semaine et la leçon du guide.</p></div></div>`;
   if (lcRefus(id, niv)) { setView(head + lcRefus(id, niv)); return; }
   setView(`${head}
     ${liste.map((f) => {
@@ -165,7 +172,7 @@ function renderLecon(id, lid) {
     <section class="card"><div id="lcHab"></div><button class="btn btn-text" id="addHab">${ic("plus")} Ligne</button></section>
     <datalist id="lc-hab">${["Identifier", "Nommer", "Connaître", "Lire", "Écrire", "Dire", "Produire", "Utiliser", "Appliquer", "Expliquer"].map((x) => `<option value="${x}">`).join("")}</datalist>
     <datalist id="lc-strat">${LC_STRAT.map((x) => `<option value="${x}">`).join("")}</datalist>
-    <h2 class="part">Situation d’apprentissage</h2>
+    <h2 class="part" id="lcSitT">${lcSitLabel(niv, f.discipline)}</h2>
     <section class="card"><textarea class="input" rows="4" id="lcSit" maxlength="${LC_LIM.situation}" placeholder="Ex. Les élèves du CP1 sont en leçon de…">${esc(f.situation)}</textarea></section>
     <h2 class="part">Déroulement</h2>
     <div id="lcDer"></div><button class="btn btn-text" id="addDer">${ic("plus")} Étape</button>
@@ -178,6 +185,7 @@ function renderLecon(id, lid) {
     if (aussiLecon) $("#lcLecon").value = l;
     $("#lcLecon").placeholder = g ? "" : "Écrivez la leçon";
     $("#lcTitre").textContent = l || "Nouvelle fiche";
+    $("#lcSitT").textContent = lcSitLabel(niv, x.discipline);
     $("#lcSous").textContent = [lcMinus(lcNomDisc(niv, x.discipline)), x.date ? dateCourte(x.date) : "", s ? `semaine ${s}` : ""].filter(Boolean).join(" · ");
     const aide = $("#lcAide");
     if (!s) aide.innerHTML = "Choisissez la semaine : Fichéo retrouvera la leçon du guide.";
@@ -303,6 +311,9 @@ async function lcIA(id, lid, niv, fiche, save, redessiner) {
   dessiner(etat.restantes);
 }
 
+// En français PNAPAS, la rubrique porte sur le support et la mise en situation ; en maths, c'est la situation d'apprentissage
+const lcSitLabel = (niv, k) => (lcPnapas(niv, k) && k !== "maths" ? "Support et mise en situation" : "Situation d’apprentissage");
+
 // ---------- Fiche à imprimer (A4 portrait) ----------
 function ficheLecon(d, f) {
   const niv = niveauClasse(d), s = lcSemaine(d, f);
@@ -311,19 +322,19 @@ function ficheLecon(d, f) {
   const habs = (hab.length ? hab : [{}, {}, {}]).map((x) => `<tr><td class="lc-hab">${t(x.h)}</td><td>${t(x.c)}</td></tr>`).join("");
   const der = f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
   const ders = (der.length ? der : LC_PHASES.map((phase) => ({ phase }))).map((x) => `<tr><td class="lc-phase">${t(x.phase)}</td><td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}</td></tr>`).join("");
-  const l = (a, b) => `<th>${a}</th><td>${b}</td>`;
-  return `<div class="lc-cadre"><div class="lc-t1">FICHE DE LEÇON</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}</div></div>
+  const l = (a, b) => `<th>${a}</th><td>${b}</td>`, pn = lcPnapas(niv, f.discipline);
+  return `<div class="lc-cadre"><div class="lc-t1">${pn ? "FICHE PRATIQUE PNAPAS" : "FICHE DE LEÇON"}</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}</div></div>
     <table class="lc-head"><colgroup><col style="width:24%"><col style="width:44%"><col style="width:3%"><col style="width:13%"><col style="width:16%"></colgroup>
       <tr>${l("Leçon", t(lcLecon(d, f)))}<td class="lc-gris" rowspan="4"></td>${l("Date", dateFr(f.date))}</tr>
       <tr>${l("Séance", t(lcSeance(d, f)))}${l("Niveau", esc(niv))}</tr>
       <tr>${l("Matériel", t(lcMateriel(f)))}${l("Semaine", s ? String(s).padStart(2, "0") : "")}</tr>
       <tr>${l("Documentation", t(f.documentation))}${l("Durée", t(f.duree))}</tr></table>
-    <h2 class="lc-h">Tableau des habiletés et des contenus</h2>
+    <h2 class="lc-h">${pn ? "Contenus" : "Tableau des habiletés et des contenus"}</h2>
     <table class="lc-t"><colgroup><col style="width:18%"><col></colgroup><thead><tr><th>Habiletés</th><th>Contenus</th></tr></thead><tbody>${habs}</tbody></table>
-    <p class="lc-sit"><b>Situation d’apprentissage :</b> ${t(f.situation)}</p>
+    <p class="lc-sit"><b>${lcSitLabel(niv, f.discipline)} :</b> ${t(f.situation)}</p>
     <h2 class="lc-h">DÉROULEMENT</h2>
     <table class="lc-t lc-der-t"><colgroup><col style="width:17%"><col style="width:36%"><col style="width:8%"><col style="width:39%"></colgroup>
-      <thead><tr><th>PHASES DIDACTIQUES / ÉTAPES</th><th>ACTIVITÉS DE L’ENSEIGNANT</th><th>ST. PÉD.</th><th>ACTIVITÉS DES ÉLÈVES</th></tr></thead><tbody>${ders}</tbody></table>`;
+      <thead><tr><th>PHASES DIDACTIQUES / ÉTAPES</th><th>ACTIVITÉS DE L’ENSEIGNANT${pn ? ".E" : ""}</th><th>ST. PÉD.</th><th>ACTIVITÉS DES ${pn ? "APPRENANT.E.S" : "ÉLÈVES"}</th></tr></thead><tbody>${ders}</tbody></table>`;
 }
 
 function renderLeconFiche(id, lid) {
@@ -334,7 +345,7 @@ function renderLeconFiche(id, lid) {
   document.body.classList.add("print-mode");
   setView(`<div class="no-print">
       <a href="#/classe/${id}/lecon/${lid}" class="btn btn-text back">${ic("back")} Fiche de leçon</a>
-      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">Fiche de leçon, A4 portrait.</p></div></div>
+      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">${lcPnapas(niveauClasse(c.data), f.discipline) ? "Fiche pratique PNAPAS" : "Fiche de leçon"}, A4 portrait.</p></div></div>
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
       <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>. Format A4, orientation portrait.</p>
     </div>

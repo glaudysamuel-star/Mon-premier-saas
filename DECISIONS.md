@@ -641,3 +641,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Demande du propriétaire : les enseignants du CP et du CE doivent pouvoir imprimer une fiche de leçon de lecture / français.
 - Le français (poésie, lecture, expression orale et écrite, exploitation de texte) est ajouté aux fiches de leçon du CP et du CE, avec l'aide par l'IA. Les mathématiques restent en plans de session (PNAPAS) : `LC_PNAPAS` (app) et `IA_PNAPAS` (serveur) ne contiennent plus que `maths`.
 - Les plans de session, le test ASER et les fiches de réflexion restent au CP et au CE comme avant.
+
+## 23/12/2026 — Fiches pratiques PNAPAS (français et maths, CP–CE) avec l'aide par l'IA
+- Demande du propriétaire, avec les fiches pratiques PNAPAS de CE2 (lecture, expression orale, expression écrite, poésie, écriture, grammaire-conjugaison, maths acquisition et renforcement) et des fiches de maths de CP2.
+- Au CP et au CE, la fiche de leçon d'une matière de français ou des maths devient une « fiche pratique PNAPAS » : même saisie, titre et rubriques PNAPAS à l'impression (« Contenus », « Support et mise en situation » en français, « Situation d'apprentissage » en maths, enseignant.e / apprenant.e.s).
+- Les maths sont de nouveau proposées au CP et au CE (séance d'acquisition systématique ou de renforcement). L'écriture a sa discipline à part au CE1 et au CE2 (au CP, elle reste dans la lecture-écriture).
+- L'IA a un second modèle (SYSTEME_PNAPAS) avec les séances types et les étapes de chaque discipline (Je fais / Nous faisons / Tu fais, Calculine, Recherche, Validation, Je suis capable…). Seule la forme des fiches est décrite : aucun texte des documents n'est recopié dans le code ni dans le dépôt. Les matières d'éveil gardent le modèle APC.

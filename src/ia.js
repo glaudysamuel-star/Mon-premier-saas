@@ -1,4 +1,5 @@
-// Fichéo — aide par l'IA pour les fiches de leçon APC (du CP1 au CM2 ; au CP et au CE, hors maths).
+// Fichéo — aide par l'IA pour les fiches de leçon : modèle APC (CM1, CM2, et matières d'éveil au CP et au CE)
+// et modèle PNAPAS « fiche pratique » au CP et au CE pour le français et les mathématiques (depuis le 23/12/2026).
 // L'appel part du serveur uniquement, avec le kit officiel d'Anthropic (@anthropic-ai/sdk) ; la clé est un secret chiffré
 // de l'admin (réglage « ia.anthropic.cle »), jamais envoyée au navigateur ni écrite dans un journal.
 // Modèle choisi par le propriétaire (20/12/2026) : Claude Haiku 5.5, le moins cher. Réponse en JSON imposé (structured outputs, output_config.format),
@@ -8,12 +9,15 @@ import Anthropic from "@anthropic-ai/sdk";
 export const IA_MODELE = "claude-haiku-5-5";
 export const IA_PAR_JOUR = 5; // fiches générées au plus par enseignant et par jour (choix du propriétaire)
 export const IA_NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
-// Au CP et au CE, le français et les mathématiques se font en PNAPAS : pas de fiche de leçon APC pour ces matières
-export const IA_PNAPAS = ["maths"]; // français ouvert au CP et au CE depuis le 23/12/2026
+// Au CP et au CE, le français et les mathématiques suivent le PNAPAS : l'IA y rédige une « fiche pratique » PNAPAS
+// (étapes « Je fais / Nous faisons / Tu fais », séances types de chaque discipline), d'après les fiches fournies par le propriétaire.
+export const IA_PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths"];
+export const IA_CE_SEUL = ["ecriture"]; // écriture : discipline à part au CE (au CP, elle fait partie de la lecture-écriture)
+export const estPnapas = (niveau, discipline) => /^C[PE][12]$/.test(niveau) && IA_PNAPAS.includes(discipline);
 // Mêmes disciplines et mêmes limites que l'application (public/app/repartition.js et lecons.js)
 export const IA_DISCIPLINES = {
   poesie: "Poésie", lecture: "Lecture", eo: "Expression orale", ee: "Expression écrite", et1: "Exploitation de texte 1",
-  et2: "Exploitation de texte 2", sciences: "Sciences", hg: "Histoire-géographie", edhc: "EDHC", aec: "AEC", maths: "Mathématiques", eps: "EPS",
+  et2: "Exploitation de texte 2", ecriture: "Écriture", sciences: "Sciences", hg: "Histoire-géographie", edhc: "EDHC", aec: "AEC", maths: "Mathématiques", eps: "EPS",
 };
 const LIM = { lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
 const HAB_MAX = 8, DER_MAX = 15;
@@ -30,7 +34,7 @@ export function lireDemande(b) {
   if (!IA_NIVEAUX.includes(niveau)) return { erreur: "Les fiches de leçon APC sont pour les classes du CP1 au CM2." };
   const discipline = String(b.discipline || "");
   if (!Object.prototype.hasOwnProperty.call(IA_DISCIPLINES, discipline)) return { erreur: "Choisissez la discipline." };
-  if (/^C[PE]/.test(niveau) && IA_PNAPAS.includes(discipline)) return { erreur: "Au CP et au CE, les mathématiques se préparent avec les plans de session (PNAPAS)." };
+  if (IA_CE_SEUL.includes(discipline) && !/^CE[12]$/.test(niveau)) return { erreur: "L'écriture a sa fiche au CE1 et au CE2. Au CP, choisissez la lecture-écriture." };
   const d = { niveau, discipline };
   for (const k of ["lecon", "seance", "materiel", "documentation", "duree"]) d[k] = ligne(b[k], LIM[k]);
   if (d.lecon.length < 3) return { erreur: "Écrivez d'abord la leçon." };
@@ -39,7 +43,7 @@ export function lireDemande(b) {
   return { demande: d };
 }
 
-const SYSTEME = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CM2) à préparer leurs fiches de leçon selon l'approche par les compétences (APC) des programmes éducatifs et guides d'exécution de la DPFC. Au CM1 et au CM2, toutes les matières suivent l'APC ; au CP et au CE, toutes les matières sauf les mathématiques (qui suivent le PNAPAS). Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
+const SYSTEME = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CM2) à préparer leurs fiches de leçon selon l'approche par les compétences (APC) des programmes éducatifs et guides d'exécution de la DPFC. Au CM1 et au CM2, toutes les matières suivent l'APC ; au CP et au CE, les matières d'éveil (EDHC, AEC, EPS, sciences, histoire-géographie) aussi. Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
 
 À partir de l'en-tête de la fiche, rédige en français simple et correct :
 1. Le tableau des habiletés et des contenus : 3 à 6 lignes. Chaque habileté est un verbe à l'infinitif avec une majuscule (par exemple Identifier, Connaître, Expliquer, Utiliser, Appliquer, Produire). Le contenu dit précisément sur quoi porte l'habileté, pour cette leçon et cette séance.
@@ -49,6 +53,40 @@ const SYSTEME = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 
 Règles :
 - Respecte la durée indiquée et le niveau de la classe.
 - N'invente aucune référence : pas de manuel, de page, de numéro d'exercice ou de document officiel qui n'est pas dans l'en-tête.
+- Pas de nom de personne réelle ; pour un exemple, utilise des prénoms courants en Côte d'Ivoire.
+- Si l'en-tête est vague, reste général plutôt que d'inventer des détails.
+- L'enseignant relira et corrigera ta proposition avant de l'imprimer.`;
+
+// Modèle PNAPAS (CP et CE, français et maths) : structure des fiches pratiques PNAPAS fournies par le propriétaire (23/12/2026).
+// Seule la forme est décrite ici (phases, étapes, séances types) : aucun texte des fiches n'est recopié.
+const PNAPAS_DISC = {
+  lecture: `Séances types de la lecture (30 min) :
+- en révision ou au début de l'apprentissage, par séquence de sons ou de groupes de lettres : 1) lecture et écriture de lettres, de groupes de lettres et de syllabes ; 2) lecture et écriture de mots et de phrases ; 3) fluidité (lecture du texte à voix haute) ; 4) lecture-compréhension ;
+- pour un texte d'un thème : 1) lecture-prononciation (mots difficiles puis phrases du texte) ; 2) fluidité 1 ; 3) fluidité 2 (avec l'explication des mots difficiles et les références du texte) ; 4) lecture-compréhension (lecture silencieuse, questions orales, vérification des hypothèses, discussion autour d'un sujet du texte, questions écrites).
+Étapes habituelles : Présentation (routine de lecture avec la bande de lecture ou le tableau de formation de syllabes ou de mots, rappel, mise en situation par l'observation de l'illustration, émission d'hypothèses), Développement (prononciation des mots difficiles, lecture de mots, lecture de phrases, formation de syllabes ou de mots, lecture courante du texte, explication des mots difficiles…), Évaluation (exercices : lire des mots ou des phrases, écrire sous la dictée-flash, répondre par écrit).
+Chaque étape d'apprentissage suit le modelage « Je fais » (l'enseignant montre et lit, deux fois), « Nous faisons » (l'enseignant fait avec la classe), « Tu fais » (chaque élève fait seul, l'enseignant passe dans les rangs et aide : feed-back correctif).`,
+  eo: `Séances types de l'expression orale (6 séances de 30 min par séquence) : 1) découverte de la bande dessinée (compréhension du sens général, identification des mots et expressions de la situation de communication) ; 2) prononciation et explication des mots et expressions ; 3) fixation des mots et expressions (amorce) ; 4) fixation (suite et fin) ; 5) transfert des acquis, 1re partie (nouvelle situation, production de dialogues en groupes, mise en scène, appréciation des jeux scéniques, correction des erreurs) ; 6) transfert des acquis, 2e partie (autre situation).
+Étapes habituelles : Présentation (rappel, mise en situation), Développement (selon la séance : compréhension du sens général, identification, prononciation, explication par monstration, mime ou mise en situation, utilisation dans des phrases, présentation de la situation, production et mise en scène des dialogues, appréciation, correction), Évaluation (exercices oraux).`,
+  ee: `Séances types de l'expression écrite (6 séances de 30 min par séquence) : 1) recensement des moyens linguistiques (lecture silencieuse d'un texte, relevé des mots et expressions, synthèse) ; 2) et 3) explication et utilisation des moyens linguistiques (chaque mot expliqué par une phrase du texte, une démonstration, puis une phrase écrite par chaque élève) ; 4) production écrite (découverte du sujet, rappel des règles de production, rédaction dans le cahier de recherches puis mise au propre) ; 5) compte-rendu des productions (remarques générales, correction collective des erreurs récurrentes, exercices de renforcement) ; 6) correction individuelle (amélioration des productions).
+Étapes habituelles : Présentation (rappel, mise en situation), Développement, Évaluation (exercices écrits sur l'ardoise ou dans le cahier).`,
+  poesie: `Séances types de la poésie (4 séances de 25 min par poème) : 1) découverte du poème (diction magistrale, lecture du poème, questions de compréhension générale, explication des mots difficiles, expression des ressentis) ; 2) étude technique et mémorisation ; 3) diction du poème ; 4) production.
+Étapes habituelles : Présentation (rappel : un élève dit un poème connu ; mise en situation), Développement, Évaluation (dire le poème, donner son avis).`,
+  ecriture: `Séances types de l'écriture (2 séances de 25 min par lettre) : 1) entraînement (découverte de la lettre en minuscule et en majuscule, tracé du modèle dans l'espace, tracé au tableau et sur les ardoises en rythmant, tracé dans une réglure) ; 2) écriture dans les cahiers d'exercices.
+Étapes habituelles : Présentation (rappel, mise en situation), Développement, Évaluation (exercice sur les ardoises ou dans le cahier).`,
+  et: `Séance type de l'exploitation de texte (grammaire, conjugaison, vocabulaire ou orthographe ; une séance de 30 min) : Présentation (rappel de la notion précédente, mise en situation concrète), Développement (lecture d'un corpus de phrases ; repérage et isolement de la notion à l'étude ; fixation de la notion : nom de la notion, répétition, écriture, autres exemples construits ; règle), Évaluation (exercices d'application).`,
+  maths: `Séance d'acquisition systématique (45 min) : Présentation — Calculine (routine de comptage par bonds sur la bande numérique ou la droite numérique, ou calcul rapide/mental, procédé La Martinière sur les ardoises), Prérequis (exercice court sur la notion utile), Situation d'apprentissage (observation de l'image du manuel, « Que veulent faire les personnages ? », annonce de ce qu'on va faire) ; Développement — Recherche (consignes à exécuter individuellement puis échange avec le voisin ou en groupe : TI puis TG), Présentation des productions (un élève présente, explique sa démarche et justifie : « Comment as-tu fait ? Comment sais-tu que ta réponse est juste ? »), Validation (la classe se prononce, l'élève qui s'est trompé retrouve son erreur), Fixation (titre de la séance, point essentiel, exercice de fixation) ; Je fais le point (synthèse : « Qu'avons-nous appris aujourd'hui ? Comment a-t-on fait ? ») ; Évaluation — Je suis capable (exercice individuel, correction collective puis individuelle).
+Séance de renforcement (30 min), si la séance l'indique : Calculine, Rappel, Exercices (présentation de deux exercices, production individuelle), Correction (présentation, justification, validation).`,
+};
+const SYSTEME_PNAPAS = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CE2) à préparer leurs fiches pratiques PNAPAS (Programme national d'amélioration des apprentissages scolaires), en français et en mathématiques. Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
+
+À partir de l'en-tête de la fiche, rédige en français simple et correct, sur le modèle des fiches pratiques PNAPAS :
+1. Les contenus de la séance : 2 à 5 lignes. Chaque ligne a un verbe à l'infinitif avec une majuscule (habilete, par exemple Lire, Écrire, Prononcer, Expliquer, Identifier, Utiliser, Décomposer, Comparer) et le contenu précis de la séance (par exemple « des mots et des phrases »).
+2. La situation d'apprentissage (en mathématiques) ou le support et la mise en situation (en français) : 2 à 4 phrases proches de la vie des élèves ivoiriens, qui disent ce que la classe va faire.
+3. Le déroulement : 6 à 14 lignes, une par étape, dans l'ordre des phases Présentation, Développement et Évaluation. Le champ « phase » donne la phase puis l'étape, par exemple « Développement – Lecture de mots ». Pour une étape menée en « Je fais / Nous faisons / Tu fais », écris les trois temps dans la même ligne, chacun sur sa propre ligne qui commence par « Je fais : », « Nous faisons : » ou « Tu fais : », aussi bien pour l'enseignant que pour les élèves, et mets la stratégie « TC/TI ». Une consigne particulière à toute l'étape peut finir par une ligne « NB : … ». Pour chaque étape : les activités de l'enseignant (consignes et questions précises, entre guillemets quand il parle), la stratégie pédagogique (TC pour le travail collectif, TI pour le travail individuel, TG pour le travail de groupe) et les activités des élèves (réponses et productions attendues, au pluriel : « Lisent… », « Écrivent… »).
+
+Règles :
+- Respecte la durée indiquée et le niveau de la classe ; la séance doit tenir dans ce temps.
+- N'invente aucune référence : pas de page de manuel, de numéro d'exercice, de texte d'auteur ou de document officiel qui n'est pas dans l'en-tête. Si un texte ou un poème est nécessaire et n'est pas donné, écris « le texte du livre » ou « le poème étudié » sans le recopier ni l'inventer.
 - Pas de nom de personne réelle ; pour un exemple, utilise des prénoms courants en Côte d'Ivoire.
 - Si l'en-tête est vague, reste général plutôt que d'inventer des détails.
 - L'enseignant relira et corrigera ta proposition avant de l'imprimer.`;
@@ -73,7 +111,9 @@ const SCHEMA = {
 };
 
 function message(d) {
+  const pn = estPnapas(d.niveau, d.discipline);
   return [
+    pn ? `Modèle : fiche pratique PNAPAS de ${IA_DISCIPLINES[d.discipline].toLowerCase()}` : "Modèle : fiche de leçon APC",
     `Niveau : ${d.niveau}`,
     `Discipline : ${IA_DISCIPLINES[d.discipline]}`,
     `Leçon : ${d.lecon}`,
@@ -82,6 +122,7 @@ function message(d) {
     d.documentation ? `Documentation : ${d.documentation}` : null,
     d.duree ? `Durée : ${d.duree}` : "Durée : non précisée",
     d.semaine ? `Semaine de l'année scolaire : ${d.semaine}` : null,
+    pn ? `\nRepères pour cette discipline :\n${PNAPAS_DISC[/^et/.test(d.discipline) ? "et" : d.discipline]}` : null,
   ].filter(Boolean).join("\n");
 }
 
@@ -114,7 +155,7 @@ export async function genererLecon(env, cle, d) {
       max_tokens: 16000,
       thinking: { type: "adaptive" },
       output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
-      system: SYSTEME,
+      system: estPnapas(d.niveau, d.discipline) ? SYSTEME_PNAPAS : SYSTEME,
       messages: [{ role: "user", content: message(d) }],
     });
   } catch (e) {
