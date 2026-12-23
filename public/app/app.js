@@ -504,7 +504,8 @@ const prixAnneeCourt = () => (state.config && state.config.promo && state.config
 // ---------- Impression : autorisée, avec mention d'essai, ou verrouillée ----------
 // Appelée par chaque écran « Fiche à imprimer » (ASER, plan de session, réflexion), après l'affichage.
 const RAISONS = {
-  get expire() { return ["Votre essai gratuit est terminé", `Votre fiche est prête et enregistrée. Pour l’imprimer : toute l’année scolaire pour ${prixAnnee()}, ou 10 fiches pour 500 F.`]; },
+  // Ancien abonné (abonnement fini, pas renouvelé) : la fiche reste floutée comme après l'essai, avec un message qui parle de l'abonnement
+  get expire() { const a = state.acces || {}; return [a.abonneJusqua ? "Votre abonnement est terminé" : "Votre essai gratuit est terminé", `Votre fiche est prête et enregistrée. Pour l’imprimer${a.abonneJusqua ? " à nouveau" : ""} : toute l’année scolaire pour ${prixAnnee()}, ou 10 fiches pour 500 F.`]; },
   essaiLecon: ["Essai gratuit : une fiche de leçon par matière", "Vous avez déjà imprimé votre fiche d’essai dans cette matière. Pour imprimer celle-ci, choisissez une formule."],
   lecon: ["Les fiches de leçon ont leur propre formule", "Votre fiche est prête et enregistrée. Pour l’imprimer : formule « Fiches de leçon + IA » au mois, ou une fiche de leçon à l’unité."],
   nouveau: ["Terminez votre inscription", "Votre essai gratuit de 14 jours commence à la fin de l’inscription."],
