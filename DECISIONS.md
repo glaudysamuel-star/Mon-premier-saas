@@ -687,3 +687,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 23/12/2026 — Ancien abonné qui ne renouvelle pas
 - Demande du propriétaire : après le premier abonnement, sans renouvellement, les fiches sont floutées. C’était déjà le cas (statut « expire » : aperçu flouté, filigrane au nom et au numéro, aperçu terminé après 30 s, impression bloquée, décidé à partir des dates envoyées par le serveur). Seul le message changeait : « Votre abonnement est terminé » au lieu de « Votre essai gratuit est terminé » quand le compte a eu un abonnement (`abonneJusqua` passé).
+
+## 23/12/2026 — Page « Installez Fichéo » après l’inscription
+- Demande du propriétaire : beaucoup d’enseignants ne retrouvaient plus Fichéo (pas d’icône, il fallait retrouver le lien). Juste après l’inscription, sur un téléphone où Fichéo n’est pas installé, une page plein écran « Dernière étape : installez Fichéo sur votre téléphone » (`#/installer-app`). Android : bouton « Installer Fichéo » quand Chrome le permet (beforeinstallprompt), sinon les 3 gestes ; iPhone : les 3 gestes dans Safari ; navigateur de Facebook, Instagram… : ouvrir dans Chrome ou Safari, bouton « Copier le lien ». « Continuer sans installer » reste possible.
+- La page revient à la connexion (Google) sur un téléphone sans l’application, au plus une fois par jour. Pas de page sur ordinateur ni dans l’application installée. La connexion se fait avec Google (pas de lien par e-mail dans Fichéo) : la page suit donc l’inscription et la connexion.

@@ -318,7 +318,8 @@ function onLogin({ user, acces }) {
   localStorage.setItem("ficheo:user", JSON.stringify(user));
   loadStore(); renderUser(); setSync();
   toast(`Bonjour ${user.name || ""} !`);
-  location.hash = "#/"; render(); sync();
+  if (user.onboarded) allerInstaller("#/", true); else location.hash = "#/";
+  render(); sync();
 }
 
 async function logout() {
@@ -448,10 +449,12 @@ const estMobile = () => estIOS() || /Android/i.test(navigator.userAgent);
 const installPossible = () => !estInstalle() && (!!invitInstall || estMobile());
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault(); invitInstall = e;
+  if (location.hash === "#/installer-app" && state.user?.onboarded) return render();
   if (!$("#installCard") && (!location.hash || location.hash === "#/") && state.user?.onboarded) render();
 });
 window.addEventListener("appinstalled", () => {
   invitInstall = null; $("#installCard")?.remove(); $("#installCompte")?.remove();
+  if (location.hash === "#/installer-app") { const z = $("#instPage"); if (z) z.innerHTML = installFait(); brancherInstallPage(); }
   toast("Fichéo est installé : retrouvez son icône sur l’écran d’accueil.");
 });
 
@@ -477,11 +480,11 @@ async function installer() {
   guideInstaller();
 }
 // Les gestes à faire soi-même (iPhone, ou navigateur qui ne propose pas l'installation directe)
+const etapesInstaller = (ios = estIOS()) => ios
+  ? [["share", "Touchez le bouton <b>Partager</b>, en bas de l’écran dans Safari (le carré avec une flèche)."], ["plussq", "Faites défiler et touchez <b>Sur l’écran d’accueil</b>."], ["check", "Touchez <b>Ajouter</b>, en haut à droite."]]
+  : [["dots", "Touchez les <b>trois points ⋮</b>, en haut à droite de Chrome."], ["phone", "Touchez <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>."], ["check", "Confirmez avec <b>Installer</b> ou <b>Ajouter</b>."]];
 function guideInstaller() {
-  const ios = estIOS();
-  const etapes = ios
-    ? [["share", "Touchez le bouton <b>Partager</b>, en bas de l’écran dans Safari (le carré avec une flèche)."], ["plussq", "Faites défiler et touchez <b>Sur l’écran d’accueil</b>."], ["check", "Touchez <b>Ajouter</b>, en haut à droite."]]
-    : [["dots", "Touchez les <b>trois points ⋮</b>, en haut à droite de Chrome."], ["phone", "Touchez <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>."], ["check", "Confirmez avec <b>Installer</b> ou <b>Ajouter</b>."]];
+  const ios = estIOS(), etapes = etapesInstaller(ios);
   const bg = document.createElement("div");
   bg.className = "sheet-bg";
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="instTitre">
@@ -495,6 +498,59 @@ function guideInstaller() {
   const close = () => bg.remove();
   $("#instOk", bg).onclick = close;
   bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
+}
+
+// ---------- Page « Installez Fichéo » (demande du propriétaire, 23/12/2026) ----------
+// Beaucoup d'enseignants ne retrouvaient plus Fichéo (pas d'icône : il fallait retrouver le lien). Juste après l'inscription,
+// et à la connexion sur un téléphone où Fichéo n'est pas installé (au plus une fois par jour), une page plein écran propose
+// l'installation : un toucher sur Android (Chrome), les 3 gestes sur iPhone. Dans le navigateur de Facebook, Instagram…
+// l'installation est impossible : on explique d'ouvrir le lien dans Chrome (ou Safari) et on propose de copier le lien.
+const APRES_INSTALL = "ficheo:installer:apres", INSTALL_VU = "ficheo:installer:vu";
+const dansAppli = () => /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|MicroMessenger|; wv\)/i.test(navigator.userAgent);
+function allerInstaller(dest, apresConnexion) {
+  const vu = +localStorage.getItem(INSTALL_VU) || 0;
+  if (estInstalle() || !estMobile() || (apresConnexion && Date.now() - vu < 86400_000)) { location.hash = dest; return; }
+  localStorage.setItem(APRES_INSTALL, dest); localStorage.setItem(INSTALL_VU, String(Date.now()));
+  location.hash = "#/installer-app";
+}
+const installFait = () => `<div class="inst-fait">${ic("check")}<h2>Fichéo est installé</h2>
+  <p>Retrouvez l’icône <b>Fichéo</b> sur l’écran d’accueil de votre téléphone. La prochaine fois, ouvrez Fichéo avec cette icône : vous restez connecté.</p>
+  <button class="btn btn-accent btn-block" id="instSuite">Continuer</button></div>`;
+function brancherInstallPage() {
+  const dest = localStorage.getItem(APRES_INSTALL) || "#/";
+  const suite = () => { localStorage.removeItem(APRES_INSTALL); location.hash = dest; };
+  const b = $("#instSuite"); if (b) b.onclick = suite;
+  const n = $("#instNon"); if (n) n.onclick = suite;
+  const i = $("#instBtn"); if (i) i.onclick = async () => {
+    if (!invitInstall) { $("#instEtapes")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    const e = invitInstall; invitInstall = null;
+    try { const { outcome } = await (e.prompt(), e.userChoice); if (outcome === "accepted") { $("#instPage").innerHTML = installFait(); brancherInstallPage(); } else render(); }
+    catch { render(); }
+  };
+  const c = $("#instCopier"); if (c) c.onclick = async () => {
+    const lien = location.origin + "/app/";
+    try { await navigator.clipboard.writeText(lien); toast("Lien copié. Ouvrez Chrome et collez-le dans la barre d’adresse."); }
+    catch { prompt("Copiez ce lien, puis ouvrez-le dans Chrome :", lien); }
+  };
+}
+function renderInstallerApp() {
+  if (estInstalle()) { location.hash = localStorage.getItem(APRES_INSTALL) || "#/"; localStorage.removeItem(APRES_INSTALL); return; }
+  const ios = estIOS(), appli = dansAppli(), direct = !!invitInstall && !appli;
+  const etapes = etapesInstaller(ios);
+  setView(`<div class="inst-page" id="instPage">
+    <img class="inst-icone" src="/logo/ficheo-icone-192.png" alt="">
+    <h1>Dernière étape : installez Fichéo sur votre téléphone</h1>
+    <p class="inst-pourquoi">Avec l’icône <b>Fichéo</b> sur votre écran d’accueil, vous ouvrez Fichéo en un toucher et <b>vous restez connecté</b>. Plus besoin de chercher le lien. Rien à payer, et Fichéo s’ouvre même sans réseau.</p>
+    ${appli ? `<div class="alert alert-warning"><b>Vous êtes dans ${/Instagram/i.test(navigator.userAgent) ? "Instagram" : /FB/i.test(navigator.userAgent) ? "Facebook" : "une autre application"}.</b> Ici, Fichéo ne peut pas s’installer. Ouvrez-le dans ${ios ? "<b>Safari</b>" : "<b>Chrome</b>"} : touchez les trois points ⋮ ou ··· puis « Ouvrir dans ${ios ? "Safari" : "Chrome"} », ou copiez le lien.</div>
+      <button class="btn btn-accent btn-block btn-lg" id="instCopier">${ic("copy")} Copier le lien de Fichéo</button>`
+    : direct ? `<button class="btn btn-accent btn-block btn-lg" id="instBtn">${ic("phone")} Installer Fichéo</button>
+      <p class="small muted inst-sous">Touchez « Installer » dans la fenêtre qui s’ouvre.</p>`
+    : `<p class="inst-titre-etapes">${ios ? "Dans <b>Safari</b>, faites ces 3 gestes :" : "Dans <b>Chrome</b>, faites ces 3 gestes :"}</p>`}
+    ${appli || direct ? "" : `<ol class="inst-etapes" id="instEtapes">${etapes.map(([i, t], k) => `<li><span class="badge">${ic(i)}</span><span><b class="num">${k + 1}.</b> ${t}</span></li>`).join("")}</ol>`}
+    <p class="small inst-guide"><a href="/installer" target="_blank" rel="noopener">Voir le guide en images</a> · <a href="${waLien("Bonjour Fichéo, je n’arrive pas à installer l’application sur mon téléphone.")}" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a></p>
+    <button class="btn btn-text btn-block" id="instNon">Continuer sans installer</button>
+  </div>`);
+  brancherInstallPage();
 }
 
 // Prix de l'année scolaire affiché dans les messages : celui de la promotion en cours si le serveur en annonce une
@@ -1150,7 +1206,7 @@ function renderBienvenue() {
       try { localStorage.removeItem(CLE_PARRAIN); } catch {}
       const jours = r.acces.essaiFin ? Math.round((r.acces.essaiFin - Date.now()) / 86400_000) : 0;
       fete(); toast(jours > 0 ? `Votre essai gratuit de ${jours} jours commence !` : "Bienvenue sur Fichéo !");
-      location.hash = profilDe(r.user) === "directeur" ? "#/ecole" : "#/"; render();
+      allerInstaller(profilDe(r.user) === "directeur" ? "#/ecole" : "#/"); render();
     } catch (e) {
       montrer(e.erreurs || {}); montrerErreurTypeEcole(f, e.erreurs?.typeEcole); toast(e.message || "Vérifiez votre connexion puis réessayez.");
       b.disabled = false;
@@ -1519,6 +1575,7 @@ function render() {
   if (location.hash === "#/abonnement") return renderAbonnement();
   if (location.hash === "#/abonnement/lecons") return renderAbonnement("lecons");
   if (location.hash === "#/compte") return renderCompte();
+  if (location.hash === "#/installer-app") return renderInstallerApp();
   if (location.hash === "#/avis") return renderAvis();
   if (location.hash === "#/aide") return renderAide();
   if (location.hash === "#/parrainage") return renderCompte(true);
