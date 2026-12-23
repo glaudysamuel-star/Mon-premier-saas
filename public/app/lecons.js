@@ -44,6 +44,31 @@ const LC_STRAT = ["TC", "TI", "TG", "TPE"];
 const leconsDe = (d) => (d.lecons = d.lecons || []);
 const lcTri = (l) => l.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.creeLe - a.creeLe);
 const lcNomDisc = (niv, k) => { const m = lcMatieres(niv).find(([x]) => x === k); return m ? m[1] : ""; };
+// Exploitation de texte : l'enseignant choisit la partie de la séance (demande du propriétaire, 23/12/2026).
+// La progression écrit « vocabulaire / orthographe » (ET1) et « grammaire / conjugaison » (ET2) : Fichéo garde la partie choisie.
+const LC_VOLETS = { et1: [["vocabulaire", "Vocabulaire"], ["orthographe", "Orthographe"]], et2: [["grammaire", "Grammaire"], ["conjugaison", "Conjugaison"]] };
+const lcVolet = (f) => { const v = LC_VOLETS[f.discipline]; return v && v.some(([k]) => k === f.volet) ? f.volet : ""; };
+const lcNomVolet = (f) => { const v = lcVolet(f); return v ? LC_VOLETS[f.discipline].find(([k]) => k === v)[1] : ""; };
+const lcPartie = (texte, f) => {
+  const v = lcVolet(f); if (!v || !texte) return texte;
+  const p = texte.split(" / ").map((x) => x.trim()).filter(Boolean);
+  return p.length === 2 ? p[LC_VOLETS[f.discipline].findIndex(([k]) => k === v)] : texte;
+};
+// Fenêtre de choix : Vocabulaire ou Orthographe (ET1), Grammaire ou Conjugaison (ET2)
+function lcChoisirVolet(disc, actuel) {
+  return new Promise((ok) => {
+    const v = LC_VOLETS[disc]; if (!v) return ok("");
+    const bg = document.createElement("div"); bg.className = "sheet-bg";
+    bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lcVT">
+      <h2 id="lcVT">${disc === "et1" ? "Exploitation de texte 1" : "Exploitation de texte 2"} : quelle séance ?</h2>
+      <p>Choisissez la partie que vous enseignez dans cette fiche.</p>
+      <div class="lc-volets">${v.map(([k, l]) => `<button type="button" class="btn ${k === actuel ? "btn-accent" : "btn-primary"} btn-block" data-volet="${k}">${l}</button>`).join("")}</div></div>`;
+    document.body.appendChild(bg);
+    const fin = (r) => { bg.remove(); ok(r); };
+    bg.querySelectorAll("[data-volet]").forEach((b) => (b.onclick = () => fin(b.dataset.volet)));
+    bg.addEventListener("click", (e) => { if (e.target === bg) fin(actuel || v[0][0]); });
+  });
+}
 const lcMinus = (t) => (t ? t[0] + t.slice(1).toLowerCase() : "");
 const lcAujourdhui = () => new Date(heureFiable().now).toISOString().slice(0, 10);
 
@@ -70,7 +95,7 @@ function lcSemaineDe(d, iso) {
   return sems[Math.max(0, Math.min(sems.length - 1, i))];
 }
 const lcSemaine = (d, f) => (f.semaineAuto ? lcSemaineDe(d, f.date) : Number(f.semaine) || null);
-const lcGuide = (d, f) => { const s = lcSemaine(d, f), niv = niveauClasse(d); return s && niv && rpMatieres(niv).some(([k]) => k === f.discipline) ? rpTexte(d, niv, f.discipline, s) : ""; };
+const lcGuide = (d, f) => { const s = lcSemaine(d, f), niv = niveauClasse(d); return s && niv && rpMatieres(niv).some(([k]) => k === f.discipline) ? lcPartie(rpTexte(d, niv, f.discipline, s), f) : ""; };
 const lcLecon = (d, f) => (f.leconAuto ? lcGuide(d, f) : f.lecon || "");
 // Séance et matériel remplis par Fichéo (demande du propriétaire, 20/12/2026) tant que l'enseignant ne les change pas.
 // Anciennes fiches (sans drapeau) : remplies par Fichéo seulement si la case est vide.
@@ -86,7 +111,7 @@ const LC_MATERIEL = {
 // Séance : la leçon suivie du numéro de la séance (1re, 2e… fiche de cette leçon dans la discipline, par date)
 function lcSeanceAuto(d, f) {
   const l = lcLecon(d, f); if (!l) return "";
-  const memes = leconsDe(d).filter((x) => x.discipline === f.discipline && lcLecon(d, x) === l)
+  const memes = leconsDe(d).filter((x) => x.discipline === f.discipline && lcVolet(x) === lcVolet(f) && lcLecon(d, x) === l)
     .sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.creeLe || 0) - (b.creeLe || 0));
   return `${l} (${Math.max(1, memes.findIndex((x) => x.id === f.id) + 1)})`.slice(0, LC_LIM.seance);
 }
@@ -133,7 +158,7 @@ function renderLecons(id, modele = "apc") {
       const l = lcLecon(d, f), s = lcSemaine(d, f);
       return `<a class="card class-card" href="#/classe/${id}/lecon/${f.id}">
         <span class="badge orange">${ic("edit")}</span>
-        <span class="grow"><h2>${l ? esc(l) : "Leçon à préciser"}</h2><span class="muted">${esc(lcMinus(lcNomDisc(niv, f.discipline)))}${f.date ? " · " + dateCourte(f.date) : ""}${s ? ` · semaine <span class="num">${s}</span>` : ""}</span></span>
+        <span class="grow"><h2>${l ? esc(l) : "Leçon à préciser"}</h2><span class="muted">${esc(lcMinus(lcNomDisc(niv, f.discipline)))}${lcVolet(f) ? " – " + esc(lcMinus(lcNomVolet(f))) : ""}${f.date ? " · " + dateCourte(f.date) : ""}${s ? ` · semaine <span class="num">${s}</span>` : ""}</span></span>
         ${ic("chev", "ic chev")}</a>`;
     }).join("") || `<div class="card empty"><span class="badge orange" style="margin:0 auto 12px">${ic("edit")}</span><h2>Aucune fiche pour l’instant</h2><p style="margin-top:6px">Créez une fiche : l’en-tête se remplit tout seul d’après les progressions officielles.</p></div>`}
     <button id="newLecon" class="btn btn-accent">${ic("plus")} ${pn ? "Nouvelle fiche pratique PNAPAS" : "Nouvelle fiche de leçon APC"}</button>
@@ -171,6 +196,7 @@ function renderLecon(id, lid) {
       ${pn ? champ("theme", "Thème", "Ex. Les lieux de vie et la vie culturelle") : ""}
       <div class="grid2">
         <label class="field"><span>Discipline</span><select class="input" id="lcDisc">${mats.map(([k, l]) => `<option value="${k}"${f.discipline === k ? " selected" : ""}>${lcMinus(l)}</option>`).join("")}</select></label>
+        <div class="field" id="lcVoletC"><span>Séance de</span><button type="button" class="input lc-volet-b" id="lcVoletB"></button></div>
         <label class="field"><span>Date</span><input class="input" type="date" id="lcDate" value="${esc(f.date)}"></label>
         <label class="field"><span>Semaine</span><select class="input" id="lcSem">${optSem()}</select></label>
         <div class="field"><span>Niveau</span><div class="lc-fixe" id="lcNiv">${esc(niv)}</div></div>
@@ -204,7 +230,9 @@ function renderLecon(id, lid) {
     $("#lcLecon").placeholder = g ? "" : "Écrivez la leçon";
     $("#lcTitre").textContent = l || "Nouvelle fiche";
     $("#lcSitT").textContent = lcSitLabel(pn, x.discipline);
-    $("#lcSous").textContent = [lcMinus(lcNomDisc(niv, x.discipline)), x.date ? dateCourte(x.date) : "", s ? `semaine ${s}` : ""].filter(Boolean).join(" · ");
+    $("#lcVoletC").hidden = !LC_VOLETS[x.discipline];
+    $("#lcVoletB").textContent = lcNomVolet(x) || "Choisir";
+    $("#lcSous").textContent = [lcMinus(lcNomDisc(niv, x.discipline)) + (lcVolet(x) ? " – " + lcMinus(lcNomVolet(x)) : ""), x.date ? dateCourte(x.date) : "", s ? `semaine ${s}` : ""].filter(Boolean).join(" · ");
     const aide = $("#lcAide");
     if (!s) aide.innerHTML = "Choisissez la semaine : Fichéo retrouvera la leçon du guide.";
     else if (x.leconAuto && g) aide.innerHTML = `${ic("check")} Leçon de la semaine ${s}, d’après la <a href="#/classe/${id}/repartition">Répartition mensuelle</a>.`;
@@ -231,10 +259,16 @@ function renderLecon(id, lid) {
   const drawDer = () => { const r = fiche().deroulement; $("#lcDer").innerHTML = r.map(ligneDer).join(""); $("#addDer").hidden = r.length >= LC_DER_MAX; };
   drawHab(); drawDer();
 
+  const choixVolet = async () => {
+    const x = fiche(); if (!LC_VOLETS[x.discipline]) return;
+    const v = await lcChoisirVolet(x.discipline, lcVolet(x));
+    if (v) { save((y) => { y.volet = v; }); maj(); }
+  };
+  $("#lcVoletB").onclick = choixVolet;
   $("#lcDisc").onchange = (e) => {
-    save((x) => { x.discipline = e.target.value; const p = lcPrec(c.data, x.discipline, lid, modele); if (!x.duree && p?.duree) x.duree = p.duree; });
+    save((x) => { x.discipline = e.target.value; x.volet = ""; const p = lcPrec(c.data, x.discipline, lid, modele); if (!x.duree && p?.duree) x.duree = p.duree; });
     const du = view.querySelector('[data-k="duree"]'); if (du) du.value = fiche().duree;
-    maj();
+    maj(); choixVolet();
   };
   $("#lcDate").onchange = (e) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return;
@@ -312,7 +346,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
     const b = $("#lcIABtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
     $("#lcIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
     try {
-      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, theme: x.theme || "", support: x.support || "", lecon, seance: lcSeance(c0().data, x), materiel: lcMateriel(x),
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), theme: x.theme || "", support: x.support || "", lecon, seance: lcSeance(c0().data, x), materiel: lcMateriel(x),
         documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
       save((y) => { y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement; });
@@ -348,7 +382,7 @@ function ficheLecon(d, f) {
   const ident = `<table class="lc-head lc-ident"><colgroup><col style="width:13%"><col style="width:37%"><col style="width:16%"><col style="width:34%"></colgroup>
       <tr><th>DRENA</th><td>${esc(d.drena || u.drena || "")}</td><th>IEPP</th><td>${esc(d.iepp || u.iepp || "")}</td></tr>
       <tr><th>École</th><td>${esc(d.ecole || "")}</td><th>Enseignant(e)</th><td>${esc(nomEns)}</td></tr></table>`;
-  const titre = ident + `<div class="lc-cadre"><div class="lc-t1">${pn ? "FICHE PRATIQUE PNAPAS" : "FICHE DE LEÇON"}</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}</div></div>`;
+  const titre = ident + `<div class="lc-cadre"><div class="lc-t1">${pn ? "FICHE PRATIQUE PNAPAS" : "FICHE DE LEÇON"}</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}${lcVolet(f) ? " – " + esc(lcNomVolet(f).toUpperCase()) : ""}</div></div>`;
   const sem = s ? String(s).padStart(2, "0") : "";
   // PNAPAS : en-tête des fiches pratiques (Thème, Séquence, Séance, Support, Matériel, Documents | Classe, Semaine, Durée, Date, Fiche N°) et contenus en liste
   const tete = pn ? `<table class="lc-head"><colgroup><col style="width:17%"><col style="width:51%"><col style="width:14%"><col style="width:18%"></colgroup>

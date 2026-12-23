@@ -679,3 +679,6 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 23/12/2026 — Identité de l’enseignant sur chaque fiche de leçon APC et fiche pratique PNAPAS
 - Demande du propriétaire, contre la fraude (un enseignant qui imprime des fiches pour d’autres) : en tête de chaque fiche, dans l’ordre hiérarchique, DRENA, IEPP, école, enseignant(e). Le nom est celui fixé pour les fiches du compte (`nomFichesActuel`, fixé par la première classe, le même que sur les autres fiches) ; DRENA, IEPP et école viennent de la classe (sinon du profil).
+
+## 23/12/2026 — Exploitation de texte : choix de la partie de la séance
+- Demande du propriétaire : en choisissant « Exploitation de texte 1 », une fenêtre demande Vocabulaire ou Orthographe ; pour « Exploitation de texte 2 », Grammaire ou Conjugaison (`f.volet`, bouton « Séance de » pour changer). La progression donne « partie 1 / partie 2 » : la fiche garde la partie choisie (`lcPartie`), le titre imprimé devient « EXPLOITATION DE TEXTE 1 – ORTHOGRAPHE ». La partie est envoyée à l’IA (validée côté serveur, `src/ia.js`).

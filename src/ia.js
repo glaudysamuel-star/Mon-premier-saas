@@ -40,7 +40,10 @@ export function lireDemande(b) {
   if (modele === "pnapas" && (!/^C[PE][12]$/.test(niveau) || !IA_PNAPAS.includes(discipline)))
     return { erreur: "Les fiches pratiques PNAPAS sont pour le français et les mathématiques, du CP1 au CE2." };
   if (IA_CE_SEUL.includes(discipline) && (modele !== "pnapas" || !/^CE[12]$/.test(niveau))) return { erreur: "L'écriture a sa fiche pratique PNAPAS au CE1 et au CE2. Au CP, choisissez la lecture-écriture." };
-  const d = { niveau, discipline, modele };
+  // Exploitation de texte : partie choisie par l'enseignant (vocabulaire ou orthographe en ET1, grammaire ou conjugaison en ET2)
+  const VOLETS = { et1: ["vocabulaire", "orthographe"], et2: ["grammaire", "conjugaison"] };
+  const volet = VOLETS[discipline] && VOLETS[discipline].includes(b.volet) ? b.volet : "";
+  const d = { niveau, discipline, modele, volet };
   for (const k of ["lecon", "seance", "materiel", "documentation", "duree"]) d[k] = ligne(b[k], LIM[k]);
   for (const k of ["theme", "support"]) d[k] = modele === "pnapas" ? ligne(b[k], LIM[k]) : "";
   if (d.lecon.length < 3) return { erreur: "Écrivez d'abord la leçon." };
@@ -123,7 +126,7 @@ function message(d) {
   return [
     pn ? `Modèle : fiche pratique PNAPAS de ${IA_DISCIPLINES[d.discipline].toLowerCase()}` : "Modèle : fiche de leçon APC",
     `Niveau : ${d.niveau}`,
-    `Discipline : ${IA_DISCIPLINES[d.discipline]}`,
+    `Discipline : ${IA_DISCIPLINES[d.discipline]}${d.volet ? ` (séance de ${d.volet} seulement)` : ""}`,
     d.theme ? `Thème : ${d.theme}` : null,
     pn ? `Séquence : ${d.lecon}` : `Leçon : ${d.lecon}`,
     d.seance ? `Séance : ${d.seance}` : "Séance : non précisée",

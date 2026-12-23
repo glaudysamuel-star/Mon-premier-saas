@@ -34,6 +34,12 @@ function module() {
   ok(R.lcLecon(d2, { ...f, date: "2026-12-08" }) === "Leçon corrigée par l'enseignant", "case corrigée dans la Répartition mensuelle : reprise sur la fiche");
   ok(R.lcLecon(d, { ...f, semaineAuto: false, semaine: 20 }) === R.rpOfficiel("CM1").lecture[20], "semaine choisie à la main : leçon de cette semaine");
   ok(R.lcLecon(d, { ...f, leconAuto: false, lecon: "Ma leçon" }) === "Ma leçon", "leçon écrite par l'enseignant : gardée");
+  { const e = { ...f, discipline: "et1", semaineAuto: false, semaine: 1 }, tout = R.lcLecon(d, e), [voc, ortho] = tout.split(" / ");
+    ok(/ \/ /.test(tout) && R.lcLecon(d, { ...e, volet: "vocabulaire" }) === voc.trim() && R.lcLecon(d, { ...e, volet: "orthographe" }) === ortho.trim(),
+      `exploitation de texte 1 : vocabulaire « ${voc.trim()} », orthographe « ${ortho.trim()} »`);
+    const g = { ...e, discipline: "et2" }, [gram, conj] = R.lcLecon(d, g).split(" / ");
+    ok(R.lcLecon(d, { ...g, volet: "grammaire" }) === gram.trim() && R.lcLecon(d, { ...g, volet: "conjugaison" }) === conj.trim() && R.lcLecon(d, { ...g, volet: "vocabulaire" }) === R.lcLecon(d, g),
+      "exploitation de texte 2 : grammaire ou conjugaison ; partie inconnue ignorée"); }
   ok(R.lcGuide({ niveau: "CP1" }, { ...f, discipline: "sciences" }) === "", "discipline absente au CP (sciences) : pas de leçon inventée");
 
   const nav = await chromium.launch();

@@ -1112,3 +1112,7 @@ table.jc tbody tr { height: 25%; }
 .etape-pas { display: flex; gap: 6px; margin-bottom: 8px; }
 .etape-pas span { flex: 1; height: 6px; border-radius: 3px; background: var(--color-border, #E3E7F0); }
 .etape-pas span.fait { background: var(--color-primary, #243B7A); }
+
+/* Exploitation de texte : choix de la partie (vocabulaire, orthographe, grammaire, conjugaison) */
+.lc-volets { display: grid; gap: 10px; margin-top: 12px; }
+.lc-volet-b { text-align: left; font-weight: 600; cursor: pointer; }
