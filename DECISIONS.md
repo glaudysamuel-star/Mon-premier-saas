@@ -636,3 +636,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Le serveur vérifie que l'élève est bien dans une classe du compte (déjà synchronisée), que l'image est un JPEG, la taille, 150 photos par classe, 300 envois par heure.
 - Données d'enfants : rappel « avec l'accord des parents » à l'écran, visibles par le seul enseignant, jamais envoyées à un prestataire, effacées avec l'élève, la classe ou le compte ; politique de confidentialité complétée.
 - Placée à droite du tableau d'identité (en haut du bulletin, sous l'en-tête officiel) plutôt qu'entre les deux blocs de l'en-tête, pour garder l'en-tête officiel intact.
+
+## 23/12/2026 — Fiche de leçon de français au CP et au CE
+- Demande du propriétaire : les enseignants du CP et du CE doivent pouvoir imprimer une fiche de leçon de lecture / français.
+- Le français (poésie, lecture, expression orale et écrite, exploitation de texte) est ajouté aux fiches de leçon du CP et du CE, avec l'aide par l'IA. Les mathématiques restent en plans de session (PNAPAS) : `LC_PNAPAS` (app) et `IA_PNAPAS` (serveur) ne contiennent plus que `maths`.
+- Les plans de session, le test ASER et les fiches de réflexion restent au CP et au CE comme avant.

@@ -1,4 +1,4 @@
-// Fichéo — aide par l'IA pour les fiches de leçon APC (du CP1 au CM2 ; au CP et au CE, hors français et maths).
+// Fichéo — aide par l'IA pour les fiches de leçon APC (du CP1 au CM2 ; au CP et au CE, hors maths).
 // L'appel part du serveur uniquement, avec le kit officiel d'Anthropic (@anthropic-ai/sdk) ; la clé est un secret chiffré
 // de l'admin (réglage « ia.anthropic.cle »), jamais envoyée au navigateur ni écrite dans un journal.
 // Modèle choisi par le propriétaire (20/12/2026) : Claude Haiku 5.5, le moins cher. Réponse en JSON imposé (structured outputs, output_config.format),
@@ -9,7 +9,7 @@ export const IA_MODELE = "claude-haiku-5-5";
 export const IA_PAR_JOUR = 5; // fiches générées au plus par enseignant et par jour (choix du propriétaire)
 export const IA_NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
 // Au CP et au CE, le français et les mathématiques se font en PNAPAS : pas de fiche de leçon APC pour ces matières
-export const IA_PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "maths"];
+export const IA_PNAPAS = ["maths"]; // français ouvert au CP et au CE depuis le 23/12/2026
 // Mêmes disciplines et mêmes limites que l'application (public/app/repartition.js et lecons.js)
 export const IA_DISCIPLINES = {
   poesie: "Poésie", lecture: "Lecture", eo: "Expression orale", ee: "Expression écrite", et1: "Exploitation de texte 1",
@@ -30,7 +30,7 @@ export function lireDemande(b) {
   if (!IA_NIVEAUX.includes(niveau)) return { erreur: "Les fiches de leçon APC sont pour les classes du CP1 au CM2." };
   const discipline = String(b.discipline || "");
   if (!Object.prototype.hasOwnProperty.call(IA_DISCIPLINES, discipline)) return { erreur: "Choisissez la discipline." };
-  if (/^C[PE]/.test(niveau) && IA_PNAPAS.includes(discipline)) return { erreur: "Au CP et au CE, le français et les mathématiques se préparent avec les plans de session (PNAPAS)." };
+  if (/^C[PE]/.test(niveau) && IA_PNAPAS.includes(discipline)) return { erreur: "Au CP et au CE, les mathématiques se préparent avec les plans de session (PNAPAS)." };
   const d = { niveau, discipline };
   for (const k of ["lecon", "seance", "materiel", "documentation", "duree"]) d[k] = ligne(b[k], LIM[k]);
   if (d.lecon.length < 3) return { erreur: "Écrivez d'abord la leçon." };
@@ -39,7 +39,7 @@ export function lireDemande(b) {
   return { demande: d };
 }
 
-const SYSTEME = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CM2) à préparer leurs fiches de leçon selon l'approche par les compétences (APC) des programmes éducatifs et guides d'exécution de la DPFC. Au CM1 et au CM2, toutes les matières suivent l'APC ; au CP et au CE, toutes les matières sauf le français et les mathématiques (qui suivent le PNAPAS). Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
+const SYSTEME = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CM2) à préparer leurs fiches de leçon selon l'approche par les compétences (APC) des programmes éducatifs et guides d'exécution de la DPFC. Au CM1 et au CM2, toutes les matières suivent l'APC ; au CP et au CE, toutes les matières sauf les mathématiques (qui suivent le PNAPAS). Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
 
 À partir de l'en-tête de la fiche, rédige en français simple et correct :
 1. Le tableau des habiletés et des contenus : 3 à 6 lignes. Chaque habileté est un verbe à l'infinitif avec une majuscule (par exemple Identifier, Connaître, Expliquer, Utiliser, Appliquer, Produire). Le contenu dit précisément sur quoi porte l'habileté, pour cette leçon et cette séance.

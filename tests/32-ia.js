@@ -46,8 +46,8 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
 
     section("Demande vérifiée par le serveur");
     ok((await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "PS" }))).s === 400, "préscolaire : refusé (du CP1 au CM2)");
-    let rp = await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "CE1", discipline: "lecture" }));
-    ok(rp.s === 400 && /PNAPAS/.test(rp.j.error) && (await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "CP2", discipline: "maths" }))).s === 400, "CP et CE : français et maths refusés (PNAPAS)");
+    let rp = await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "CP2", discipline: "maths" }));
+    ok(rp.s === 400 && /PNAPAS/.test(rp.j.error), "CP et CE : maths refusées (PNAPAS) ; le français est accepté");
     ok((await appel(S, "/api/ia/lecon", "POST", demande({ discipline: "danse" }))).s === 400, "discipline inconnue : refusée");
     ok((await appel(S, "/api/ia/lecon", "POST", demande({ lecon: " " }))).s === 400, "sans leçon : refusé");
     ok((await appel(S, "/api/ia/lecon", "POST", "pas du json")).s === 400, "corps illisible : refusé");

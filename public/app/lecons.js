@@ -1,4 +1,4 @@
-// Fichéo — Fiches de leçon APC (fiche de préparation d'une séance, A4 portrait), du CP1 au CM2 (au CP et au CE, hors français et maths) :
+// Fichéo — Fiches de leçon APC (fiche de préparation d'une séance, A4 portrait), du CP1 au CM2 (au CP et au CE, hors maths) :
 // du CP1 au CE2, les classes suivent le PNAPAS (plans de session) et n'utilisent pas ce modèle.
 // Cases remplies par Fichéo, sans rien inventer :
 //   - Niveau : celui de la classe ;
@@ -12,9 +12,10 @@
 // Utilise app.js ($, ic, esc, update, state…), plans.js (dateFr, dateCourte) et repartition.js (rpMatieres, rpSemaines, rpTexte).
 "use strict";
 
-const LC_NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"]; // modèle APC : tout le primaire (au CP et au CE, hors français et maths)
-// Au CP et au CE, le français et les mathématiques se font en PNAPAS (plans de session) : pas de fiche de leçon APC pour ces matières
-const LC_PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "maths"];
+const LC_NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"]; // modèle APC : tout le primaire (au CP et au CE, hors maths)
+// Au CP et au CE, les mathématiques se font en PNAPAS (plans de session) : pas de fiche de leçon pour elles.
+// Le français (lecture, expression, exploitation de texte, poésie) a sa fiche de leçon depuis le 23/12/2026 (demande du propriétaire).
+const LC_PNAPAS = ["maths"];
 const lcCpCe = (niv) => /^C[PE][12]$/.test(niv || "");
 const lcMatieres = (niv) => (lcCpCe(niv) ? rpMatieres(niv).filter(([k]) => !LC_PNAPAS.includes(k)) : rpMatieres(niv));
 const LC_MAX = 120; // fiches par classe (le document de la classe reste léger)
