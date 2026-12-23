@@ -203,8 +203,8 @@ function renderLecon(id, lid) {
       </div>
       <label class="field"><span>${pn ? "Séquence" : "Leçon"}</span><textarea class="input short" rows="2" id="lcLecon" maxlength="${LC_LIM.lecon}"></textarea></label>
       <p class="small lc-aide" id="lcAide"></p>
-      <label class="field"><span>Séance</span><input class="input" id="lcSeance" maxlength="${LC_LIM.seance}" placeholder="Ex. Identification des parties du corps humain (1)"></label>
-      <p class="small lc-aide" id="lcSeanceAide"></p>
+      <label class="field"${pn ? " hidden" : ""}><span>Séance</span><input class="input" id="lcSeance" maxlength="${LC_LIM.seance}" placeholder="Ex. Identification des parties du corps humain (1)"></label>
+      <p class="small lc-aide" id="lcSeanceAide"${pn ? " hidden" : ""}></p>
       ${pn ? champ("support", "Support", "Ex. Texte du livre de français, bande dessinée") : ""}
       <label class="field"><span>Matériel</span><input class="input" id="lcMat" maxlength="${LC_LIM.materiel}" placeholder="Ex. Planche, ardoises, craie"></label>
       <p class="small lc-aide" id="lcMatAide"></p>
@@ -346,7 +346,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
     const b = $("#lcIABtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
     $("#lcIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
     try {
-      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), theme: x.theme || "", support: x.support || "", lecon, seance: lcSeance(c0().data, x), materiel: lcMateriel(x),
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), theme: x.theme || "", support: x.support || "", lecon, seance: modele === "pnapas" ? "" : lcSeance(c0().data, x), materiel: lcMateriel(x),
         documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
       save((y) => { y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement; });
@@ -384,14 +384,14 @@ function ficheLecon(d, f) {
       <tr><th>École</th><td>${esc(d.ecole || "")}</td><th>Enseignant(e)</th><td>${esc(nomEns)}</td></tr></table>`;
   const titre = ident + `<div class="lc-cadre"><div class="lc-t1">${pn ? "FICHE PRATIQUE PNAPAS" : "FICHE DE LEÇON"}</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}${lcVolet(f) ? " – " + esc(lcNomVolet(f).toUpperCase()) : ""}</div></div>`;
   const sem = s ? String(s).padStart(2, "0") : "";
-  // PNAPAS : en-tête des fiches pratiques (Thème, Séquence, Séance, Support, Matériel, Documents | Classe, Semaine, Durée, Date, Fiche N°) et contenus en liste
+  // PNAPAS : en-tête des fiches pratiques (Thème, Séquence, Support, Matériel, Documents | Classe, Semaine, Durée, Date, Fiche N°) et contenus en liste.
+  // Pas de ligne « Séance » (demande du propriétaire, 23/12/2026 : la séquence suffit)
   const tete = pn ? `<table class="lc-head"><colgroup><col style="width:17%"><col style="width:51%"><col style="width:14%"><col style="width:18%"></colgroup>
       <tr>${l("Thème", t(f.theme))}${l("Classe", esc(niv))}</tr>
       <tr>${l("Séquence", t(lcLecon(d, f)))}${l("Semaine", sem)}</tr>
-      <tr>${l("Séance", t(lcSeance(d, f)))}${l("Durée", t(f.duree))}</tr>
-      <tr>${l("Support", t(f.support))}${l("Date", dateFr(f.date))}</tr>
-      <tr>${l("Matériel", t(lcMateriel(f)))}${l("Fiche N°", t(f.ficheNo))}</tr>
-      <tr><th>Documents</th><td colspan="3">${t(f.documentation)}</td></tr></table>
+      <tr>${l("Support", t(f.support))}${l("Durée", t(f.duree))}</tr>
+      <tr>${l("Matériel", t(lcMateriel(f)))}${l("Date", dateFr(f.date))}</tr>
+      <tr>${l("Documents", t(f.documentation))}${l("Fiche N°", t(f.ficheNo))}</tr></table>
     <h2 class="lc-h">CONTENUS</h2>
     <ul class="lc-cont">${(hab.length ? hab.map((x) => `<li>${t([x.h, x.c].filter((y) => (y || "").trim()).join(" "))} ;</li>`) : ["<li>&nbsp;</li>", "<li>&nbsp;</li>"]).join("")}</ul>` : "";
   return pn ? `${titre}${tete}
