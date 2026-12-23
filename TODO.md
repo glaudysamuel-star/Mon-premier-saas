@@ -108,7 +108,7 @@
 - [x] Fiches de leçon APC (CM1 et CM2 seulement ; du CP1 au CE2 : PNAPAS) : en-tête rempli par Fichéo (date, niveau, semaine d'après la date, leçon de la Répartition mensuelle, documentation et durée de la fiche précédente), habiletés, situation d'apprentissage, déroulement, fiche A4 portrait (20/12/2026)
 - [x] Fiches PNAPAS masquées au CM1 et au CM2 (20/12/2026)
 - [x] Deux cartes distinctes : fiches de leçon APC (CP1–CM2) et fiches pratiques PNAPAS (CP1–CE2, français et maths) (23/12/2026)
-- [x] Refaire la vidéo TikTok des fiches pratiques PNAPAS : nouveau tutoriel `charte/video/tutoriel-pnapas/` (23/12/2026). Reste : enregistrer la voix off (`VOIX.md`)
+- [x] Refaire la vidéo TikTok des fiches pratiques PNAPAS : nouveau tutoriel `charte/video/tutoriel-pnapas/` (23/12/2026). Voix off reçue et posée le 23/12/2026
 - [x] Formule « Fiches de leçon + IA » au mois (1 000 F) ou à l'unité (200 F) à partir du 7 janvier 2027, premiers abonnés gardés jusqu'au 31 août (20/12/2026)
   - [ ] Côté propriétaire : vérifier les prix dans l'onglet Offres avant le 7 janvier ; annoncer le changement aux enseignants (WhatsApp, TikTok)
   - [x] Pages publiques Tarifs, FAQ et CGV mises à jour (20/12/2026)
