@@ -190,7 +190,11 @@ function renderLecon(id, lid) {
     <datalist id="lc-hab">${["Identifier", "Nommer", "Connaître", "Lire", "Écrire", "Dire", "Produire", "Utiliser", "Appliquer", "Expliquer"].map((x) => `<option value="${x}">`).join("")}</datalist>
     <datalist id="lc-strat">${LC_STRAT.map((x) => `<option value="${x}">`).join("")}</datalist>
     <h2 class="part" id="lcSitT">${lcSitLabel(pn, f.discipline)}</h2>
-    <section class="card"><textarea class="input" rows="4" id="lcSit" maxlength="${LC_LIM.situation}" placeholder="Ex. Les élèves du CP1 sont en leçon de…">${esc(f.situation)}</textarea></section>
+    ${pn ? `<div id="lcAvecSit" role="group" aria-label="Situation d’apprentissage" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px">
+      <button type="button" class="btn btn-sm${lcAvecSit(f) ? " btn-primary" : " btn-text"}" data-sit="avec">Avec situation</button>
+      <button type="button" class="btn btn-sm${lcAvecSit(f) ? " btn-text" : " btn-primary"}" data-sit="sans">Sans situation</button></div>
+    <p class="small muted" style="margin:0 0 8px">Selon votre canevas et votre séance : certains mettent une situation d’apprentissage, d’autres seulement une mise en situation ou une consigne dans la Présentation. Choisissez ce que demandent vos formateurs.</p>` : ""}
+    <section class="card" id="lcSitCarte"${pn && !lcAvecSit(f) ? " hidden" : ""}><textarea class="input" rows="4" id="lcSit" maxlength="${LC_LIM.situation}" placeholder="Ex. Les élèves du CP1 sont en leçon de…">${esc(f.situation)}</textarea></section>
     <h2 class="part">Déroulement</h2>
     <div id="lcDer"></div><button class="btn btn-text" id="addDer">${ic("plus")} Étape</button>
     <div class="pass-nav"><a class="btn btn-accent" href="#/classe/${id}/lecon/${lid}/fiche">${ic("print")} Fiche à imprimer</a></div>
@@ -254,6 +258,11 @@ function renderLecon(id, lid) {
     majAuto(k);
   });
   view.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => save((x) => { x[el.dataset.k] = el.value.slice(0, LC_LIM[el.dataset.k]); })));
+  view.querySelectorAll("[data-sit]").forEach((b) => (b.onclick = () => {
+    const avec = b.dataset.sit === "avec"; save((x) => { x.situationPn = avec ? "avec" : "sans"; });
+    view.querySelectorAll("[data-sit]").forEach((y) => { const on = (y.dataset.sit === "avec") === avec; y.classList.toggle("btn-primary", on); y.classList.toggle("btn-text", !on); });
+    $("#lcSitCarte").hidden = !avec;
+  }));
   $("#lcSit").addEventListener("input", (e) => save((x) => { x.situation = e.target.value.slice(0, LC_LIM.situation); }));
   $("#lcHab").addEventListener("input", (e) => { const el = e.target; if (el.dataset.hab) save((x) => { x.habiletes[+el.dataset.i][el.dataset.hab] = el.value.slice(0, LC_LIM[el.dataset.hab]); }); });
   $("#lcDer").addEventListener("input", (e) => {
@@ -311,7 +320,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
     const b = $("#lcIABtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
     $("#lcIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
     try {
-      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, theme: x.theme || "", support: x.support || "", lecon, seance: lcSeance(c0().data, x), materiel: lcMateriel(x),
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, theme: x.theme || "", support: x.support || "", avecSituation: modele !== "pnapas" || lcAvecSit(x), lecon, seance: lcSeance(c0().data, x), materiel: lcMateriel(x),
         documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
       save((y) => { y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement; });
@@ -329,7 +338,9 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
 }
 
 // En français PNAPAS, la rubrique porte sur le support et la mise en situation ; en maths, c'est la situation d'apprentissage
-const lcSitLabel = (pn, k) => (pn && k !== "maths" ? "Support et mise en situation" : "Situation d’apprentissage");
+// PNAPAS : la situation est d'habitude une étape du déroulement (Présentation) ; la rubrique à part est facultative
+const lcAvecSit = (f) => f.situationPn !== "sans"; // PNAPAS : choix de l'enseignant (avec par défaut)
+const lcSitLabel = (pn, k) => (pn && k !== "maths" ? "Mise en situation" : "Situation d’apprentissage");
 
 // ---------- Fiche à imprimer (A4 portrait) ----------
 function ficheLecon(d, f) {
@@ -353,7 +364,7 @@ function ficheLecon(d, f) {
     <h2 class="lc-h">CONTENUS</h2>
     <ul class="lc-cont">${(hab.length ? hab.map((x) => `<li>${t([x.h, x.c].filter((y) => (y || "").trim()).join(" "))} ;</li>`) : ["<li>&nbsp;</li>", "<li>&nbsp;</li>"]).join("")}</ul>` : "";
   return pn ? `${titre}${tete}
-    <p class="lc-sit"><b>${lcSitLabel(pn, f.discipline)} :</b> ${t(f.situation)}</p>
+    ${lcAvecSit(f) && (f.situation || "").trim() ? `<p class="lc-sit"><b>${lcSitLabel(pn, f.discipline)} :</b> ${t(f.situation)}</p>` : ""}
     <h2 class="lc-h">DÉROULEMENT</h2>
     <table class="lc-t lc-der-t"><colgroup><col style="width:17%"><col style="width:36%"><col style="width:9%"><col style="width:38%"></colgroup>
       <thead><tr><th>PHASES DIDACTIQUES / ÉTAPES</th><th>ACTIVITÉS DE L’ENSEIGNANT.E</th><th>STRAT. PÉD.</th><th>ACTIVITÉS DES APPRENANT.E.S</th></tr></thead><tbody>${ders}</tbody></table>`

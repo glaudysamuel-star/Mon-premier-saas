@@ -666,3 +666,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 23/12/2026 — Aperçu des liens : slogan « Fichéo : toute l’école dans un seul outil »
 - Demande du propriétaire : l’aperçu WhatsApp du lien (image et texte) porte le slogan de Fichéo et un texte général (fiches APC et PNAPAS avec l’IA, moyennes, bulletins, présences, répartition), plus seulement le PNAPAS. Image `public/og.png` refaite (`charte/og/og.html`), titre et description de l’accueil changés. Adresse de l’image en `og.png?v=2` pour que WhatsApp et Facebook ne gardent pas l’ancienne en mémoire.
+
+## 23/12/2026 — Fiche pratique PNAPAS : situation d’apprentissage au choix
+- Les avis divergent (certains canevas PNAPAS ont une situation d’apprentissage, d’autres seulement une mise en situation, une accroche ou une consigne dans la Présentation) : demande du propriétaire, l’enseignant choisit « Avec situation » ou « Sans situation » sur sa fiche (`situationPn`, avec par défaut).
+- « Sans » : la rubrique disparaît de la saisie et de l’impression ; l’IA n’écrit pas de situation (le serveur la vide aussi) et fait la Présentation par une accroche, un rappel ou une consigne. « Avec » : l’IA écrit la situation et la reprend en étape courte de la Présentation.

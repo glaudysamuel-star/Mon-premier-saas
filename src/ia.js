@@ -40,7 +40,7 @@ export function lireDemande(b) {
   if (modele === "pnapas" && (!/^C[PE][12]$/.test(niveau) || !IA_PNAPAS.includes(discipline)))
     return { erreur: "Les fiches pratiques PNAPAS sont pour le français et les mathématiques, du CP1 au CE2." };
   if (IA_CE_SEUL.includes(discipline) && (modele !== "pnapas" || !/^CE[12]$/.test(niveau))) return { erreur: "L'écriture a sa fiche pratique PNAPAS au CE1 et au CE2. Au CP, choisissez la lecture-écriture." };
-  const d = { niveau, discipline, modele };
+  const d = { niveau, discipline, modele, avecSituation: modele !== "pnapas" || b.avecSituation !== false };
   for (const k of ["lecon", "seance", "materiel", "documentation", "duree"]) d[k] = ligne(b[k], LIM[k]);
   for (const k of ["theme", "support"]) d[k] = modele === "pnapas" ? ligne(b[k], LIM[k]) : "";
   if (d.lecon.length < 3) return { erreur: "Écrivez d'abord la leçon." };
@@ -89,7 +89,9 @@ const SYSTEME_PNAPAS = `Tu aides des enseignants du primaire de Côte d'Ivoire (
 
 À partir de l'en-tête de la fiche, rédige en français simple et correct, sur le modèle des fiches pratiques PNAPAS :
 1. Les contenus de la séance : 2 à 5 lignes. Chaque ligne a un verbe à l'infinitif avec une majuscule (habilete, par exemple Lire, Écrire, Prononcer, Expliquer, Identifier, Utiliser, Décomposer, Comparer) et le contenu précis de la séance (par exemple « des mots et des phrases »).
-2. La situation d'apprentissage (en mathématiques) ou le support et la mise en situation (en français) : 2 à 4 phrases proches de la vie des élèves ivoiriens, qui disent ce que la classe va faire.
+2. La situation : l'enseignant choisit selon son canevas (ligne « Situation d'apprentissage » de l'en-tête).
+   - « oui » : écris dans le champ « situation » 2 à 4 phrases proches de la vie des élèves ivoiriens, qui disent ce que la classe va faire (en mathématiques, la situation d'apprentissage ; en français, la mise en situation), et reprends-la en une étape courte de la Présentation (« Présentation – Situation d'apprentissage » en maths, « Présentation – Mise en situation » en français).
+   - « non » : le champ « situation » reste vide ("") et aucune étape ne porte ce nom ; la Présentation se fait par une accroche, un rappel ou une consigne courte, puis on passe à la manipulation et à la modélisation.
 3. Le déroulement : 6 à 14 lignes, une par étape, dans l'ordre des phases Présentation, Développement et Évaluation. Le champ « phase » donne la phase puis l'étape, par exemple « Développement – Lecture de mots ». Pour une étape menée en « Je fais / Nous faisons / Tu fais », écris les trois temps dans la même ligne, chacun sur sa propre ligne qui commence par « Je fais : », « Nous faisons : » ou « Tu fais : », aussi bien pour l'enseignant que pour les élèves, et mets la stratégie « TC/TI ». Une consigne particulière à toute l'étape peut finir par une ligne « NB : … ». Pour chaque étape : les activités de l'enseignant (consignes et questions précises, entre guillemets quand il parle), la stratégie pédagogique (TC pour le travail collectif, TI pour le travail individuel, TG pour le travail de groupe) et les activités des élèves (réponses et productions attendues, au pluriel : « Lisent… », « Écrivent… »).
 
 Règles :
@@ -128,6 +130,7 @@ function message(d) {
     pn ? `Séquence : ${d.lecon}` : `Leçon : ${d.lecon}`,
     d.seance ? `Séance : ${d.seance}` : "Séance : non précisée",
     d.support ? `Support : ${d.support}` : null,
+    pn ? `Situation d'apprentissage : ${d.avecSituation ? "oui" : "non"}` : null,
     d.materiel ? `Matériel : ${d.materiel}` : "Matériel : non précisé",
     d.documentation ? `Documentation : ${d.documentation}` : null,
     d.duree ? `Durée : ${d.duree}` : "Durée : non précisée",
@@ -183,6 +186,7 @@ export async function genererLecon(env, cle, d) {
   try { brut = JSON.parse((r.content || []).filter((b) => b.type === "text").map((b) => b.text).join("")); } catch { brut = null; }
   const fiche = nettoyerFiche(brut);
   if (!fiche) throw new ErreurIA("panne", "réponse incomplète");
+  if (!d.avecSituation) fiche.situation = ""; // PNAPAS « sans situation » : choix de l’enseignant
   return { fiche, usage };
 }
 
