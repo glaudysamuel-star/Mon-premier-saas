@@ -55,12 +55,12 @@ const lcPartie = (texte, f) => {
   return p.length === 2 ? p[LC_VOLETS[f.discipline].findIndex(([k]) => k === v)] : texte;
 };
 // Fenêtre de choix : Vocabulaire ou Orthographe (ET1), Grammaire ou Conjugaison (ET2)
-function lcChoisirVolet(disc, actuel) {
+function lcChoisirVolet(disc, actuel, pn) {
   return new Promise((ok) => {
     const v = LC_VOLETS[disc]; if (!v) return ok("");
     const bg = document.createElement("div"); bg.className = "sheet-bg";
     bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lcVT">
-      <h2 id="lcVT">${disc === "et1" ? "Exploitation de texte 1" : "Exploitation de texte 2"} : quelle séance ?</h2>
+      <h2 id="lcVT">${disc === "et1" ? "Exploitation de texte 1" : "Exploitation de texte 2"} : quelle ${pn ? "séquence" : "séance"} ?</h2>
       <p>Choisissez la partie que vous enseignez dans cette fiche.</p>
       <div class="lc-volets">${v.map(([k, l]) => `<button type="button" class="btn ${k === actuel ? "btn-accent" : "btn-primary"} btn-block" data-volet="${k}">${l}</button>`).join("")}</div></div>`;
     document.body.appendChild(bg);
@@ -196,7 +196,7 @@ function renderLecon(id, lid) {
       ${pn ? champ("theme", "Thème", "Ex. Les lieux de vie et la vie culturelle") : ""}
       <div class="grid2">
         <label class="field"><span>Discipline</span><select class="input" id="lcDisc">${mats.map(([k, l]) => `<option value="${k}"${f.discipline === k ? " selected" : ""}>${lcMinus(l)}</option>`).join("")}</select></label>
-        <div class="field" id="lcVoletC"><span>Séance de</span><button type="button" class="input lc-volet-b" id="lcVoletB"></button></div>
+        <div class="field" id="lcVoletC"><span>${pn ? "Séquence de" : "Séance de"}</span><button type="button" class="input lc-volet-b" id="lcVoletB"></button></div>
         <label class="field"><span>Date</span><input class="input" type="date" id="lcDate" value="${esc(f.date)}"></label>
         <label class="field"><span>Semaine</span><select class="input" id="lcSem">${optSem()}</select></label>
         <div class="field"><span>Niveau</span><div class="lc-fixe" id="lcNiv">${esc(niv)}</div></div>
@@ -261,7 +261,7 @@ function renderLecon(id, lid) {
 
   const choixVolet = async () => {
     const x = fiche(); if (!LC_VOLETS[x.discipline]) return;
-    const v = await lcChoisirVolet(x.discipline, lcVolet(x));
+    const v = await lcChoisirVolet(x.discipline, lcVolet(x), pn);
     if (v) { save((y) => { y.volet = v; }); maj(); }
   };
   $("#lcVoletB").onclick = choixVolet;
