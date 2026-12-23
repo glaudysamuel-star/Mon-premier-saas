@@ -1257,7 +1257,7 @@ ${estApc(d) ? "" : `
       ${ic("chev", "ic chev")}</a>` : ""}
     ${lcCpCe(niveauClasse(d)) ? `<a class="card class-card" href="#/classe/${id}/pnapas">
       <span class="badge mango">${ic("edit")}</span>
-      <span class="grow"><h2>Fiches pratiques PNAPAS</h2><span class="muted">Français et mathématiques, du CP1 au CE2 : thème, séquence, séance, contenus et déroulement.</span></span>
+      <span class="grow"><h2>Fiches pratiques PNAPAS</h2><span class="muted">Français et mathématiques, du CP1 au CE2 : thème, séquence, contenus et déroulement.</span></span>
       ${ic("chev", "ic chev")}</a>` : ""}
     <a class="card class-card" href="#/classe/${id}/recap">
       <span class="badge orange">${ic("chart")}</span>

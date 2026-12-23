@@ -216,7 +216,7 @@ function renderLecon(id, lid) {
     <datalist id="lc-hab">${["Identifier", "Nommer", "Connaître", "Lire", "Écrire", "Dire", "Produire", "Utiliser", "Appliquer", "Expliquer"].map((x) => `<option value="${x}">`).join("")}</datalist>
     <datalist id="lc-strat">${LC_STRAT.map((x) => `<option value="${x}">`).join("")}</datalist>
     <h2 class="part" id="lcSitT">${lcSitLabel(pn, f.discipline)}</h2>
-    ${pn ? `<p class="small muted" style="margin:-4px 0 8px">Courte et concrète, liée à l’objectif de la séance : une image à observer, un court récit, un dialogue, une question-problème, un objet à manipuler ou une scène familière, avec quelques questions.</p>` : ""}
+    ${pn ? `<p class="small muted" style="margin:-4px 0 8px">Courte et concrète, liée à l’objectif de la séquence : une image à observer, un court récit, un dialogue, une question-problème, un objet à manipuler ou une scène familière, avec quelques questions.</p>` : ""}
     <section class="card" id="lcSitCarte"><textarea class="input" rows="4" id="lcSit" maxlength="${LC_LIM.situation}" placeholder="${pn ? "Ex. L’enseignant.e présente l’image de la cour de l’école. « Que voyez-vous sur cette image ? Que font-ils ? »" : "Ex. Les élèves du CP1 sont en leçon de…"}">${esc(f.situation)}</textarea></section>
     <h2 class="part">Déroulement</h2>
     <div id="lcDer"></div><button class="btn btn-text" id="addDer">${ic("plus")} Étape</button>
@@ -333,7 +333,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
   }
   const dessiner = (reste, msg = "", ok = false) => {
     zone.innerHTML = `<button type="button" class="btn btn-primary btn-block" id="lcIABtn"${reste > 0 ? "" : " disabled"}>${ic("bulb")} Remplir avec l’aide de l’IA</button>
-      <p class="small muted" style="margin-top:8px" id="lcIAInfo">${reste > 0 ? `D’après la leçon, la séance et la durée. Encore ${reste} proposition${reste > 1 ? "s" : ""} aujourd’hui.` : "Vous avez utilisé vos propositions d’aujourd’hui. Revenez demain."}</p>
+      <p class="small muted" style="margin-top:8px" id="lcIAInfo">${reste > 0 ? `${modele === "pnapas" ? "D’après la séquence et la durée." : "D’après la leçon, la séance et la durée."} Encore ${reste} proposition${reste > 1 ? "s" : ""} aujourd’hui.` : "Vous avez utilisé vos propositions d’aujourd’hui. Revenez demain."}</p>
       ${msg ? `<div class="alert ${ok ? "alert-info" : "alert-error"}" id="lcIAMsg" style="margin-top:8px">${msg}</div>` : ""}`;
     const b = $("#lcIABtn"); if (b) b.onclick = () => lancer(reste);
   };
