@@ -1043,11 +1043,10 @@ Plus d'erreurs de calcul, plus de soirées perdues.
 
 Moi, j'ai trouvé *Fichéo* : je prépare ma classe directement sur mon téléphone 📱
 
-✍️ *Fiches de leçon APC* du CP1 au CM2 : l'IA te propose les habiletés, la situation d'apprentissage et tout le déroulement. Tu relis, tu imprimes.
-📘 *Fiches pratiques PNAPAS* en français et en maths (CP1 au CE2), aussi avec l'IA
-📋 *Plans de session, test ASER, fiches de réflexion* PNAPAS prêts à imprimer
-🧮 *Notes et moyennes* : totaux, moyennes, rangs et appréciations calculés tout seuls
-📅 Présences, journal de classe, répartition mensuelle, tableau récapitulatif…
+✍️ *Fiches APC* et *fiches PNAPAS* remplies avec l'aide de l'IA
+📋 Plans de session, test ASER, fiches de réflexion
+🧮 *Moyennes*, rangs et appréciations calculés tout seuls
+📅 Présences, journal de classe, répartition mensuelle…
 
 Plus de nuits blanches, plus d'erreurs de calcul.
 🎁 Essaie gratuitement pendant ${p.essaiTotal} jours, sans rien payer :
