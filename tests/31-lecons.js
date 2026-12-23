@@ -140,13 +140,11 @@ function module() {
     ok(optsPn.includes("lecture") && optsPn.includes("maths") && !["edhc", "aec", "eps"].some((k) => optsPn.includes(k)), "fiche pratique PNAPAS en CP1 : français et maths seulement [" + optsPn.join() + "]");
     ok(await p.$('[data-k="theme"]') && await p.$('[data-k="support"]') && await p.$('[data-k="ficheNo"]') && await p.inputValue('[data-k="duree"]') === "30 min", "fiche PNAPAS : Thème, Support, Fiche N° ; 30 min en lecture");
     await p.fill('[data-k="theme"]', "Les lieux de vie"); await p.fill("#lcSit", "Une situation écrite"); await sleep(200);
-    ok(await p.isVisible('[data-sit="avec"]') && await p.isVisible("#lcSit"), "fiche PNAPAS : choix « Avec situation / Sans situation » (avec par défaut)");
-    await p.click('[data-sit="sans"]'); await sleep(300);
-    ok(await p.isHidden("#lcSitCarte"), "« Sans situation » : la case de la situation disparaît");
+    ok(/Mise en situation/.test(await p.textContent("#lcSitT")) && !(await p.$("[data-sit]")), "fiche PNAPAS : rubrique « Mise en situation » (plus de choix avec ou sans)");
     const lidPn = p.url().split("/").pop();
     await p.goto(`${B}/app/#/classe/${idCp}/lecon/${lidPn}/fiche`); await p.waitForSelector("#fiche");
     const tPn = await p.textContent("#fiche");
-    ok(/FICHE PRATIQUE PNAPAS/.test(tPn) && /Thème/.test(tPn) && /Les lieux de vie/.test(tPn) && /Séquence/.test(tPn) && /Fiche N°/.test(tPn) && /CONTENUS/.test(tPn) && /APPRENANT\.E\.S/.test(tPn) && !/Une situation écrite/.test(tPn), "fiche PNAPAS à imprimer : en-tête PNAPAS (Thème, Séquence, Fiche N°), Contenus, apprenant.e.s ; sans situation imprimée (choix « sans »)");
+    ok(/FICHE PRATIQUE PNAPAS/.test(tPn) && /Thème/.test(tPn) && /Les lieux de vie/.test(tPn) && /Séquence/.test(tPn) && /Fiche N°/.test(tPn) && /CONTENUS/.test(tPn) && /APPRENANT\.E\.S/.test(tPn) && /Mise en situation : Une situation écrite/.test(tPn) && !/Situation d’apprentissage/.test(tPn), "fiche PNAPAS à imprimer : en-tête PNAPAS (Thème, Séquence, Fiche N°), Contenus, « Mise en situation », apprenant.e.s");
     await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon");
     ok(!/Les lieux de vie/.test(await p.textContent("#view")) && (await p.$$("#view a.class-card")).length === 1, "liste APC : la fiche PNAPAS n'y est pas");
     await p.goto(`${B}/app/#/classe/${idSans}/lecons`); await p.waitForSelector(".alert");
