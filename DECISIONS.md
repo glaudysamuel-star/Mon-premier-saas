@@ -663,3 +663,6 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 23/12/2026 — Message WhatsApp du lien de parrainage
 - Demande du propriétaire : le message doit donner envie de cliquer et de s'inscrire, et citer tout ce que fait Fichéo, fiches de préparation en premier (la plus grande difficulté des enseignants) : fiches de leçon APC avec l'IA, fiches pratiques PNAPAS, plans de session, ASER, fiches de réflexion, notes et moyennes, présences, journal de classe, répartition mensuelle, tableau récapitulatif. Il commence par la difficulté, finit par l'essai gratuit et le lien. Sans prix. Au Burkina : notes et moyennes seulement (ce que Fichéo y propose).
+
+## 23/12/2026 — Aperçu des liens : slogan « Fichéo : toute l’école dans un seul outil »
+- Demande du propriétaire : l’aperçu WhatsApp du lien (image et texte) porte le slogan de Fichéo et un texte général (fiches APC et PNAPAS avec l’IA, moyennes, bulletins, présences, répartition), plus seulement le PNAPAS. Image `public/og.png` refaite (`charte/og/og.html`), titre et description de l’accueil changés. Adresse de l’image en `og.png?v=2` pour que WhatsApp et Facebook ne gardent pas l’ancienne en mémoire.
