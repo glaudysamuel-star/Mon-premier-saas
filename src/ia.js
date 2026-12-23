@@ -13,13 +13,15 @@ export const IA_NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
 // (étapes « Je fais / Nous faisons / Tu fais », séances types de chaque discipline), d'après les fiches fournies par le propriétaire.
 export const IA_PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths"];
 export const IA_CE_SEUL = ["ecriture"]; // écriture : discipline à part au CE (au CP, elle fait partie de la lecture-écriture)
-export const estPnapas = (niveau, discipline) => /^C[PE][12]$/.test(niveau) && IA_PNAPAS.includes(discipline);
+// Deux modèles au choix de l'enseignant (deux cartes dans Ma classe) : « apc » (du CP1 au CM2, toutes les matières) et
+// « pnapas » (fiche pratique PNAPAS : du CP1 au CE2, français et mathématiques seulement).
+export const estPnapas = (d) => d.modele === "pnapas";
 // Mêmes disciplines et mêmes limites que l'application (public/app/repartition.js et lecons.js)
 export const IA_DISCIPLINES = {
   poesie: "Poésie", lecture: "Lecture", eo: "Expression orale", ee: "Expression écrite", et1: "Exploitation de texte 1",
   et2: "Exploitation de texte 2", ecriture: "Écriture", sciences: "Sciences", hg: "Histoire-géographie", edhc: "EDHC", aec: "AEC", maths: "Mathématiques", eps: "EPS",
 };
-const LIM = { lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
+const LIM = { theme: 120, support: 200, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
 const HAB_MAX = 8, DER_MAX = 15;
 
 // Texte d'une entrée : une ligne, sans caractères de contrôle, raccourci
@@ -34,16 +36,20 @@ export function lireDemande(b) {
   if (!IA_NIVEAUX.includes(niveau)) return { erreur: "Les fiches de leçon APC sont pour les classes du CP1 au CM2." };
   const discipline = String(b.discipline || "");
   if (!Object.prototype.hasOwnProperty.call(IA_DISCIPLINES, discipline)) return { erreur: "Choisissez la discipline." };
-  if (IA_CE_SEUL.includes(discipline) && !/^CE[12]$/.test(niveau)) return { erreur: "L'écriture a sa fiche au CE1 et au CE2. Au CP, choisissez la lecture-écriture." };
-  const d = { niveau, discipline };
+  const modele = b.modele === "pnapas" ? "pnapas" : "apc";
+  if (modele === "pnapas" && (!/^C[PE][12]$/.test(niveau) || !IA_PNAPAS.includes(discipline)))
+    return { erreur: "Les fiches pratiques PNAPAS sont pour le français et les mathématiques, du CP1 au CE2." };
+  if (IA_CE_SEUL.includes(discipline) && (modele !== "pnapas" || !/^CE[12]$/.test(niveau))) return { erreur: "L'écriture a sa fiche pratique PNAPAS au CE1 et au CE2. Au CP, choisissez la lecture-écriture." };
+  const d = { niveau, discipline, modele };
   for (const k of ["lecon", "seance", "materiel", "documentation", "duree"]) d[k] = ligne(b[k], LIM[k]);
+  for (const k of ["theme", "support"]) d[k] = modele === "pnapas" ? ligne(b[k], LIM[k]) : "";
   if (d.lecon.length < 3) return { erreur: "Écrivez d'abord la leçon." };
   const s = Number(b.semaine);
   d.semaine = Number.isInteger(s) && s >= 1 && s <= 32 ? s : null;
   return { demande: d };
 }
 
-const SYSTEME = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CM2) à préparer leurs fiches de leçon selon l'approche par les compétences (APC) des programmes éducatifs et guides d'exécution de la DPFC. Au CM1 et au CM2, toutes les matières suivent l'APC ; au CP et au CE, les matières d'éveil (EDHC, AEC, EPS, sciences, histoire-géographie) aussi. Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
+const SYSTEME = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CM2) à préparer leurs fiches de leçon selon l'approche par les compétences (APC) des programmes éducatifs et guides d'exécution de la DPFC. Du CP1 au CM2, toutes les matières peuvent être préparées sur ce modèle APC (au CP et au CE, l'enseignant peut aussi choisir, pour le français et les mathématiques, la fiche pratique PNAPAS, qui a son propre modèle). Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
 
 À partir de l'en-tête de la fiche, rédige en français simple et correct :
 1. Le tableau des habiletés et des contenus : 3 à 6 lignes. Chaque habileté est un verbe à l'infinitif avec une majuscule (par exemple Identifier, Connaître, Expliquer, Utiliser, Appliquer, Produire). Le contenu dit précisément sur quoi porte l'habileté, pour cette leçon et cette séance.
@@ -75,7 +81,9 @@ Chaque étape d'apprentissage suit le modelage « Je fais » (l'enseignant montr
 Étapes habituelles : Présentation (rappel, mise en situation), Développement, Évaluation (exercice sur les ardoises ou dans le cahier).`,
   et: `Séance type de l'exploitation de texte (grammaire, conjugaison, vocabulaire ou orthographe ; une séance de 30 min) : Présentation (rappel de la notion précédente, mise en situation concrète), Développement (lecture d'un corpus de phrases ; repérage et isolement de la notion à l'étude ; fixation de la notion : nom de la notion, répétition, écriture, autres exemples construits ; règle), Évaluation (exercices d'application).`,
   maths: `Séance d'acquisition systématique (45 min) : Présentation — Calculine (routine de comptage par bonds sur la bande numérique ou la droite numérique, ou calcul rapide/mental, procédé La Martinière sur les ardoises), Prérequis (exercice court sur la notion utile), Situation d'apprentissage (observation de l'image du manuel, « Que veulent faire les personnages ? », annonce de ce qu'on va faire) ; Développement — Recherche (consignes à exécuter individuellement puis échange avec le voisin ou en groupe : TI puis TG), Présentation des productions (un élève présente, explique sa démarche et justifie : « Comment as-tu fait ? Comment sais-tu que ta réponse est juste ? »), Validation (la classe se prononce, l'élève qui s'est trompé retrouve son erreur), Fixation (titre de la séance, point essentiel, exercice de fixation) ; Je fais le point (synthèse : « Qu'avons-nous appris aujourd'hui ? Comment a-t-on fait ? ») ; Évaluation — Je suis capable (exercice individuel, correction collective puis individuelle).
-Séance de renforcement (30 min), si la séance l'indique : Calculine, Rappel, Exercices (présentation de deux exercices, production individuelle), Correction (présentation, justification, validation).`,
+Durées indicatives : Calculine 3 min, Prérequis 5 min, Situation 3 min, J'apprends 25 min, Je fais le point 5 min, Je suis capable 4 min. La Calculine est une routine (lecture de nombres sur la bande numérique : l'enseignant lit seul deux fois, puis avec la classe, puis toute la classe, par rangée et quelques élèves) au jour 1, un calcul rapide au jour 2 (l'enseignant montre la stratégie, puis les élèves calculent sur l'ardoise), un calcul mental au jour 3 ; les élèves ne viennent pas au tableau pour la calculine. La recherche se fait avec du matériel ou un outil mathématique (matériel base 10, bande numérique, tableau de numération, tableau de multiplication…), puis schématisation sur l'ardoise ; on présente deux productions, une juste et une autre, et on exploite l'erreur. S'il y a plusieurs consignes, Recherche, Présentation des productions et Validation se répètent pour chacune.
+Séance de renforcement (30 min), si la séance l'indique : Calculine (celle du jour), Rappel (synthèse « Je fais le point » de la séance d'acquisition), Exercices (présentation de l'exercice porté au tableau, lecture, explication de la consigne ; production individuelle sur les ardoises ; correction collective avec explication et justification, puis correction individuelle).
+Séance d'évaluation (30 min), si la séance l'indique : Calculine, Exercices du cahier d'exercices (présentation, lecture de l'énoncé, explication de la consigne ; production individuelle dans le cahier ; correction collective puis individuelle).`,
 };
 const SYSTEME_PNAPAS = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CE2) à préparer leurs fiches pratiques PNAPAS (Programme national d'amélioration des apprentissages scolaires), en français et en mathématiques. Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
 
@@ -111,13 +119,15 @@ const SCHEMA = {
 };
 
 function message(d) {
-  const pn = estPnapas(d.niveau, d.discipline);
+  const pn = estPnapas(d);
   return [
     pn ? `Modèle : fiche pratique PNAPAS de ${IA_DISCIPLINES[d.discipline].toLowerCase()}` : "Modèle : fiche de leçon APC",
     `Niveau : ${d.niveau}`,
     `Discipline : ${IA_DISCIPLINES[d.discipline]}`,
-    `Leçon : ${d.lecon}`,
+    d.theme ? `Thème : ${d.theme}` : null,
+    pn ? `Séquence : ${d.lecon}` : `Leçon : ${d.lecon}`,
     d.seance ? `Séance : ${d.seance}` : "Séance : non précisée",
+    d.support ? `Support : ${d.support}` : null,
     d.materiel ? `Matériel : ${d.materiel}` : "Matériel : non précisé",
     d.documentation ? `Documentation : ${d.documentation}` : null,
     d.duree ? `Durée : ${d.duree}` : "Durée : non précisée",
@@ -155,7 +165,7 @@ export async function genererLecon(env, cle, d) {
       max_tokens: 16000,
       thinking: { type: "adaptive" },
       output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
-      system: estPnapas(d.niveau, d.discipline) ? SYSTEME_PNAPAS : SYSTEME,
+      system: estPnapas(d) ? SYSTEME_PNAPAS : SYSTEME,
       messages: [{ role: "user", content: message(d) }],
     });
   } catch (e) {

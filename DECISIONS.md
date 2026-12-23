@@ -652,3 +652,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Demande d'une enseignante de CP1 : chez elle, chaque matière est notée sur 15 (graphisme, AEC, EDHC, maths), pas sur 10.
 - Au CP1 et au CP2, la carte Barème a maintenant les deux onglets. « Mon barème » y liste les matières du CP ; l'enseignant coche les siennes et choisit le maximum (5 à 100) et la moyenne sur 10 ou 20. Les notes déjà saisies gardent leur matière (mêmes identifiants que le barème officiel).
 - Le calcul du serveur (`src/synthese.js`) suit la même règle (`monBareme`, liste `PERSO_CP`), pour que le tableau de l'école donne les mêmes moyennes.
+
+## 23/12/2026 — Deux cartes : fiche de leçon APC et fiche pratique PNAPAS
+- Demande du propriétaire, avec les annexes des documents de formation PNAPAS (français et maths CE2) : l'enseignant doit distinguer deux cartes et choisir. Le PNAPAS, c'est du CP1 au CE2, en français et en mathématiques ; tout le reste est en fiches APC, du CP1 au CM2.
+- *Ma classe* : carte « Fiches de leçon APC » (du CP1 au CM2, toutes les disciplines, français et maths compris) et carte « Fiches pratiques PNAPAS » (du CP1 au CE2, français et maths seulement). Deux listes séparées.
+- Chaque fiche enregistre son modèle (`modele`). Les fiches créées avant ce choix (français ou maths au CP et au CE, alors toujours en PNAPAS) restent des fiches pratiques PNAPAS.
+- Fiche pratique PNAPAS : en-tête des documents de formation (Thème, Classe, Séquence, Semaine, Séance, Durée, Support, Date, Matériel, Fiche N°, Documents), contenus en liste, déroulement « enseignant.e / apprenant.e.s ». Durée proposée : 45 min en maths, 25 min en poésie et en écriture, 30 min ailleurs. Seule la structure des documents est reprise, aucun texte.
+- L'IA choisit son modèle d'après le champ `modele` envoyé par l'application, vérifié par le serveur (`src/ia.js`, `lireDemande`) : PNAPAS refusé hors CP1–CE2 ou hors français et maths ; l'écriture n'existe qu'en fiche pratique PNAPAS au CE. Repères maths complétés (durées des étapes, calculine selon le jour, séances de renforcement et d'évaluation).
+- Même formule « Fiches de leçon + IA » et même impression pour les deux sortes de fiches.

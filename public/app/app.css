@@ -1049,6 +1049,8 @@ p.rc-bande { border: 1pt solid #000; line-height: 5mm; }
 .lc-t tr { break-inside: avoid; }
 .lc-der-t td { height: 14mm; }
 .lc-sit { margin: 1mm 0 3mm !important; text-align: justify; }
+.lc-cont { margin: 0 0 3mm 6mm !important; padding: 0; list-style: "- "; }
+.lc-cont li { margin: 0 0 .5mm; }
 .lc-sit b { font-family: 'Fiche Serif', 'Times New Roman', serif; font-style: italic; }
 @media print { body.print-mode .lc-fiche { width: 198mm; padding: 0; } .lc-t thead { display: table-header-group; } }
 .lc-ia .ic { width: 18px; height: 18px; vertical-align: -3px; }

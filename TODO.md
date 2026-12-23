@@ -107,6 +107,8 @@
   - [ ] Côté propriétaire : faire relire un mois par un enseignant de chaque cycle (CP, CE, CM) ; EPS du CE1 absente du guide reçu (si une progression existe, l'envoyer)
 - [x] Fiches de leçon APC (CM1 et CM2 seulement ; du CP1 au CE2 : PNAPAS) : en-tête rempli par Fichéo (date, niveau, semaine d'après la date, leçon de la Répartition mensuelle, documentation et durée de la fiche précédente), habiletés, situation d'apprentissage, déroulement, fiche A4 portrait (20/12/2026)
 - [x] Fiches PNAPAS masquées au CM1 et au CM2 (20/12/2026)
+- [x] Deux cartes distinctes : fiches de leçon APC (CP1–CM2) et fiches pratiques PNAPAS (CP1–CE2, français et maths) (23/12/2026)
+- [ ] Refaire la vidéo TikTok des fiches pratiques PNAPAS (elle montre encore l'ancienne carte unique)
 - [x] Formule « Fiches de leçon + IA » au mois (1 000 F) ou à l'unité (200 F) à partir du 7 janvier 2027, premiers abonnés gardés jusqu'au 31 août (20/12/2026)
   - [ ] Côté propriétaire : vérifier les prix dans l'onglet Offres avant le 7 janvier ; annoncer le changement aux enseignants (WhatsApp, TikTok)
   - [x] Pages publiques Tarifs, FAQ et CGV mises à jour (20/12/2026)

@@ -1,4 +1,4 @@
-// Fiches de leçon APC (CM1 et CM2 : toutes les matières ; CP et CE : toutes sauf français et maths, en PNAPAS) : cases remplies par Fichéo (date, niveau, semaine d'après la date, leçon de la Répartition mensuelle,
+// Fiches de leçon APC et fiches pratiques PNAPAS (deux cartes : APC du CP1 au CM2, PNAPAS en français et maths du CP1 au CE2) : cases remplies par Fichéo (date, niveau, semaine d'après la date, leçon de la Répartition mensuelle,
 // documentation et durée de la fiche précédente), cases écrites par l'enseignant, synchronisation, fiche A4 portrait,
 // impression comptée, classe sans niveau, accès expiré. Compte dev:2. Ne dépend d'aucun autre test.
 const { chromium } = require("playwright");
@@ -124,14 +124,28 @@ function module() {
 
     section("Du CP1 au CE2 (PNAPAS en maths, fiches de leçon ailleurs, français compris), classe sans niveau et accès expiré");
     await p.goto(`${B}/app/#/classe/${idCp}`); await p.waitForSelector("#niveau");
-    ok(/PNAPAS en français et en maths/.test(await p.textContent(`a[href="#/classe/${idCp}/lecons"]`)) && await p.isVisible(`a[href="#/classe/${idCp}/plans"]`), "classe de CP1 : carte « Fiches de leçon » (sauf maths) et plans de session");
+    ok(/Fiches de leçon APC/.test(await p.textContent(`a[href="#/classe/${idCp}/lecons"]`)) && /Fiches pratiques PNAPAS/.test(await p.textContent(`a[href="#/classe/${idCp}/pnapas"]`)) && await p.isVisible(`a[href="#/classe/${idCp}/plans"]`), "classe de CP1 : deux cartes distinctes « Fiches de leçon APC » et « Fiches pratiques PNAPAS », plus les plans de session");
     ok(await p.isVisible(`a[href="#/classe/${idCp}/aser"]`) && await p.isVisible(`a[href="#/classe/${idCp}/reflexions"]`) && !(await p.$("#noteApc")), "classe de CP1 : test ASER et fiches de réflexion présents");
     await p.selectOption("#niveau", "CM2"); await p.waitForSelector("#noteApc");
-    ok(!(await p.$(`a[href="#/classe/${idCp}/plans"]`)) && await p.isVisible(`a[href="#/classe/${idCp}/lecons"]`), "niveau changé en CM2 : les cartes changent aussitôt");
+    ok(!(await p.$(`a[href="#/classe/${idCp}/plans"]`)) && !(await p.$(`a[href="#/classe/${idCp}/pnapas"]`)) && await p.isVisible(`a[href="#/classe/${idCp}/lecons"]`), "niveau changé en CM2 : les cartes changent aussitôt (plus de carte PNAPAS)");
     await p.selectOption("#niveau", "CP1"); await p.waitForSelector(`a[href="#/classe/${idCp}/plans"]`);
     await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon"); await p.click("#newLecon"); await p.waitForSelector("#lcDisc");
     const optsCp = await p.$$eval("#lcDisc option", (o) => o.map((x) => x.value));
-    ok(optsCp.includes("lecture") && optsCp.includes("maths") && !optsCp.includes("ecriture") && ["edhc", "aec", "eps"].every((k) => optsCp.includes(k)), "fiche de leçon en CP1 : le français (lecture-écriture…), les maths, EDHC, AEC, EPS (pas d'écriture à part)" + " [" + optsCp.join() + "]");
+    ok(optsCp.includes("lecture") && optsCp.includes("maths") && !optsCp.includes("ecriture") && ["edhc", "aec", "eps"].every((k) => optsCp.includes(k)), "fiche de leçon APC en CP1 : le français (lecture-écriture…), les maths, EDHC, AEC, EPS (pas d'écriture à part)" + " [" + optsCp.join() + "]");
+    ok(!(await p.$('[data-k="theme"]')) && /Leçon/.test(await p.textContent("#lcv")), "fiche APC : pas de champ Thème, case « Leçon »");
+    await p.goto(`${B}/app/#/classe/${idCp}/pnapas`); await p.waitForSelector("#newLecon");
+    ok(/Fiches pratiques PNAPAS/.test(await p.textContent("h1")) && !(await p.$("#view a.class-card")), "liste PNAPAS : séparée (la fiche APC n'y est pas)");
+    await p.click("#newLecon"); await p.waitForSelector("#lcDisc");
+    const optsPn = await p.$$eval("#lcDisc option", (o) => o.map((x) => x.value));
+    ok(optsPn.includes("lecture") && optsPn.includes("maths") && !["edhc", "aec", "eps"].some((k) => optsPn.includes(k)), "fiche pratique PNAPAS en CP1 : français et maths seulement [" + optsPn.join() + "]");
+    ok(await p.$('[data-k="theme"]') && await p.$('[data-k="support"]') && await p.$('[data-k="ficheNo"]') && await p.inputValue('[data-k="duree"]') === "30 min", "fiche PNAPAS : Thème, Support, Fiche N° ; 30 min en lecture");
+    await p.fill('[data-k="theme"]', "Les lieux de vie"); await sleep(300);
+    const lidPn = p.url().split("/").pop();
+    await p.goto(`${B}/app/#/classe/${idCp}/lecon/${lidPn}/fiche`); await p.waitForSelector("#fiche");
+    const tPn = await p.textContent("#fiche");
+    ok(/FICHE PRATIQUE PNAPAS/.test(tPn) && /Thème/.test(tPn) && /Les lieux de vie/.test(tPn) && /Séquence/.test(tPn) && /Fiche N°/.test(tPn) && /CONTENUS/.test(tPn) && /APPRENANT\.E\.S/.test(tPn), "fiche PNAPAS à imprimer : en-tête PNAPAS (Thème, Séquence, Fiche N°), Contenus, apprenant.e.s");
+    await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon");
+    ok(!/Les lieux de vie/.test(await p.textContent("#view")) && (await p.$$("#view a.class-card")).length === 1, "liste APC : la fiche PNAPAS n'y est pas");
     await p.goto(`${B}/app/#/classe/${idSans}/lecons`); await p.waitForSelector(".alert");
     ok(/Indiquez d’abord le niveau/.test(await p.textContent(".alert")), "classe sans niveau : message clair");
     sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:2'`);

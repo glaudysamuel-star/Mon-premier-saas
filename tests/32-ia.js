@@ -48,6 +48,11 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     ok((await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "PS" }))).s === 400, "préscolaire : refusé (du CP1 au CM2)");
     let rp = await appel(S, "/api/ia/lecon", "POST", demande({ niveau: "CP2", discipline: "ecriture" }));
     ok(rp.s === 400 && /CE1/.test(rp.j.error), "écriture : fiche à part au CE seulement (au CP, lecture-écriture)");
+    const { lireDemande } = await import("../src/ia.js"); // même vérification que la route, sans appel (limite de tentatives)
+    ok(/CP1 au CE2/.test(lireDemande(demande({ discipline: "lecture", modele: "pnapas" })).erreur || ""), "fiche pratique PNAPAS au CM1 : refusée (du CP1 au CE2)");
+    ok(/français et les mathématiques/.test(lireDemande(demande({ niveau: "CE1", discipline: "edhc", modele: "pnapas" })).erreur || ""), "fiche pratique PNAPAS en EDHC : refusée (français et maths seulement)");
+    const dpn = lireDemande(demande({ niveau: "CE2", discipline: "maths", modele: "pnapas", theme: "Les nombres", support: "Image du livre" })).demande;
+    ok(dpn && dpn.modele === "pnapas" && dpn.theme === "Les nombres" && lireDemande(demande({ theme: "X" })).demande.theme === "", "PNAPAS au CE2 en maths : accepté avec thème et support (rien de tout ça en APC)");
     ok((await appel(S, "/api/ia/lecon", "POST", demande({ discipline: "danse" }))).s === 400, "discipline inconnue : refusée");
     ok((await appel(S, "/api/ia/lecon", "POST", demande({ lecon: " " }))).s === 400, "sans leçon : refusé");
     ok((await appel(S, "/api/ia/lecon", "POST", "pas du json")).s === 400, "corps illisible : refusé");
