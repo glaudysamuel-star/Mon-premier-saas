@@ -169,6 +169,16 @@ async function vuePaiement() {
 }
 
 // ---------- Outils communs ----------
+// Raison lisible d'une commande non payée (d'après le dernier état SasPay enregistré)
+function raisonCmd(e) {
+  e = String(e || "");
+  if (/abandon:72h/.test(e)) return "Pas payé dans les 72 h : l'enseignant n'est pas allé au bout";
+  if (/CANCELLED/.test(e)) return "Annulé par l'enseignant sur la page de paiement";
+  if (/FAILED/.test(e)) return "Paiement refusé (solde insuffisant, code faux ou délai dépassé)";
+  if (/EXPIRED/.test(e)) return "Page de paiement expirée sans paiement";
+  if (/PENDING/.test(e)) return "Paiement pas encore confirmé";
+  return e;
+}
 const STATUTS = { payee: "Payée", en_attente: "En attente", creation: "Création", echouee: "Échouée", erreur: "Erreur", remboursee: "Remboursée" };
 const STATUTS_USER = { essai: "Essai", abonne: "Abonné", expire: "Expiré", nouveau: "Nouveau", suspendu: "Suspendu" };
 const CLASSE_USER = { essai: "en_attente", abonne: "payee", expire: "creation", nouveau: "creation", suspendu: "echouee" };
@@ -536,12 +546,12 @@ async function vueCommandes(params) {
       <select class="input" name="mode"><option value="">Test et réel</option><option value="live" ${mode === "live" ? "selected" : ""}>Réel</option><option value="sandbox" ${mode === "sandbox" ? "selected" : ""}>Test</option></select>
       <button class="btn btn-primary btn-sm">Filtrer</button>
       <a class="btn btn-ghost btn-sm" href="/api/admin/commandes?${qs}&format=csv">Exporter (CSV)</a></form>
-    <div class="defile"><table class="liste"><thead><tr><th>Date</th><th>Enseignant</th><th>Formule</th><th>Montant</th><th>Statut</th><th class="masquer-mobile">Détail SasPay</th><th></th></tr></thead><tbody>
+    <div class="defile"><table class="liste"><thead><tr><th>Date</th><th>Enseignant</th><th>Formule</th><th>Montant</th><th>Statut</th><th>Raison</th><th></th></tr></thead><tbody>
     ${commandes.length ? commandes.map((c) => `<tr><td>${dateHeure(c.cree_le)}</td><td>${c.email ? `<a href="#/utilisateurs/${encodeURIComponent(c.user_id)}">${esc(c.nom || "")}</a>` : esc(c.nom || "")}<br><span class="muted small">${esc(c.email || "compte supprimé")}</span></td>
       <td>${esc(c.offre_nom)}${c.mode === "sandbox" ? ' <span class="st creation">test</span>' : ""}</td>
       <td class="num">${prix(c.montant_xof)}${c.net ? `<br><span class="muted small">reçu ${prix(parseInt(c.net, 10))}</span>` : ""}</td>
       <td><span class="st ${esc(c.statut)}">${STATUTS[c.statut] || esc(c.statut)}</span>${c.moyen ? `<br><span class="muted small">${esc(c.moyen)}</span>` : ""}</td>
-      <td class="masquer-mobile muted small">${esc(c.dernier_etat || "")}</td>
+      <td class="muted small">${c.statut === "payee" ? esc(c.dernier_etat || "") : esc(raisonCmd(c.dernier_etat))}</td>
       <td>${["en_attente", "echouee"].includes(c.statut) ? `<button class="btn btn-ghost btn-sm" data-verifier="${esc(c.id)}">Vérifier</button>` : ""}
         ${c.statut === "payee" ? `<button class="btn btn-text btn-sm" data-rembourser="${esc(c.id)}" data-montant="${c.montant_xof}">Marquer remboursé</button>` : ""}</td></tr>`).join("")
       : `<tr><td colspan="7" class="muted">Aucune commande.</td></tr>`}</tbody></table></div>`;
