@@ -48,7 +48,10 @@ function compo(N, d, c, notes) {
   const pm = perso("CM1", { ...q, max: { exp_texte: 50, eveil_milieu: 50, maths: 50, dictee: 20 } });
   ok(pm.totalMax === 170 && pm.diviseur === 8.5, "mon barème (CM1) : total sur 170, moyenne sur 20");
   ok(perso("CM2", q, 3).matieres.length === 4 && perso("CE2", { ...q, sur: 10 }).sur === 10 && perso("CE2", { ...q, sur: 10 }).seuil === 5, "mon barème : mêmes matières pour toutes les compositions (même les examens blancs) ; moyenne sur 10 possible");
-  ok(!perso("CP2", q).perso && perso("CP2", q).matieres.length === 9, "CP : mon barème ignoré, barème officiel");
+  const cp1 = perso("CP1", { matieres: ["maths", "graphisme", "dessin", "edhc", "exp_texte"], max: { graphisme: 15, dessin: 15, edhc: 15, maths: 15, exp_texte: 15 }, sur: 10 }, 2);
+  ok(cp1.perso && cp1.matieres.map((m) => `${m.id}:${m.max}`).join(",") === "graphisme:15,dessin:15,edhc:15,maths:15" && cp1.totalMax === 60 && cp1.diviseur === 6 && cp1.seuil === 5,
+    "mon barème (CP1) : matières du CP sur 15 (graphisme, AEC, EDHC, maths), total sur 60, moyenne sur 10 ; matière du CE ignorée");
+  ok(perso("CP2", q).perso && perso("CP2", q).matieres.map((m) => m.id).join(",") === "dictee,maths", "CP : seules les matières du CP comptent dans mon barème");
   ok(!N.bareme({ niveau: "CE1", notes: { bareme: "officiel", perso: q } }, 1).perso && N.bareme({ niveau: "CE1", notes: { bareme: "officiel", perso: q } }, 1).totalMax === 120,
     "barème officiel choisi : mon barème gardé de côté, sans effet");
   const bizarre = perso("CE1", { matieres: ["maths", "inconnue", "<b>"], max: { maths: "40", x: 3 }, sur: 15 });

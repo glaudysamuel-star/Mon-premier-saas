@@ -647,3 +647,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Au CP et au CE, la fiche de leçon d'une matière de français ou des maths devient une « fiche pratique PNAPAS » : même saisie, titre et rubriques PNAPAS à l'impression (« Contenus », « Support et mise en situation » en français, « Situation d'apprentissage » en maths, enseignant.e / apprenant.e.s).
 - Les maths sont de nouveau proposées au CP et au CE (séance d'acquisition systématique ou de renforcement). L'écriture a sa discipline à part au CE1 et au CE2 (au CP, elle reste dans la lecture-écriture).
 - L'IA a un second modèle (SYSTEME_PNAPAS) avec les séances types et les étapes de chaque discipline (Je fais / Nous faisons / Tu fais, Calculine, Recherche, Validation, Je suis capable…). Seule la forme des fiches est décrite : aucun texte des documents n'est recopié dans le code ni dans le dépôt. Les matières d'éveil gardent le modèle APC.
+
+## 23/12/2026 — « Mon barème » aussi au CP
+- Demande d'une enseignante de CP1 : chez elle, chaque matière est notée sur 15 (graphisme, AEC, EDHC, maths), pas sur 10.
+- Au CP1 et au CP2, la carte Barème a maintenant les deux onglets. « Mon barème » y liste les matières du CP ; l'enseignant coche les siennes et choisit le maximum (5 à 100) et la moyenne sur 10 ou 20. Les notes déjà saisies gardent leur matière (mêmes identifiants que le barème officiel).
+- Le calcul du serveur (`src/synthese.js`) suit la même règle (`monBareme`, liste `PERSO_CP`), pour que le tableau de l'école donne les mêmes moyennes.

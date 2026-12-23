@@ -15,8 +15,8 @@ const CP_SUITE = ["dictee", "ecriture", "copie", "exp_ecrite", "dessin", "edhc",
 const QUATRE = ["exp_texte", "eveil_milieu", "dictee", "maths"];
 const CE = [...QUATRE, "lecture", "poes_chant"]; // CE1 et CE2 : les quatre matières + lecture et poésie-chant
 export const BAREMES = {
-  CP1: { sur: 10, matieres: (c) => (c === 1 ? CP_DEBUT : CP_SUITE), max: {}, reglable: false },
-  CP2: { sur: 10, matieres: () => CP_SUITE, max: {}, reglable: false },
+  CP1: { sur: 10, matieres: (c) => (c === 1 ? CP_DEBUT : CP_SUITE), max: {}, reglable: false, monBareme: true },
+  CP2: { sur: 10, matieres: () => CP_SUITE, max: {}, reglable: false, monBareme: true },
   CE1: { sur: 10, matieres: () => CE, max: { exp_texte: 30, eveil_milieu: 30, dictee: 10, maths: 30, lecture: 10, poes_chant: 10 }, reglable: true },
   CE2: { sur: 10, matieres: () => CE, max: { exp_texte: 30, eveil_milieu: 30, dictee: 10, maths: 30, lecture: 10, poes_chant: 10 }, reglable: true },
   CM1: { sur: 20, matieres: () => QUATRE, max: { exp_texte: 50, dictee: 20, eveil_milieu: 50, maths: 50 }, reglable: true },
@@ -29,6 +29,7 @@ const objet = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
 
 // Mon barème (d.notes.bareme = "perso") : copie de persoDe dans public/app/notes.js. Données lues avec prudence (document de l'enseignant).
 const PERSO_MATIERES = [...CE, "eps"];
+const PERSO_CP = ["graphisme", ...CP_SUITE];
 // Matières libres (Burkina Faso) : d.notes.perso.libres = [{ id: "l1", nom, max }, …]
 const LIBRE_ID = /^l\d{1,2}$/;
 function persoDe(d) {
@@ -42,14 +43,14 @@ function persoDe(d) {
     return { matieres: l.map((x) => x.id), max: Object.fromEntries(l.map((x) => [x.id, x.max])), sur: p.sur === 10 ? 10 : 20, libre: true };
   }
   if (!Array.isArray(p.matieres)) return null;
-  const matieres = PERSO_MATIERES.filter((id) => p.matieres.includes(id)), max = objet(p.max);
+  const matieres = (/^CP/.test(niveauClasse(d)) ? PERSO_CP : PERSO_MATIERES).filter((id) => p.matieres.includes(id)), max = objet(p.max);
   if (!matieres.length) return null;
   return { matieres, max: Object.fromEntries(matieres.map((id) => [id, Number.isInteger(max[id]) && max[id] >= 1 && max[id] <= 200 ? max[id] : 20])), sur: p.sur === 10 ? 10 : 20 };
 }
 export function bareme(d, c) {
   const b = BAREMES[niveauClasse(d)];
   if (!b) return null;
-  const p0 = persoDe(d), perso = p0 && (b.reglable || p0.libre) ? p0 : null, libre = !!(perso && perso.libre);
+  const p0 = persoDe(d), perso = p0 && (b.reglable || b.monBareme || p0.libre) ? p0 : null, libre = !!(perso && perso.libre);
   const reglage = objet(objet(d.notes).max), sur = perso ? perso.sur : b.sur;
   const matieres = (perso ? perso.matieres : b.matieres(c)).map((id) => ({ id, max: perso ? perso.max[id] : b.reglable && Number(reglage[id]) > 0 ? Number(reglage[id]) : b.max[id] || b.sur }));
   const totalMax = matieres.reduce((s, m) => s + m.max, 0);

@@ -20,8 +20,8 @@ const QUATRE = ["exp_texte", "eveil_milieu", "dictee", "maths"];
 const CE = [...QUATRE, "lecture", "poes_chant"]; // CE1 et CE2 : les quatre matières + lecture et poésie-chant // ordre des fiches CE, CM1 et du modèle officiel CM2
 // sur : note de référence de la moyenne ; matieres(c) : matières de la composition c ; max : maximum par défaut de chaque matière
 const BAREMES = {
-  CP1: { sur: 10, matieres: (c) => (c === 1 ? CP_DEBUT : CP_SUITE), max: {}, reglable: false },
-  CP2: { sur: 10, matieres: () => CP_SUITE, max: {}, reglable: false },
+  CP1: { sur: 10, matieres: (c) => (c === 1 ? CP_DEBUT : CP_SUITE), max: {}, reglable: false, monBareme: true },
+  CP2: { sur: 10, matieres: () => CP_SUITE, max: {}, reglable: false, monBareme: true },
   CE1: { sur: 10, matieres: () => CE, max: { exp_texte: 30, eveil_milieu: 30, dictee: 10, maths: 30, lecture: 10, poes_chant: 10 }, reglable: true },
   CE2: { sur: 10, matieres: () => CE, max: { exp_texte: 30, eveil_milieu: 30, dictee: 10, maths: 30, lecture: 10, poes_chant: 10 }, reglable: true },
   CM1: { sur: 20, matieres: () => QUATRE, max: { exp_texte: 50, dictee: 20, eveil_milieu: 50, maths: 50 }, reglable: true },
@@ -30,6 +30,8 @@ const BAREMES = {
 const COMPOS = [1, 2, 3, 4];
 // Mon barème : matières au choix (dans l'ordre des fiches), maximums proposés, moyenne sur 10 ou sur 20
 const PERSO_MATIERES = [...CE, "eps"];
+const PERSO_CP = ["graphisme", ...CP_SUITE]; // « Mon barème » au CP : matières du CP (demande d'enseignants : chaque matière sur 15, par exemple)
+const persoListe = (niv) => (/^CP/.test(niv) ? PERSO_CP : PERSO_MATIERES);
 const PERSO_MAX = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100];
 // Matières libres (Burkina Faso) : d.notes.perso.libres = [{ id: "l1", nom: "Calcul", max: 20 }, …] ; nom et maximum écrits par l'enseignant
 const LIBRE_ID = /^l\d{1,2}$/, LIBRES_MAX = 15;
@@ -48,7 +50,7 @@ function persoDe(d) {
       noms: Object.fromEntries(l.map((x) => [x.id, x.nom.replace(/\s+/g, " ").trim().slice(0, 30)])) };
   }
   if (!Array.isArray(p.matieres)) return null;
-  const matieres = PERSO_MATIERES.filter((id) => p.matieres.includes(id)), max = p.max && typeof p.max === "object" ? p.max : {};
+  const matieres = persoListe(niveauClasse(d)).filter((id) => p.matieres.includes(id)), max = p.max && typeof p.max === "object" ? p.max : {};
   if (!matieres.length) return null;
   return { matieres, max: Object.fromEntries(matieres.map((id) => [id, Number.isInteger(max[id]) && max[id] >= 1 && max[id] <= 200 ? max[id] : 20])), sur: p.sur === 10 ? 10 : 20 };
 }
@@ -68,7 +70,7 @@ function notesDe(d) {
 function bareme(d, c) {
   const niv = niveauClasse(d), b = BAREMES[niv];
   if (!b) return null;
-  const p0 = persoDe(d), perso = p0 && (b.reglable || p0.noms) ? p0 : null, libre = !!(perso && perso.noms);
+  const p0 = persoDe(d), perso = p0 && (b.reglable || b.monBareme || p0.noms) ? p0 : null, libre = !!(perso && perso.noms);
   const reglage = (d.notes && d.notes.max) || {};
   const ids = perso ? perso.matieres : b.matieres(c), sur = perso ? perso.sur : b.sur;
   const matieres = ids.map((id) => ({ id, nom: libre ? perso.noms[id] : MATIERES[id][0], fiche: libre ? perso.noms[id] : MATIERES[id][1], officiel: libre ? perso.noms[id] : MATIERES[id][2] || MATIERES[id][1],
@@ -233,7 +235,7 @@ function renderNotesHome(id) {
   carteBareme(id);
 }
 
-// Carte « Barème » : deux onglets, « Barème officiel » et « Mon barème » (CE1 à CM2). Au CP : barème officiel seulement.
+// Carte « Barème » : deux onglets, « Barème officiel » et « Mon barème » (CP1 à CM2 ; au CP, avec les matières du CP).
 const ONGLET_BAREME = "ficheo:bareme:onglet:";
 function carteBareme(id) {
   const zone = $("#carteBareme");
@@ -246,7 +248,7 @@ function carteBareme(id) {
   const listeOfficiel = `<p class="muted small" style="margin:0 0 8px">Moyenne sur ${officiel.sur} = total ÷ ${div(officiel.diviseur)}${niv === "CP1" ? " (évaluation 1 : 5 matières, puis 9)" : niv === "CM2" ? " (examens blancs : EPS en plus)" : ""}</p>
     ${officiel.matieres.map((m) => `<div class="kv"><span>${m.nom}</span><b class="num">/ ${m.max}</b></div>`).join("")}
     <div class="kv"><span><b>Total</b></span><b class="num">/ ${officiel.totalMax}</b></div>`;
-  if (!b.reglable) {
+  if (!b.reglable && !b.monBareme) {
     zone.innerHTML = `<div class="card-head"><span class="badge">${ic("edit")}</span><h2>Barème officiel</h2></div>${listeOfficiel}
       <p class="muted small" style="margin-top:8px">Au CP, le barème officiel s’applique.</p>`;
     return;
@@ -270,13 +272,14 @@ function carteBareme(id) {
     if (onglet === "perso") brancherPerso();
   };
   // Point de départ du formulaire : mon barème enregistré, sinon le barème officiel
-  const enreg = d.notes && d.notes.perso && typeof d.notes.perso === "object" ? persoDe({ notes: { bareme: "perso", perso: d.notes.perso } }) : null;
-  const depart = enreg || { matieres: officiel.matieres.map((m) => m.id).filter((x) => PERSO_MATIERES.includes(x)), max: Object.fromEntries(officiel.matieres.map((m) => [m.id, m.max])), sur: officiel.sur };
+  const cp = /^CP/.test(niv), liste = persoListe(niv);
+  const enreg = d.notes && d.notes.perso && typeof d.notes.perso === "object" ? persoDe({ niveau: niv, notes: { bareme: "perso", perso: d.notes.perso } }) : null;
+  const depart = enreg || { matieres: officiel.matieres.map((m) => m.id).filter((x) => liste.includes(x)), max: Object.fromEntries(officiel.matieres.map((m) => [m.id, m.max])), sur: officiel.sur };
   function formPerso() {
     const opts = (v) => [...new Set([...PERSO_MAX, v])].sort((x, y) => x - y).map((n) => `<option value="${n}" ${n === v ? "selected" : ""}>/ ${n}</option>`).join("");
     return `<p class="muted small" style="margin:0 0 10px">Cochez les matières de vos compositions et choisissez le maximum de chacune. Il s’applique aux 4 compositions, au bilan annuel et aux bulletins.</p>
-      <button type="button" class="btn btn-ghost btn-sm" id="barModele" style="margin-bottom:10px">Remplir : 4 matières (${niv.startsWith("CM") ? "50, 50, 50, 20" : "40, 40, 40, 20"})</button>
-      ${PERSO_MATIERES.map((m) => { const on = depart.matieres.includes(m), v = depart.max[m] || (m === "dictee" ? 20 : m === "lecture" || m === "poes_chant" || m === "eps" ? 10 : 40);
+      ${cp ? "" : `<button type="button" class="btn btn-ghost btn-sm" id="barModele" style="margin-bottom:10px">Remplir : 4 matières (${niv.startsWith("CM") ? "50, 50, 50, 20" : "40, 40, 40, 20"})</button>`}
+      ${liste.map((m) => { const on = depart.matieres.includes(m), v = depart.max[m] || (cp ? 10 : m === "dictee" ? 20 : m === "lecture" || m === "poes_chant" || m === "eps" ? 10 : 40);
         return `<div class="kv perso-mat"><label class="check" style="margin:0"><input type="checkbox" data-pm="${m}" ${on ? "checked" : ""}><span>${MATIERES[m][0]}</span></label>
           <select class="input num" data-px="${m}" aria-label="Maximum en ${MATIERES[m][0]}" style="width:auto;min-width:92px" ${on ? "" : "disabled"}>${opts(v)}</select></div>`; }).join("")}
       <div class="field" style="margin-top:12px"><span>Moyenne sur</span><div class="seg" style="margin:6px 0 0"><button type="button" data-sur="10" class="${depart.sur === 10 ? "on" : ""}">10</button><button type="button" data-sur="20" class="${depart.sur === 20 ? "on" : ""}">20</button></div></div>
@@ -286,22 +289,22 @@ function carteBareme(id) {
   function brancherPerso() {
     let sur = depart.sur;
     const lire = () => {
-      const matieres = PERSO_MATIERES.filter((m) => $(`[data-pm="${m}"]`, zone).checked);
+      const matieres = liste.filter((m) => $(`[data-pm="${m}"]`, zone).checked);
       return { matieres, max: Object.fromEntries(matieres.map((m) => [m, Number($(`[data-px="${m}"]`, zone).value)])), sur };
     };
     const maj = () => {
       const v = lire(), t = v.matieres.reduce((x, m) => x + v.max[m], 0);
-      PERSO_MATIERES.forEach((m) => { $(`[data-px="${m}"]`, zone).disabled = !v.matieres.includes(m); });
+      liste.forEach((m) => { $(`[data-px="${m}"]`, zone).disabled = !v.matieres.includes(m); });
       $("#barResume", zone).innerHTML = v.matieres.length ? `<b>Total sur ${t}</b> · moyenne sur ${sur} (total ÷ ${div(t / sur)}) · admis à partir de ${sur / 2}` : `<span class="txt-accent">Cochez au moins une matière.</span>`;
       const gardees = Object.keys((d.notes && d.notes.compositions && Object.values(d.notes.compositions).reduce((o, cp) => ({ ...o, ...((cp && cp.m) || {}) }), {})) || {})
-        .filter((m) => PERSO_MATIERES.includes(m) && !v.matieres.includes(m) && Object.values(d.notes.compositions).some((cp) => cp && cp.m && cp.m[m] && Object.keys(cp.m[m]).length));
+        .filter((m) => liste.includes(m) && !v.matieres.includes(m) && Object.values(d.notes.compositions).some((cp) => cp && cp.m && cp.m[m] && Object.keys(cp.m[m]).length));
       $("#barGarde", zone).textContent = gardees.length ? `Les notes déjà saisies en ${gardees.map((m) => MATIERES[m][0]).join(", ")} sont gardées, mais ne comptent plus tant que la matière n’est pas cochée.` : "";
     };
     zone.querySelectorAll("[data-pm], [data-px]").forEach((i) => i.addEventListener("change", maj));
     zone.querySelectorAll("[data-sur]").forEach((bt) => (bt.onclick = () => { sur = Number(bt.dataset.sur); zone.querySelectorAll("[data-sur]").forEach((x) => x.classList.toggle("on", x === bt)); maj(); }));
-    $("#barModele", zone).onclick = () => {
+    if (!cp) $("#barModele", zone).onclick = () => {
       const cm = niv.startsWith("CM"), mod = { exp_texte: cm ? 50 : 40, eveil_milieu: cm ? 50 : 40, maths: cm ? 50 : 40, dictee: 20 };
-      PERSO_MATIERES.forEach((m) => { $(`[data-pm="${m}"]`, zone).checked = m in mod; if (m in mod) $(`[data-px="${m}"]`, zone).value = String(mod[m]); });
+      liste.forEach((m) => { $(`[data-pm="${m}"]`, zone).checked = m in mod; if (m in mod) $(`[data-px="${m}"]`, zone).value = String(mod[m]); });
       sur = 20; zone.querySelectorAll("[data-sur]").forEach((x) => x.classList.toggle("on", x.dataset.sur === "20")); maj();
     };
     maj();
