@@ -153,7 +153,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     return json({ utilisateurs: lignes, suite: results.length > limite, page });
   }
 
-  const mu = path.match(/^\/api\/admin\/utilisateurs\/([A-Za-z0-9:%_.-]{3,160})(?:\/(jours|fiches|suspension|classes|pays))?$/);
+  const mu = path.match(/^\/api\/admin\/utilisateurs\/([A-Za-z0-9:%_.-]{3,160})(?:\/(jours|fiches|suspension|classes|pays|vie))?$/);
   if (mu) {
     // L'identifiant arrive encodé dans l'adresse (« : » devient %3A)
     let idCible; try { idCible = decodeURIComponent(mu[1]); } catch { idCible = ""; }
@@ -190,8 +190,8 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           profil: PROFILS.includes(cible.profil) ? cible.profil : "enseignant", ecole, secteur,
           adhesion: adh ? { ecoleId: adh.ecole_id, ecole: adh.ecole_nom, directeur: adh.directeur_nom, statut: adh.statut, demandeLe: adh.demande_le, accepteLe: adh.accepte_le } : null,
           pays: cible.pays === "BF" ? "BF" : "CI", nomFiches: cible.nom_fiches || null, classesMax: Number.isInteger(cible.classes_max) && cible.classes_max > 0 ? cible.classes_max : 2,
-          role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
-        acces: vueAcces(cible, now), lecons: await vueLecons(env, cible, now), commandes: commandes.results, droits: droits.results,
+          aVie: !!cible.acces_vie, role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
+        superadmin: estSuperAdmin(user), acces: vueAcces(cible, now), lecons: await vueLecons(env, cible, now), commandes: commandes.results, droits: droits.results,
         impressions: impressions.results, classes: classes.n, classesAnnee: await classesDeLAnnee(db, cible.id), journal: journalCible.results,
         parrainage: { code: cible.code_parrain || null, parrain, filleuls: filleuls.results }, fichesDebloquees: debloquees.results,
         avis: av ? { id: av.id, note: av.note, texte: av.texte, statut: av.statut, publication: !!av.publication, modifieLe: av.modifie_le }
@@ -213,6 +213,19 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         .bind(cible.id, u.abonne_jusqua - jours * JOUR, u.abonne_jusqua, motif, user.id, now).run();
       await journal(env, user, "utilisateur:jours", { user: cible.id, email: cible.email, jours, motif, jusqua: iso(u.abonne_jusqua) });
       return json({ ok: true, abonneJusqua: u.abonne_jusqua });
+    }
+
+    // Accès à vie (super-administrateur seulement) : toutes les fonctionnalités, fiches de leçon et aide par l'IA comprises,
+    // sans date de fin ; 20 classes. Retirable. Motif obligatoire, noté dans le journal. Les 5 propositions de l'IA par jour restent.
+    if (mu[2] === "vie" && method === "POST") {
+      if (!estSuperAdmin(user)) return json({ error: "Réservé au super-administrateur." }, 403);
+      const b = await lireCorps();
+      const actif = b.actif === true, motif = texteCourt(b.motif, 3, 200);
+      if (!motif) return json({ error: "Vérifiez les champs en rouge.", erreurs: { motif: "Indiquez un motif (3 à 200 caractères)." } }, 400);
+      if (actif) await db.prepare(`UPDATE users SET acces_vie = 1, classes_max = MAX(COALESCE(classes_max, 2), 20) WHERE id = ?`).bind(cible.id).run();
+      else await db.prepare(`UPDATE users SET acces_vie = 0 WHERE id = ?`).bind(cible.id).run();
+      await journal(env, user, actif ? "utilisateur:vie" : "utilisateur:vie-retire", { user: cible.id, email: cible.email, motif });
+      return json({ ok: true, aVie: actif });
     }
 
     // Ajouter des fiches au carnet (paiement reçu autrement, geste commercial, correction) : motif obligatoire

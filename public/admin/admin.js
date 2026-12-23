@@ -312,7 +312,7 @@ const TYPES_FICHE = { aser: "Fiche ASER", plan: "Plan de session", reflexion: "F
   "notes-bilan": "Bilan annuel", "notes-export": "Export Excel", ecole: "Fiche de l'école", visite: "Bulletin de visite", eps: "Groupes d'EPS", recap: "Tableau récapitulatif", presences: "Registre d'appel", repartition: "Répartition mensuelle", lecon: "Fiche de leçon", "recap-export": "Export Excel du récapitulatif", certificat: "Certificat de scolarité", liste: "Liste de classe", bulletin: "Bulletins de notes", journal: "Journal de classe" };
 async function vueUtilisateur(id) {
   const r = await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}`);
-  const u = r.utilisateur, a = r.acces;
+  const u = r.utilisateur, a = r.acces, superAdmin = !!r.superadmin;
   const impr = (type) => r.impressions.filter((i) => i.type === type).reduce((s, i) => s + i.n, 0);
   const ORIGINES = { paiement: "Paiement", manuel: "Ajout manuel", parrainage: "Parrainage" };
   main.innerHTML = `<a href="#/utilisateurs" class="btn btn-text back">← Utilisateurs</a>
@@ -330,6 +330,7 @@ async function vueUtilisateur(id) {
         ${r.lecons.credits ? `<div class="kv"><span class="muted">Fiches de leçon à l'unité</span><b>${r.lecons.credits} <span class="muted small">jusqu'au ${jour(r.lecons.creditsJusqua)}</span></b></div>` : ""}` : ""}
         <div class="actions"><button class="btn btn-accent btn-sm" id="ajJours">Ajouter des jours</button>
           <button class="btn btn-ghost btn-sm" id="ajFiches">Ajouter des fiches</button>
+          ${superAdmin ? `<button class="btn ${u.aVie ? "btn-danger" : "btn-primary"} btn-sm" id="aVie">${u.aVie ? "Retirer l'accès à vie" : "Offrir l'accès à vie"}</button>` : ""}
           ${u.role === "superadmin" ? "" : `<button class="btn ${u.suspendu ? "btn-primary" : "btn-danger"} btn-sm" id="suspendre">${u.suspendu ? "Réactiver le compte" : "Suspendre le compte"}</button>`}</div>
         <p class="small muted" style="margin-top:8px">Un compte suspendu peut se connecter et exporter ses données, mais ne peut plus imprimer ni payer.</p></div>
       <div class="card"><h2>Compte</h2>
@@ -419,6 +420,16 @@ async function vueUtilisateur(id) {
     if (!v) return;
     try { const res = await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/jours`, { method: "POST", body: JSON.stringify({ jours: parseInt(v.jours, 10), motif: v.motif }) });
       toast(`Accès prolongé jusqu'au ${jour(res.abonneJusqua)}.`); await vueUtilisateur(id); }
+    catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
+  };
+  const bVie = $("#aVie");
+  if (bVie) bVie.onclick = async () => {
+    const v = await demander({ titre: u.aVie ? "Retirer l'accès à vie" : "Offrir l'accès à vie",
+      texte: u.aVie ? "Le compte revient à ses accès payés (année scolaire, formule, fiches)." : "Toutes les fonctionnalités de Fichéo, sans date de fin : impression illimitée, fiches de leçon APC et PNAPAS, aide par l'IA (5 propositions par jour), 20 classes.",
+      champs: [{ nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Accès offert par le propriétaire" }], bouton: u.aVie ? "Retirer" : "Offrir à vie" });
+    if (!v) return;
+    try { await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/vie`, { method: "POST", body: JSON.stringify({ actif: !u.aVie, motif: v.motif }) });
+      toast(u.aVie ? "Accès à vie retiré." : "Accès à vie offert. L'enseignant le verra à sa prochaine ouverture de Fichéo."); await vueUtilisateur(id); }
     catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
   };
   $("#ajFiches").onclick = async () => {

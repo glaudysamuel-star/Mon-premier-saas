@@ -8,7 +8,7 @@ import { routesAdmin } from "./admin.js";
 import { messageAuto, configWhatsapp, envoyerModele, versInternational, relancesEssai } from "./whatsapp.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
 import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, UNITES_LECON, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
-import { basculeLecons, vueLecons, droitLecon, droitLeconFiche, droitIA, estFicheEssai, prendreEssaiLecon } from "./lecons.js";
+import { A_VIE, aVie, basculeLecons, vueLecons, droitLecon, droitLeconFiche, droitIA, estFicheEssai, prendreEssaiLecon } from "./lecons.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
 import { routesIepp, droitConseiller, droitInspection, opsSuppressionIepp, ieppDuCompte } from "./iepp.js";
 import { anneePassee, classesDeLAnnee } from "./synthese.js";
@@ -144,7 +144,7 @@ async function ensureSchema(db) {
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
       avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER", type_ecole: "TEXT",
-      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER", pays: "TEXT" },
+      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER", pays: "TEXT", acces_vie: "INTEGER NOT NULL DEFAULT 0" },
     commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -289,11 +289,11 @@ async function nomFichesDe(env, user, { idExclu = "", candidat = "", fixer = fal
 const nomPropre = (v) => String(v ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
 // Droits d'impression : c'est le serveur qui décide ; le téléphone garde ces dates pour le mode hors ligne
 function vueAcces(u, now = Date.now()) {
-  const essaiFin = u.essai_fin || null, abonneJusqua = u.abonne_jusqua || null, suspendu = !!u.suspendu;
+  const vie = aVie(u), essaiFin = u.essai_fin || null, abonneJusqua = vie ? A_VIE : u.abonne_jusqua || null, suspendu = !!u.suspendu;
   const abonne = !!abonneJusqua && now < abonneJusqua, essai = !abonne && !!essaiFin && now < essaiFin;
   const statut = suspendu ? "suspendu" : abonne ? "abonne" : essai ? "essai" : essaiFin ? "expire" : "nouveau";
   return { statut, essaiFin, abonneJusqua, peutImprimer: !suspendu && (abonne || essai), maintenant: now,
-    fiches: suspendu ? 0 : fichesValables(u, now), fichesJusqua: u.fiches_jusqua || null };
+    fiches: suspendu ? 0 : fichesValables(u, now), fichesJusqua: u.fiches_jusqua || null, ...(vie ? { aVie: true } : {}) };
 }
 // Avec la liste des fiches débloquées (réimpression sans connexion pendant 7 jours)
 async function accesComplet(env, u, now = Date.now()) {

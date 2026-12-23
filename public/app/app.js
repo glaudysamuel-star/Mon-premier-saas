@@ -766,7 +766,7 @@ function renderAbonnement(cible) {
       <span class="grow"><b>${esc(o.nom)}</b><span class="muted small">${detailOffre(o, finAnnee)}</span></span><span class="prix num">${o.prixNormal ? `<s class="muted">${prixTexte(o.prixNormal)}</s> ` : ""}${prixTexte(o.prix)}</span></button>`;
   setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a>
     <div class="page-head"><div><h1>Imprimez vos fiches</h1><p class="muted">Fiches de résultats, bilans, export Excel, fiches ASER, plans de session et fiches de réflexion, pour toutes vos classes.</p></div></div>
-    ${s.statut === "abonne" ? `<div class="alert alert-success"><b>Impression illimitée jusqu’au ${jourFr(s.fin)}</b> ${leconsAPart() && sl.statut !== "abonne" ? "Les fiches de leçon ont leur propre formule (ci-dessous). " : ""}Un nouvel achat de l’année scolaire part de cette date.</div>` : ""}
+    ${s.statut === "abonne" ? `<div class="alert alert-success"><b>${state.acces && state.acces.aVie ? "Accès à vie : toutes les fonctionnalités de Fichéo" : `Impression illimitée jusqu’au ${jourFr(s.fin)}`}</b> ${leconsAPart() && sl.statut !== "abonne" ? "Les fiches de leçon ont leur propre formule (ci-dessous). " : ""}Un nouvel achat de l’année scolaire part de cette date.</div>` : ""}
     ${s.fiches > 0 ? `<div class="alert alert-info"><b>${s.fiches} fiche${s.fiches > 1 ? "s" : ""} dans votre carnet</b> Valables jusqu’au ${jourFr(s.fichesJusqua)}. Un nouveau carnet s’ajoute à ces fiches.</div>` : ""}
     ${L && L.jusqua && h.now < L.jusqua ? `<div class="alert alert-success"><b>Fiches de leçon + IA jusqu’au ${jourFr(L.jusqua)}</b> Un nouveau mois part de cette date.</div>`
       : L && h.now >= L.bascule && L.fondateurJusqua && h.now < L.fondateurJusqua ? `<div class="alert alert-success"><b>Premier abonné : fiches de leçon et aide par l’IA incluses jusqu’au ${jourFr(L.fondateurJusqua)}</b> Merci de nous avoir fait confiance dès le début.</div>` : ""}
@@ -907,7 +907,7 @@ const telAffiche = (w) => (w || "").replace(/^\+22[56]/, "").replace(/(\d{2})(?=
 function renderCompte(versParrainage = false) {
   const u = state.user, s = statutAcces();
   const PILL = { abonne: ["abonne", "Année scolaire"], essai: ["essai", "Essai gratuit"], expire: ["expire", "Expiré"], suspendu: ["expire", "Suspendu"], horloge: ["attente", "À vérifier"], nouveau: ["attente", "Nouveau"], inconnu: ["attente", "—"] }[s.statut];
-  const ligneFin = (s.statut === "abonne" ? `<div class="kv"><span class="muted">Impression illimitée jusqu’au</span><b class="num">${jourFr(s.fin - 1)}</b></div>`
+  const ligneFin = (s.statut === "abonne" ? (state.acces && state.acces.aVie ? `<div class="kv"><span class="muted">Accès</span><b>À vie, toutes les fonctionnalités</b></div>` : `<div class="kv"><span class="muted">Impression illimitée jusqu’au</span><b class="num">${jourFr(s.fin - 1)}</b></div>`)
     : s.statut === "essai" ? `<div class="kv"><span class="muted">Fin de l’essai</span><b class="num">${jourFr(s.fin)}</b></div>`
     : s.statut === "expire" && !s.fiches ? `<div class="kv"><span class="muted">Impression bloquée depuis le</span><b class="num">${jourFr(s.fin)}</b></div>` : "")
     + (s.fiches > 0 ? `<div class="kv"><span class="muted">Fiches dans le carnet</span><b class="num">${s.fiches} <span class="muted small">jusqu’au ${jourFr(s.fichesJusqua)}</span></b></div>` : "");

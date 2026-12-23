@@ -12,6 +12,11 @@
 export const BASCULE_LECONS = Date.UTC(2027, 0, 7);
 
 // En développement seulement, les tests peuvent avancer la date de bascule (réglage « dev.lecons.bascule »)
+// Accès à vie offert par le super-administrateur (users.acces_vie) : toutes les fonctionnalités, sans date de fin.
+// Date « sans fin » envoyée à l'application (1er janvier 2100) ; l'application affiche « à vie ».
+export const A_VIE = Date.UTC(2100, 0, 1);
+export const aVie = (u) => !!u && !!u.acces_vie && !u.suspendu;
+
 export async function basculeLecons(env) {
   if (env.DEV_LOGIN !== "1") return BASCULE_LECONS;
   const r = await env.DB.prepare(`SELECT valeur FROM reglages WHERE cle = 'dev.lecons.bascule'`).first().catch(() => null);
@@ -32,6 +37,7 @@ export async function fondateurJusqua(env, userId, bascule) {
 // Droits du compte pour les fiches de leçon, pour l'application (dates seulement)
 export async function vueLecons(env, u, now = Date.now()) {
   const bascule = await basculeLecons(env);
+  if (aVie(u)) return { bascule, jusqua: A_VIE, fondateurJusqua: null, credits: 0, creditsJusqua: null, essai: await essaiLecons(env, u.id), periodes: [[0, A_VIE]], aVie: true };
   const credits = u.lecons_credits_jusqua && now < u.lecons_credits_jusqua ? u.lecons_credits || 0 : 0;
   return { bascule, jusqua: u.lecons_jusqua || null, fondateurJusqua: (await fondateurJusqua(env, u.id, bascule)) || null,
     credits: u.suspendu ? 0 : credits, creditsJusqua: u.lecons_credits_jusqua || null, essai: await essaiLecons(env, u.id),
@@ -42,7 +48,7 @@ export async function vueLecons(env, u, now = Date.now()) {
 // acces = vueAcces(u) (statut de l'essai et de l'année scolaire)
 export async function droitLecon(env, u, acces, now = Date.now()) {
   if (u.suspendu) return null;
-  if ((u.lecons_jusqua || 0) > now) return "lecons";
+  if (aVie(u) || (u.lecons_jusqua || 0) > now) return "lecons";
   const bascule = await basculeLecons(env);
   if (now < bascule) return acces.peutImprimer ? acces.statut : null;
   if ((await fondateurJusqua(env, u.id, bascule)) > now) return "fondateur";
@@ -83,7 +89,7 @@ export async function dateFicheLecon(env, userId, fiche) {
 // sinon, les autres droits (premiers abonnés, essai, année scolaire avant le 7 janvier) s'appliquent comme sans la formule.
 export async function droitLeconFiche(env, u, acces, fiche, now = Date.now()) {
   const d = await droitLecon(env, u, acces, now);
-  if (d !== "lecons") return { droit: d, horsMois: false };
+  if (d !== "lecons" || aVie(u)) return { droit: d, horsMois: false };
   if (dansPeriodes(await periodesLecons(env, u), await dateFicheLecon(env, u.id, fiche))) return { droit: d, horsMois: false };
   return { droit: await droitLecon(env, { ...u, lecons_jusqua: null }, acces, now), horsMois: true };
 }
