@@ -144,7 +144,7 @@ function module() {
     const lidPn = p.url().split("/").pop();
     await p.goto(`${B}/app/#/classe/${idCp}/lecon/${lidPn}/fiche`); await p.waitForSelector("#fiche");
     const tPn = await p.textContent("#fiche");
-    ok(/FICHE PRATIQUE PNAPAS/.test(tPn) && /Thème/.test(tPn) && /Les lieux de vie/.test(tPn) && /Séquence/.test(tPn) && /Fiche N°/.test(tPn) && /CONTENUS/.test(tPn) && /APPRENANT\.E\.S/.test(tPn) && /Mise en situation : Une situation écrite/.test(tPn) && !/Situation d’apprentissage/.test(tPn), "fiche PNAPAS à imprimer : en-tête PNAPAS (Thème, Séquence, Fiche N°), Contenus, « Mise en situation », apprenant.e.s");
+    ok(/FICHE PRATIQUE PNAPAS/.test(tPn) && /Thème/.test(tPn) && /Les lieux de vie/.test(tPn) && /Séquence/.test(tPn) && /Fiche N°/.test(tPn) && /DRENA/.test(tPn) && /IEPP/.test(tPn) && /École/.test(tPn) && /Enseignant\(e\)/.test(tPn) && /CONTENUS/.test(tPn) && /APPRENANT\.E\.S/.test(tPn) && /Mise en situation : Une situation écrite/.test(tPn) && !/Situation d’apprentissage/.test(tPn), "fiche PNAPAS à imprimer : DRENA, IEPP, école et enseignant en tête ; en-tête PNAPAS (Thème, Séquence, Fiche N°), Contenus, « Mise en situation », apprenant.e.s");
     await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon");
     ok(!/Les lieux de vie/.test(await p.textContent("#view")) && (await p.$$("#view a.class-card")).length === 1, "liste APC : la fiche PNAPAS n'y est pas");
     await p.goto(`${B}/app/#/classe/${idSans}/lecons`); await p.waitForSelector(".alert");

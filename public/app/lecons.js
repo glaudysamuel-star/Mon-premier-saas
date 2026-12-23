@@ -342,7 +342,13 @@ function ficheLecon(d, f) {
   const der = f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
   const ders = (der.length ? der : LC_PHASES.map((phase) => ({ phase }))).map((x) => `<tr><td class="lc-phase">${t(x.phase)}</td><td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}</td></tr>`).join("");
   const l = (a, b) => `<th>${a}</th><td>${b}</td>`, pn = lcEstPn(d, f);
-  const titre = `<div class="lc-cadre"><div class="lc-t1">${pn ? "FICHE PRATIQUE PNAPAS" : "FICHE DE LEÇON"}</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}</div></div>`;
+  // Identité imprimée sur chaque fiche, dans l'ordre hiérarchique (DRENA, IEPP, école, enseignant), pour qu'une fiche
+  // ne serve pas à un autre enseignant (demande du propriétaire, 23/12/2026). Le nom est celui fixé pour les fiches du compte.
+  const u = state.user || {}, nomEns = (typeof nomFichesActuel === "function" && nomFichesActuel()) || d.enseignant || u.name || "";
+  const ident = `<table class="lc-head lc-ident"><colgroup><col style="width:13%"><col style="width:37%"><col style="width:16%"><col style="width:34%"></colgroup>
+      <tr><th>DRENA</th><td>${esc(d.drena || u.drena || "")}</td><th>IEPP</th><td>${esc(d.iepp || u.iepp || "")}</td></tr>
+      <tr><th>École</th><td>${esc(d.ecole || "")}</td><th>Enseignant(e)</th><td>${esc(nomEns)}</td></tr></table>`;
+  const titre = ident + `<div class="lc-cadre"><div class="lc-t1">${pn ? "FICHE PRATIQUE PNAPAS" : "FICHE DE LEÇON"}</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}</div></div>`;
   const sem = s ? String(s).padStart(2, "0") : "";
   // PNAPAS : en-tête des fiches pratiques (Thème, Séquence, Séance, Support, Matériel, Documents | Classe, Semaine, Durée, Date, Fiche N°) et contenus en liste
   const tete = pn ? `<table class="lc-head"><colgroup><col style="width:17%"><col style="width:51%"><col style="width:14%"><col style="width:18%"></colgroup>
