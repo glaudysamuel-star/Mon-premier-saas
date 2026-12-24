@@ -2,7 +2,8 @@
 # Sans voix : temps estimés sur la longueur du texte (14,5 caractères par seconde, pause de 0,55 s).
 # Avec la voix : remplir DEBUTS (début et fin de chaque paragraphe, relevés avec silencedetect), puis python3 gen.py.
 import json
-DEBUTS = []  # à remplir quand la voix off sera reçue
+# Voix MiniMax « Female Anchor » du 24/12/2026 (52,9 s) : pauses relevées avec silencedetect
+DEBUTS = [(0.0, 3.15), (3.55, 9.08), (9.57, 16.98), (17.28, 23.03), (23.34, 27.90), (28.26, 35.25), (35.84, 47.84), (48.07, 52.7)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres de 2 lignes au plus ; *mot* = surligné], scène)
