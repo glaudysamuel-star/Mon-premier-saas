@@ -125,11 +125,31 @@ const { ok, section, fin } = suite("05-admin");
     sql("UPDATE users SET role = 'user' WHERE id = 'dev:2'");
     ok((await appel(A, "/api/admin/journaux")).j.actions.some((x) => x.action === "base:sauvegarde"), "le téléchargement est inscrit au journal");
 
+    section("Statistiques par profil, écoles et directeurs");
+    {
+      sql("DELETE FROM rate");
+      const t = Date.now();
+      sql(`UPDATE users SET profil = 'directeur', type_ecole = 'prive', cgu_at = COALESCE(cgu_at, ${t}) WHERE id = 'dev:3'`);
+      sql(`INSERT OR REPLACE INTO ecoles (id, directeur_id, nom, drena, iepp, secteur, code, cree_le) VALUES ('eco_stats', 'dev:3', 'EPP Stats', 'Divo', 'Divo 3', '', 'STATS1', ${t})`);
+      sql(`INSERT OR REPLACE INTO membres (id, user_id, ecole_id, statut, demande_le, accepte_le) VALUES ('mb_s1', 'dev:5', 'eco_stats', 'accepte', ${t}, ${t}), ('mb_s2', 'dev:6', 'eco_stats', 'accepte', ${t}, ${t}), ('mb_s3', 'dev:7', 'eco_stats', 'en_attente', ${t}, NULL)`);
+      const st = (await appel(A, "/api/admin/statistiques")).j;
+      const n = (pr) => (st.profils.find((x) => x.profil === pr) || {}).inscrits || 0;
+      const base = sql("SELECT COALESCE(profil, 'enseignant') AS p, COUNT(*) AS n FROM users WHERE cgu_at IS NOT NULL GROUP BY 1");
+      ok(base.every((b) => n(b.p) === b.n), "nombre d'utilisateurs par catégorie : identique à la base " + JSON.stringify(st.profils.map((x) => [x.profil, x.inscrits])));
+      const ecole = st.directeurs.top.find((e) => e.nom === "EPP Stats");
+      ok(ecole && ecole.enseignants === 2 && ecole.attente === 1 && ecole.type === "prive" && st.ecolesType.some((x) => x.type === "prive" && x.n >= 1),
+        "directeurs : 2 enseignants rattachés et 1 en attente pour l'école, école privée comptée");
+      ok(st.directeurs.ecoles >= 1 && st.directeurs.moyenne > 0 && st.directeurs.tranches.length === 5, `enseignants par directeur : moyenne ${st.directeurs.moyenne}, médiane ${st.directeurs.mediane}`);
+      ok((await appel(E, "/api/admin/statistiques")).s === 403, "un enseignant ne voit pas les statistiques");
+      sql("DELETE FROM membres WHERE id IN ('mb_s1', 'mb_s2', 'mb_s3')"); sql("DELETE FROM ecoles WHERE id = 'eco_stats'");
+      sql("UPDATE users SET profil = 'enseignant', type_ecole = NULL WHERE id = 'dev:3'");
+    }
+
     section("Écrans (téléphone et ordinateur)");
     sql("DELETE FROM rate");
     for (const appareil of ["telephone", "ordinateur"]) {
       const p = await page(nav, appareil, A), max = appareil === "telephone" ? 360 : 1280;
-      for (const t of ["vue", "utilisateurs", "utilisateurs/dev%3A2", "commandes", "offres", "paiement", "reglages", "journaux", "journaux?voir=webhooks"]) {
+      for (const t of ["vue", "statistiques", "utilisateurs", "utilisateurs/dev%3A2", "commandes", "offres", "paiement", "reglages", "journaux", "journaux?voir=webhooks"]) {
         await p.goto(B + "/admin/#/" + t); await sleep(1200);
         const w = await largeur(p);
         ok(w <= max && !(await p.$(".alert-error")), `${appareil}, écran ${t} : affiché, sans débordement (${w}px)`);

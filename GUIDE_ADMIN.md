@@ -189,3 +189,6 @@ Connectez-vous à Fichéo avec un autre compte Google (fenêtre privée) et insc
 - Ne collez **jamais** une clé SasPay ou un secret ailleurs que dans l'onglet **SasPay** de l'admin : ni sur WhatsApp, ni par email, ni dans une discussion avec un assistant. Une fois enregistrées, les clés sont chiffrées et ne s'affichent plus qu'en partie (`sk_live_••••abcd`).
 - Si vous pensez qu'une clé a fuité : créez-en une nouvelle dans SasPay, collez-la dans l'onglet SasPay de Fichéo, puis supprimez l'ancienne dans SasPay.
 - Les fichiers exportés (CSV, sauvegarde) contiennent des données personnelles : rangez-les en privé et supprimez ceux dont vous n'avez plus besoin.
+
+## Statistiques
+Onglet « Statistiques » : nombre d’utilisateurs par catégorie (enseignants, directeurs, conseillers, inspecteurs), écoles publiques et privées, et tout sur les directeurs (enseignants par directeur, demandes en attente, écoles les plus fournies). L’écran se met à jour tout seul toutes les 30 secondes.

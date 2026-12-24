@@ -58,6 +58,51 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
   const rav = await routesAvisAdmin({ req, env, user, path, method, url, json, journal });
   if (rav) return rav;
 
+  // ---------- Statistiques par profil, écoles publiques / privées, directeurs (demande du propriétaire, 24/12/2026) ----------
+  // Comptes inscrits (inscription terminée) seulement. Lu à chaque appel : l'écran se met à jour tout seul toutes les 30 s.
+  if (path === "/api/admin/statistiques" && method === "GET") {
+    const [profils, types, ecolesType, ecoles, secteurs, iepps, drenas] = await Promise.all([
+      db.prepare(`SELECT COALESCE(profil, 'enseignant') AS profil, COUNT(*) AS inscrits,
+          SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes,
+          SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) <= ?1 AND acces_vie = 0 AND COALESCE(essai_fin, 0) > ?1 THEN 1 ELSE 0 END) AS essais,
+          SUM(CASE WHEN cgu_at >= ?2 THEN 1 ELSE 0 END) AS nouveaux7,
+          SUM(CASE WHEN COALESCE(last_login, 0) >= ?3 THEN 1 ELSE 0 END) AS actifs24,
+          SUM(CASE WHEN COALESCE(pays, 'CI') = 'BF' THEN 1 ELSE 0 END) AS burkina
+        FROM users WHERE cgu_at IS NOT NULL GROUP BY 1`).bind(now, now - 7 * JOUR, now - JOUR).all(),
+      db.prepare(`SELECT COALESCE(profil, 'enseignant') AS profil, COALESCE(type_ecole, '') AS type, COUNT(*) AS n
+        FROM users WHERE cgu_at IS NOT NULL AND COALESCE(profil, 'enseignant') IN ('enseignant', 'directeur') GROUP BY 1, 2`).all(),
+      db.prepare(`SELECT COALESCE(u.type_ecole, '') AS type, COUNT(*) AS n FROM ecoles e LEFT JOIN users u ON u.id = e.directeur_id GROUP BY 1`).all(),
+      db.prepare(`SELECT e.id, e.nom, e.drena, e.iepp, COALESCE(u.type_ecole, '') AS type, COALESCE(u.nom, u.name) AS directeur,
+          (SELECT COUNT(*) FROM membres m WHERE m.ecole_id = e.id AND m.statut = 'accepte') AS enseignants,
+          (SELECT COUNT(*) FROM membres m WHERE m.ecole_id = e.id AND m.statut = 'en_attente') AS attente,
+          EXISTS (SELECT 1 FROM rattachements r WHERE r.ecole_id = e.id AND r.statut = 'accepte') AS secteur
+        FROM ecoles e LEFT JOIN users u ON u.id = e.directeur_id`).all(),
+      db.prepare(`SELECT COUNT(*) AS secteurs, (SELECT COUNT(*) FROM rattachements WHERE statut = 'accepte') AS ecoles FROM secteurs`).first(),
+      db.prepare(`SELECT COUNT(*) AS iepps, (SELECT COUNT(*) FROM iepp_secteurs WHERE statut = 'accepte') AS secteurs,
+          (SELECT COUNT(*) FROM iepp_membres WHERE statut = 'accepte') AS membres FROM iepps`).first(),
+      db.prepare(`SELECT TRIM(drena) AS drena, COUNT(*) AS n FROM users WHERE cgu_at IS NOT NULL AND TRIM(COALESCE(drena, '')) != ''
+        GROUP BY TRIM(drena) COLLATE NOCASE ORDER BY n DESC LIMIT 10`).all(),
+    ]);
+    const liste = ecoles.results, nb = liste.map((e) => e.enseignants).sort((a, b) => a - b);
+    const somme = nb.reduce((a, b) => a + b, 0);
+    const tranche = (min, max) => nb.filter((n) => n >= min && n <= max).length;
+    const directeursInscrits = (profils.results.find((p) => p.profil === "directeur") || {}).inscrits || 0;
+    return json({
+      le: now, profils: profils.results, types: types.results, ecolesType: ecolesType.results,
+      directeurs: {
+        inscrits: directeursInscrits, ecoles: liste.length, sansEcole: Math.max(0, directeursInscrits - liste.length),
+        enseignants: somme, moyenne: liste.length ? Math.round((somme / liste.length) * 10) / 10 : 0,
+        mediane: nb.length ? (nb.length % 2 ? nb[(nb.length - 1) / 2] : (nb[nb.length / 2 - 1] + nb[nb.length / 2]) / 2) : 0,
+        max: nb.length ? nb[nb.length - 1] : 0, attente: liste.reduce((a, e) => a + e.attente, 0),
+        avecSecteur: liste.filter((e) => e.secteur).length,
+        tranches: [["Aucun enseignant", tranche(0, 0)], ["1 à 2", tranche(1, 2)], ["3 à 5", tranche(3, 5)], ["6 à 10", tranche(6, 10)], ["Plus de 10", tranche(11, 1e9)]],
+        top: [...liste].sort((a, b) => b.enseignants - a.enseignants).slice(0, 10)
+          .map((e) => ({ nom: e.nom, directeur: e.directeur, drena: e.drena, iepp: e.iepp, type: e.type, enseignants: e.enseignants, attente: e.attente })),
+      },
+      conseillers: secteurs, inspection: iepps, drenas: drenas.results,
+    });
+  }
+
   // ---------- Vue d'ensemble ----------
   if (path === "/api/admin/vue" && method === "GET") {
     const debutJour = now - (now % JOUR); // Abidjan est à l'heure UTC toute l'année

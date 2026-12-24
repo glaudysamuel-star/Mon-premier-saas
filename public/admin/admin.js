@@ -294,6 +294,57 @@ async function vueVue() {
   }));
 }
 
+// ---------- Statistiques (mises à jour toutes les 30 s tant que l'écran est ouvert) ----------
+let minuteurStats = null;
+async function vueStatistiques(maj) {
+  clearTimeout(minuteurStats);
+  const s = await api("/api/admin/statistiques");
+  if (!/^#\/statistiques/.test(location.hash)) return;
+  const NOMS = { enseignant: "Enseignants", directeur: "Directeurs", conseiller: "Conseillers pédagogiques", inspection: "Inspecteurs (IEPP)" };
+  const p = Object.fromEntries(s.profils.map((x) => [x.profil, x]));
+  const total = s.profils.reduce((a, x) => a + x.inscrits, 0);
+  const tuile = (titre, valeur, sous) => `<div class="tuile"><span class="t">${titre}</span><b class="num">${valeur}</b>${sous ? `<span class="s">${sous}</span>` : ""}</div>`;
+  const type = (liste, t) => liste.filter((x) => x.type === t).reduce((a, x) => a + x.n, 0);
+  const lignes = (rows) => `<div class="defile"><table class="liste">${rows}</table></div>`;
+  const d = s.directeurs, maxT = Math.max(1, ...d.tranches.map((t) => t[1]));
+  const ens = s.types.filter((x) => x.profil === "enseignant"), dir = s.types.filter((x) => x.profil === "directeur");
+  main.innerHTML = `<h1>Statistiques</h1>
+    <p class="muted" style="margin-bottom:16px">Comptes inscrits (inscription terminée). Mis à jour automatiquement toutes les 30 secondes · dernière mise à jour <b id="statsLe">${new Date(s.le).toLocaleTimeString("fr-FR")}</b>.</p>
+    <div class="tuiles">
+      ${tuile("Tous les utilisateurs", nombre(total))}
+      ${Object.keys(NOMS).map((k) => tuile(NOMS[k], nombre(p[k]?.inscrits || 0), `${nombre(p[k]?.abonnes || 0)} abonné(s) · ${nombre(p[k]?.essais || 0)} en essai · +${p[k]?.nouveaux7 || 0} en 7 j`)).join("")}
+    </div>
+    <div class="card"><h2>Par catégorie</h2>${lignes(`<thead><tr><th>Catégorie</th><th class="num">Inscrits</th><th class="num">Abonnés</th><th class="num">En essai</th><th class="num">Nouveaux 7 j</th><th class="num">Venus en 24 h</th><th class="num">Burkina</th></tr></thead><tbody>
+      ${Object.keys(NOMS).map((k) => { const x = p[k] || {}; return `<tr><td>${NOMS[k]}</td><td class="num">${nombre(x.inscrits || 0)}</td><td class="num">${nombre(x.abonnes || 0)}</td><td class="num">${nombre(x.essais || 0)}</td><td class="num">${nombre(x.nouveaux7 || 0)}</td><td class="num">${nombre(x.actifs24 || 0)}</td><td class="num">${nombre(x.burkina || 0)}</td></tr>`; }).join("")}
+      <tr><td><b>Total</b></td>${["inscrits", "abonnes", "essais", "nouveaux7", "actifs24", "burkina"].map((c) => `<td class="num"><b>${nombre(s.profils.reduce((a, x) => a + (x[c] || 0), 0))}</b></td>`).join("")}</tr></tbody>`)}</div>
+    <div class="card"><h2>Écoles publiques et privées</h2>${lignes(`<thead><tr><th></th><th class="num">Publiques</th><th class="num">Privées</th><th class="num">Non précisé</th></tr></thead><tbody>
+      <tr><td>Écoles créées par un directeur</td><td class="num">${nombre(type(s.ecolesType, "public"))}</td><td class="num">${nombre(type(s.ecolesType, "prive"))}</td><td class="num">${nombre(type(s.ecolesType, ""))}</td></tr>
+      <tr><td>Enseignants</td><td class="num">${nombre(type(ens, "public"))}</td><td class="num">${nombre(type(ens, "prive"))}</td><td class="num">${nombre(type(ens, ""))}</td></tr>
+      <tr><td>Directeurs</td><td class="num">${nombre(type(dir, "public"))}</td><td class="num">${nombre(type(dir, "prive"))}</td><td class="num">${nombre(type(dir, ""))}</td></tr></tbody>`)}
+      <p class="small muted" style="margin-top:8px">Le type est celui que l'enseignant ou le directeur a choisi dans son profil.</p></div>
+    <div class="card"><h2>Directeurs</h2>
+      <div class="tuiles">
+        ${tuile("Directeurs inscrits", nombre(d.inscrits), `${nombre(d.ecoles)} ont créé leur école · ${nombre(d.sansEcole)} pas encore`)}
+        ${tuile("Enseignants par directeur", String(d.moyenne).replace(".", ","), `en moyenne · médiane ${String(d.mediane).replace(".", ",")} · maximum ${nombre(d.max)}`)}
+        ${tuile("Enseignants rattachés", nombre(d.enseignants), `${nombre(d.attente)} demande(s) en attente du directeur`)}
+        ${tuile("Écoles rattachées à un secteur", nombre(d.avecSecteur), `sur ${nombre(d.ecoles)} école(s)`)}
+      </div>
+      <h3 style="margin:14px 0 8px">Nombre d'enseignants par école</h3>
+      ${d.tranches.map(([nom, n]) => `<div class="usage-l"><div class="kv"><span>${nom}</span><b>${nombre(n)} école(s)</b></div><div class="usage-barre"><span style="width:${Math.round((n / maxT) * 100)}%"></span></div></div>`).join("")}
+      <h3 style="margin:14px 0 8px">Les 10 écoles qui ont le plus d'enseignants</h3>
+      ${d.top.length ? lignes(`<thead><tr><th>École</th><th>Directeur</th><th>DRENA / IEPP</th><th>Type</th><th class="num">Enseignants</th><th class="num">En attente</th></tr></thead><tbody>
+        ${d.top.map((e) => `<tr><td>${esc(e.nom)}</td><td>${esc(e.directeur || "—")}</td><td>${esc([e.drena, e.iepp].filter(Boolean).join(" / ") || "—")}</td><td>${e.type === "prive" ? "Privée" : e.type === "public" ? "Publique" : "—"}</td><td class="num">${nombre(e.enseignants)}</td><td class="num">${nombre(e.attente)}</td></tr>`).join("")}</tbody>`)
+        : '<p class="muted">Aucune école pour le moment.</p>'}
+    </div>
+    <div class="grille" style="margin-top:16px">
+      <div class="card"><h2>Conseillers et inspections</h2><ul class="lst">
+        <li><b>${nombre(s.conseillers.secteurs)}</b> secteur(s) créé(s) par un conseiller · <b>${nombre(s.conseillers.ecoles)}</b> école(s) rattachée(s)${s.conseillers.secteurs ? ` (${String(Math.round((s.conseillers.ecoles / s.conseillers.secteurs) * 10) / 10).replace(".", ",")} par conseiller)` : ""}</li>
+        <li><b>${nombre(s.inspection.iepps)}</b> inspection(s) créée(s) · <b>${nombre(s.inspection.secteurs)}</b> secteur(s) rattaché(s) · <b>${nombre(s.inspection.membres)}</b> membre(s) de l'équipe</li></ul></div>
+      <div class="card"><h2>DRENA les plus représentées</h2>${s.drenas.length ? `<ul class="lst">${s.drenas.map((x) => `<li>${esc(x.drena)} : <b>${nombre(x.n)}</b></li>`).join("")}</ul>` : '<p class="muted">—</p>'}</div>
+    </div>`;
+  minuteurStats = setTimeout(() => { if (/^#\/statistiques/.test(location.hash) && !document.hidden) vueStatistiques(true).catch(() => {}); else if (/^#\/statistiques/.test(location.hash)) minuteurStats = setTimeout(() => vueStatistiques(true).catch(() => {}), 30_000); }, 30_000);
+}
+
 // ---------- Utilisateurs ----------
 const PROFILS = { enseignant: "Enseignant", directeur: "Directeur", conseiller: "Conseiller", inspection: "Inspection" };
 // Étiquette du profil, montrée pour chaque utilisateur (enseignant par défaut)
@@ -860,7 +911,7 @@ async function afficher() {
   document.querySelectorAll(".side [data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
   main.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
   window.scrollTo(0, 0);
-  const vues = { vue: vueVue, utilisateurs: () => (sous ? vueUtilisateur(sous) : vueUtilisateurs(params)), commandes: () => vueCommandes(params),
+  const vues = { vue: vueVue, statistiques: vueStatistiques, utilisateurs: () => (sous ? vueUtilisateur(sous) : vueUtilisateurs(params)), commandes: () => vueCommandes(params),
     ecoles: () => vueEcoles(params), avis: () => vueAvis(params), offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, reglages: vueReglages, journaux: () => vueJournaux(params) };
   try { await (vues[tab] || vueVue)(); }
   catch (e) {
