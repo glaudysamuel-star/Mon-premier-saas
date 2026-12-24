@@ -98,6 +98,8 @@ const { ok, section, fin } = suite("05-admin");
 
     section("Sauvegarde de la base (super-admin)");
     sql("DELETE FROM rate");
+    // Une classe à sauvegarder, quel que soit l'état de la base de test (le test ne dépend plus des autres)
+    sql(`INSERT OR REPLACE INTO classes (id, user_id, data, updated_at) VALUES ('sauvegarde-test', 'dev:2', '{"classe":"CM1 A"}', ${Date.now()})`);
     const sv = await fetch(B + "/api/admin/sauvegarde", { headers: { cookie: A } });
     const sauvegarde = await sv.text();
     ok(sv.status === 200 && /attachment; filename="ficheo-sauvegarde-\d{4}-\d\d-\d\d\.sql"/.test(sv.headers.get("content-disposition")), "sauvegarde téléchargée (fichier .sql daté)");
@@ -116,6 +118,7 @@ const { ok, section, fin } = suite("05-admin");
       const origine = Object.fromEntries(tables.map((t) => [t, sql(`SELECT COUNT(*) n FROM ${t}`)[0].n]));
       ok(JSON.stringify(restaure) === JSON.stringify(origine), "restaurée dans une base VIDE : mêmes nombres de lignes " + JSON.stringify(restaure));
     }
+    sql("DELETE FROM classes WHERE id = 'sauvegarde-test'");
     ok((await appel(E, "/api/admin/sauvegarde")).s === 403, "un enseignant ne peut pas la télécharger");
     sql("UPDATE users SET role = 'admin' WHERE id = 'dev:2'");
     ok((await appel(E, "/api/admin/sauvegarde")).s === 403, "un admin simple non plus (réservée au super-admin)");
