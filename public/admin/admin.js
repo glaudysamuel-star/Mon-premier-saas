@@ -345,7 +345,11 @@ async function vueStatistiques(maj) {
       <div class="card" style="margin-top:16px"><h2>Abonnés par DRENA</h2>${s.drenas.length ? lignes(`<thead><tr><th>DRENA</th><th class="num">Abonnés</th><th class="num">Inscrits</th><th class="num">Part abonnée</th></tr></thead><tbody>
         ${s.drenas.map((x) => `<tr><td>${esc(x.drena)}</td><td class="num"><b>${nombre(x.abonnes)}</b></td><td class="num">${nombre(x.n)}</td><td class="num">${pct(x.abonnes, x.n)}</td></tr>`).join("")}
         <tr><td><b>Total</b></td><td class="num"><b>${nombre(s.drenas.reduce((a, x) => a + x.abonnes, 0))}</b></td><td class="num"><b>${nombre(s.drenas.reduce((a, x) => a + x.n, 0))}</b></td><td></td></tr></tbody>`)
-        + '<p class="small muted" style="margin-top:8px">Abonnés actifs aujourd\'hui (année scolaire ou accès à vie). La DRENA est celle écrite par l\'utilisateur dans son profil.</p>' : '<p class="muted">—</p>'}</div>`;
+        + '<p class="small muted" style="margin-top:8px">Abonnés actifs aujourd\'hui (année scolaire ou accès à vie). La DRENA est celle écrite par l\'utilisateur dans son profil.</p>' : '<p class="muted">—</p>'}</div>
+          <div class="card" style="margin-top:16px"><h2>Abonnés par IEPP</h2>${s.ieppsAbonnes.length ? lignes(`<thead><tr><th>IEPP</th><th>DRENA</th><th class="num">Abonnés</th><th class="num">Inscrits</th><th class="num">Part abonnée</th></tr></thead><tbody>
+        ${s.ieppsAbonnes.map((x) => `<tr><td>${esc(x.iepp)}</td><td>${esc(x.drena || "—")}</td><td class="num"><b>${nombre(x.abonnes)}</b></td><td class="num">${nombre(x.n)}</td><td class="num">${pct(x.abonnes, x.n)}</td></tr>`).join("")}
+        <tr><td><b>Total</b></td><td></td><td class="num"><b>${nombre(s.ieppsAbonnes.reduce((a, x) => a + x.abonnes, 0))}</b></td><td class="num"><b>${nombre(s.ieppsAbonnes.reduce((a, x) => a + x.n, 0))}</b></td><td></td></tr></tbody>`)
+        + '<p class="small muted" style="margin-top:8px">Abonnés actifs aujourd\'hui (année scolaire ou accès à vie). L\'IEPP et la DRENA sont celles écrites par l\'utilisateur dans son profil.</p>' : '<p class="muted">—</p>'}</div>`;
   minuteurStats = setTimeout(() => { if (/^#\/statistiques/.test(location.hash) && !document.hidden) vueStatistiques(true).catch(() => {}); else if (/^#\/statistiques/.test(location.hash)) minuteurStats = setTimeout(() => vueStatistiques(true).catch(() => {}), 30_000); }, 30_000);
 }
 
