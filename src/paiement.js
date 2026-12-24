@@ -31,7 +31,8 @@ export async function configPaiement(env, mode = null, reglages = null) {
 }
 
 // Une page de paiement SasPay reste valable 1 heure (au-delà, « Reprendre » n'est plus proposé)
-export const DUREE_SESSION = 60 * 60_000;
+// 24 h (au lieu d'1 h) : l'enseignant qui doit recharger son compte Mobile Money peut revenir payer sur la même page
+export const DUREE_SESSION = 24 * 3600_000;
 
 export const urlApp = (env, req) => (env.APP_URL || new URL(req.url).origin).replace(/\/+$/, "");
 
@@ -49,7 +50,7 @@ export async function creerCommande(env, req, user, offre, extra = {}) {
   const recente = await env.DB.prepare(
     `SELECT * FROM commandes WHERE user_id = ? AND offre_id = ? AND mode = ? AND statut = 'en_attente'
        AND checkout_url IS NOT NULL AND cree_le > ? AND montant_xof = ? AND COALESCE(beneficiaires, '') = ? ORDER BY cree_le DESC LIMIT 1`
-  ).bind(user.id, offre.id, cfg.mode, now - 30 * 60_000, montant, extra.beneficiaires || "").first();
+  ).bind(user.id, offre.id, cfg.mode, now - DUREE_SESSION + 10 * 60_000, montant, extra.beneficiaires || "").first();
   if (recente) {
     try {
       const s = await appel(cfg.base, cfg.cle, "GET", `/checkout-sessions/${encodeURIComponent(recente.saspay_session_id)}/status/`);

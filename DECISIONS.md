@@ -691,3 +691,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## 23/12/2026 — Page « Installez Fichéo » après l’inscription
 - Demande du propriétaire : beaucoup d’enseignants ne retrouvaient plus Fichéo (pas d’icône, il fallait retrouver le lien). Juste après l’inscription, sur un téléphone où Fichéo n’est pas installé, une page plein écran « Dernière étape : installez Fichéo sur votre téléphone » (`#/installer-app`). Android : bouton « Installer Fichéo » quand Chrome le permet (beforeinstallprompt), sinon les 3 gestes ; iPhone : les 3 gestes dans Safari ; navigateur de Facebook, Instagram… : ouvrir dans Chrome ou Safari, bouton « Copier le lien ». « Continuer sans installer » reste possible.
 - La page revient à la connexion (Google) sur un téléphone sans l’application, au plus une fois par jour. Pas de page sur ordinateur ni dans l’application installée. La connexion se fait avec Google (pas de lien par e-mail dans Fichéo) : la page suit donc l’inscription et la connexion.
+
+## 24/12/2026 — Paiements « Échouée » (page expirée)
+- Constat du propriétaire : des commandes Année scolaire « Échouée », raison « Page de paiement expirée sans paiement » : l’enseignant a ouvert la page SasPay sans valider (souvent solde à recharger). Aucun argent pris.
+- Validité de la page de paiement portée de 1 h à 24 h (`DUREE_SESSION`, champ `expires_at` de SasPay) : l’enseignant peut recharger et revenir payer sur la même page ; un nouvel appui sur « Payer » réutilise la page encore valide.
+- Admin, Commandes : bouton « Relancer sur WhatsApp » (message prêt, sans prix inventé : le montant de la commande) sur chaque commande échouée, et « A payé ensuite » quand l’enseignant a payé une commande plus récente.

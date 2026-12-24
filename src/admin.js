@@ -321,7 +321,8 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       const motif = "%" + q.replace(/[\\%_]/g, (c) => "\\" + c) + "%"; vals.push(motif, motif, q); }
     const { results } = await db.prepare(
       `SELECT c.id, c.user_id, c.offre_nom, c.montant_xof, c.statut, c.mode, c.moyen, c.cree_le, c.payee_le, c.dernier_etat,
-              c.montant_paye, c.net, c.saspay_transaction_id, u.email, COALESCE(u.nom, u.name) AS nom
+              c.montant_paye, c.net, c.saspay_transaction_id, u.email, COALESCE(u.nom, u.name) AS nom, u.whatsapp,
+              (SELECT COUNT(*) FROM commandes p WHERE p.user_id = c.user_id AND p.statut = 'payee' AND p.cree_le > c.cree_le) AS payee_apres
        FROM commandes c LEFT JOIN users u ON u.id = c.user_id ${conds.length ? "WHERE " + conds.join(" AND ") : ""}
        ORDER BY c.cree_le DESC LIMIT ${export_ ? 5000 : 100}`).bind(...vals).all();
     if (export_) {

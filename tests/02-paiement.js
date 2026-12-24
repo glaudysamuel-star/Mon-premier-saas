@@ -133,10 +133,10 @@ const { ok, section, fin } = suite("02-paiement");
     await admin.goto(`${B}/app/?paiement=${c5}`); await admin.waitForSelector("#etatPaiement h1"); await sleep(1200);
     ok(/Vérification du paiement/.test(await admin.textContent("#etatPaiement")) && abonneJusqua("dev:1") === u3,
       "retour dans Fichéo sans avoir payé : « vérification », aucun accès");
-    sql(`UPDATE commandes SET cree_le = cree_le - ${2 * 3600_000} WHERE id = '${c5}'`);
+    sql(`UPDATE commandes SET cree_le = cree_le - ${25 * 3600_000} WHERE id = '${c5}'`);
     await admin.goto(B + "/app/#/"); await admin.goto(`${B}/app/#/paiement/${c5}`); await sleep(1500);
     ok(await admin.isVisible("text=Paiement non terminé") && !(await admin.isVisible("text=Reprendre le paiement")),
-      "commande de plus d'une heure : « Payer à nouveau » au lieu de l'ancienne page");
+      "commande de plus de 24 heures : « Payer à nouveau » au lieu de l'ancienne page");
     sql(`UPDATE commandes SET cree_le = cree_le - ${80 * 3600_000} WHERE id = '${c5}'`);
     await fetch(B + "/cdn-cgi/handler/scheduled?cron=*/10+*+*+*+*"); await sleep(1500);
     ok(statutDe(c5) === "echouee", "abandon : après 72 h, la commande est close automatiquement");

@@ -179,6 +179,8 @@ function raisonCmd(e) {
   if (/PENDING/.test(e)) return "Paiement pas encore confirmé";
   return e;
 }
+// Message de relance d'un paiement non abouti (à envoyer par l'admin, sur WhatsApp)
+const relance = (c) => `Bonjour ${String(c.nom || "").split(" ")[0]}, c'est Fichéo. Votre paiement de ${Number(c.montant_xof).toLocaleString("fr-FR")} F (${c.offre_nom}) n'est pas allé au bout : aucun argent n'a été pris. Pour réessayer : ouvrez Fichéo, touchez « Abonnement », puis validez le paiement avec votre code Mobile Money sur votre téléphone. Si vous avez un souci, répondez-moi ici, je vous aide.`;
 const STATUTS = { payee: "Payée", en_attente: "En attente", creation: "Création", echouee: "Échouée", erreur: "Erreur", remboursee: "Remboursée" };
 const STATUTS_USER = { essai: "Essai", abonne: "Abonné", expire: "Expiré", nouveau: "Nouveau", suspendu: "Suspendu" };
 const CLASSE_USER = { essai: "en_attente", abonne: "payee", expire: "creation", nouveau: "creation", suspendu: "echouee" };
@@ -553,6 +555,8 @@ async function vueCommandes(params) {
       <td><span class="st ${esc(c.statut)}">${STATUTS[c.statut] || esc(c.statut)}</span>${c.moyen ? `<br><span class="muted small">${esc(c.moyen)}</span>` : ""}</td>
       <td class="muted small">${c.statut === "payee" ? esc(c.dernier_etat || "") : esc(raisonCmd(c.dernier_etat))}</td>
       <td>${["en_attente", "echouee"].includes(c.statut) ? `<button class="btn btn-ghost btn-sm" data-verifier="${esc(c.id)}">Vérifier</button>` : ""}
+        ${c.statut === "echouee" && c.whatsapp && !c.payee_apres ? `<a class="btn btn-accent btn-sm" target="_blank" rel="noopener" href="${esc(waUser(c.whatsapp))}?text=${encodeURIComponent(relance(c))}">Relancer sur WhatsApp</a>` : ""}
+        ${c.statut === "echouee" && c.payee_apres ? '<span class="st payee">A payé ensuite</span>' : ""}
         ${c.statut === "payee" ? `<button class="btn btn-text btn-sm" data-rembourser="${esc(c.id)}" data-montant="${c.montant_xof}">Marquer remboursé</button>` : ""}</td></tr>`).join("")
       : `<tr><td colspan="7" class="muted">Aucune commande.</td></tr>`}</tbody></table></div>`;
   $("#fFiltre").onsubmit = (ev) => { ev.preventDefault(); const f = ev.target; const n = new URLSearchParams();
