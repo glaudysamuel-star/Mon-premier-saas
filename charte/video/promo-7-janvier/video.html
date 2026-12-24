@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Vidéo publicitaire « Abonnez-vous avant le 7 janvier ». FABRIQUÉE par gen.py : ne pas modifier à la main. Même modèle que ../comment-ca-marche/.
+     Captures reprises des autres vidéos (données fictives). Aucun prix, aucune adresse de site.
+     Calée sur voix-off.mp3 (reçue le 19/12/2026) : pauses relevées avec silencedetect, paragraphes placés d'après leur nombre de syllabes.
+     Sous-titres : tableau SOUS (début, fin, texte ; *mot* = surligné) ; scènes : --t début, --f fin, --d apparition (secondes). -->
+<style>
+@font-face { font-family: PJS; src: url(../pjs.ttf); font-weight: 200 800; }
+@font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Ky461EN.ttf); font-weight: 400; }
+@font-face { font-family: SS3; src: url(../nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
+@font-face { font-family: DMM; src: url(../aFTR7PB1QTsUX8KYvumzIYQ.ttf); }
+:root { --encre: #243B7A; --ciel: #8FA8F0; --mangue: #F4A621; --fond: #F7F8FC; --texte: #161B33; --muted: #545B75; --vert: #1FA855; --rouge: #C8402A; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, sans-serif; color: var(--texte);
+  background: var(--fond); background-image: linear-gradient(rgba(36,59,122,.055) 2px, transparent 2px), linear-gradient(90deg, rgba(36,59,122,.055) 2px, transparent 2px); background-size: 54px 54px; }
+.abs { position: absolute; }
+* { animation-fill-mode: both, forwards, forwards !important; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes monte { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes glisseG { from { opacity: 0; transform: translateX(-160px); } to { opacity: 1; transform: none; } }
+@keyframes glisseD { from { opacity: 0; transform: translateX(160px); } to { opacity: 1; transform: none; } }
+
+/* En-tête et pied fixes */
+.logo { left: 50%; top: 100px; width: 300px; transform: translateX(-50%); }
+.etiquette { left: 50%; top: 1640px; transform: translateX(-50%); white-space: nowrap; font-family: DMM; font-size: 26px; letter-spacing: 3px; color: #fff; background: var(--encre); border-radius: 40px; padding: 12px 30px; }
+.barre { left: 0; top: 0; height: 10px; background: var(--mangue); animation: avance 1s linear; }
+@keyframes avance { from { width: 0; } to { width: 1080px; } }
+
+/* Sous-titres mot à mot */
+.sous { left: 70px; right: 70px; top: 250px; text-align: center; font-family: PJS; font-weight: 800; font-size: 62px; line-height: 1.22; letter-spacing: -1px; }
+.sous .mot { color: #C5CADB; animation: dit .18s linear; display: inline-block; margin: 0 .12em; }
+@keyframes dit { from { color: #C5CADB; } to { color: var(--texte); } }
+.sous .hl { animation: hl .25s linear; border-radius: 14px; padding: 0 .14em; }
+@keyframes hl { from { color: #C5CADB; background: transparent; } to { color: var(--texte); background: var(--mangue); } }
+
+/* Scènes */
+.scene { position: absolute; inset: 0; animation: fadeIn .45s var(--t), sceneOut .4s calc(var(--f) - .4s); }
+@keyframes sceneOut { from { opacity: 1; } to { opacity: 0; } }
+.in { animation: monte .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.pop { animation: pop .6s calc(var(--t) + var(--d, 0s)); }
+.gg { animation: glisseG .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.gd { animation: glisseD .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+
+/* Enseignante dessinée */
+.perso { width: 300px; height: 570px; animation: monte .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.perso svg { width: 100%; height: 100%; animation: respire 2.4s 0s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes respire { from { transform: translateY(0) rotate(-1deg); } to { transform: translateY(-8px) rotate(1deg); } }
+.bulle-perso { font-family: PJS; font-weight: 800; font-size: 72px; color: var(--encre); background: #fff; border: 5px solid var(--encre); border-radius: 50%; width: 120px; height: 120px; display: grid; place-items: center; box-shadow: 0 10px 0 rgba(36,59,122,.12); }
+.coeur { font-size: 64px; animation: flotte 1.6s calc(var(--t) + var(--d)) ease-out; }
+@keyframes flotte { 0% { opacity: 0; transform: translateY(40px) scale(.5); } 40% { opacity: 1; } 100% { opacity: 1; transform: translateY(-40px) scale(1); } }
+
+/* Téléphone, cartes, A4 */
+.tel { width: 440px; height: 862px; padding: 12px; border-radius: 50px; background: var(--texte); box-shadow: 0 30px 60px rgba(22,27,51,.25); }
+.tel .ecran { width: 416px; height: 838px; border-radius: 40px; overflow: hidden; background: #F7F8FC; }
+.tel img { display: block; width: 416px; }
+.a4 { background: #fff; border-radius: 10px; box-shadow: 0 24px 50px rgba(22,27,51,.22); overflow: hidden; }
+.a4 img { display: block; width: 100%; }
+.feuille { width: 300px; height: 400px; background: #fff; border-radius: 14px; box-shadow: 0 20px 40px rgba(22,27,51,.18); padding: 30px 26px; }
+.feuille b { display: block; font-family: PJS; font-weight: 800; font-size: 34px; color: var(--encre); margin-bottom: 22px; line-height: 1.1; }
+.feuille i { display: block; height: 14px; border-radius: 7px; background: #E3E6F0; margin-bottom: 16px; }
+.chip { font-family: PJS; font-weight: 800; font-size: 36px; color: var(--encre); background: #fff; border: 4px solid var(--mangue); border-radius: 40px; padding: 12px 28px; white-space: nowrap; text-align: center; box-shadow: 0 8px 0 rgba(36,59,122,.08); }
+.chip.plein { background: var(--mangue); color: var(--texte); }
+.cadre { border: 7px solid var(--mangue); border-radius: 24px; animation: pop .5s calc(var(--t) + var(--d)); }
+.horloge { font-family: DMM; font-size: 70px; color: #fff; background: var(--encre); border-radius: 30px; padding: 20px 34px; box-shadow: 0 16px 30px rgba(36,59,122,.3); }
+.horloge small { display: block; font-family: SS3; font-size: 28px; color: var(--ciel); }
+.tourne { font-size: 220px; line-height: 1; color: var(--rouge); animation: tourne 1s calc(var(--t) + var(--d)) ease-out; }
+@keyframes tourne { from { opacity: 0; transform: rotate(-270deg) scale(.3); } to { opacity: 1; transform: none; } }
+.imprime { animation: sort 1.6s calc(var(--t) + var(--d)) ease-out; }
+@keyframes sort { from { opacity: 1; clip-path: inset(0 0 100% 0); transform: translateY(-120px); } to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; } }
+.rond { width: 520px; height: 520px; border-radius: 50%; background: var(--mangue); display: grid; place-items: center; text-align: center; box-shadow: 0 30px 0 rgba(36,59,122,.1); }
+.rond b { display: block; font-family: PJS; font-weight: 800; font-size: 190px; line-height: .9; color: var(--encre); }
+.rond span { font-family: PJS; font-weight: 800; font-size: 60px; color: var(--texte); }
+.wa { width: 820px; background: #fff; border: 6px solid var(--vert); border-radius: 40px; padding: 40px; text-align: center; box-shadow: 0 24px 50px rgba(22,27,51,.16); }
+.wa .ico { width: 120px; height: 120px; border-radius: 50%; background: var(--vert); display: grid; place-items: center; margin: 0 auto 20px; }
+.wa .t { font-family: PJS; font-weight: 800; font-size: 48px; color: var(--texte); }
+.wa .t span { background: var(--mangue); border-radius: 12px; padding: 0 12px; }
+.wa .num { font-family: PJS; font-weight: 800; font-size: 74px; color: var(--encre); margin: 18px 0 6px; letter-spacing: -1px; }
+.wa small { font-size: 32px; color: var(--muted); }
+.fictif { font-family: DMM; font-size: 22px; color: var(--muted); }
+.final { left: 0; right: 0; top: 560px; display: flex; flex-direction: column; align-items: center; }
+.final img { width: 640px; }
+.slogan { margin-top: 40px; font-family: PJS; font-weight: 800; font-size: 64px; line-height: 1.1; color: var(--encre); text-align: center; }
+.abonne { margin-top: 70px; font-family: PJS; font-weight: 800; font-size: 64px; color: var(--texte); background: var(--mangue); border-radius: 60px; padding: 22px 56px; box-shadow: 0 10px 0 rgba(36,59,122,.15); }
+.sous-fin { margin-top: 40px; font-size: 40px; color: var(--muted); text-align: center; }
+.liste { width: 560px; background: #fff; border-radius: 16px; box-shadow: 0 20px 40px rgba(22,27,51,.18); padding: 34px 40px; }
+.liste .ent { display: flex; justify-content: space-between; font-family: PJS; font-weight: 800; font-size: 32px; color: var(--encre); border-bottom: 3px solid #E3E6F0; padding-bottom: 16px; margin-bottom: 14px; }
+.liste p { font-family: "Comic Sans MS", cursive; font-size: 40px; color: #2B3A8C; line-height: 1.5; animation: ecrit .5s calc(var(--t) + var(--d)) ease-out; }
+.liste p.pts { font-size: 56px; line-height: 1; }
+@keyframes ecrit { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+.compteur { font-family: PJS; font-weight: 800; font-size: 150px; line-height: .9; color: var(--rouge); background: #fff; border: 6px solid var(--rouge); border-radius: 30px; padding: 24px 34px; text-align: center; box-shadow: 0 16px 30px rgba(22,27,51,.15); }
+.compteur small { display: block; font-size: 34px; color: var(--texte); }
+.veil { left: 0; right: 0; top: 540px; height: 1080px; background: rgba(247,248,252,.55); animation: fadeIn .4s calc(var(--t) + var(--d)); }
+.zoom { width: 1000px; background: #fff; border: 7px solid var(--mangue); border-radius: 24px; padding: 6px; box-shadow: 0 30px 60px rgba(22,27,51,.3); transform-origin: 75% 30%; animation: zoomIn .7s calc(var(--t) + var(--d)) cubic-bezier(.2,.8,.2,1); }
+.zoom img { display: block; width: 980px; }
+.zoom .pct { border-color: var(--rouge); border-width: 6px; border-radius: 14px; animation: pop .5s calc(var(--t) + var(--d)), pulse .9s calc(var(--t) + var(--d) + .5s) 2 ease-in-out; }
+.zoom2 { background: #fff; border: 7px solid var(--rouge); border-radius: 22px; padding: 6px; box-shadow: 0 30px 60px rgba(22,27,51,.3); transform-origin: 60% 0; animation: zoomIn2 .6s calc(var(--t) + var(--d)) cubic-bezier(.2,.8,.2,1); }
+.zoom2 img { display: block; width: 560px; }
+@keyframes zoomIn2 { from { opacity: 0; transform: translateY(-200px) scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes zoomIn { from { opacity: 0; transform: translate(260px, 160px) scale(.42); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 50% { transform: scale(1.08); } }
+
+.collegue { width: 220px; height: 418px; animation: monte .6s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.collegue svg { width: 100%; height: 100%; animation: respire 2.2s .3s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.dit { font-family: PJS; font-weight: 800; font-size: 40px; color: var(--encre); background: #fff; border: 5px solid var(--encre); border-radius: 34px; padding: 16px 28px; white-space: nowrap; box-shadow: 0 10px 0 rgba(36,59,122,.12); }
+.tap { width: 90px; height: 90px; border-radius: 50%; background: rgba(244,166,33,.45); border: 5px solid var(--mangue); animation: tap 1.2s calc(var(--t) + var(--d)) ease-out 2; }
+@keyframes tap { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5); } }
+.par-dessus { animation: fadeIn .4s calc(var(--t) + var(--d)); }
+.carte { background: #fff; border-radius: 28px; box-shadow: 0 30px 60px rgba(22,27,51,.22); overflow: hidden; }
+.carte img { display: block; width: 100%; }
+.chat { width: 640px; border-radius: 30px; overflow: hidden; background: #ECE5DD; box-shadow: 0 30px 60px rgba(22,27,51,.25); }
+.chat .haut { background: #075E54; color: #fff; font-family: PJS; font-weight: 800; font-size: 34px; padding: 24px 30px; display: flex; align-items: center; gap: 18px; }
+.chat .haut i { width: 60px; height: 60px; border-radius: 50%; background: var(--ciel); display: grid; place-items: center; font-style: normal; color: var(--encre); }
+.chat .bulle { margin: 30px 26px 34px 90px; background: #DCF8C6; border-radius: 22px 6px 22px 22px; padding: 24px 28px; font-size: 31px; line-height: 1.35; color: var(--texte); animation: monte .5s calc(var(--t) + var(--d)) ease-out; }
+.chat .bulle u { color: #1565C0; font-weight: 600; }
+.chat .bulle small { display: block; text-align: right; font-size: 22px; color: var(--muted); margin-top: 6px; }
+.barre-rouge { height: 10px; background: var(--rouge); border-radius: 5px; transform: rotate(-12deg); animation: raye .4s calc(var(--t) + var(--d)) ease-out; transform-origin: left; }
+@keyframes raye { from { opacity: 1; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+.petit-rond { width: 250px; height: 250px; border-radius: 50%; background: #fff; border: 6px solid #C5CADB; display: grid; place-items: center; text-align: center; }
+.petit-rond b { display: block; font-family: PJS; font-weight: 800; font-size: 110px; line-height: .9; color: #9AA0B5; }
+.petit-rond span { font-family: PJS; font-weight: 800; font-size: 34px; color: #9AA0B5; }
+.etape { width: 860px; display: flex; align-items: center; gap: 30px; background: #fff; border-radius: 30px; padding: 26px 34px; box-shadow: 0 16px 34px rgba(22,27,51,.14); font-family: PJS; font-weight: 800; font-size: 46px; color: var(--encre); }
+.etape b { flex: none; width: 90px; height: 90px; border-radius: 50%; background: var(--mangue); color: var(--texte); display: grid; place-items: center; font-size: 54px; }
+.etape.wa-e { border: 5px solid var(--vert); }
+
+.badge { left: 60px; top: 540px; display: flex; align-items: center; gap: 18px; font-family: PJS; font-weight: 800; font-size: 40px; color: #fff; background: var(--encre); border-radius: 50px; padding: 12px 34px 12px 12px; white-space: nowrap; box-shadow: 0 10px 0 rgba(36,59,122,.15); animation: glisseG .5s calc(var(--t) + var(--d, 0s)) cubic-bezier(.2,.8,.2,1); }
+.badge b { width: 70px; height: 70px; border-radius: 50%; background: var(--mangue); color: var(--texte); display: grid; place-items: center; font-size: 44px; }
+.grand-q { left: 60px; right: 60px; top: 300px; text-align: center; font-family: PJS; font-weight: 800; font-size: 96px; line-height: 1.02; letter-spacing: -2px; color: var(--encre); animation: pop .6s calc(var(--t) + var(--d)); }
+.grand-q span { background: var(--mangue); color: var(--texte); border-radius: 20px; padding: 0 .14em; }
+.etape.petite { width: 820px; font-size: 42px; padding: 18px 30px; }
+.etape.petite b { width: 76px; height: 76px; font-size: 44px; }
+.enregistre { font-family: PJS; font-weight: 800; font-size: 64px; color: #1B7A43; background: #fff; border-radius: 60px; padding: 24px 50px; box-shadow: 0 16px 34px rgba(22,27,51,.14); white-space: nowrap; }
+.enregistre i { display: inline-block; width: 34px; height: 34px; border-radius: 50%; background: #1FA855; margin-right: 20px; vertical-align: 4px; }
+.reseau { font-size: 200px; line-height: 1; position: relative; }
+.reseau::after { content: ""; position: absolute; left: -10px; right: -10px; top: 50%; height: 16px; background: var(--rouge); border-radius: 8px; transform: rotate(-30deg); }
+</style>
+
+<style>
+.cal { width: 500px; height: 520px; background: #fff; border-radius: 48px; box-shadow: 0 24px 60px rgba(36,59,122,.18); overflow: hidden; text-align: center; }
+.cal-h { background: var(--encre); color: #fff; font-family: PJS; font-weight: 800; font-size: 64px; letter-spacing: 6px; padding: 26px 0; }
+.cal-n { font-family: PJS; font-weight: 800; font-size: 300px; line-height: 1.25; color: var(--encre); }
+.cal-x { position: absolute; left: 60px; right: 60px; top: 290px; height: 18px; background: #c0392b; border-radius: 9px; transform: rotate(-12deg); animation: fadeIn .3s calc(var(--t) + var(--d) + 1.6s) both; }
+.cadeau { font-size: 260px; line-height: 1; }
+.badge-promo { font-family: PJS; font-weight: 800; font-size: 64px; color: #fff; background: #c0392b; border-radius: 30px; padding: 18px 40px; transform: rotate(-4deg); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <!-- Enseignante : dessin original aux couleurs de Fichéo -->
+  <symbol id="perso" viewBox="0 0 200 380">
+    <rect x="78" y="318" width="16" height="52" rx="8" fill="#5A3624"/><rect x="106" y="318" width="16" height="52" rx="8" fill="#5A3624"/>
+    <ellipse cx="84" cy="372" rx="16" ry="7" fill="#161B33"/><ellipse cx="116" cy="372" rx="16" ry="7" fill="#161B33"/>
+    <path d="M70 150 Q100 138 130 150 L162 330 Q100 344 38 330 Z" fill="#243B7A"/>
+    <g fill="#F4A621"><circle cx="78" cy="200" r="7"/><circle cx="112" cy="185" r="7"/><circle cx="96" cy="235" r="7"/><circle cx="128" cy="230" r="7"/><circle cx="66" cy="270" r="7"/><circle cx="104" cy="285" r="7"/><circle cx="140" cy="280" r="7"/><circle cx="84" cy="312" r="7"/><circle cx="122" cy="315" r="7"/></g>
+    <path d="M74 158 Q50 210 62 250" stroke="#6B4430" stroke-width="16" stroke-linecap="round" fill="none"/>
+    <path d="M126 158 Q156 200 140 236" stroke="#6B4430" stroke-width="16" stroke-linecap="round" fill="none"/>
+    <rect x="128" y="214" width="26" height="42" rx="6" fill="#161B33"/><rect x="132" y="219" width="18" height="30" rx="3" fill="#8FA8F0"/>
+    <rect x="92" y="122" width="16" height="22" fill="#6B4430"/>
+    <circle cx="100" cy="98" r="34" fill="#6B4430"/>
+    <path d="M64 86 Q66 48 100 46 Q136 46 138 86 Q120 70 100 72 Q80 70 64 86 Z" fill="#F4A621"/>
+    <path d="M118 52 Q140 34 150 52 Q140 60 126 60 Z" fill="#F4A621"/><circle cx="128" cy="56" r="7" fill="#E08E0B"/>
+    <circle cx="88" cy="100" r="4.5" fill="#161B33"/><circle cx="112" cy="100" r="4.5" fill="#161B33"/>
+    <path d="M90 114 Q100 122 110 114" stroke="#161B33" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </symbol>
+  <symbol id="wa" viewBox="0 0 24 24"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 12 12 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></symbol>
+
+  <!-- Collègues : dessins originaux -->
+  <symbol id="collegue1" viewBox="0 0 200 380">
+    <rect x="76" y="300" width="20" height="70" rx="9" fill="#243B7A"/><rect x="104" y="300" width="20" height="70" rx="9" fill="#243B7A"/>
+    <ellipse cx="84" cy="372" rx="17" ry="7" fill="#161B33"/><ellipse cx="116" cy="372" rx="17" ry="7" fill="#161B33"/>
+    <path d="M62 150 Q100 136 138 150 L146 306 Q100 314 54 306 Z" fill="#8FA8F0"/>
+    <path d="M90 146 L100 176 L110 146 Z" fill="#fff"/>
+    <path d="M66 158 Q46 220 60 262" stroke="#5A3624" stroke-width="16" stroke-linecap="round" fill="none"/>
+    <path d="M134 158 Q154 220 140 262" stroke="#5A3624" stroke-width="16" stroke-linecap="round" fill="none"/>
+    <rect x="92" y="122" width="16" height="22" fill="#5A3624"/>
+    <circle cx="100" cy="98" r="34" fill="#5A3624"/>
+    <path d="M66 90 Q66 58 100 56 Q134 58 134 90 Q130 70 100 70 Q70 70 66 90 Z" fill="#161B33"/>
+    <circle cx="88" cy="100" r="4.5" fill="#161B33"/><circle cx="112" cy="100" r="4.5" fill="#161B33"/>
+    <ellipse cx="100" cy="118" rx="7" ry="5" fill="#161B33"/>
+  </symbol>
+  <symbol id="collegue2" viewBox="0 0 200 380">
+    <rect x="80" y="318" width="15" height="52" rx="7" fill="#6B4430"/><rect x="105" y="318" width="15" height="52" rx="7" fill="#6B4430"/>
+    <ellipse cx="86" cy="372" rx="15" ry="7" fill="#161B33"/><ellipse cx="114" cy="372" rx="15" ry="7" fill="#161B33"/>
+    <path d="M70 150 Q100 138 130 150 L156 330 Q100 342 44 330 Z" fill="#1FA855"/>
+    <path d="M60 230 L140 230" stroke="#F4A621" stroke-width="10"/><path d="M52 290 L148 290" stroke="#F4A621" stroke-width="10"/>
+    <path d="M74 158 Q50 220 62 262" stroke="#6B4430" stroke-width="15" stroke-linecap="round" fill="none"/>
+    <path d="M126 158 Q150 220 138 262" stroke="#6B4430" stroke-width="15" stroke-linecap="round" fill="none"/>
+    <rect x="92" y="122" width="16" height="22" fill="#6B4430"/>
+    <circle cx="100" cy="98" r="33" fill="#6B4430"/>
+    <path d="M62 84 Q60 40 100 40 Q140 40 138 84 Q120 62 100 64 Q80 62 62 84 Z" fill="#161B33"/>
+    <circle cx="100" cy="40" r="16" fill="#161B33"/>
+    <circle cx="88" cy="100" r="4.5" fill="#161B33"/><circle cx="112" cy="100" r="4.5" fill="#161B33"/>
+    <ellipse cx="100" cy="118" rx="7" ry="5" fill="#161B33"/>
+  </symbol>
+</defs></svg>
+
+<img class="abs logo" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo">
+<div class="abs etiquette">CADEAU DE NOËL · AVANT LE 7 JANVIER</div>
+<div class="abs barre" id="barre"></div>
+<div id="sous"></div>
+
+<!-- date -->
+<div class="scene" style="--t:0s;--f:3.96s"><div class="abs grand-q" style="top:420px;--d:0.15s">Le <span>7 janvier,</span><br>tout change</div><div class="abs cal pop" style="left:290px;top:860px;--d:0.6s"><div class="cal-h">JANVIER</div><div class="cal-n">7</div></div><div class="abs chip plein pop" style="left:330px;top:1460px;font-size:36px;--d:1.8s">⏳ Plus que quelques jours</div>
+</div>
+<!-- cadeau -->
+<div class="scene" style="--t:3.96s;--f:11.75s"><div class="abs cadeau pop" style="left:410px;top:430px;--d:0.15s">🎁</div><div class="abs badge-promo pop" style="left:250px;top:760px;--d:0.9s">PRIX RÉDUIT</div><div class="abs chip pop" style="left:180px;top:960px;font-size:40px;--d:1.8s">Abonnement année scolaire</div><div class="abs chip plein pop" style="left:290px;top:1090px;font-size:44px;--d:3.0s">Jusqu’au 6 janvier</div><div class="abs chip pop" style="left:250px;top:1240px;font-size:36px;--d:4.4s">Cadeau de Noël de Fichéo 🎄</div><div class="abs perso" style="left:430px;top:1275px;width:170px;height:323px;--d:0.5s"><svg><use href="#perso"/></svg></div>
+</div>
+<!-- ia -->
+<div class="scene" style="--t:11.75s;--f:22.91s"><div class="abs tel in" style="left:90px;top:660px;--d:0.15s"><div class="ecran"><img src="cap-bouton.png" alt=""></div></div><div class="abs cadre" style="left:114px;top:1066px;width:378px;height:66px;--d:0.8s"></div><div class="abs tap" style="left:260px;top:1054px;--d:1.2s"></div><div class="abs tel in" style="left:90px;top:660px;--d:4.0s"><div class="ecran"><img src="cap-deroulement.png" alt=""></div></div><div class="abs chip plein pop" style="left:570px;top:800px;font-size:30px;--d:0.6s">Avant le 7 janvier</div><div class="abs chip plein pop" style="left:570px;top:930px;font-size:30px;--d:2.2s">Fiches de leçon ✓</div><div class="abs chip plein pop" style="left:570px;top:1040px;font-size:30px;--d:3.2s">Aide par l’IA 💡</div><div class="abs chip pop" style="left:570px;top:1150px;font-size:30px;--d:5.2s">Jusqu’à fin août ✓</div><div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple fictif</div>
+</div>
+<!-- tout -->
+<div class="scene" style="--t:22.91s;--f:32.09s"><div class="abs tel in" style="left:90px;top:660px;--d:0.15s"><div class="ecran"><img src="cap-classe.png" alt=""></div></div><div class="abs chip pop" style="left:560px;top:700px;font-size:30px;--d:0.6s">Fiches PNAPAS</div><div class="abs chip pop" style="left:560px;top:800px;font-size:30px;--d:1.2s">Fiches APC</div><div class="abs chip pop" style="left:560px;top:900px;font-size:30px;--d:1.8s">ASER</div><div class="abs chip pop" style="left:560px;top:1000px;font-size:30px;--d:2.6s">Plans de session</div><div class="abs chip pop" style="left:560px;top:1100px;font-size:30px;--d:3.2s">Présences</div><div class="abs chip pop" style="left:560px;top:1200px;font-size:30px;--d:4.0s">Notes · Bulletins</div><div class="abs chip plein pop" style="left:540px;top:1330px;font-size:32px;--d:5.4s">Tout est compris ✓</div><div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple fictif</div>
+</div>
+<!-- a4 -->
+<div class="scene" style="--t:32.09s;--f:40.09s"><div class="abs a4 in" style="left:60px;top:560px;width:960px;--d:0.1s"><img src="cap-fiche-a4.png" alt=""></div><div class="abs chip plein pop" style="left:230px;top:470px;font-size:34px;--d:0.6s">Prête en quelques minutes ⏱️</div><div class="abs cadre" style="left:70px;top:566px;width:940px;height:64px;--d:2.6s"></div><div class="abs chip pop" style="left:320px;top:1700px;font-size:34px;--d:3.2s">À votre nom ✓</div>
+</div>
+<!-- apres -->
+<div class="scene" style="--t:40.09s;--f:50.5s"><div class="abs cal pop" style="left:290px;top:470px;--d:0.15s"><div class="cal-h">JANVIER</div><div class="cal-n">7</div><div class="cal-x"></div></div><div class="abs chip pop" style="left:250px;top:1060px;font-size:34px;--d:1.4s">Prix normal à partir du 7 janvier</div><div class="abs chip pop" style="left:190px;top:1180px;font-size:32px;--d:3.2s">Fiches de leçon + IA : formule à part</div><div class="abs chip plein pop" style="left:270px;top:1340px;font-size:38px;--d:5.4s">Ne laissez pas passer ça ⚡</div>
+</div>
+<!-- action -->
+<div class="scene" style="--t:50.5s;--f:65.04s">
+  <div class="abs chip plein pop" style="left:150px;top:470px;font-size:50px;--d:0.3s">Abonnez-vous aujourd’hui</div>
+  <div class="abs chip pop" style="left:200px;top:610px;font-size:38px;--d:1.4s">Fichéo → « Abonnement »</div>
+  <div class="abs wa pop" style="left:130px;top:780px;--d:3.6s">
+    <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
+    <div class="t">Une question ? <span>WhatsApp</span></div>
+    <div class="num">+225 05 65 10 71 55</div>
+    <small>on vous répond</small>
+  </div>
+  <div class="abs perso" style="left:410px;top:1200px;width:200px;height:380px;--d:1.0s"><svg><use href="#perso"/></svg></div>
+</div>
+<!-- fin -->
+<div class="scene" style="--t:65.04s;--f:999s">
+  <div class="abs final">
+    <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
+    <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
+    <div class="sous-fin in" style="--d:1.18s">Prix réduit jusqu’au 6 janvier</div>
+    <div class="abonne pop" style="--d:2.3s">🔔 Abonnez-vous !</div>
+  </div>
+</div>
+
+<script>
+// Sous-titres : [début, fin, texte] ; *mots* = surlignés en mangue. Les mots s'allument l'un après l'autre entre début et fin.
+const SOUS = [[0.3, 2.12, "*Attention :* le *7 janvier,*"], [2.12, 3.68, "tout change sur *Fichéo.*"], [4.23, 5.61, "Jusqu’au *6 janvier,*"], [5.61, 7.78, "l’abonnement à l’*année scolaire*"], [7.78, 9.1, "est à *prix réduit.*"], [9.1, 11.47, "C’est le *cadeau de Noël* de Fichéo."], [12.02, 14.58, "Et ce n’est pas tout : abonnez-vous"], [14.58, 16.12, "*avant le 7 janvier,*"], [16.12, 19.34, "et les *fiches de leçon avec l’aide de l’IA*"], [19.34, 22.64, "sont *comprises* jusqu’à la *fin de l’année.*"], [23.19, 25.48, "*Fiches PNAPAS* et *APC,* *ASER,*"], [25.48, 27.43, "plans de session, présences,"], [27.43, 29.1, "*notes* et *bulletins :*"], [29.1, 31.81, "*toutes les fonctionnalités* de Fichéo."], [32.36, 35.25, "Vos fiches sont *prêtes en quelques minutes,*"], [35.25, 36.6, "en A4, *à votre nom,*"], [36.6, 39.81, "avec votre *école,* votre *IEPP* et votre *DRENA.*"], [40.36, 43.69, "À partir du *7 janvier,* le *prix normal* revient,"], [43.69, 45.82, "et les fiches de leçon avec l’IA"], [45.82, 47.75, "auront *leur propre formule.*"], [47.75, 50.22, "*Ne laissez pas passer cette chance.*"], [50.77, 54.5, "Abonnez-vous *dès aujourd’hui :*"], [54.5, 59.17, "ouvrez Fichéo, touchez « *Abonnement* »."], [59.17, 62.09, "Une question ? *WhatsApp*"], [62.09, 64.77, "au +225 05 65 10 71 55."], [65.32, 68.14, "Fichéo, toute l’école dans un *seul outil.*"], [68.14, 69.39, "Et *abonnez-vous !*"]];
+const FIN = 69.99;
+const racine = document.getElementById("sous");
+for (const [t, f, texte] of SOUS) {
+  const d = document.createElement("div");
+  d.className = "abs sous";
+  d.style.animation = `fadeIn .15s ${t - 0.02}s both, fadeOut .15s ${f - 0.17}s both`;
+  const mots = texte.split(/\s+/); let dans = false; const n = mots.length;
+  mots.forEach((m, i) => {
+    const s = document.createElement("span"); let x = m;
+    if (x.startsWith("*")) { dans = true; x = x.slice(1); }
+    const hl = dans; if (x.endsWith("*") || /\*[:!?,.]?$/.test(x)) { dans = false; } x = x.replace(/\*/g, "");
+    s.className = "mot" + (hl ? " hl" : ""); s.textContent = x;
+    s.style.animationDelay = (t + (f - t - 0.35) * i / n) + "s";
+    d.appendChild(s); d.appendChild(document.createTextNode(" "));
+  });
+  racine.appendChild(d);
+}
+document.getElementById("barre").style.animation = `avance ${FIN}s linear 0s both`;
+</script>
+</body></html>
