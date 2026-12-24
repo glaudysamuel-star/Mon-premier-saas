@@ -61,7 +61,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
   // ---------- Statistiques par profil, écoles publiques / privées, directeurs (demande du propriétaire, 24/12/2026) ----------
   // Comptes inscrits (inscription terminée) seulement. Lu à chaque appel : l'écran se met à jour tout seul toutes les 30 s.
   if (path === "/api/admin/statistiques" && method === "GET") {
-    const [profils, types, ecolesType, ecoles, secteurs, iepps, drenas, ieppsAbonnes] = await Promise.all([
+    const [profils, types, ecolesType, ecoles, secteurs, iepps, drenas, ieppsAbonnes, secteursAbonnes] = await Promise.all([
       db.prepare(`SELECT COALESCE(profil, 'enseignant') AS profil, COUNT(*) AS inscrits,
           SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes,
           SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) <= ?1 AND acces_vie = 0 AND COALESCE(essai_fin, 0) > ?1 THEN 1 ELSE 0 END) AS essais,
@@ -90,6 +90,11 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes
         FROM users WHERE cgu_at IS NOT NULL AND TRIM(COALESCE(iepp, '')) != ''
         GROUP BY TRIM(iepp) COLLATE NOCASE, TRIM(COALESCE(drena, '')) COLLATE NOCASE ORDER BY abonnes DESC, n DESC`).bind(now).all(),
+      // Abonnés par secteur pédagogique (avec son IEPP : deux secteurs de même nom dans deux IEPP restent séparés)
+      db.prepare(`SELECT TRIM(secteur) AS secteur, TRIM(COALESCE(iepp, '')) AS iepp, COUNT(*) AS n,
+          SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes
+        FROM users WHERE cgu_at IS NOT NULL AND TRIM(COALESCE(secteur, '')) != ''
+        GROUP BY TRIM(secteur) COLLATE NOCASE, TRIM(COALESCE(iepp, '')) COLLATE NOCASE ORDER BY abonnes DESC, n DESC`).bind(now).all(),
     ]);
     const liste = ecoles.results, nb = liste.map((e) => e.enseignants).sort((a, b) => a - b);
     const somme = nb.reduce((a, b) => a + b, 0);
@@ -107,7 +112,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         top: [...liste].sort((a, b) => b.enseignants - a.enseignants).slice(0, 10)
           .map((e) => ({ nom: e.nom, directeur: e.directeur, drena: e.drena, iepp: e.iepp, type: e.type, enseignants: e.enseignants, attente: e.attente })),
       },
-      conseillers: secteurs, inspection: iepps, drenas: drenas.results, ieppsAbonnes: ieppsAbonnes.results,
+      conseillers: secteurs, inspection: iepps, drenas: drenas.results, ieppsAbonnes: ieppsAbonnes.results, secteursAbonnes: secteursAbonnes.results,
     });
   }
 
