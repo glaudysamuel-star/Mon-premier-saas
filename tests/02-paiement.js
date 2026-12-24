@@ -75,6 +75,7 @@ const { ok, section, fin } = suite("02-paiement");
     await admin.goto(B + "/app/#/paiement/" + cmd); await admin.waitForSelector("#etatPaiement h1"); await sleep(1200);
     ok(await admin.isVisible("text=Reprendre le paiement"), "retour dans Fichéo après l'échec : « Reprendre le paiement » proposé");
     ok(abonneJusqua("dev:1") === null, "après l'échec : aucun accès accordé");
+    ok(sql(`SELECT motif_echec FROM commandes WHERE id = '${cmd}'`)[0].motif_echec === "Solde insuffisant", "raison de l'échec donnée par SasPay enregistrée pour l'admin");
     const avant = Date.now();
     await admin.goto(urlPaiement + "?phone=0700000000&network=wave_ci"); await admin.waitForURL(/8787\/app\/#\/paiement\//);
     await admin.waitForSelector("text=Merci, c’est payé", { timeout: 15000 });

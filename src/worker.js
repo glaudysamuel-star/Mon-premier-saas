@@ -145,7 +145,7 @@ async function ensureSchema(db) {
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
       avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER", type_ecole: "TEXT",
       lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER", pays: "TEXT", acces_vie: "INTEGER NOT NULL DEFAULT 0" },
-    commandes: { checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
+    commandes: { motif_echec: "TEXT", checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
     droits: { fiches: "INTEGER", commande_liee: "TEXT" },

@@ -23,7 +23,9 @@ function payer(s, phone, network, sansLien) {
   const status = last === "1" || last === "2" ? "FAILED" : last === "9" ? "PENDING" : "SUCCESS";
   const tx = { id: uuid(), reference: "TXN-" + Date.now(), transaction_type: "PAIEMENT", flow_direction: "INBOUND", description: s.description,
     requested_amount: s.amount, debited_amount: s.amount, net_amount: (Number(s.amount) * 0.975).toFixed(2), currency: "XOF", status,
-    network_code: network, country_code: "CI", msisdn: phone, fee_charge_mode: s.fee_charge_mode };
+    network_code: network, country_code: "CI", msisdn: phone, fee_charge_mode: s.fee_charge_mode,
+    // Tentatives (champ attempts de GET /transactions/{id}/) : l'échec donne un message, comme dans l'exemple de la doc
+    attempts: [{ status, error_code: "", error_message: status === "FAILED" ? "Solde insuffisant" : "" }] };
   txs[tx.id] = tx; if (!(sansLien && status !== "SUCCESS")) s.transaction = tx.id;
   if (status === "SUCCESS") { s.status = "PAID"; s.paid_at = new Date().toISOString(); }
   return tx;

@@ -128,6 +128,14 @@ export async function verifierCommande(env, cmd) {
       return env.DB.prepare(`SELECT * FROM commandes WHERE id = ?`).bind(cmd.id).first();
     }
   }
+  // Raison d'un échec donnée par SasPay (GET /transactions/{id}/ : attempts[].error_message), pour l'admin seulement
+  if (txId && /FAILED/.test(etat + (s.transaction_status || ""))) {
+    try {
+      const tx = await appel(cfg.base, cfg.cle, "GET", `/transactions/${encodeURIComponent(txId)}/`);
+      const motif = (Array.isArray(tx.attempts) ? tx.attempts : []).map((x) => String(x.error_message || x.error_code || "").trim()).filter(Boolean).pop();
+      if (motif) await env.DB.prepare(`UPDATE commandes SET motif_echec = ? WHERE id = ?`).bind(motif.slice(0, 200), cmd.id).run();
+    } catch {}
+  }
   // Session expirée ou annulée sans paiement réussi : la commande est close
   if (s.status === "EXPIRED" || s.status === "CANCELLED") statut = "echouee";
   await env.DB.prepare(`UPDATE commandes SET statut = ?, saspay_transaction_id = ?, verifiee_le = ?, dernier_etat = ?,

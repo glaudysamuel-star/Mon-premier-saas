@@ -702,3 +702,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Abonnés par DRENA : toutes les DRENA (et non plus les 10 premières), avec abonnés actifs, inscrits et part abonnée, triées par nombre d’abonnés.
 - Abonnés par IEPP : même tableau que pour les DRENA (abonnés actifs, inscrits, part abonnée), chaque IEPP avec sa DRENA, triées par nombre d’abonnés.
 - Abonnés par secteur pédagogique : même tableau, chaque secteur avec son IEPP (secteur écrit dans le profil).
+
+## 24/12/2026 — Raison des paiements refusés
+- L’admin montre, pour une commande non payée, la raison donnée par SasPay : `GET /transactions/{id}/`, champ `attempts[].error_message` (spécification OpenAPI SasPay). Lue quand la vérification trouve un paiement `FAILED`, gardée dans `commandes.motif_echec` (200 caractères), jamais montrée à l’enseignant.
+- Constat : la page de paiement SasPay affiche le nom du compte marchand « MonPnapas » au lieu de « Fichéo » ; à changer par le propriétaire dans son tableau de bord SasPay (le nom ne vient pas de Fichéo).
