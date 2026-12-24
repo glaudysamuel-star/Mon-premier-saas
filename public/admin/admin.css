@@ -59,7 +59,7 @@ ol.etapes li { margin: 6px 0; }
   .liste td:empty { display: none; }
 }
 .defile { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 16px; }
-.defile table.liste { min-width: 560px; }
+@media (min-width: 761px) { .defile table.liste { min-width: 560px; } }
 
 /* --- 5.7 : vue d'ensemble, listes, fenêtres --- */
 .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }

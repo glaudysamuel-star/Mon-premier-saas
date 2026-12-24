@@ -616,7 +616,7 @@ async function vueCommandes(params) {
       <td>${esc(c.offre_nom)}${c.mode === "sandbox" ? ' <span class="st creation">test</span>' : ""}</td>
       <td class="num">${prix(c.montant_xof)}${c.net ? `<br><span class="muted small">reçu ${prix(parseInt(c.net, 10))}</span>` : ""}</td>
       <td><span class="st ${esc(c.statut)}">${STATUTS[c.statut] || esc(c.statut)}</span>${c.moyen ? `<br><span class="muted small">${esc(c.moyen)}</span>` : ""}</td>
-      <td class="muted small" style="white-space:normal">${c.statut === "payee" ? esc(c.dernier_etat || "") : esc(raisonCmd(c.dernier_etat))}${c.motif_echec && c.statut !== "payee" ? `<br><b>SasPay :</b> ${esc(c.motif_echec)}` : ""}</td>
+      <td class="muted small">${c.statut === "payee" ? esc(c.dernier_etat || "") : esc(raisonCmd(c.dernier_etat))}${c.motif_echec && c.statut !== "payee" ? `<br><b>SasPay :</b> ${esc(c.motif_echec)}` : ""}</td>
       <td>${["en_attente", "echouee"].includes(c.statut) ? `<button class="btn btn-ghost btn-sm" data-verifier="${esc(c.id)}">Vérifier</button>` : ""}
         ${c.statut === "echouee" && c.whatsapp && !c.payee_apres ? `<a class="btn btn-accent btn-sm" target="_blank" rel="noopener" href="${esc(waUser(c.whatsapp))}?text=${encodeURIComponent(relance(c))}">Relancer sur WhatsApp</a>` : ""}
         ${c.statut === "echouee" && c.payee_apres ? '<span class="st payee">A payé ensuite</span>' : ""}
