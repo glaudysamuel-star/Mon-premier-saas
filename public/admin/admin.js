@@ -188,7 +188,7 @@ const STATUTS_PARRAINAGE = { inscrit: "inscrit, pas encore abonné", recompense:
 const CLASSE_PARRAINAGE = { inscrit: "en_attente", recompense: "payee", attente: "creation", plafond: "creation", annule: "echouee" };
 const jour = (t) => (t ? new Date(t).toLocaleDateString("fr-FR") : "—");
 const nombre = (n) => String(n ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 + " %" : "—");
+const pct = (a, b) => (b ? String(Math.round((a / b) * 1000) / 10).replace(".", ",") + " %" : "—");
 const waUser = (w) => (w ? `https://wa.me/${String(w).replace(/^\+/, "")}` : null);
 // ---------- Contacter un enseignant : modèles de messages (WhatsApp ou email), à relire avant l'envoi ----------
 // Le numéro WhatsApp a été donné « pour vous aider en cas de besoin, jamais de publicité » : les modèles restent des messages d'aide.
@@ -340,11 +340,12 @@ async function vueStatistiques(maj) {
       <div class="card"><h2>Conseillers et inspections</h2><ul class="lst">
         <li><b>${nombre(s.conseillers.secteurs)}</b> secteur(s) créé(s) par un conseiller · <b>${nombre(s.conseillers.ecoles)}</b> école(s) rattachée(s)${s.conseillers.secteurs ? ` (${String(Math.round((s.conseillers.ecoles / s.conseillers.secteurs) * 10) / 10).replace(".", ",")} par conseiller)` : ""}</li>
         <li><b>${nombre(s.inspection.iepps)}</b> inspection(s) créée(s) · <b>${nombre(s.inspection.secteurs)}</b> secteur(s) rattaché(s) · <b>${nombre(s.inspection.membres)}</b> membre(s) de l'équipe</li></ul></div>
-      <div class="card"><h2>Abonnés par DRENA</h2>${s.drenas.length ? lignes(`<thead><tr><th>DRENA</th><th class="num">Abonnés</th><th class="num">Inscrits</th><th class="num">Part abonnée</th></tr></thead><tbody>
+
+    </div>
+      <div class="card" style="margin-top:16px"><h2>Abonnés par DRENA</h2>${s.drenas.length ? lignes(`<thead><tr><th>DRENA</th><th class="num">Abonnés</th><th class="num">Inscrits</th><th class="num">Part abonnée</th></tr></thead><tbody>
         ${s.drenas.map((x) => `<tr><td>${esc(x.drena)}</td><td class="num"><b>${nombre(x.abonnes)}</b></td><td class="num">${nombre(x.n)}</td><td class="num">${pct(x.abonnes, x.n)}</td></tr>`).join("")}
         <tr><td><b>Total</b></td><td class="num"><b>${nombre(s.drenas.reduce((a, x) => a + x.abonnes, 0))}</b></td><td class="num"><b>${nombre(s.drenas.reduce((a, x) => a + x.n, 0))}</b></td><td></td></tr></tbody>`)
-        + '<p class="small muted" style="margin-top:8px">Abonnés actifs aujourd\'hui (année scolaire ou accès à vie). La DRENA est celle écrite par l\'utilisateur dans son profil.</p>' : '<p class="muted">—</p>'}</div>
-    </div>`;
+        + '<p class="small muted" style="margin-top:8px">Abonnés actifs aujourd\'hui (année scolaire ou accès à vie). La DRENA est celle écrite par l\'utilisateur dans son profil.</p>' : '<p class="muted">—</p>'}</div>`;
   minuteurStats = setTimeout(() => { if (/^#\/statistiques/.test(location.hash) && !document.hidden) vueStatistiques(true).catch(() => {}); else if (/^#\/statistiques/.test(location.hash)) minuteurStats = setTimeout(() => vueStatistiques(true).catch(() => {}), 30_000); }, 30_000);
 }
 
