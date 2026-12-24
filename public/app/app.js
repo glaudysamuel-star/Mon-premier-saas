@@ -835,6 +835,7 @@ function renderAbonnement(cible) {
     <div class="moyens"><span>Wave</span><span>Orange Money</span><span>MTN MoMo</span><span>Moov Money</span><span>Carte bancaire</span></div>
     <p class="muted small" style="margin-bottom:16px">Pas d’abonnement automatique : vous payez une fois, rien n’est prélevé ensuite. Saisir les notes, calculer les moyennes et voir les aperçus reste gratuit.</p>
     <button class="btn btn-accent btn-block" id="payer"></button>
+    ${consigneOrange()}
     <p class="muted small" style="text-align:center;margin-top:16px"><a href="${waLien("Bonjour Fichéo, j'ai une question sur l'abonnement.")}" target="_blank" rel="noopener">Une question ? Écrivez-nous sur WhatsApp</a></p>`);
   // etat : "charge" (on attend le serveur), "ouvert", "ferme" (paiement pas encore ouvert), "erreur" (pas de réponse)
   let etat = "charge";
@@ -938,6 +939,7 @@ function renderPaiement(id) {
       afficher(`<div class="spinner" aria-hidden="true"></div><h1 style="margin-top:12px">Vérification du paiement…</h1>
         ${c.echecRecent ? `<div class="alert alert-error" style="margin-top:12px;text-align:left">Le dernier essai de paiement a échoué (solde insuffisant ou refus). Vous pouvez réessayer.</div>` : `<p class="muted" style="margin-top:8px">Si vous avez validé sur votre téléphone, cela prend parfois une minute.</p>`}
         ${r.checkoutUrl ? `<a class="btn btn-accent btn-block" href="${esc(r.checkoutUrl)}" style="margin-top:18px">Reprendre le paiement</a>` : ""}
+        ${consigneOrange()}
         <a class="btn btn-text btn-block" href="${formules}">Choisir une autre formule</a>`);
     } catch (e) {
       if (e.status === 404) { fini(); afficher(`<h1>Paiement introuvable</h1><a class="btn btn-accent btn-block" href="${ESPACES[profil === "directeur" ? "ecole" : profil === "conseiller" ? "secteur" : profil === "inspection" ? "iepp" : "classes"][2]}" style="margin-top:18px">Voir les formules</a>`); return; }
@@ -956,6 +958,11 @@ function bandeauPaiement() {
 }
 
 // ---------- Écran : mon compte ----------
+// Orange Money Côte d'Ivoire demande un code de paiement temporaire, pas le code secret (doc SasPay, GET /pricing/my-rates/ :
+// « composez #144*82# puis choisissez l'option 2 »). Beaucoup d'enseignants tapaient leur code secret : « code erroné ».
+// Côte d'Ivoire seulement : la doc ne donne ce code que pour Orange Money CI
+const consigneOrange = () => (state.user?.pays === "BF" ? "" : `<div class="alert alert-info consigne-om" style="margin-top:14px;text-align:left"><b>Vous payez avec Orange Money ?</b>
+  La page de paiement demande un <b>code de paiement</b>, pas votre code secret. Pour l’obtenir : composez <b class="num">#144*82#</b>, choisissez l’<b>option 2</b>, puis tapez le code reçu sur la page de paiement. Faites-le vite : il ne dure pas longtemps.</div>`);
 const MOYENS = { WAVE: "Wave", ORANGE: "Orange Money", MTN: "MTN MoMo", MOOV: "Moov Money", CARD: "Carte bancaire" };
 const jourFr = (t) => new Date(t).toLocaleDateString("fr-FR");
 // Pays du compte : Côte d'Ivoire (par défaut) ou Burkina Faso (décidé par le serveur à l'inscription)

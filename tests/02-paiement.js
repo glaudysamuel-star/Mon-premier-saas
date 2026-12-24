@@ -64,6 +64,7 @@ const { ok, section, fin } = suite("02-paiement");
     ok(/Année scolaire/.test(ecran) && PAre.test(ecran) && (!promo || /2\s500/.test(ecran)) && /Carnet de 10 fiches/.test(ecran) && /500\sF/.test(ecran) && /31 août 2027/.test(ecran) && !/1\s000/.test(ecran),
       "écran des formules : année scolaire (jusqu'au 31 août 2027) et carnet, plus aucun ancien prix");
     ok(PAre.test(await admin.textContent("#payer")), "l'année scolaire est choisie d'avance");
+    ok(/#144\*82#/.test(await admin.textContent(".consigne-om")) && /option 2/.test(await admin.textContent(".consigne-om")), "Orange Money : consigne #144*82#, option 2, sous le bouton Payer");
     await Promise.all([admin.waitForURL(/8790\/checkout/), admin.click("#payer")]);
     const cree = (await (await fetch(M + "/__journal")).json()).filter((x) => x.p === "/api/v1/checkout-sessions/" && x.m === "POST").pop().body;
     ok(cree.amount === `${PA}.00` && cree.currency === "XOF" && cree.country === "CI" && cree.fee_charge_mode === "DEDUCTED" && cree.expires_at,

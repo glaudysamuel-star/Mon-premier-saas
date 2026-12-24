@@ -706,3 +706,6 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## 24/12/2026 — Raison des paiements refusés
 - L’admin montre, pour une commande non payée, la raison donnée par SasPay : `GET /transactions/{id}/`, champ `attempts[].error_message` (spécification OpenAPI SasPay). Lue quand la vérification trouve un paiement `FAILED`, gardée dans `commandes.motif_echec` (200 caractères), jamais montrée à l’enseignant.
 - Constat : la page de paiement SasPay affiche le nom du compte marchand « MonPnapas » au lieu de « Fichéo » ; à changer par le propriétaire dans son tableau de bord SasPay (le nom ne vient pas de Fichéo).
+
+## 24/12/2026 — Consigne Orange Money
+- Constat : des enseignants tapaient leur code secret Orange Money sur la page SasPay et lisaient « code erroné ». Orange Money Côte d’Ivoire demande un code de paiement temporaire (doc SasPay, `GET /pricing/my-rates/`, `otp_instructions` : « composez #144*82# puis choisissez l’option 2 »). Consigne affichée sous le bouton « Payer » et sur l’écran « Vérification du paiement », pas au Burkina (la doc ne donne ce code que pour la Côte d’Ivoire).
