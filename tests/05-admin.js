@@ -140,6 +140,11 @@ const { ok, section, fin } = suite("05-admin");
       ok(ecole && ecole.enseignants === 2 && ecole.attente === 1 && ecole.type === "prive" && st.ecolesType.some((x) => x.type === "prive" && x.n >= 1),
         "directeurs : 2 enseignants rattachés et 1 en attente pour l'école, école privée comptée");
       ok(st.directeurs.ecoles >= 1 && st.directeurs.moyenne > 0 && st.directeurs.tranches.length === 5, `enseignants par directeur : moyenne ${st.directeurs.moyenne}, médiane ${st.directeurs.mediane}`);
+      sql(`UPDATE users SET drena = 'Divo', abonne_jusqua = ${t + 30 * 86400_000} WHERE id = 'dev:5'`);
+      const st2 = (await appel(A, "/api/admin/statistiques")).j, divo = st2.drenas.find((x) => /^divo$/i.test(x.drena));
+      const attendu = sql(`SELECT COUNT(*) AS n FROM users WHERE cgu_at IS NOT NULL AND TRIM(drena) = 'Divo' COLLATE NOCASE AND suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ${Date.now()} OR acces_vie = 1)`)[0].n;
+      ok(divo && divo.abonnes === attendu && attendu >= 1, `abonnés par DRENA : Divo ${divo && divo.abonnes} abonné(s) sur ${divo && divo.n} inscrit(s)`);
+      sql("UPDATE users SET abonne_jusqua = NULL WHERE id = 'dev:5'");
       ok((await appel(E, "/api/admin/statistiques")).s === 403, "un enseignant ne voit pas les statistiques");
       sql("DELETE FROM membres WHERE id IN ('mb_s1', 'mb_s2', 'mb_s3')"); sql("DELETE FROM ecoles WHERE id = 'eco_stats'");
       sql("UPDATE users SET profil = 'enseignant', type_ecole = NULL WHERE id = 'dev:3'");

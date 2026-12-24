@@ -80,8 +80,11 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       db.prepare(`SELECT COUNT(*) AS secteurs, (SELECT COUNT(*) FROM rattachements WHERE statut = 'accepte') AS ecoles FROM secteurs`).first(),
       db.prepare(`SELECT COUNT(*) AS iepps, (SELECT COUNT(*) FROM iepp_secteurs WHERE statut = 'accepte') AS secteurs,
           (SELECT COUNT(*) FROM iepp_membres WHERE statut = 'accepte') AS membres FROM iepps`).first(),
-      db.prepare(`SELECT TRIM(drena) AS drena, COUNT(*) AS n FROM users WHERE cgu_at IS NOT NULL AND TRIM(COALESCE(drena, '')) != ''
-        GROUP BY TRIM(drena) COLLATE NOCASE ORDER BY n DESC LIMIT 10`).all(),
+      // Toutes les DRENA (pas seulement 10) : inscrits et abonnés actifs (année scolaire ou accès à vie, compte non suspendu)
+      db.prepare(`SELECT TRIM(drena) AS drena, COUNT(*) AS n,
+          SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes
+        FROM users WHERE cgu_at IS NOT NULL AND TRIM(COALESCE(drena, '')) != ''
+        GROUP BY TRIM(drena) COLLATE NOCASE ORDER BY abonnes DESC, n DESC`).bind(now).all(),
     ]);
     const liste = ecoles.results, nb = liste.map((e) => e.enseignants).sort((a, b) => a - b);
     const somme = nb.reduce((a, b) => a + b, 0);
