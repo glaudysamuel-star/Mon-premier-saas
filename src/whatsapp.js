@@ -10,9 +10,9 @@
 import { lireReglages, lireSecret } from "./secrets.js";
 
 export const WA_VERSION = "v23.0";
-export const TYPES_WA = ["inscription", "abonnement", "fin_essai", "essai_termine"];
+export const TYPES_WA = ["inscription", "abonnement", "fin_essai", "essai_termine", "fin_parent"];
 const FORMULES = { annee_scolaire: "l'année scolaire", carnet: "le carnet de fiches", lecons: "Fiches de leçon + IA (30 jours)", lecon_unite: "une fiche de leçon à l'unité",
-  ecole: "la formule école", espace_directeur: "l'espace directeur", espace_conseiller: "l'espace conseiller", iepp: "la formule IEPP", duree: "l'abonnement" };
+  ecole: "la formule école", espace_directeur: "l'espace directeur", espace_conseiller: "l'espace conseiller", iepp: "la formule IEPP", parent: "le suivi parent (1 mois)", duree: "l'abonnement" };
 export const libelleFormule = (type) => FORMULES[type] || "votre formule";
 
 // Numéro enregistré → format international sans « + » : Côte d'Ivoire (ex. 0708080808 → 2250708080808), Burkina Faso (+22670123456 → 22670123456)
@@ -24,7 +24,7 @@ export async function configWhatsapp(env, reglages = null) {
   const jeton = await lireSecret(env, r, "wa.jeton");
   return { actif: r["wa.actif"] === "1", numeroId: r["wa.numero_id"] || "", jeton, langue: r["wa.langue"] || "fr",
     modeles: { inscription: r["wa.modele.inscription"] || "", abonnement: r["wa.modele.abonnement"] || "",
-      fin_essai: r["wa.modele.fin_essai"] || "", essai_termine: r["wa.modele.essai_termine"] || "" } };
+      fin_essai: r["wa.modele.fin_essai"] || "", essai_termine: r["wa.modele.essai_termine"] || "", fin_parent: r["wa.modele.fin_parent"] || "" } };
 }
 
 // Envoie un modèle. Lance une erreur { status, code } si Meta refuse. Jamais le jeton dans une erreur.
@@ -80,12 +80,27 @@ export async function relancesEssai(env, now = Date.now()) {
     const { results } = await env.DB.prepare(
       `SELECT u.id, u.essai_fin FROM users u
        WHERE u.wa_optin = 1 AND COALESCE(u.suspendu, 0) = 0 AND u.cgu_at IS NOT NULL AND u.whatsapp IS NOT NULL
+         AND COALESCE(u.profil, 'enseignant') <> 'parent'
          AND u.essai_fin > ?1 AND u.essai_fin <= ?2 AND u.essai_fin - u.cgu_at >= ?3
          AND COALESCE(u.abonne_jusqua, 0) <= ?4
          AND NOT EXISTS (SELECT 1 FROM droits d WHERE d.user_id = u.id AND (d.fin > ?4 OR d.origine = 'paiement'))
          AND NOT EXISTS (SELECT 1 FROM whatsapp_envois w WHERE w.user_id = u.id AND w.type = ?5 AND w.cle = CAST(u.essai_fin AS TEXT))
        ORDER BY u.essai_fin LIMIT ?6`).bind(de, a, J, now, type, 40 - n).all();
     for (const u of results || []) { await messageAuto(env, u.id, type, String(u.essai_fin)); n++; }
+  }
+  // Parents (src/parents.js) : rappel 2 jours avant la fin du suivi (mois payé, ou essai gratuit sans paiement).
+  // Une fois par date de fin (clé = la date) : un parent qui repaie un mois aura un nouveau rappel le mois suivant.
+  if (cfg.modeles.fin_parent && n < 40) {
+    const { results } = await env.DB.prepare(
+      `SELECT id, CASE WHEN COALESCE(parent_jusqua, 0) > COALESCE(essai_fin, 0) THEN parent_jusqua ELSE essai_fin END AS fin FROM users
+       WHERE profil = 'parent' AND wa_optin = 1 AND COALESCE(suspendu, 0) = 0 AND cgu_at IS NOT NULL AND whatsapp IS NOT NULL
+         AND CASE WHEN COALESCE(parent_jusqua, 0) > COALESCE(essai_fin, 0) THEN parent_jusqua ELSE essai_fin END > ?1
+         AND CASE WHEN COALESCE(parent_jusqua, 0) > COALESCE(essai_fin, 0) THEN parent_jusqua ELSE essai_fin END <= ?2
+         AND EXISTS (SELECT 1 FROM liens_parents l WHERE l.parent_id = users.id AND l.statut = 'accepte')
+         AND NOT EXISTS (SELECT 1 FROM whatsapp_envois w WHERE w.user_id = users.id AND w.type = 'fin_parent'
+           AND w.cle = CAST(CASE WHEN COALESCE(parent_jusqua, 0) > COALESCE(essai_fin, 0) THEN parent_jusqua ELSE essai_fin END AS TEXT))
+       LIMIT ?3`).bind(now, now + 2 * J, 40 - n).all();
+    for (const u of results || []) { await messageAuto(env, u.id, "fin_parent", String(u.fin)); n++; }
   }
   return n;
 }

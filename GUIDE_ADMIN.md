@@ -208,3 +208,9 @@ Dans le menu de l’admin, touchez **« Son des ventes »** pour l’activer (ch
 3. Un ami reçoit encore le robot ? **Voir les contacts** → **Ne plus jamais répondre** sur sa ligne (numéro exact de WhatsApp). Les anciens numéros à 8 chiffres sont reconnus.
 4. Un nouvel ami ? Collez son numéro dans la même carte. « Tout effacer » vide la liste.
 Fichéo garde seulement une empreinte chiffrée de chaque numéro, jamais le numéro ni le nom. Les messages de ces numéros ne reçoivent aucune réponse et restent « non lus ».
+
+### Rappel WhatsApp aux parents (depuis le 25/12/2026)
+- Créez dans Meta (WhatsApp Manager → Modèles de message) un modèle **« Utilité »**, langue français, par exemple nommé `ficheo_fin_parent`, avec `{{1}}` = nom du parent.
+- Collez son nom exact dans Admin → Réglages → Messages WhatsApp → **« Modèle « suivi parent bientôt fini » »**, puis Enregistrez.
+- Fichéo l'envoie 2 jours avant la fin du mois payé (ou de l'essai gratuit), entre 8 h et 19 h, une seule fois par mois, seulement aux parents qui ont accepté les messages WhatsApp et qui suivent au moins un enfant.
+- Les parents ne reçoivent jamais les messages « bienvenue » et « essai » des enseignants.

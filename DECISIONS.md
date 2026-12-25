@@ -731,3 +731,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## 25/12/2026 — Page blanche sur un vieux téléphone
 - Constat : sur le téléphone d'un client, « Essayer gratuitement » ouvrait une page blanche (seulement le logo). Le site marche sur un navigateur récent : le navigateur du téléphone ne comprend sans doute pas le JavaScript récent de l'application.
 - `public/app/secours.js` (JavaScript ancien, ES5, chargé avant tout) : si rien ne s'affiche après 12 s, message « Fichéo ne s'ouvre pas sur ce téléphone » (mettre à jour Chrome, ou écrire sur WhatsApp), et signalement dans les Journaux (`app:page-blanche`, avec l'erreur et le navigateur ; route publique limitée à 5 par heure et par adresse).
+
+## 25/12/2026 — Rappel WhatsApp aux parents
+- Modèle `wa.modele.fin_parent` ({{1}} = nom) : 2 jours avant la fin du suivi (mois payé ou essai), tâche planifiée, 8 h–19 h, une fois par date de fin, parents ayant accepté les messages et suivant au moins un enfant.
+- Les relances « essai » des enseignants et le message de bienvenue ne partent plus aux parents (textes faits pour les enseignants).

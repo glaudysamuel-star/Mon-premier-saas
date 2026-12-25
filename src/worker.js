@@ -584,7 +584,7 @@ async function handleApi(req, env, ctx) {
     if (typeEcole) await env.DB.prepare(`UPDATE users SET type_ecole = ? WHERE id = ?`).bind(typeEcole, user.id).run();
     // Accord pour les messages WhatsApp de Fichéo (case à cocher) ; message de bienvenue à la première inscription seulement
     if (typeof b.waOk === "boolean") await env.DB.prepare(`UPDATE users SET wa_optin = ? WHERE id = ?`).bind(b.waOk ? 1 : 0, user.id).run();
-    if (!user.cgu_at && b.waOk === true) { const t = messageAuto(env, user.id, "inscription"); if (ctx && ctx.waitUntil) ctx.waitUntil(t); else await t; }
+    if (!user.cgu_at && b.waOk === true && profil !== "parent") { const t = messageAuto(env, user.id, "inscription"); if (ctx && ctx.waitUntil) ctx.waitUntil(t); else await t; }
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u, now) });
   }
@@ -995,7 +995,8 @@ async function handleApi(req, env, ctx) {
         ["modeleInscription", "wa.modele.inscription", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
         ["modeleAbonnement", "wa.modele.abonnement", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
         ["modeleFinEssai", "wa.modele.fin_essai", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
-        ["modeleEssaiTermine", "wa.modele.essai_termine", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."]];
+        ["modeleEssaiTermine", "wa.modele.essai_termine", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
+        ["modeleFinParent", "wa.modele.fin_parent", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."]];
       const aEcrire = [];
       for (const [k, cle, re, msg] of champs) if (b[k] != null && b[k] !== "") { const v = String(b[k]).trim(); if (!re.test(v)) erreurs[k] = msg; else aEcrire.push([cle, v]); }
       if (b.jeton != null && b.jeton !== "") { const v = String(b.jeton).trim(); if (!/^[A-Za-z0-9_-]{20,1000}$/.test(v)) erreurs.jeton = "Jeton d'accès invalide."; else aEcrire.push(["wa.jeton", v]); }

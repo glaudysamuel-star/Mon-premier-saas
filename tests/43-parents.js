@@ -99,6 +99,25 @@ const { ok, section, fin } = suite("43-parents");
   ok((await appel(par, `/api/parents/enfant/${lid}`)).s === 200, "formule Suivi parent : l'enfant se voit de nouveau");
   sql(`UPDATE users SET role = 'user' WHERE id = 'dev:7'`);
 
+  section("Rappel WhatsApp avant la fin du mois");
+  {
+    sql("DELETE FROM whatsapp_envois WHERE user_id = 'dev:7'"); sql("DELETE FROM reglages WHERE cle LIKE 'wa.%'"); sql("DELETE FROM rate");
+    const r = await appel(A, "/api/admin/whatsapp", "POST", { numeroId: "123456789012345", jeton: "EAAtest_jeton_local_" + "x".repeat(60) + "WXYZ", modeleFinParent: "ficheo_fin_parent", modeleFinEssai: "ficheo_fin_essai", langue: "fr", actif: true });
+    ok(r.s === 200 && (await appel(A, "/api/admin/whatsapp")).j.modeles.fin_parent === "ficheo_fin_parent", "modèle « suivi parent bientôt fini » enregistré");
+    const graphe = async () => (await (await fetch(M + "/__graph")).json());
+    const tache = async () => { await fetch(B + "/cdn-cgi/handler/scheduled?cron=*/10+*+*+*+*"); await sleep(1500); };
+    sql(`UPDATE users SET wa_optin = 1, parent_jusqua = ${Date.now() + J}, essai_fin = ${Date.now() - J}, cgu_at = ${Date.now() - 20 * J} WHERE id = 'dev:7'`);
+    const avant = (await graphe()).length;
+    await tache();
+    const g = await graphe(), d = g.slice(avant).filter((x) => x.to === "2250500000007");
+    ok(d.length === 1 && d[0].modele === "ficheo_fin_parent" && d[0].params[0] === "KOUADIO Jeanne", "2 jours avant la fin du mois : rappel au parent (jamais le message « essai » des enseignants)");
+    await tache();
+    ok((await graphe()).slice(avant).filter((x) => x.to === "2250500000007").length === 1, "un seul rappel pour le même mois");
+    sql(`UPDATE users SET parent_jusqua = ${Date.now() + 31 * J} WHERE id = 'dev:7'`); await tache();
+    ok((await graphe()).slice(avant).filter((x) => x.to === "2250500000007").length === 1, "mois repayé : pas de rappel avant la fin du nouveau mois");
+    sql("DELETE FROM reglages WHERE cle LIKE 'wa.%'"); sql("DELETE FROM whatsapp_envois WHERE user_id = 'dev:7'");
+  }
+
   section("Retrait");
   ok((await appel(ens, `/api/parents/liens/${lid}/retirer`, "POST")).s === 200, "l'enseignant retire le parent");
   ok((await appel(par, "/api/parents/enfants")).j.enfants.length === 0 && (await appel(par, `/api/parents/enfant/${lid}`)).s === 404, "le parent ne voit plus l'enfant");
