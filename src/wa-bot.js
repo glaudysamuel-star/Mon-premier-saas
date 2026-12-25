@@ -80,12 +80,17 @@ export function intention(texte) {
 }
 
 // Numéros exclus (répertoire du propriétaire) : forme de Meta (indicatif + numéro, chiffres seuls), empreinte SHA-256
-// 07 12 34 56 78 → 2250712345678 ; +225…, 00225… → 225… ; 8 chiffres seuls (anciens numéros, Burkina) : ignorés car ambigus
-export function numeroWaExclu(v) {
-  let d = String(v ?? "").replace(/[^\d+]/g, "");
-  if (d.startsWith("+")) d = d.slice(1); else if (d.startsWith("00")) d = d.slice(2); else if (/^0\d{9}$/.test(d)) d = "225" + d;
+// 07 12 34 56 78 → 2250712345678 ; +225…, 00225… → 225…
+// Anciens numéros ivoiriens à 8 chiffres (avant 2021 : « 07 07 07 07 » ou « +225 07 07 07 07 ») : WhatsApp les voit avec
+// 01, 05 ou 07 devant ; on exclut les trois formes (et le Burkina, +226, pour 8 chiffres sans indicatif)
+export function numerosWaExclus(v) {
+  let d = String(v ?? "").replace(/[^\d+]/g, ""), intl = false;
+  if (d.startsWith("+")) { d = d.slice(1); intl = true; } else if (d.startsWith("00")) { d = d.slice(2); intl = true; }
   d = d.replace(/\D/g, "");
-  return /^\d{11,15}$/.test(d) ? d : null;
+  if (!intl && /^0\d{9}$/.test(d)) d = "225" + d;
+  const ancien = !intl && /^\d{8}$/.test(d) ? d : /^225\d{8}$/.test(d) ? d.slice(3) : null;
+  if (ancien) return [...["01", "05", "07"].map((p) => "225" + p + ancien), "225" + ancien, ...(intl ? [] : ["226" + ancien])];
+  return /^\d{11,15}$/.test(d) ? [d] : [];
 }
 export async function empreinteWa(n) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wa-exclu:" + n));
@@ -129,7 +134,7 @@ async function traiterMessage(env, cfg, bot, m, contacts, lien, contexteCompte) 
   const msgId = String(m && m.id || "").slice(0, 200);
   if (!id || !msgId) return;
   // Numéro du répertoire du propriétaire (amis, famille) : aucune réponse, aucune trace, message laissé « non lu »
-  if (numero && (await env.DB.prepare(`SELECT 1 FROM wa_exclus WHERE empreinte = ?`).bind(await empreinteWa(numero)).first())) return;
+  if (await env.DB.prepare(`SELECT 1 FROM wa_exclus WHERE empreinte = ?`).bind(await empreinteWa(numero || id)).first()) return;
   // Une seule fois par message (Meta peut renvoyer la même notification)
   const neuf = await env.DB.prepare(`INSERT OR IGNORE INTO wa_messages_recus (message_id, recu_le) VALUES (?, ?)`).bind(msgId, now).run();
   if (!neuf.meta || neuf.meta.changes !== 1) return;

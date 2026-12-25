@@ -917,7 +917,8 @@ function carteBotHtml(b, lecture) {
       <button class="btn btn-accent btn-sm">Relier et vérifier</button> <span id="resWAabo" class="small"></span></form>
     <form id="fWAexcl" class="card" style="margin-top:12px" novalidate><b>Ne jamais répondre à mes contacts</b>
       <p class="small" style="margin:6px 0">Vos amis et votre famille ne recevront plus de réponse automatique. Fichéo ne peut pas lire le répertoire de votre téléphone : exportez-le en fichier, puis choisissez ce fichier ici.<br>
-      Android : application <b>Contacts</b> → ☰ ou ⋮ → <b>Gérer les contacts</b> (ou Paramètres) → <b>Exporter</b> → fichier .vcf.</p>
+      Contacts de Google : onglet <b>Organiser</b> (ou Corriger et gérer) → <b>Exporter dans un fichier</b> → fichier .vcf dans Téléchargements.<br>
+      Un ami reçoit encore le robot ? Touchez « Voir les contacts » plus haut, puis <b>Ne plus jamais répondre</b> sur sa ligne.</p>
       <p class="small" id="nbExclus">…</p>
       <label class="field" data-champ="fichier"><span>Fichier de contacts (.vcf)</span><input class="input" type="file" name="fichier" accept=".vcf,.csv,.txt,text/vcard,text/x-vcard,text/csv,text/plain"><small class="err" hidden></small></label>
       <label class="field" data-champ="numeros"><span>Ou collez des numéros (un par ligne)</span><textarea class="input" name="numeros" rows="3" placeholder="07 12 34 56 78"></textarea><small>Seule une empreinte chiffrée de chaque numéro est gardée, jamais le numéro ni le nom.</small><small class="err" hidden></small></label>
@@ -930,8 +931,14 @@ async function contactsWA() {
   const etat = (c) => c.stop ? "a écrit STOP" : c.humain_jusqua > Date.now() ? "<b style='color:#B3261E'>attend l'équipe</b>" : c.compte ? "inscrit" : "prospect";
   zone.innerHTML = contacts.length ? `<div class="defile" style="margin-top:12px"><table class="liste"><thead><tr><th>Personne</th><th>Numéro</th><th>État</th><th>Dernier message</th><th>Messages</th><th></th></tr></thead><tbody>
     ${contacts.map((c) => `<tr><td>${esc(c.nom_compte || c.nom || "—")}</td><td>${c.numero ? `<a href="https://wa.me/${esc(c.numero)}" target="_blank" rel="noopener">+${esc(c.numero)}</a>` : "—"}</td><td>${etat(c)}</td><td>${d(c.dernier_le)}</td><td>${c.nb_messages}</td>
-      <td><button type="button" class="btn btn-ghost btn-sm" data-wa="${esc(c.id)}" data-action="${c.humain_jusqua > Date.now() ? "reprendre" : "pause"}">${c.humain_jusqua > Date.now() ? "Relancer le robot" : "Je réponds moi-même"}</button></td></tr>`).join("")}</tbody></table></div>`
+      <td><button type="button" class="btn btn-ghost btn-sm" data-wa="${esc(c.id)}" data-action="${c.humain_jusqua > Date.now() ? "reprendre" : "pause"}">${c.humain_jusqua > Date.now() ? "Relancer le robot" : "Je réponds moi-même"}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-exclure="${esc(c.id)}" data-nom="${esc(c.nom_compte || c.nom || "ce contact")}">Ne plus jamais répondre</button></td></tr>`).join("")}</tbody></table></div>`
     : `<p class="small muted" style="margin-top:12px">Personne n'a encore écrit ces 30 derniers jours.</p>`;
+  zone.querySelectorAll("[data-exclure]").forEach((bt) => bt.onclick = async () => {
+    if (!confirm(`Ne plus jamais répondre automatiquement à ${bt.dataset.nom} ? (ami, famille…)`)) return;
+    try { await api(`/api/admin/whatsapp/contacts/${encodeURIComponent(bt.dataset.exclure)}`, { method: "POST", body: JSON.stringify({ action: "exclure" }) }); toast("C'est noté : le robot ne lui répondra plus."); contactsWA(); }
+    catch (e) { toast(e.message); }
+  });
   zone.querySelectorAll("[data-wa]").forEach((bt) => bt.onclick = async () => {
     try { await api(`/api/admin/whatsapp/contacts/${encodeURIComponent(bt.dataset.wa)}`, { method: "POST", body: JSON.stringify({ action: bt.dataset.action }) }); toast(bt.dataset.action === "pause" ? "Le robot se tait 24 h pour ce contact." : "Le robot répond de nouveau."); await contactsWA(); }
     catch (e) { toast(e.message); }

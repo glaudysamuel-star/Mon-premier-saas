@@ -203,7 +203,8 @@ Dans le menu de l’admin, touchez **« Son des ventes »** pour l’activer (ch
 - Un parent qui attend : c’est l’enseignant qui accepte la demande, pas Fichéo.
 
 ### Ne pas répondre automatiquement à vos amis (depuis le 25/12/2026)
-1. Sur le téléphone : application **Contacts** → ☰ ou ⋮ → **Gérer les contacts** (ou Paramètres) → **Exporter** → un fichier `.vcf`.
+1. Sur le téléphone : application **Contacts** de Google → onglet **Organiser** (ou Corriger et gérer) → **Exporter dans un fichier** → un fichier `.vcf` dans Téléchargements.
 2. Admin → WhatsApp → carte **« Ne jamais répondre à mes contacts »** → choisissez ce fichier → **Ajouter ces numéros**.
-3. Un nouvel ami ? Collez son numéro dans la même carte. « Tout effacer » vide la liste.
+3. Un ami reçoit encore le robot ? **Voir les contacts** → **Ne plus jamais répondre** sur sa ligne (numéro exact de WhatsApp). Les anciens numéros à 8 chiffres sont reconnus.
+4. Un nouvel ami ? Collez son numéro dans la même carte. « Tout effacer » vide la liste.
 Fichéo garde seulement une empreinte chiffrée de chaque numéro, jamais le numéro ni le nom. Les messages de ces numéros ne reçoivent aucune réponse et restent « non lus ».

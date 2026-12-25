@@ -19,7 +19,7 @@ import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
 import { IA_PAR_JOUR, IA_MODELE, lireDemande, genererLecon, ErreurIA, LISTE_PAR_JOUR, lireImage, lireListePhoto } from "./ia.js";
 import { schemaPhotos, routePhotos, opsSuppressionPhotos, opSuppressionPhotosClasse, nettoyerPhotos, photosPourExport } from "./photos.js";
-import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR, numeroWaExclu, empreinteWa } from "./wa-bot.js";
+import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR, numerosWaExclus, empreinteWa } from "./wa-bot.js";
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
 import { schemaParents, routesParents } from "./parents.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
@@ -958,7 +958,16 @@ async function handleApi(req, env, ctx) {
     const wc = path.match(/^\/api\/admin\/whatsapp\/contacts\/([^/]{1,100})$/);
     if (wc && method === "POST") {
       const b = await req.json().catch(() => ({}));
-      if (!["pause", "reprendre"].includes(b.action)) return json({ error: "Action invalide." }, 400);
+      if (!["pause", "reprendre", "exclure"].includes(b.action)) return json({ error: "Action invalide." }, 400);
+      if (b.action === "exclure") {
+        // Ami ou famille : exclu pour toujours, avec le numéro exact envoyé par WhatsApp ; la fiche du contact est effacée
+        const c = await env.DB.prepare(`SELECT id, numero FROM wa_contacts WHERE id = ?`).bind(decodeURIComponent(wc[1])).first();
+        if (!c) return json({ error: "Contact introuvable." }, 404);
+        await env.DB.batch([env.DB.prepare(`INSERT OR IGNORE INTO wa_exclus (empreinte, ajoute_le) VALUES (?, ?)`).bind(await empreinteWa(c.numero || c.id), Date.now()),
+          env.DB.prepare(`DELETE FROM wa_contacts WHERE id = ?`).bind(c.id)]);
+        await journal(env, user, "whatsapp:contact", { action: "exclure" });
+        return json({ ok: true });
+      }
       const r = await env.DB.prepare(`UPDATE wa_contacts SET humain_jusqua = ? WHERE id = ?`).bind(b.action === "pause" ? Date.now() + 24 * 3600_000 : null, decodeURIComponent(wc[1])).run();
       if (!r.meta || r.meta.changes !== 1) return json({ error: "Contact introuvable." }, 404);
       await journal(env, user, "whatsapp:contact", { action: b.action });
@@ -1006,13 +1015,13 @@ async function handleApi(req, env, ctx) {
       if (method !== "POST") return json({ error: "Méthode non permise." }, 405);
       const b = await req.json().catch(() => ({}));
       const liste = Array.isArray(b.numeros) ? b.numeros.slice(0, 1000) : [];
-      const nums = [...new Set(liste.map(numeroWaExclu).filter(Boolean))];
+      const nums = [...new Set(liste.flatMap(numerosWaExclus))];
       if (!nums.length) return json({ error: "Aucun numéro reconnu.", erreurs: { numeros: "Aucun numéro reconnu (ex. 07 12 34 56 78 ou +225 07 12 34 56 78)." } }, 400);
       const now = Date.now(), ops = [];
       for (const n of nums) ops.push(env.DB.prepare(`INSERT OR IGNORE INTO wa_exclus (empreinte, ajoute_le) VALUES (?, ?)`).bind(await empreinteWa(n), now));
       for (let i = 0; i < ops.length; i += 100) await env.DB.batch(ops.slice(i, i + 100));
       await journal(env, user, "whatsapp:exclus", { ajoutes: nums.length });
-      return json({ ok: true, reconnus: nums.length, n: (await env.DB.prepare(`SELECT COUNT(*) AS n FROM wa_exclus`).first()).n });
+      return json({ ok: true, reconnus: liste.filter((x) => numerosWaExclus(x).length).length, n: (await env.DB.prepare(`SELECT COUNT(*) AS n FROM wa_exclus`).first()).n });
     }
     // Relier le compte WhatsApp Business à l'app (doc Meta : POST /{WABA-ID}/subscribed_apps, puis GET pour vérifier)
     if (path === "/api/admin/whatsapp/abonner" && method === "POST") {

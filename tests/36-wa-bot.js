@@ -124,6 +124,13 @@ const textes = async (to) => (await envois()).filter((g) => g.type === "text" &&
     ok(!sql("SELECT id FROM wa_contacts WHERE id IN ('2250711223344','2250599887766')").length, "aucune trace de l'ami dans les contacts");
     await poster(notif("2250700000099", "Bonjour")); await new Promise((r) => setTimeout(r, 800));
     ok((await textes("2250700000099")).length >= 1, "un enseignant inconnu reçoit toujours la réponse");
+    await appel(A, "/api/admin/whatsapp/exclus", "POST", { numeros: ["+225 47 11 22 33"] }); // ancien numéro à 8 chiffres
+    await poster(notif("2250747112233", "Coucou")); await new Promise((r) => setTimeout(r, 800));
+    ok(!(await textes("2250747112233")).length, "ancien numéro à 8 chiffres : reconnu sous sa forme à 10 chiffres");
+    ok((await appel(A, "/api/admin/whatsapp/contacts/2250700000099", "POST", { action: "exclure" })).s === 200, "« Ne plus jamais répondre » depuis la liste des contacts");
+    const nb = (await textes("2250700000099")).length;
+    await poster(notif("2250700000099", "Encore moi")); await new Promise((r) => setTimeout(r, 800));
+    ok((await textes("2250700000099")).length === nb && !sql("SELECT id FROM wa_contacts WHERE id = '2250700000099'").length, "ce contact ne reçoit plus rien et sa fiche est effacée");
     ok((await appel(A, "/api/admin/whatsapp/exclus", "DELETE")).j.n === 0 && (await appel(A, "/api/admin/whatsapp/exclus")).j.n === 0, "« Tout effacer » vide la liste");
   }
 
