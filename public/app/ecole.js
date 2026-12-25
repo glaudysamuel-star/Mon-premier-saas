@@ -255,7 +255,7 @@ function dessinerEcole(r) {
   // Message envoyé par le directeur à ses enseignants (demande du propriétaire, 25/12/2026 : plus général que les fiches PNAPAS)
   const message = `Bonjour chers collègues 👋 Notre école ${e.nom} utilise maintenant Fichéo, l'application des enseignants du primaire : fiches de leçon et fiches PNAPAS, registre d'appel, notes, moyennes, bulletins et documents de la classe, tout sur le téléphone, même sans réseau. Moins de papier, plus de temps pour nos élèves. Essai gratuit de 14 jours.
 
-En tant que directeur, je vous recommande vivement Fichéo et je souhaite que chacun de vous rejoigne notre école dans l'application. Merci d'avance pour votre engagement.
+En tant que votre directeur, je l'ai testée pour vous et je vous la recommande : elle va vraiment alléger notre travail. Je compte sur chacun de vous pour nous rejoindre dès aujourd'hui.
 
 Pour rejoindre l'école :
 1. Touchez ce lien : ${lienInvitation("ecole", e.code)}
