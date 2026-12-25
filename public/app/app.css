@@ -1130,3 +1130,11 @@ table.jc tbody tr { height: 25%; }
 .inst-guide { margin: 18px 0 6px; }
 .inst-fait svg { width: 56px; height: 56px; color: #1a8f4c; }
 .inst-fait h2 { margin: 8px 0; }
+
+/* Bandeau « Votre paiement n'est pas terminé » : il bouge doucement pour attirer l'œil (demande du propriétaire, 25/12/2026) */
+.bandeau-paie { border: 2px solid var(--color-accent, #F4A621); animation: paie-pulse 1.6s ease-in-out infinite; }
+@keyframes paie-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244,166,33,.55); }
+  50% { transform: scale(1.025); box-shadow: 0 0 0 10px rgba(244,166,33,0); }
+}
+@media (prefers-reduced-motion: reduce) { .bandeau-paie { animation: none; } }
