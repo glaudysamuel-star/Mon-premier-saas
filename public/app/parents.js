@@ -33,10 +33,10 @@ async function renderParentAccueil() {
   setView(`${typeof bandeauPaiement === "function" ? bandeauPaiement() : ""}<div class="page-head"><div><p class="muted">Bonjour ${prenom} 👋</p><h1>Mes enfants</h1></div></div><div id="enfants"><div class="spinner" aria-label="Chargement"></div></div>`);
   if (!navigator.onLine) { $("#enfants").innerHTML = horsLigneParents(); return; }
   try {
-    const r = await api("/api/parents/enfants");
+    const r = await api("/api/parents/enfants"); state.parentJusqua = r.parentJusqua;
     if (location.hash !== "#/" && location.hash !== "" && location.hash !== "#") return;
     const droit = r.droit ? (r.droit === "abonne" ? `<div class="alert alert-success"><b>Suivi parent jusqu’au ${jourFr(r.parentJusqua)}</b></div>`
-      : `<div class="alert alert-info"><b>Essai gratuit jusqu’au ${jourFr(r.essaiFin)}</b> Ensuite, le suivi de vos enfants demande la formule « Suivi parent ». <a href="#/abonnement">Voir le prix</a></div>`)
+      : `<div class="alert alert-info"><b>Essai gratuit jusqu’au ${jourFr(r.essaiFin)}</b> Ensuite, le suivi de vos enfants demande la formule « Suivi parent », au mois. <a href="#/abonnement">Voir le prix</a></div>`)
       : `<a class="alert alert-warning" href="#/abonnement" style="display:block;text-decoration:none"><b>Votre essai gratuit est terminé.</b> Touchez ici pour continuer à suivre vos enfants.</a>`;
     const cartes = r.enfants.map((e) => e.statut === "accepte"
       ? `<a class="card class-card" href="#/enfant/${esc(e.id)}"><span class="badge mango">${ic("users")}</span><span class="grow"><h2>${esc(e.nom)}</h2><span class="muted">${esc(e.classe)}${e.enseignant ? " · " + esc(e.enseignant) : ""}</span></span>${ic("chev", "ic chev")}</a>`
@@ -88,7 +88,7 @@ async function renderEnfant(id, ym) {
   }
   const tete = `<div class="page-head"><div><h1>${esc(r.nom)}</h1><p class="muted">${esc(r.classe)}${r.annee ? " · " + esc(r.annee) : ""}${r.enseignant ? " · " + esc(r.enseignant) : ""}${r.ecole ? "<br>" + esc(r.ecole) : ""}</p></div></div>`;
   if (r.abonnement) {
-    $("#enfant").innerHTML = `${tete}<div class="card"><h2>Suivez ${esc(r.nom.split(" ").slice(-1)[0] || "votre enfant")} toute l’année</h2>
+    $("#enfant").innerHTML = `${tete}<div class="card"><h2>Suivez ${esc(r.nom.split(" ").slice(-1)[0] || "votre enfant")} chaque mois</h2>
       <ul class="lst" style="margin:10px 0 14px 18px"><li>ses absences et retards, jour par jour ;</li><li>ses notes et sa moyenne à chaque évaluation ;</li><li>la moyenne de la classe pour comparer.</li></ul>
       <a class="btn btn-accent btn-block" href="#/abonnement">Voir la formule Suivi parent</a></div>`;
     return;
@@ -116,22 +116,29 @@ async function renderEnfant(id, ym) {
 // ---------- Parent : formule « Suivi parent » ----------
 function renderParentAbonnement() {
   setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes enfants</a>
-    <div class="page-head"><div><h1>Suivi parent</h1><p class="muted">Les absences et les notes de vos enfants, sur votre téléphone, jusqu’à la fin de l’année scolaire.</p></div></div>
+    <div class="page-head"><div><h1>Suivi parent</h1><p class="muted">Les absences et les notes de vos enfants, sur votre téléphone.</p></div></div>
     <div id="offreParent"><div class="spinner" aria-label="Chargement"></div></div>`);
   if (!navigator.onLine) { $("#offreParent").innerHTML = horsLigneParents(); return; }
   api("/api/paiement/offres").then((r) => {
-    const o = r.offres.find((x) => x.type === "parent");
-    if (!o) { $("#offreParent").innerHTML = `<div class="alert alert-info">La formule Suivi parent arrive bientôt.</div>`; return; }
-    $("#offreParent").innerHTML = `<div class="offre on" style="cursor:default"><span class="grow"><b>${esc(o.nom)}</b><span class="muted small">Tous vos enfants, jusqu’au ${jourFr(r.finAnnee)}. Pas d’abonnement automatique : vous payez une fois.</span></span><span class="prix num">${prixTexte(o.prix_xof)}</span></div>
-      <p class="muted small" style="margin:8px 0">Payez avec : Wave, Orange Money, MTN MoMo, Moov Money ou carte bancaire.</p>
-      <button class="btn btn-accent btn-block" id="payerParent" ${r.ouvert ? "" : "disabled"}>${r.ouvert ? `Payer ${prixTexte(o.prix_xof)}` : "Paiement bientôt disponible"}</button>
+    const offres = r.offres.filter((x) => x.type === "parent");
+    if (!offres.length) { $("#offreParent").innerHTML = `<div class="alert alert-info">La formule Suivi parent arrive bientôt.</div>`; return; }
+    let choix = (offres.find((o) => o.mise_en_avant) || offres[0]).id;
+    const duree = (o) => (o.duree_jours >= 365 ? `jusqu’au ${jourFr(r.finAnnee)}` : o.duree_jours >= 28 && o.duree_jours <= 31 ? "pendant 1 mois" : `pendant ${o.duree_jours} jours`);
+    const jusqua = state.parentJusqua && state.parentJusqua > Date.now() ? `<div class="alert alert-success">Suivi parent jusqu’au ${jourFr(state.parentJusqua)}. Un nouveau mois s’ajoute à cette date.</div>` : "";
+    $("#offreParent").innerHTML = `${jusqua}${offres.map((o) => `<button type="button" class="offre ${o.id === choix ? "on" : ""}" data-o="${esc(o.id)}"><span class="radio" aria-hidden="true"></span><span class="grow"><b>${esc(o.nom)}</b><span class="muted small">Tous vos enfants ${duree(o)}.</span></span><span class="prix num">${prixTexte(o.prix_xof)}</span></button>`).join("")}
+      <p class="muted small" style="margin:8px 0">Rien n’est prélevé automatiquement : vous payez un mois quand vous voulez, avec Wave, Orange Money, MTN MoMo, Moov Money ou carte bancaire.</p>
+      <button class="btn btn-accent btn-block" id="payerParent" ${r.ouvert ? "" : "disabled"}></button>
       ${typeof consigneOrange === "function" ? consigneOrange() : ""}
       <p class="muted small" style="text-align:center;margin-top:16px"><a href="${waLien("Bonjour Fichéo, j'ai une question sur le suivi parent.")}" target="_blank" rel="noopener">Une question ? Écrivez-nous sur WhatsApp</a></p>`;
     const b = $("#payerParent");
-    if (b) b.onclick = async () => {
+    const maj = () => { const o = offres.find((x) => x.id === choix); b.textContent = r.ouvert ? `Payer ${prixTexte(o.prix_xof)}` : "Paiement bientôt disponible";
+      view.querySelectorAll("[data-o]").forEach((x) => x.classList.toggle("on", x.dataset.o === choix)); };
+    view.querySelectorAll("[data-o]").forEach((x) => x.onclick = () => { choix = x.dataset.o; maj(); });
+    maj();
+    b.onclick = async () => {
       b.disabled = true; b.textContent = "Ouverture du paiement…";
-      try { const c = await api("/api/paiement/commande", { method: "POST", body: JSON.stringify({ offre: o.id }) }); localStorage.setItem("ficheo:commande", c.commande.id); location.href = c.checkoutUrl; }
-      catch (e) { toast(e.message || "Le paiement n’a pas pu démarrer. Réessayez."); b.disabled = false; b.textContent = `Payer ${prixTexte(o.prix_xof)}`; }
+      try { const c = await api("/api/paiement/commande", { method: "POST", body: JSON.stringify({ offre: choix }) }); localStorage.setItem("ficheo:commande", c.commande.id); location.href = c.checkoutUrl; }
+      catch (e) { toast(e.message || "Le paiement n’a pas pu démarrer. Réessayez."); b.disabled = false; maj(); }
     };
   }).catch((e) => { $("#offreParent").innerHTML = `<div class="alert alert-error">${esc(e.message || "Réessayez dans un instant.")}</div>`; });
 }

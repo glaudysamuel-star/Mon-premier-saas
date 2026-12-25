@@ -182,9 +182,13 @@ async function ensureSchema(db) {
   await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
     ('lecons_mois', 'Fiches de leçon + IA – 1 mois', 1000, 30, 1, 0, 3, 'lecons', 0),
     ('lecon1', '1 fiche de leçon', 200, 365, 1, 0, 4, 'lecon_unite', 1)`).run();
-  // Espace Parents (src/parents.js) : suivi de ses enfants jusqu'au 31 août, payé par le parent
+  // Espace Parents (src/parents.js) : formule au mois (30 jours), payée par le parent (choix du propriétaire, 25/12/2026).
+  // L'ancienne formule à l'année (parent_an) est désactivée une seule fois ; l'admin peut la réactiver dans Offres.
   await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
-    ('parent_an', 'Suivi parent – année scolaire', 1000, 365, 1, 1, 11, 'parent', 0)`).run();
+    ('parent_mois', 'Suivi parent – 1 mois', 200, 30, 1, 1, 10, 'parent', 0)`).run();
+  if (!(await db.prepare(`SELECT 1 FROM reglages WHERE cle = 'migration.parent_mois'`).first()))
+    await db.batch([db.prepare(`UPDATE offres SET active = 0, mise_en_avant = 0 WHERE id = 'parent_an'`),
+      db.prepare(`INSERT OR IGNORE INTO reglages (cle, valeur, maj_le) VALUES ('migration.parent_mois', '1', ?)`).bind(Date.now())]);
   await migrationV2(db);
   schemaReady = true;
 }

@@ -35,7 +35,7 @@ const { ok, section, fin } = suite("43-parents");
   const ins = await appel(par, "/api/me/inscription", "POST", { pays: "CI", nom: "KOUADIO Jeanne", whatsapp: "0500000007", profil: "parent", cgu: true });
   ok(ins.s === 200 && ins.j.user.profil === "parent", "un parent s'inscrit avec son nom et son WhatsApp seulement");
   const of = await appel(par, "/api/paiement/offres");
-  ok(of.s === 200 && of.j.offres.length === 1 && of.j.offres[0].type === "parent" && of.j.offres[0].prix_xof === 1000, "le parent voit seulement la formule « Suivi parent » (1 000 F)");
+  ok(of.s === 200 && of.j.offres.length === 1 && of.j.offres[0].type === "parent" && of.j.offres[0].id === "parent_mois" && of.j.offres[0].prix_xof === 200 && of.j.offres[0].duree_jours === 30, "le parent voit seulement la formule « Suivi parent – 1 mois » (200 F)");
   const ofe = await appel(ens, "/api/paiement/offres");
   ok(!ofe.j.offres.some((o) => o.type === "parent"), "l'enseignant ne voit pas la formule parent");
   ok((await appel(par, "/api/paiement/commande", "POST", { offre: "annee" })).s === 400, "le parent ne peut pas acheter une formule d'enseignant");
@@ -89,13 +89,13 @@ const { ok, section, fin } = suite("43-parents");
   const A = await session(1); sansLimite();
   await appel(A, "/api/admin/paiement", "POST", { sandboxCle: "sk_test_imitation_ABCD1234wxyz", sandboxWebhook: SECRET, mode: "sandbox" });
   sql(`UPDATE users SET role = 'admin' WHERE id = 'dev:7'`); // le mode test est réservé aux admins
-  const cmd = await appel(par, "/api/paiement/commande", "POST", { offre: "parent_an" });
+  const cmd = await appel(par, "/api/paiement/commande", "POST", { offre: "parent_mois" });
   ok(cmd.s === 200, "le parent ouvre le paiement de la formule Suivi parent");
   const sid = sql(`SELECT saspay_session_id s FROM commandes WHERE id = '${cmd.j.commande.id}'`)[0].s;
   await fetch(`${M}/__payer?s=${sid}&phone=0500000000&network=orange_ci&webhook=${SECRET}`); await sleep(1500);
   await appel(par, `/api/paiement/commande/${cmd.j.commande.id}`);
   const pj = sql(`SELECT parent_jusqua p FROM users WHERE id = 'dev:7'`)[0].p;
-  ok(pj > now + 200 * J && pj <= now + 366 * J, "paiement réussi : Suivi parent jusqu'au 31 août");
+  ok(Math.abs(pj - (now + 30 * J)) < 600_000, "paiement réussi : Suivi parent pour 30 jours");
   ok((await appel(par, `/api/parents/enfant/${lid}`)).s === 200, "formule Suivi parent : l'enfant se voit de nouveau");
   sql(`UPDATE users SET role = 'user' WHERE id = 'dev:7'`);
 

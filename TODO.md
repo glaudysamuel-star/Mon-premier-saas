@@ -161,6 +161,6 @@
   - [ ] Ensuite : relances abonnement qui expire et inactif ; tableau de bord prospects → inscrits → abonnés par source
 
 ## Espace Parents
-- [x] Phase 1 (25/12/2026) : profil parent, codes par élève, validation par l’enseignant, absences et notes publiées, formule Suivi parent (1 000 F)
+- [x] Phase 1 (25/12/2026) : profil parent, codes par élève, validation par l’enseignant, absences et notes publiées, formule Suivi parent au mois (200 F)
 - [ ] Côté propriétaire : vérifier le prix dans Admin → Offres ; demander conseil à l’ARTCI sur les données d’élèves mineurs
 - [ ] Phase 2 : bulletin du parent, interrupteur du directeur pour toute l’école, message WhatsApp au parent quand une évaluation est publiée

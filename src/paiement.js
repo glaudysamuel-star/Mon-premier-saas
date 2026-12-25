@@ -178,8 +178,10 @@ async function accorderAcces(env, cmd, cfg, txId) {
       }
     }
   } else if (cmd.type === "parent") {
-    // Suivi parent : jusqu'au 31 août, à partir de la fin actuelle (src/parents.js)
-    ({ debut, fin } = await prolongerAnnee(env, "users", "parent_jusqua", cmd.user_id, now));
+    // Suivi parent (src/parents.js) : formule au mois en jours (30), à partir de la fin actuelle si elle est à venir ;
+    // une formule de 365 jours ou plus va jusqu'au 31 août
+    ({ debut, fin } = (cmd.duree_jours || 0) >= 365 ? await prolongerAnnee(env, "users", "parent_jusqua", cmd.user_id, now)
+      : await prolongerJours(env, "users", "parent_jusqua", cmd.user_id, cmd.duree_jours || 30, now));
   } else if (cmd.type === "espace_conseiller") {
     // Espace conseiller : impression des bulletins et des fiches du secteur, en jours (30 ou 365), à partir de la fin actuelle
     ({ debut, fin } = await prolongerJours(env, "users", "conseiller_jusqua", cmd.user_id, cmd.duree_jours, now));

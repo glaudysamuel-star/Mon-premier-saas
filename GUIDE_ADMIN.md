@@ -198,7 +198,7 @@ Onglet « Statistiques » : nombre d’utilisateurs par catégorie (enseignants,
 Dans le menu de l’admin, touchez **« Son des ventes »** pour l’activer (choix gardé sur cet appareil). Tant qu’une page de l’admin reste ouverte, chaque vente réelle joue un son de caisse (fabriqué par Fichéo, aucun fichier extérieur), fait vibrer le téléphone et affiche « Nouvelle vente : montant, formule, nom ». Si l’onglet est en arrière-plan et que vous avez accepté les notifications, une notification s’affiche aussi. Vérification toutes les 20 secondes. Page fermée = pas de son.
 
 ### Espace Parents (depuis le 25/12/2026)
-- La formule « Suivi parent – année scolaire » coûte **1 000 F par défaut**. Changez le prix dans **Offres** si besoin. Seuls les comptes « Parent d’élève » la voient.
+- La formule « Suivi parent – 1 mois » coûte **200 F par défaut** (30 jours, sans prélèvement automatique : le parent repaie chaque mois). Changez le prix dans **Offres** si besoin. Seuls les comptes « Parent d’élève » la voient.
 - Un parent qui écrit « je n’ai pas de code » : il doit le demander à l’enseignant de son enfant (Classe → Parents d’élèves → Préparer et imprimer les codes).
 - Un parent qui attend : c’est l’enseignant qui accepte la demande, pas Fichéo.
 
