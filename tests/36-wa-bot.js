@@ -101,7 +101,7 @@ const textes = async (to) => (await envois()).filter((g) => g.type === "text" &&
   section("Relier le compte WhatsApp Business à l'app (subscribed_apps)");
   {
     sql("DELETE FROM rate");
-    const ok1 = await appel(A, "/api/admin/whatsapp/abonner", "POST", { waba: "2350003879119019" });
+    const ok1 = await appel(A, "/api/admin/whatsapp/abonner", "POST", { waba: "1234567890123456" });
     ok(ok1.s === 200 && ok1.j.apps.includes("Fichéo"), "compte relié, l'app est listée");
     const ko = await appel(A, "/api/admin/whatsapp/abonner", "POST", { waba: "1234569999" });
     ok(ko.s === 400 && /Meta a refusé/.test(ko.j.error), "refus de Meta expliqué");

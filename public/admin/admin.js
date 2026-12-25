@@ -890,7 +890,7 @@ function carteBotHtml(b, lecture) {
     <div id="contactsWA"></div></form>
     ${lecture ? "" : `<form id="fWAabo" class="card" style="margin-top:12px" novalidate><b>Relier le compte WhatsApp à l'application</b>
       <p class="small" style="margin:6px 0">Si le test de Meta arrive dans les Journaux mais pas les vrais messages, le compte WhatsApp Business n'est peut-être pas relié à l'application (doc Meta : POST /{compte}/subscribed_apps).</p>
-      <label class="field" data-champ="waba"><span>Identifiant du compte WhatsApp Business</span><input class="input" name="waba" inputmode="numeric" maxlength="25" placeholder="Ex. 2350003879119019">
+      <label class="field" data-champ="waba"><span>Identifiant du compte WhatsApp Business</span><input class="input" name="waba" inputmode="numeric" maxlength="25" placeholder="Ex. 1234567890123456">
       <small>WhatsApp Manager → Aperçu du compte, ou Meta for Developers → « ID du compte de messagerie ».</small><small class="err" hidden></small></label>
       <button class="btn btn-accent btn-sm">Relier et vérifier</button> <span id="resWAabo" class="small"></span></form>`}`;
 }
