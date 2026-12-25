@@ -193,3 +193,6 @@ Connectez-vous à Fichéo avec un autre compte Google (fenêtre privée) et insc
 
 ## Statistiques
 Onglet « Statistiques » : nombre d’utilisateurs par catégorie (enseignants, directeurs, conseillers, inspecteurs), écoles publiques et privées, et tout sur les directeurs (enseignants par directeur, demandes en attente, écoles les plus fournies). L’écran se met à jour tout seul toutes les 30 secondes.
+
+### Son des ventes (depuis le 25/12/2026)
+Dans le menu de l’admin, touchez **« Son des ventes »** pour l’activer (choix gardé sur cet appareil). Tant qu’une page de l’admin reste ouverte, chaque vente réelle joue un son de caisse (fabriqué par Fichéo, aucun fichier extérieur), fait vibrer le téléphone et affiche « Nouvelle vente : montant, formule, nom ». Si l’onglet est en arrière-plan et que vous avez accepté les notifications, une notification s’affiche aussi. Vérification toutes les 20 secondes. Page fermée = pas de son.
