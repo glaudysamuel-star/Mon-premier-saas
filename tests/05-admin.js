@@ -140,6 +140,7 @@ const { ok, section, fin } = suite("05-admin");
     {
       sql("DELETE FROM rate");
       const t = Date.now();
+      for (const k of [3, 5, 6, 7]) await session(k); // comptes de test créés ici, sans dépendre des autres tests
       sql(`UPDATE users SET profil = 'directeur', type_ecole = 'prive', cgu_at = COALESCE(cgu_at, ${t}) WHERE id = 'dev:3'`);
       sql(`INSERT OR REPLACE INTO ecoles (id, directeur_id, nom, drena, iepp, secteur, code, cree_le) VALUES ('eco_stats', 'dev:3', 'EPP Stats', 'Divo', 'Divo 3', '', 'STATS1', ${t})`);
       sql(`INSERT OR REPLACE INTO membres (id, user_id, ecole_id, statut, demande_le, accepte_le) VALUES ('mb_s1', 'dev:5', 'eco_stats', 'accepte', ${t}, ${t}), ('mb_s2', 'dev:6', 'eco_stats', 'accepte', ${t}, ${t}), ('mb_s3', 'dev:7', 'eco_stats', 'en_attente', ${t}, NULL)`);
@@ -149,7 +150,7 @@ const { ok, section, fin } = suite("05-admin");
       ok(base.every((b) => n(b.p) === b.n), "nombre d'utilisateurs par catégorie : identique à la base " + JSON.stringify(st.profils.map((x) => [x.profil, x.inscrits])));
       const ecole = st.directeurs.top.find((e) => e.nom === "EPP Stats");
       ok(ecole && ecole.enseignants === 2 && ecole.attente === 1 && ecole.type === "prive" && st.ecolesType.some((x) => x.type === "prive" && x.n >= 1),
-        "directeurs : 2 enseignants rattachés et 1 en attente pour l'école, école privée comptée");
+        "directeurs : 2 enseignants rattachés et 1 en attente pour l'école, école privée comptée ");
       ok(st.directeurs.ecoles >= 1 && st.directeurs.moyenne > 0 && st.directeurs.tranches.length === 5, `enseignants par directeur : moyenne ${st.directeurs.moyenne}, médiane ${st.directeurs.mediane}`);
       sql(`UPDATE users SET drena = 'Divo', abonne_jusqua = ${t + 30 * 86400_000} WHERE id = 'dev:5'`);
       const st2 = (await appel(A, "/api/admin/statistiques")).j, divo = st2.drenas.find((x) => /^divo$/i.test(x.drena));

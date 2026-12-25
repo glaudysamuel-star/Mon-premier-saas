@@ -201,7 +201,18 @@ function dessinerIepp(r) {
     return;
   }
   // L'inspecteur
-  const message = `Bonjour, l’inspection ${i.nom} suit ses écoles avec Fichéo. Conseillers pédagogiques : dans Fichéo, ouvrez Mon secteur, Inspection, et tapez le code ${i.code}. Équipe de l’inspection : choisissez le profil « Inspection (IEPP) », ouvrez Mon inspection et tapez le même code avec votre fonction. ${location.origin}/app/`;
+  // Message de l'inspecteur à ses conseillers et à son équipe (demande du propriétaire, 25/12/2026 : même ton que le message du directeur)
+  const message = `Bonjour chers collaborateurs 👋 L’inspection ${i.nom} utilise maintenant Fichéo, l’application des écoles primaires : les enseignants y préparent leurs fiches de leçon et leurs fiches PNAPAS, tiennent le registre d’appel, les notes, les moyennes et les bulletins ; les directeurs suivent leur école ; les conseillers suivent les écoles de leur secteur. Tout sur le téléphone, même sans réseau.
+
+En tant que votre inspecteur, je vous recommande Fichéo : il va alléger notre travail et nous aider à mieux suivre nos écoles. Je compte sur chacun de vous pour nous rejoindre dès aujourd’hui.
+
+Pour nous rejoindre :
+1. Ouvrez Fichéo : ${location.origin}/app/ et connectez-vous avec votre compte Google.
+2. Conseillers pédagogiques : ouvrez « Mon secteur », puis « Inspection », et tapez le code ci-dessous.
+3. Équipe de l’inspection : choisissez le profil « Inspection (IEPP) », ouvrez « Mon inspection » et tapez le même code avec votre fonction.
+Je valide votre demande.
+
+Code de l’inspection : ${i.code}`;
   const ligneSect = (x, demande) => `<div class="lst membre"><div class="grow"><b>Secteur ${esc(x.nom)}</b><div class="muted small">${esc([x.conseiller && "Conseiller : " + x.conseiller, x.iepp && "IEPP " + x.iepp].filter(Boolean).join(" · "))}</div></div>
     ${demande ? `<button class="btn btn-primary btn-sm" data-i-act="secteurs/${esc(x.id)}/accepter">Accepter</button><button class="btn btn-ghost btn-sm" data-i-act="secteurs/${esc(x.id)}/refuser" data-conf="Refuser la demande du secteur ${esc(x.nom)} ?">Refuser</button>`
       : `<div class="sect-actions">${i.ouverte ? `<a class="btn btn-primary btn-sm" href="#/iepp/secteur/${esc(x.id)}">Écoles</a>` : ""}<button class="btn btn-text btn-sm danger" data-i-act="secteurs/${esc(x.id)}/retirer" data-conf="Retirer le secteur ${esc(x.nom)} de l’inspection ?">Retirer</button></div>`}</div>`;

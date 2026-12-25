@@ -758,7 +758,17 @@ function dessinerSecteur(r) {
     return;
   }
   const et = s.etat;
-  const message = `Bonjour, je suis votre conseiller pédagogique (secteur ${s.nom}). Je suis les écoles du secteur avec Fichéo. Pour rattacher votre école : touchez ce lien, connectez-vous avec votre compte de directeur, puis touchez « Demander à rejoindre ce secteur ». ${lienInvitation("secteur", s.code)} (code du secteur : ${s.code})`;
+  // Message du conseiller aux directeurs de son secteur (demande du propriétaire, 25/12/2026 : même ton que le message du directeur)
+  const message = `Bonjour chers directeurs 👋 Je suis votre conseiller pédagogique (secteur ${s.nom}). Notre secteur utilise maintenant Fichéo, l'application des écoles primaires : chaque enseignant y prépare ses fiches de leçon et ses fiches PNAPAS, tient son registre d'appel, ses notes, ses moyennes et ses bulletins, tout sur le téléphone, même sans réseau. Le directeur suit toute son école et imprime ses fiches. Moins de papier, plus de temps pour nos élèves. Essai gratuit de 14 jours.
+
+En tant que votre conseiller, je l'ai testée pour vous et je vous la recommande : elle va vraiment alléger notre travail et faciliter le suivi des écoles. Je compte sur chacun de vous pour rattacher son école dès aujourd'hui, puis inviter ses enseignants.
+
+Pour rattacher votre école :
+1. Touchez ce lien : ${lienInvitation("secteur", s.code)}
+2. Connectez-vous avec votre compte de directeur (compte Google).
+3. Touchez « Demander à rejoindre ce secteur ». Je valide votre demande.
+
+Code du secteur : ${s.code}`;
   const ligne = (x, demande) => `<div class="lst membre" data-rs="${esc(x.id)}"><div class="grow"><b>${esc(x.nom)}</b>
       <div class="muted small">${esc([x.directeur && "Directeur : " + x.directeur, x.iepp && "IEPP " + x.iepp].filter(Boolean).join(" · "))}</div>
       <div class="muted small">${x.verifiee ? `<span class="txt-ok">École vérifiée</span>` : "École pas encore vérifiée"}${demande ? ` · demande du <span class="num">${jourFr(x.demandeLe)}</span>` : ""}</div>

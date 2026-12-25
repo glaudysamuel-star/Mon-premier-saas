@@ -180,7 +180,13 @@ function raisonCmd(e) {
   return e;
 }
 // Message de relance d'un paiement non abouti (à envoyer par l'admin, sur WhatsApp)
-const relance = (c) => `Bonjour ${String(c.nom || "").split(" ")[0]}, c'est Fichéo. Votre paiement de ${Number(c.montant_xof).toLocaleString("fr-FR")} F (${c.offre_nom}) n'est pas allé au bout : aucun argent n'a été pris. Pour réessayer : ouvrez Fichéo, touchez « Abonnement », puis validez le paiement avec votre code Mobile Money sur votre téléphone. Si vous avez un souci, répondez-moi ici, je vous aide.`;
+// Paiement tenté resté en attente : en général une tentative refusée (solde, code Orange Money…), la page reste ouverte
+const relanceTente = (c) => `Bonjour ${String(c.nom || "").split(" ")[0]}, c'est Fichéo. Votre paiement de ${Number(c.montant_xof).toLocaleString("fr-FR")} F (${c.offre_nom}) n'a pas encore été confirmé par votre opérateur : souvent, il a été refusé. Si l'argent n'a pas été retiré de votre compte, vous pouvez réessayer : ouvrez Fichéo, touchez « Abonnement », puis payez à nouveau.
+• Vérifiez d'abord que votre solde Mobile Money suffit.
+• Avec Orange Money : la page demande un code de paiement, pas votre code secret. Composez #144*82#, choisissez l'option 2, puis tapez le code reçu.
+• Validez vite la demande qui arrive sur votre téléphone.
+Si l'argent a été retiré, ne payez pas une deuxième fois : répondez-moi ici, je vérifie pour vous.`;
+const relance = (c) => c.statut === "en_attente" && c.saspay_transaction_id ? relanceTente(c) : `Bonjour ${String(c.nom || "").split(" ")[0]}, c'est Fichéo. Votre paiement de ${Number(c.montant_xof).toLocaleString("fr-FR")} F (${c.offre_nom}) n'est pas allé au bout : aucun argent n'a été pris. Pour réessayer : ouvrez Fichéo, touchez « Abonnement », puis validez le paiement avec votre code Mobile Money sur votre téléphone. Si vous avez un souci, répondez-moi ici, je vous aide.`;
 const STATUTS = { payee: "Payée", en_attente: "En attente", creation: "Création", echouee: "Échouée", erreur: "Erreur", remboursee: "Remboursée" };
 const STATUTS_USER = { essai: "Essai", abonne: "Abonné", expire: "Expiré", nouveau: "Nouveau", suspendu: "Suspendu" };
 const CLASSE_USER = { essai: "en_attente", abonne: "payee", expire: "creation", nouveau: "creation", suspendu: "echouee" };
@@ -620,7 +626,10 @@ async function vueCommandes(params) {
       <td><span class="st ${esc(c.statut)}">${STATUTS[c.statut] || esc(c.statut)}</span>${c.moyen ? `<br><span class="muted small">${esc(c.moyen)}</span>` : ""}</td>
       <td class="muted small">${c.statut === "payee" ? esc(c.dernier_etat || "") : esc(raisonCmd(c.dernier_etat))}${c.motif_echec && c.statut !== "payee" ? `<br><b>SasPay :</b> ${esc(c.motif_echec)}` : ""}</td>
       <td>${["en_attente", "echouee"].includes(c.statut) ? `<button class="btn btn-ghost btn-sm" data-verifier="${esc(c.id)}">Vérifier</button>` : ""}
-        ${(c.statut === "echouee" || (c.statut === "en_attente" && !c.saspay_transaction_id && c.cree_le < Date.now() - 3600_000)) && c.whatsapp && !c.payee_apres ? `<a class="btn btn-accent btn-sm" target="_blank" rel="noopener" href="${esc(waUser(c.whatsapp))}?text=${encodeURIComponent(relance(c))}">Relancer sur WhatsApp</a>` : ""}
+        ${(c.statut === "echouee" || (c.statut === "en_attente" && c.cree_le < Date.now() - 3600_000)) && !c.payee_apres
+          ? (c.whatsapp ? `<a class="btn btn-accent btn-sm" target="_blank" rel="noopener" href="${esc(waUser(c.whatsapp))}?text=${encodeURIComponent(relance(c))}">Relancer sur WhatsApp</a>`
+            : c.email ? `<a class="btn btn-ghost btn-sm" href="mailto:${esc(c.email)}?subject=${encodeURIComponent("Votre paiement Fichéo")}&body=${encodeURIComponent(relance(c))}">Relancer par e-mail</a> <span class="muted">(pas de numéro WhatsApp)</span>` : "")
+          : ""}
         ${c.statut === "echouee" && c.payee_apres ? '<span class="st payee">A payé ensuite</span>' : ""}
         ${c.statut === "payee" ? `<button class="btn btn-text btn-sm" data-rembourser="${esc(c.id)}" data-montant="${c.montant_xof}">Marquer remboursé</button>` : ""}</td></tr>`).join("")
       : `<tr><td colspan="7" class="muted">Aucune commande.</td></tr>`}</tbody></table></div>`;
