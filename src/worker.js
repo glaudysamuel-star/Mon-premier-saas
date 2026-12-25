@@ -21,6 +21,7 @@ import { IA_PAR_JOUR, IA_MODELE, lireDemande, genererLecon, ErreurIA, LISTE_PAR_
 import { schemaPhotos, routePhotos, opsSuppressionPhotos, opSuppressionPhotosClasse, nettoyerPhotos, photosPourExport } from "./photos.js";
 import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR } from "./wa-bot.js";
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
+import { schemaParents, routesParents } from "./parents.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -41,6 +42,7 @@ async function ensureSchema(db) {
       updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS classes_user ON classes(user_id)`),
     ...schemaPhotos(db),
+    ...schemaParents(db),
     db.prepare(`CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS impressions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, pendant TEXT NOT NULL, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS impressions_user ON impressions(user_id, cree_le)`),
@@ -144,7 +146,7 @@ async function ensureSchema(db) {
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
       avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER", type_ecole: "TEXT",
-      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER", pays: "TEXT", acces_vie: "INTEGER NOT NULL DEFAULT 0" },
+      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER", pays: "TEXT", acces_vie: "INTEGER NOT NULL DEFAULT 0", parent_jusqua: "INTEGER" },
     commandes: { motif_echec: "TEXT", checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -178,6 +180,9 @@ async function ensureSchema(db) {
   await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
     ('lecons_mois', 'Fiches de leçon + IA – 1 mois', 1000, 30, 1, 0, 3, 'lecons', 0),
     ('lecon1', '1 fiche de leçon', 200, 365, 1, 0, 4, 'lecon_unite', 1)`).run();
+  // Espace Parents (src/parents.js) : suivi de ses enfants jusqu'au 31 août, payé par le parent
+  await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
+    ('parent_an', 'Suivi parent – année scolaire', 1000, 365, 1, 1, 11, 'parent', 0)`).run();
   await migrationV2(db);
   schemaReady = true;
 }
@@ -351,7 +356,7 @@ function normaliserWhatsapp(v, pays = "CI") {
   if (d.length === 13 && d.startsWith("225")) d = d.slice(3);
   return /^0[157]\d{8}$/.test(d) ? "+225" + d : null;
 }
-function validerProfil(b, pays = "CI") {
+function validerProfil(b, pays = "CI", profilActuel = null) {
   const nom = String(b.nom || "").replace(/\s+/g, " ").trim();
   const erreurs = {};
   if (nom.length < 2 || nom.length > 80 || /[<>{}]/.test(nom)) erreurs.nom = "Indiquez votre nom tel qu'il doit apparaître sur vos fiches.";
@@ -379,6 +384,8 @@ function validerProfil(b, pays = "CI") {
   const typeEcole = b.typeEcole === undefined || b.typeEcole === null ? null : String(b.typeEcole);
   if (typeEcole !== null && !TYPES_ECOLE.includes(typeEcole)) erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
   if (pays === "BF" && profil && profil !== "enseignant") erreurs.profil = "Au Burkina Faso, Fichéo s’ouvre d’abord aux enseignants.";
+  // Parent d'élève : seulement le nom et le numéro WhatsApp
+  if ((profil || profilActuel) === "parent") for (const k of ["drena", "iepp", "secteur", "typeEcole"]) delete erreurs[k];
   return { nom, whatsapp, drena, iepp, secteur: pays === "BF" ? "" : secteur, profil, tientClasse, typeEcole, erreurs };
 }
 // Source de la visite (publicité, lien) : seulement des champs connus, courts
@@ -540,7 +547,7 @@ async function handleApi(req, env, ctx) {
     const b = await req.json().catch(() => ({}));
     // Pays : choisi à la première inscription seulement, ensuite il ne change plus
     const pays = !user.cgu_at && PAYS.includes(b.pays) ? b.pays : paysDe(user);
-    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, pays);
+    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, pays, user.profil);
     if (exerceEnEcole(profil || user.profil || "enseignant") && !typeEcole && !TYPES_ECOLE.includes(user.type_ecole) && !erreurs.typeEcole)
       erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
     if (b.cgu !== true) erreurs.cgu = "Cochez la case pour accepter les conditions d'utilisation.";
@@ -615,7 +622,7 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/profil" && method === "POST") {
     if (!(await limite(env, "profil:" + user.id, 20, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, paysDe(user));
+    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, paysDe(user), user.profil);
     // Passer à un profil qui exerce dans une école : le type d'école est demandé s'il manque
     if (profil && profil !== user.profil && exerceEnEcole(profil) && !typeEcole && !TYPES_ECOLE.includes(user.type_ecole) && !erreurs.typeEcole)
       erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
@@ -798,6 +805,8 @@ async function handleApi(req, env, ctx) {
   }
 
   // ---------- Écoles (version 3) ----------
+  const rpa = await routesParents({ req, env, user, path, method, json, limite, tropDeTentatives });
+  if (rpa) return rpa;
   const rav = await routesAvis({ req, env, user, path, method, json, limite, tropDeTentatives });
   if (rav) return rav;
 
@@ -814,7 +823,7 @@ async function handleApi(req, env, ctx) {
   // ---------- Paiement ----------
   // Offres et disponibilité du paiement. En mode test, seuls les administrateurs peuvent payer (aucun enseignant ne paie « pour de faux »).
   if (path === "/api/paiement/offres" && method === "GET") {
-    const now = Date.now(), types = await offresEnseignant(env, now);
+    const now = Date.now(), types = (user.profil === "parent") ? ["parent"] : await offresEnseignant(env, now);
     const { results } = await env.DB.prepare(`SELECT id, nom, prix_xof, duree_jours, mise_en_avant, type, fiches FROM offres WHERE active = 1 AND type IN (${types.map(() => "?").join(", ")}) ORDER BY ordre`).bind(...types).all();
     const cfg = await configPaiement(env);
     const ouvert = cfg.pret && (cfg.mode === "live" || estAdmin(user));
@@ -833,7 +842,7 @@ async function handleApi(req, env, ctx) {
     const b = await req.json().catch(() => ({}));
     const offre = typeof b.offre === "string" && /^[a-z0-9_-]{1,30}$/.test(b.offre)
       ? await env.DB.prepare(`SELECT * FROM offres WHERE id = ? AND active = 1`).bind(b.offre).first() : null;
-    if (!offre || !(await offresEnseignant(env)).includes(offre.type || "duree")) return json({ error: "Cette formule n'existe pas." }, 400);
+    if (!offre || !(user.profil === "parent" ? ["parent"] : await offresEnseignant(env)).includes(offre.type || "duree")) return json({ error: "Cette formule n'existe pas." }, 400);
     const cfg = await configPaiement(env);
     if (!cfg.pret || (cfg.mode === "sandbox" && !estAdmin(user))) return json({ error: MSG_PAIEMENT_INDISPO, indisponible: true }, 503);
     try {

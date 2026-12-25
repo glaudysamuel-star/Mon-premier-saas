@@ -884,8 +884,8 @@ function renderPaiement(id) {
   // Lien de retour : Mon école pour un directeur (formule école, espace directeur), sinon Mes classes
   // Lien de retour selon l'espace : école (directeur), secteur (conseiller), IEPP (inspection), sinon Mes classes
   const ESPACES = { ecole: ["#/ecole", "Mon école", "#/ecole/formule"], secteur: ["#/secteur", "Mon secteur", "#/secteur/formule"],
-    iepp: ["#/iepp", "Mon IEPP", "#/iepp/formule"], classes: ["#/", "Mes classes", "#/abonnement"] };
-  const espaceDeType = (t) => (t === "ecole" || t === "espace_directeur" ? "ecole" : t === "espace_conseiller" ? "secteur" : t === "iepp" ? "iepp" : "classes");
+    iepp: ["#/iepp", "Mon IEPP", "#/iepp/formule"], classes: ["#/", "Mes classes", "#/abonnement"], parent: ["#/", "Mes enfants", "#/abonnement"] };
+  const espaceDeType = (t) => (t === "ecole" || t === "espace_directeur" ? "ecole" : t === "espace_conseiller" ? "secteur" : t === "iepp" ? "iepp" : t === "parent" ? "parent" : "classes");
   const retour = (k) => `<a href="${ESPACES[k][0]}" class="btn btn-text back" id="retourPaiement">${ic("back")} ${ESPACES[k][1]}</a>`;
   const profil = typeof profilDe === "function" ? profilDe(state.user) : "";
   setView(`${retour(profil === "directeur" ? "ecole" : profil === "conseiller" ? "secteur" : profil === "inspection" ? "iepp" : "classes")}<div id="etatPaiement" class="card" style="text-align:center;padding:28px 20px"></div>`);
@@ -1172,7 +1172,10 @@ function renderBienvenue() {
     $("#invitation").hidden = false;
     $("#sousTitre").textContent = `Encore une étape, et votre essai gratuit de ${total} jours commence.`;
   }).catch(() => {});
-  brancherChoixProfil(f);
+  // Parent d'élève : ni DRENA, ni inspection, ni secteur
+  const majParent = (p) => { const par = p === "parent"; ["drena", "iepp", "secteur"].forEach((k) => { $("#f-" + k).hidden = par || (k === "secteur" && f.querySelector("[data-pays].on")?.dataset.pays === "BF"); });
+    $("#f-nom span").textContent = par ? "Votre nom" : "Votre nom (sur vos fiches)"; };
+  brancherChoixProfil(f, majParent);
   // Arrivé par le lien d'une école (ou d'un secteur) : on le dit, et on propose le bon profil
   const inv = texteInvitationInscription();
   if (inv) {
@@ -1213,7 +1216,7 @@ function renderBienvenue() {
       try { localStorage.removeItem(CLE_PARRAIN); } catch {}
       const jours = r.acces.essaiFin ? Math.round((r.acces.essaiFin - Date.now()) / 86400_000) : 0;
       fete(); toast(jours > 0 ? `Votre essai gratuit de ${jours} jours commence !` : "Bienvenue sur Fichéo !");
-      allerInstaller(profilDe(r.user) === "directeur" ? "#/ecole" : "#/"); render();
+      allerInstaller(profilDe(r.user) === "directeur" ? "#/ecole" : profilDe(r.user) === "parent" ? "#/enfants/ajouter" : "#/"); render();
     } catch (e) {
       montrer(e.erreurs || {}); montrerErreurTypeEcole(f, e.erreurs?.typeEcole); toast(e.message || "Vérifiez votre connexion puis réessayez.");
       b.disabled = false;
@@ -1284,6 +1287,7 @@ ${estBf() ? `<label class="field"><span>CEB</span><input class="input" data-k="i
       </div>
     </section>
 
+    ${typeof carteParentsClasse === "function" && !estBf() ? carteParentsClasse(id) : ""}
     ${estPresco(d) ? `<a class="card class-card" href="#/classe/${id}/presences">
       <span class="badge">${ic("check")}</span>
       <span class="grow"><h2>Présences</h2><span class="muted">Faites l’appel matin et après-midi : Fichéo compte les absences et remplit le registre du mois.</span></span>
@@ -1579,6 +1583,7 @@ function render() {
   if (!state.user.onboarded) return renderBienvenue();
   document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove(); document.getElementById("page-paysage")?.remove();
   if (ouvrirInvitationSiBesoin()) return; // le changement d'adresse relance render() sur « Rejoindre »
+  if (typeof routeParents === "function" && routeParents(location.hash)) return; // espace Parents (parents.js)
   if (location.hash === "#/abonnement") return renderAbonnement();
   if (location.hash === "#/abonnement/lecons") return renderAbonnement("lecons");
   if (location.hash === "#/compte") return renderCompte();

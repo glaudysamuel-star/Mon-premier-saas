@@ -1,0 +1,210 @@
+// Fichéo — espace Parents, phase 1 (demande du propriétaire, 25/12/2026 : « le parent paie »).
+// Le parent suit SON enfant : absences du mois, résultats des évaluations publiées par l'enseignant, moyenne annuelle.
+// Règles :
+// - un code par élève (préparé par l'enseignant, imprimé ou envoyé au parent) ; le parent le tape, l'enseignant VALIDE ;
+// - le parent ne voit jamais un autre élève (ni nom, ni note) ; seulement la moyenne de la classe et, si l'enseignant
+//   l'autorise, le rang de son enfant ;
+// - les notes d'une évaluation ne se voient que si l'enseignant l'a publiée (pas pendant la saisie) ;
+// - les données détaillées demandent un droit « parent » : essai gratuit du compte ou formule « Suivi parent » payée
+//   (users.parent_jusqua, jusqu'au 31 août) ; c'est le serveur qui décide.
+import { bareme, niveauClasse, libelleCompo, COMPOS, BAREMES } from "./synthese.js";
+
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans 0/O, 1/I/L
+export const MOTIF_CODE_PARENT = /^PA-[A-HJKMNP-Z2-9]{8}$/;
+const MAX_ENFANTS = 6, MAX_PARENTS_ELEVE = 3;
+const LIENS = ["mere", "pere", "tuteur"];
+const objet = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
+const arrondi = (x) => Math.round((x + 1e-9) * 100) / 100;
+
+export function schemaParents(db) {
+  return [
+    db.prepare(`CREATE TABLE IF NOT EXISTS codes_parents (code TEXT PRIMARY KEY, classe_id TEXT NOT NULL, eleve_id TEXT NOT NULL, enseignant_id TEXT NOT NULL,
+      cree_le INTEGER NOT NULL, UNIQUE (classe_id, eleve_id))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS liens_parents (id TEXT PRIMARY KEY, parent_id TEXT NOT NULL, classe_id TEXT NOT NULL, eleve_id TEXT NOT NULL,
+      statut TEXT NOT NULL, lien TEXT, demande_le INTEGER NOT NULL, accepte_le INTEGER, UNIQUE (parent_id, classe_id, eleve_id))`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS liens_parents_classe ON liens_parents(classe_id)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS parents_publication (classe_id TEXT NOT NULL, k INTEGER NOT NULL, publie_le INTEGER NOT NULL, PRIMARY KEY (classe_id, k))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS parents_reglages (classe_id TEXT PRIMARY KEY, rang INTEGER NOT NULL DEFAULT 0)`),
+  ];
+}
+
+export const normaliserCodeParent = (v) => {
+  const t = String(v || "").toUpperCase().replace(/[\s.\-_]/g, "");
+  const code = "PA-" + (t.startsWith("PA") ? t.slice(2) : t);
+  return MOTIF_CODE_PARENT.test(code) ? code : null;
+};
+function nouveauCode() {
+  const o = crypto.getRandomValues(new Uint8Array(8));
+  return "PA-" + [...o].map((x) => ALPHABET[x % ALPHABET.length]).join("");
+}
+const nouvelId = (p) => p + [...crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, "0")).join("");
+
+// Droit du parent : essai gratuit du compte ou formule « Suivi parent » (jusqu'au 31 août)
+export function droitParent(u, now = Date.now()) {
+  if (!u || u.suspendu) return null;
+  if ((u.parent_jusqua || 0) > now) return "abonne";
+  return u.essai_fin && now < u.essai_fin ? "essai" : null;
+}
+
+const eleves = (d) => (Array.isArray(d.eleves) ? d.eleves.filter((e) => e && typeof e === "object" && typeof e.id === "string" && String(e.nom || "").trim()) : []);
+const nomEleve = (e) => String(e.nom || "").replace(/\s+/g, " ").trim().slice(0, 80);
+
+async function classeDe(env, id) {
+  const r = await env.DB.prepare(`SELECT c.id, c.user_id, c.data, COALESCE(u.nom, u.name) AS enseignant FROM classes c LEFT JOIN users u ON u.id = c.user_id
+    WHERE c.id = ? AND c.deleted = 0`).bind(id).first();
+  if (!r) return null;
+  let d = {}; try { d = objet(JSON.parse(r.data)); } catch {}
+  return { ...r, d };
+}
+
+// Notes d'un élève à une évaluation, moyenne de la classe et rang (seulement des nombres pour les autres élèves)
+function resultatCompo(d, k, eleveId, avecRang) {
+  const b = bareme(d, k); if (!b) return null;
+  const compo = objet(objet(objet(d.notes).compositions)[k]), m = objet(compo.m);
+  const absents = new Set(Array.isArray(compo.absents) ? compo.absents : []);
+  const libres = Array.isArray(objet(objet(d.notes).perso).libres) ? objet(d.notes).perso.libres : [];
+  const moy = (id) => {
+    if (absents.has(id)) return null;
+    const v = b.matieres.map((x) => { const n = objet(m[x.id])[id]; return typeof n === "number" && isFinite(n) ? n : null; });
+    return v.every((x) => x != null) ? arrondi(v.reduce((s, x) => s + x, 0) / b.diviseur) : null;
+  };
+  const toutes = eleves(d).map((e) => moy(e.id)).filter((x) => x != null);
+  const moyenne = moy(eleveId);
+  return {
+    k, libelle: libelleCompo(niveauClasse(d), k), date: typeof compo.date === "string" ? compo.date.slice(0, 10) : "", sur: b.sur, absent: absents.has(eleveId),
+    notes: b.matieres.map((x) => { const n = objet(m[x.id])[eleveId]; const l = libres.find((y) => y && y.id === x.id);
+      return { id: x.id, nom: l ? String(l.nom).slice(0, 40) : null, max: x.max, note: typeof n === "number" && isFinite(n) ? n : null }; }),
+    moyenne, admis: moyenne != null && moyenne >= b.seuil,
+    moyenneClasse: toutes.length ? arrondi(toutes.reduce((s, x) => s + x, 0) / toutes.length) : null, classes: toutes.length,
+    ...(avecRang && moyenne != null ? { rang: toutes.filter((x) => x > moyenne).length + 1 } : {}),
+  };
+}
+
+// Absences d'un élève pour un mois (copie simple de public/app/presences.js : demi-journées, jours de classe habituels)
+const SEMAINE_DEFAUT = { 1: "j", 2: "j", 3: "", 4: "j", 5: "j", 6: "" };
+function presencesMois(d, eleveId, ym) {
+  const p = objet(d.presences), mo = objet(objet(p.mois)[ym]);
+  const sem = { ...SEMAINE_DEFAUT, ...objet(p.semaine) }; if (p.semaineV !== 2 && p.semaine) sem[3] = "";
+  const [a, mm] = ym.split("-").map(Number), n = new Date(Date.UTC(a, mm, 0)).getUTCDate();
+  const exc = objet(mo.jours), abs = objet(objet(mo.abs)[eleveId]);
+  let demiPossibles = 0, demiAbs = 0; const liste = [];
+  for (let j = 1; j <= n; j++) {
+    const js = new Date(Date.UTC(a, mm - 1, j)).getUTCDay();
+    const type = String(j) in exc ? exc[String(j)] : sem[js] || "";
+    const demi = type === "j" ? 2 : type === "m" ? 1 : 0;
+    demiPossibles += demi;
+    const marque = abs[String(j)];
+    if (!demi || !["m", "a", "j"].includes(marque)) continue;
+    const d0 = type === "m" ? (marque === "a" ? 0 : 1) : marque === "j" ? 2 : 1;
+    if (!d0) continue;
+    demiAbs += d0; liste.push({ jour: j, marque: type === "m" ? "m" : marque });
+  }
+  const motif = objet(mo.motifs)[eleveId];
+  return { mois: ym, absences: liste, demiAbsences: demiAbs, demiPossibles, motif: typeof motif === "string" ? motif.slice(0, 60) : "" };
+}
+
+export async function routesParents({ req, env, user, path, method, json, limite, tropDeTentatives }) {
+  if (!path.startsWith("/api/parents")) return null;
+  if (!user.cgu_at) return json({ error: "Terminez d'abord votre inscription." }, 403);
+  if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
+  const now = Date.now(), profil = user.profil || "enseignant";
+  const corps = async () => (await req.json().catch(() => null)) || {};
+
+  // ===== Côté enseignant : sa classe =====
+  const mc = path.match(/^\/api\/parents\/classe\/([A-Za-z0-9]{1,40})(\/codes|\/publier|\/rang)?$/);
+  if (mc) {
+    const c = await classeDe(env, mc[1]);
+    if (!c || c.user_id !== user.id) return json({ error: "Classe introuvable." }, 404);
+    const ids = new Set(eleves(c.d).map((e) => e.id));
+    if (mc[2] === "/codes" && method === "POST") {
+      if (!(await limite(env, "pcodes:" + user.id, 30, 3600_000))) return tropDeTentatives();
+      const { results } = await env.DB.prepare(`SELECT eleve_id FROM codes_parents WHERE classe_id = ?`).bind(c.id).all();
+      const deja = new Set(results.map((r) => r.eleve_id));
+      const ops = [];
+      for (const id of ids) if (!deja.has(id)) ops.push(env.DB.prepare(`INSERT OR IGNORE INTO codes_parents (code, classe_id, eleve_id, enseignant_id, cree_le) VALUES (?, ?, ?, ?, ?)`).bind(nouveauCode(), c.id, id, user.id, now));
+      for (let i = 0; i < ops.length; i += 50) await env.DB.batch(ops.slice(i, i + 50));
+    } else if (mc[2] === "/publier" && method === "POST") {
+      const b = await corps(), k = Number(b.k);
+      if (!COMPOS.includes(k)) return json({ error: "Évaluation inconnue." }, 400);
+      await env.DB.prepare(b.publie ? `INSERT OR REPLACE INTO parents_publication (classe_id, k, publie_le) VALUES (?, ?, ?)` : `DELETE FROM parents_publication WHERE classe_id = ? AND k = ?`)
+        .bind(...(b.publie ? [c.id, k, now] : [c.id, k])).run();
+    } else if (mc[2] === "/rang" && method === "POST") {
+      const b = await corps();
+      await env.DB.prepare(`INSERT INTO parents_reglages (classe_id, rang) VALUES (?, ?) ON CONFLICT(classe_id) DO UPDATE SET rang = excluded.rang`).bind(c.id, b.rang ? 1 : 0).run();
+    } else if (mc[2] || method !== "GET") return json({ error: "Méthode non permise." }, 405);
+    const [codes, liens, pub, reg] = await Promise.all([
+      env.DB.prepare(`SELECT code, eleve_id FROM codes_parents WHERE classe_id = ?`).bind(c.id).all(),
+      env.DB.prepare(`SELECT l.id, l.eleve_id, l.statut, l.lien, l.demande_le, COALESCE(u.nom, u.name) AS nom, u.whatsapp FROM liens_parents l JOIN users u ON u.id = l.parent_id
+        WHERE l.classe_id = ? ORDER BY l.demande_le DESC LIMIT 500`).bind(c.id).all(),
+      env.DB.prepare(`SELECT k FROM parents_publication WHERE classe_id = ?`).bind(c.id).all(),
+      env.DB.prepare(`SELECT rang FROM parents_reglages WHERE classe_id = ?`).bind(c.id).first(),
+    ]);
+    return json({
+      codes: Object.fromEntries(codes.results.filter((r) => ids.has(r.eleve_id)).map((r) => [r.eleve_id, r.code])),
+      liens: liens.results.filter((r) => ids.has(r.eleve_id)).map((r) => ({ id: r.id, eleveId: r.eleve_id, statut: r.statut, lien: r.lien || "", demandeLe: r.demande_le, nom: r.nom || "Parent", whatsapp: r.whatsapp || "" })),
+      publies: pub.results.map((r) => r.k), rang: !!(reg && reg.rang),
+    });
+  }
+  const ml = path.match(/^\/api\/parents\/liens\/(lp_[a-f0-9]{20})\/(accepter|retirer)$/);
+  if (ml && method === "POST") {
+    const l = await env.DB.prepare(`SELECT l.*, c.user_id AS enseignant_id FROM liens_parents l JOIN classes c ON c.id = l.classe_id WHERE l.id = ?`).bind(ml[1]).first();
+    // L'enseignant de la classe accepte ou retire ; le parent peut retirer son propre lien
+    const estEns = l && l.enseignant_id === user.id, estParent = l && l.parent_id === user.id;
+    if (!l || !(estEns || (estParent && ml[2] === "retirer"))) return json({ error: "Demande introuvable." }, 404);
+    if (ml[2] === "accepter") await env.DB.prepare(`UPDATE liens_parents SET statut = 'accepte', accepte_le = ? WHERE id = ?`).bind(now, l.id).run();
+    else await env.DB.prepare(`DELETE FROM liens_parents WHERE id = ?`).bind(l.id).run();
+    return json({ ok: true });
+  }
+
+  // ===== Côté parent =====
+  if (profil !== "parent") return json({ error: "Cet espace est réservé aux parents d'élèves." }, 403);
+  if (path === "/api/parents/rejoindre" && method === "POST") {
+    if (!(await limite(env, "prej:" + user.id, 10, 3600_000))) return tropDeTentatives();
+    const b = await corps(), code = normaliserCodeParent(b.code), lien = LIENS.includes(b.lien) ? b.lien : null;
+    const erreurs = {};
+    if (!code) erreurs.code = "Le code a 8 lettres et chiffres, comme PA-7K2M9QXT.";
+    if (!lien) erreurs.lien = "Choisissez : mère, père ou tuteur.";
+    if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+    const cp = await env.DB.prepare(`SELECT p.* FROM codes_parents p JOIN classes c ON c.id = p.classe_id AND c.deleted = 0 AND c.user_id = p.enseignant_id WHERE p.code = ?`).bind(code).first();
+    if (!cp) return json({ error: "Ce code n'existe pas. Vérifiez-le avec l'enseignant.", erreurs: { code: "Code inconnu." } }, 404);
+    const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM liens_parents WHERE parent_id = ?`).bind(user.id).first();
+    if (n.n >= MAX_ENFANTS) return json({ error: `Vous suivez déjà ${MAX_ENFANTS} enfants : c'est le maximum.` }, 409);
+    const p = await env.DB.prepare(`SELECT COUNT(*) AS n FROM liens_parents WHERE classe_id = ? AND eleve_id = ?`).bind(cp.classe_id, cp.eleve_id).first();
+    if (p.n >= MAX_PARENTS_ELEVE) return json({ error: "Trois parents suivent déjà cet enfant. Demandez à l'enseignant d'en retirer un." }, 409);
+    await env.DB.prepare(`INSERT OR IGNORE INTO liens_parents (id, parent_id, classe_id, eleve_id, statut, lien, demande_le) VALUES (?, ?, ?, ?, 'attente', ?, ?)`)
+      .bind(nouvelId("lp_"), user.id, cp.classe_id, cp.eleve_id, lien, now).run();
+    return json({ ok: true });
+  }
+  if (path === "/api/parents/enfants" && method === "GET") {
+    const { results } = await env.DB.prepare(`SELECT l.id, l.classe_id, l.eleve_id, l.statut, l.demande_le FROM liens_parents l WHERE l.parent_id = ? ORDER BY l.demande_le`).bind(user.id).all();
+    const enfants = [];
+    for (const l of results) {
+      const c = await classeDe(env, l.classe_id);
+      const e = c && eleves(c.d).find((x) => x.id === l.eleve_id);
+      // Avant l'accord de l'enseignant : ni le nom de l'enfant ni sa classe (un code deviné ne dévoile rien)
+      enfants.push(l.statut === "accepte" && e ? { id: l.id, statut: "accepte", nom: nomEleve(e), classe: String(c.d.classe || niveauClasse(c.d) || "").slice(0, 60), enseignant: c.enseignant || "" }
+        : { id: l.id, statut: e ? "attente" : "introuvable", demandeLe: l.demande_le });
+    }
+    return json({ enfants, droit: droitParent(user, now), parentJusqua: user.parent_jusqua || null, essaiFin: user.essai_fin || null });
+  }
+  const me = path.match(/^\/api\/parents\/enfant\/(lp_[a-f0-9]{20})$/);
+  if (me && method === "GET") {
+    const l = await env.DB.prepare(`SELECT * FROM liens_parents WHERE id = ? AND parent_id = ? AND statut = 'accepte'`).bind(me[1], user.id).first();
+    const c = l && await classeDe(env, l.classe_id);
+    const e = c && eleves(c.d).find((x) => x.id === l.eleve_id);
+    if (!e) return json({ error: "Enfant introuvable." }, 404);
+    const base = { nom: nomEleve(e), sexe: e.sexe === "F" ? "F" : e.sexe === "G" ? "G" : "", classe: String(c.d.classe || niveauClasse(c.d) || "").slice(0, 60),
+      annee: String(c.d.annee || "").slice(0, 20), enseignant: c.enseignant || "", ecole: String(c.d.ecole || "").slice(0, 80) };
+    const droit = droitParent(user, now);
+    if (!droit) return json({ ...base, abonnement: true }, 402);
+    const url = new URL(req.url), q = url.searchParams.get("mois");
+    const ym = /^\d{4}-(0[1-9]|1[0-2])$/.test(q || "") ? q : new Date(now).toISOString().slice(0, 7);
+    const [pub, reg] = await Promise.all([
+      env.DB.prepare(`SELECT k FROM parents_publication WHERE classe_id = ? ORDER BY k`).bind(c.id).all(),
+      env.DB.prepare(`SELECT rang FROM parents_reglages WHERE classe_id = ?`).bind(c.id).first(),
+    ]);
+    const evaluations = BAREMES[niveauClasse(c.d)] ? pub.results.map((r) => resultatCompo(c.d, r.k, e.id, !!(reg && reg.rang))).filter(Boolean) : [];
+    return json({ ...base, droit, presences: presencesMois(c.d, e.id, ym), evaluations, niveau: niveauClasse(c.d) });
+  }
+  return json({ error: "Introuvable." }, 404);
+}

@@ -8,6 +8,7 @@ const PROFILS = [
   { k: "directeur", nom: "Directeur d’école", aide: "Votre école et ses enseignants, le code de l’école à partager." },
   { k: "conseiller", nom: "Conseiller pédagogique", aide: "Les écoles de votre secteur et leurs chiffres, vos bulletins de visite." },
   { k: "inspection", nom: "Inspection (IEPP)", aide: "Inspecteur, conseiller principal, intendance, conseillers extrascolaires, services : les chiffres de toute la circonscription." },
+  { k: "parent", nom: "Parent d’élève", aide: "Suivez les absences et les notes de votre enfant, avec le code donné par son enseignant." },
 ];
 // Type d'école (enseignant et directeur) : public ou privé, pour les situations du service examens et concours
 const TYPES_ECOLE = [{ k: "public", nom: "École primaire publique" }, { k: "prive", nom: "École primaire privée" }];

@@ -11,7 +11,7 @@ import { configPaiement, creerCommande } from "./paiement.js";
 import { changementProfilInspection } from "./iepp.js";
 import { rattachementDe, vueRattachement, routesSecteurDirecteur, changementProfilConseiller, opsSuppressionSecteur, opRetirerEcoleDuSecteur } from "./secteurs.js";
 
-export const PROFILS = ["enseignant", "directeur", "conseiller", "inspection"];
+export const PROFILS = ["enseignant", "directeur", "conseiller", "inspection", "parent"];
 // Type d'école de l'enseignant et du directeur ; celui d'une école est celui de son directeur
 export const TYPES_ECOLE = ["public", "prive"];
 export const SEUIL_VERIFICATION = 2;
@@ -107,7 +107,7 @@ export async function changementProfil(env, user, profil, ops) {
   if (c) return c;
   const ci = await changementProfilInspection(env, user, profil, ops);
   if (ci) return ci;
-  if (profil === "directeur" || profil === "conseiller" || profil === "inspection") {
+  if (profil === "directeur" || profil === "conseiller" || profil === "inspection" || profil === "parent") {
     const a = await adhesionDe(env, user.id);
     if (a) return `Vous êtes membre de l'école « ${a.ecole_nom} ». Quittez d'abord cette école (Mon compte, Mon école).`;
   }
@@ -121,6 +121,9 @@ export function opsSuppressionEcole(env, userId) {
     env.DB.prepare(`DELETE FROM membres WHERE ecole_id IN (SELECT id FROM ecoles WHERE directeur_id = ?)`).bind(userId),
     env.DB.prepare(`DELETE FROM ecoles WHERE directeur_id = ?`).bind(userId),
     env.DB.prepare(`DELETE FROM membres WHERE user_id = ?`).bind(userId),
+    // Espace Parents (src/parents.js) : ses liens de parent et les codes de ses classes
+    env.DB.prepare(`DELETE FROM liens_parents WHERE parent_id = ? OR classe_id IN (SELECT id FROM classes WHERE user_id = ?)`).bind(userId, userId),
+    env.DB.prepare(`DELETE FROM codes_parents WHERE enseignant_id = ?`).bind(userId),
   ];
 }
 

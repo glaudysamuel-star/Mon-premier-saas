@@ -1142,3 +1142,9 @@ table.jc tbody tr { height: 25%; }
 }
 @keyframes paie-sonne { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-18deg); } 40% { transform: rotate(16deg); } 60% { transform: rotate(-8deg); } }
 @media (prefers-reduced-motion: reduce) { .bandeau-paie, .bandeau-paie .bp-ico { animation: none; } }
+
+/* Espace Parents : papiers des codes à découper (parents.js) */
+.codes-parents { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.code-parent { border: 2px dashed #243B7A; border-radius: 10px; padding: 12px; line-height: 1.45; break-inside: avoid; page-break-inside: avoid; }
+.code-parent-code { font-family: "DM Mono", monospace; font-size: 1.5em; font-weight: 700; color: #243B7A; letter-spacing: 2px; margin-top: 6px; text-align: center; }
+@media print { .codes-parents { grid-template-columns: 1fr 1fr; } .code-parent { font-size: 11pt; } }

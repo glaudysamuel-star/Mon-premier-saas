@@ -159,3 +159,8 @@
   - [ ] Côté propriétaire : faire approuver `ficheo_fin_essai` et `ficheo_essai_termine` dans WhatsApp Manager (textes dans GUIDE_ADMIN.md), puis écrire leurs noms dans l'admin
   - [x] Admin, Vue d'ensemble : carte « Utilisation » (inscrits → classe → élèves → impression → paiement, revenus en 7 jours, essais qui finissent) — 22/12/2026
   - [ ] Ensuite : relances abonnement qui expire et inactif ; tableau de bord prospects → inscrits → abonnés par source
+
+## Espace Parents
+- [x] Phase 1 (25/12/2026) : profil parent, codes par élève, validation par l’enseignant, absences et notes publiées, formule Suivi parent (1 000 F)
+- [ ] Côté propriétaire : vérifier le prix dans Admin → Offres ; demander conseil à l’ARTCI sur les données d’élèves mineurs
+- [ ] Phase 2 : bulletin du parent, interrupteur du directeur pour toute l’école, message WhatsApp au parent quand une évaluation est publiée

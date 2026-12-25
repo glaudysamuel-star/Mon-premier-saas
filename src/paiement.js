@@ -177,6 +177,9 @@ async function accorderAcces(env, cmd, cfg, txId) {
           .bind(uid, p.debut, p.fin, "Formule école payée par le directeur", now, cmd.id).run();
       }
     }
+  } else if (cmd.type === "parent") {
+    // Suivi parent : jusqu'au 31 août, à partir de la fin actuelle (src/parents.js)
+    ({ debut, fin } = await prolongerAnnee(env, "users", "parent_jusqua", cmd.user_id, now));
   } else if (cmd.type === "espace_conseiller") {
     // Espace conseiller : impression des bulletins et des fiches du secteur, en jours (30 ou 365), à partir de la fin actuelle
     ({ debut, fin } = await prolongerJours(env, "users", "conseiller_jusqua", cmd.user_id, cmd.duree_jours, now));

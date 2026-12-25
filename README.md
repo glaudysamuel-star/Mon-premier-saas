@@ -191,3 +191,6 @@ Du 15 décembre au 6 janvier, le site et l'application portent un bonnet de Noë
 
 ## Promotion de Noël
 Du 15 décembre 2026 au 6 janvier 2027 inclus, l'année scolaire coûte 2 000 F au lieu de 2 500 F, et la formule école 1 500 F par classe au lieu de 2 000 F (elle reste moins chère qu'une année seule). C'est le serveur qui décide du prix payé (`src/promo.js`, utilisé par `src/paiement.js`) ; `/api/config` et `/api/paiement/offres` annoncent la promotion, le site (accueil, tarifs, FAQ, bandeau de Noël) et l'application affichent le prix barré. Le 7 janvier à 0 h (heure d'Abidjan), le prix de l'admin (onglet Offres) revient tout seul. Pour une prochaine promotion, changer `PROMO` dans `src/promo.js`.
+
+## Espace Parents
+Profil « Parent d’élève » : le parent tape le code de son enfant (préparé par l’enseignant dans la classe, page « Parents d’élèves »), l’enseignant accepte, puis le parent voit les absences et les notes publiées de son enfant seulement. Essai gratuit, puis formule « Suivi parent » payée par le parent. Serveur : `src/parents.js` ; écrans : `public/app/parents.js` ; test : `tests/43-parents.js`.
