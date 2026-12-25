@@ -252,7 +252,15 @@ function dessinerEcole(r) {
     return;
   }
   const v = e.verification;
-  const message = `Bonjour, notre école ${e.nom} utilise Fichéo pour les notes, les moyennes et les fiches PNAPAS. Pour rejoindre l'école : touchez ce lien, connectez-vous avec votre compte Google, puis touchez « Demander à rejoindre cette école ». ${lienInvitation("ecole", e.code)} (code de l'école : ${e.code})`;
+  // Message envoyé par le directeur à ses enseignants (demande du propriétaire, 25/12/2026 : plus général que les fiches PNAPAS)
+  const message = `Bonjour chers collègues 👋 Notre école ${e.nom} utilise maintenant Fichéo, l'application des enseignants du primaire : fiches de leçon et fiches PNAPAS, registre d'appel, notes, moyennes, bulletins et documents de la classe, tout sur le téléphone, même sans réseau. Moins de papier, plus de temps pour nos élèves. Essai gratuit de 14 jours.
+
+Pour rejoindre l'école :
+1. Touchez ce lien : ${lienInvitation("ecole", e.code)}
+2. Connectez-vous avec votre compte Google.
+3. Touchez « Demander à rejoindre cette école ». Je valide votre demande.
+
+Code de l'école : ${e.code}`;
   const ligne = (m, actions) => `<div class="lst membre"><div class="grow"><b>${esc(m.nom)}</b><div class="muted small num">${actions === "demande" ? "Demande du " + jourFr(m.demandeLe) : "Membre depuis le " + jourFr(m.accepteLe || m.demandeLe)}</div></div>
     ${actions === "demande"
       ? `<button class="btn btn-primary btn-sm" data-act="accepter" data-id="${esc(m.id)}">Accepter</button><button class="btn btn-ghost btn-sm" data-act="refuser" data-id="${esc(m.id)}" data-nom="${esc(m.nom)}">Refuser</button>`
