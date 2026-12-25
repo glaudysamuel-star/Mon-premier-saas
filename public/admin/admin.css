@@ -85,7 +85,7 @@ ol.etapes li { margin: 6px 0; }
 .dlg h2 { font-size: 19px; margin-bottom: 4px; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .back { margin-bottom: 8px; padding-left: 0; }
-.main .lst { padding-left: 18px; margin: 6px 0 0; }
+.main ul.lst { display: block; padding: 0 0 0 18px; border: 0; margin: 6px 0 0; }
 .main .lst li { margin: 4px 0; }
 @media (max-width: 760px) { .tuiles { grid-template-columns: 1fr 1fr; gap: 10px; } .tuile { padding: 12px; } .tuile b { font-size: 19px; } }
 
