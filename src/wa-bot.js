@@ -177,7 +177,7 @@ export async function routeWebhookWhatsapp(req, env, ctx, { url, json, limite, i
   if (req.method !== "POST") return json({ error: "Méthode non permise." }, 405);
   if (!(await limite(env, "wawh:" + ipDe(req), 600, 600_000))) return json({ error: "Trop de requêtes." }, 429);
   const bot = await configBot(env);
-  if (!bot.appSecret) return json({ error: "Webhook non configuré." }, 503);
+  if (!bot.appSecret) { await noterErreur(env, "whatsapp:webhook", "message reçu de Meta, mais la clé secrète de l'app manque dans l'admin"); return json({ error: "Webhook non configuré." }, 503); }
   const brut = await req.arrayBuffer();
   if (brut.byteLength > 3_000_000) return json({ error: "Trop volumineux." }, 413);
   if (!(await signatureMetaValide(bot.appSecret, brut, req.headers.get("x-hub-signature-256")))) {
