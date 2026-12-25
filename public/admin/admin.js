@@ -250,7 +250,9 @@ async function vueVue() {
   const tuile = (titre, valeur, sous) => `<div class="tuile"><span class="t">${titre}</span><b class="num">${valeur}</b>${sous ? `<span class="s">${sous}</span>` : ""}</div>`;
   const max = Math.max(1, ...v.serie.map((j) => j.brut));
   const alertes = [];
-  if (v.alertes.enAttente) alertes.push(`<a href="#/commandes?statut=en_attente&mode=live">${v.alertes.enAttente} paiement(s) réel(s) en attente depuis plus d'une heure</a>`);
+  const tentes = v.alertes.enAttenteTentes || 0, ouverts = (v.alertes.enAttente || 0) - tentes;
+  if (tentes) alertes.push(`<a href="#/commandes?statut=en_attente&mode=live">${tentes} paiement(s) tenté(s), pas encore confirmé(s) par l'opérateur</a> : touchez « Vérifier »`);
+  if (ouverts > 0) alertes.push(`<a href="#/commandes?statut=en_attente&mode=live">${ouverts} enseignant(s) ont ouvert la page de paiement sans payer</a> : aucun argent pris, à relancer sur WhatsApp`);
   if (v.alertes.webhooksRefuses) alertes.push(`<a href="#/journaux">${v.alertes.webhooksRefuses} webhook(s) refusé(s) (signature) en 24 h</a>`);
   if (v.alertes.erreurs) alertes.push(`<a href="#/journaux">${v.alertes.erreurs} erreur(s) du serveur en 24 h</a>`);
   main.innerHTML = `<h1>Vue d'ensemble</h1><p class="muted" style="margin-bottom:16px">Paiements réels uniquement (les tests ne comptent pas). Heure d'Abidjan.</p>
@@ -618,7 +620,7 @@ async function vueCommandes(params) {
       <td><span class="st ${esc(c.statut)}">${STATUTS[c.statut] || esc(c.statut)}</span>${c.moyen ? `<br><span class="muted small">${esc(c.moyen)}</span>` : ""}</td>
       <td class="muted small">${c.statut === "payee" ? esc(c.dernier_etat || "") : esc(raisonCmd(c.dernier_etat))}${c.motif_echec && c.statut !== "payee" ? `<br><b>SasPay :</b> ${esc(c.motif_echec)}` : ""}</td>
       <td>${["en_attente", "echouee"].includes(c.statut) ? `<button class="btn btn-ghost btn-sm" data-verifier="${esc(c.id)}">Vérifier</button>` : ""}
-        ${c.statut === "echouee" && c.whatsapp && !c.payee_apres ? `<a class="btn btn-accent btn-sm" target="_blank" rel="noopener" href="${esc(waUser(c.whatsapp))}?text=${encodeURIComponent(relance(c))}">Relancer sur WhatsApp</a>` : ""}
+        ${(c.statut === "echouee" || (c.statut === "en_attente" && !c.saspay_transaction_id && c.cree_le < Date.now() - 3600_000)) && c.whatsapp && !c.payee_apres ? `<a class="btn btn-accent btn-sm" target="_blank" rel="noopener" href="${esc(waUser(c.whatsapp))}?text=${encodeURIComponent(relance(c))}">Relancer sur WhatsApp</a>` : ""}
         ${c.statut === "echouee" && c.payee_apres ? '<span class="st payee">A payé ensuite</span>' : ""}
         ${c.statut === "payee" ? `<button class="btn btn-text btn-sm" data-rembourser="${esc(c.id)}" data-montant="${c.montant_xof}">Marquer remboursé</button>` : ""}</td></tr>`).join("")
       : `<tr><td colspan="7" class="muted">Aucune commande.</td></tr>`}</tbody></table></div>`;

@@ -138,7 +138,10 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       db.prepare(`SELECT cgu_at / ${JOUR} AS j, COUNT(*) AS n FROM users WHERE cgu_at >= ? GROUP BY j`).bind(debutJour - 29 * JOUR).all(),
       db.prepare(`SELECT c.id, c.offre_nom, c.montant_xof, c.moyen, c.payee_le, COALESCE(u.nom, u.name) AS nom FROM commandes c
         LEFT JOIN users u ON u.id = c.user_id WHERE c.statut = 'payee' AND c.mode = 'live' ORDER BY c.payee_le DESC LIMIT 5`).all(),
-      db.prepare(`SELECT COUNT(*) AS n FROM commandes WHERE statut = 'en_attente' AND mode = 'live' AND cree_le < ?`).bind(now - 3600_000).first(),
+      // En attente depuis plus d'une heure : « tentés » = une transaction existe (l'opérateur n'a pas encore confirmé),
+      // sinon l'enseignant a seulement ouvert la page de paiement sans payer (page valable 24 h, puis « Échouée »)
+      db.prepare(`SELECT COUNT(*) AS n, SUM(CASE WHEN saspay_transaction_id IS NOT NULL THEN 1 ELSE 0 END) AS tentes
+        FROM commandes WHERE statut = 'en_attente' AND mode = 'live' AND cree_le < ?`).bind(now - 3600_000).first(),
       db.prepare(`SELECT COUNT(*) AS n FROM webhooks_recus WHERE signature_ok = 0 AND recu_le > ?`).bind(now - JOUR).first(),
       db.prepare(`SELECT COUNT(*) AS n FROM erreurs WHERE cree_le > ?`).bind(now - JOUR).first(),
       db.prepare(`SELECT
@@ -170,7 +173,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       usage: { inscrits: insTotal.n, classe: usage.classe || 0, eleves: usage.eleves || 0, imprime: usage.imprime || 0, payeurs: payeurs.n,
         revenus7: usage.revenus7 || 0, finEssai7: usage.finEssai7 || 0 },
       parOffre: parOffre.results, serie, derniers: derniers.results,
-      alertes: { enAttente: enAttente.n, webhooksRefuses: whRefuses.n, erreurs: erreurs.n },
+      alertes: { enAttente: enAttente.n, enAttenteTentes: enAttente.tentes || 0, webhooksRefuses: whRefuses.n, erreurs: erreurs.n },
     });
   }
 

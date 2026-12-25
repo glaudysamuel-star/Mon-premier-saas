@@ -125,6 +125,17 @@ const { ok, section, fin } = suite("05-admin");
     sql("UPDATE users SET role = 'user' WHERE id = 'dev:2'");
     ok((await appel(A, "/api/admin/journaux")).j.actions.some((x) => x.action === "base:sauvegarde"), "le téléchargement est inscrit au journal");
 
+    section("Alerte des paiements en attente : tentés ou seulement ouverts");
+    {
+      sql("DELETE FROM rate"); const t = Date.now() - 2 * 3600_000;
+      sql(`INSERT INTO commandes (id, user_id, offre_id, offre_nom, montant_xof, duree_jours, type, fiches, statut, mode, cree_le, saspay_transaction_id)
+           VALUES ('cmd_alerte000000000001', 'dev:2', 'annee', 'Année scolaire', 2000, 0, 'annee_scolaire', 0, 'en_attente', 'live', ${t}, 'tx-alerte'),
+                  ('cmd_alerte000000000002', 'dev:2', 'annee', 'Année scolaire', 2000, 0, 'annee_scolaire', 0, 'en_attente', 'live', ${t}, NULL)`);
+      const al = (await appel(A, "/api/admin/vue")).j.alertes;
+      ok(al.enAttente >= 2 && al.enAttenteTentes >= 1 && al.enAttente - al.enAttenteTentes >= 1, `alerte séparée : ${al.enAttenteTentes} tenté(s), ${al.enAttente - al.enAttenteTentes} page(s) ouverte(s) sans paiement`);
+      sql("DELETE FROM commandes WHERE id IN ('cmd_alerte000000000001', 'cmd_alerte000000000002')");
+    }
+
     section("Statistiques par profil, écoles et directeurs");
     {
       sql("DELETE FROM rate");

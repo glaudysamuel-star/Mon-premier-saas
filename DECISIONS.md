@@ -709,3 +709,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 24/12/2026 — Consigne Orange Money
 - Constat : des enseignants tapaient leur code secret Orange Money sur la page SasPay et lisaient « code erroné ». Orange Money Côte d’Ivoire demande un code de paiement temporaire (doc SasPay, `GET /pricing/my-rates/`, `otp_instructions` : « composez #144*82# puis choisissez l’option 2 »). Consigne affichée sous le bouton « Payer » et sur l’écran « Vérification du paiement », pas au Burkina (la doc ne donne ce code que pour la Côte d’Ivoire).
+
+## 25/12/2026 — Paiements « en attente »
+- Constat du propriétaire : 7 paiements « en attente » inquiétants. La plupart sont des pages de paiement ouvertes sans paiement (la page reste valable 24 h, puis la commande passe « Échouée »). L’alerte de la Vue d’ensemble sépare maintenant les paiements tentés (une transaction SasPay existe : l’opérateur n’a pas encore confirmé, « Vérifier ») des pages ouvertes sans paiement (aucun argent pris, « Relancer sur WhatsApp », bouton aussi sur ces commandes après 1 h).
+- Accueil de l’enseignant : le bandeau dit « Votre paiement n’est pas terminé. Touchez ici pour le reprendre ou voir où il en est. »
