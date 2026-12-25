@@ -19,7 +19,7 @@ import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
 import { IA_PAR_JOUR, IA_MODELE, lireDemande, genererLecon, ErreurIA, LISTE_PAR_JOUR, lireImage, lireListePhoto } from "./ia.js";
 import { schemaPhotos, routePhotos, opsSuppressionPhotos, opSuppressionPhotosClasse, nettoyerPhotos, photosPourExport } from "./photos.js";
-import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR } from "./wa-bot.js";
+import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR, numeroWaExclu, empreinteWa } from "./wa-bot.js";
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
 import { schemaParents, routesParents } from "./parents.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
@@ -128,6 +128,8 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS whatsapp_envois (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, cle TEXT NOT NULL DEFAULT '',
       statut TEXT NOT NULL, detail TEXT, cree_le INTEGER NOT NULL, UNIQUE (user_id, type, cle))`),
     // Réponse automatique WhatsApp (src/wa-bot.js) : contacts (prospects), messages déjà traités, questions à l'IA. Le texte des messages n'est pas gardé.
+    // Numéros auxquels la réponse automatique ne répond jamais (amis, famille) : seulement une empreinte SHA-256, pas le numéro
+    db.prepare(`CREATE TABLE IF NOT EXISTS wa_exclus (empreinte TEXT PRIMARY KEY, ajoute_le INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS wa_contacts (id TEXT PRIMARY KEY, numero TEXT, nom TEXT, user_id TEXT, premier_le INTEGER NOT NULL, dernier_le INTEGER NOT NULL,
       nb_messages INTEGER NOT NULL DEFAULT 0, nb_reponses INTEGER NOT NULL DEFAULT 0, derniere_reponse TEXT, accueilli INTEGER NOT NULL DEFAULT 0,
       humain_jusqua INTEGER, stop INTEGER NOT NULL DEFAULT 0)`),
@@ -994,6 +996,23 @@ async function handleApi(req, env, ctx) {
       }
       await journal(env, user, "whatsapp:reglages", { modifies });
       return json({ ok: true });
+    }
+    // Numéros exclus de la réponse automatique (répertoire du propriétaire) : on garde une empreinte, jamais le numéro
+    if (path === "/api/admin/whatsapp/exclus") {
+      if (method === "GET") return json({ n: (await env.DB.prepare(`SELECT COUNT(*) AS n FROM wa_exclus`).first()).n });
+      if (!estSuperAdmin(user)) return json({ error: "Seul le super-administrateur peut faire cela." }, 403);
+      if (!(await limite(env, "waexcl:" + user.id, 60, 3600_000))) return tropDeTentatives();
+      if (method === "DELETE") { await env.DB.prepare(`DELETE FROM wa_exclus`).run(); await journal(env, user, "whatsapp:exclus", { vide: true }); return json({ ok: true, n: 0 }); }
+      if (method !== "POST") return json({ error: "Méthode non permise." }, 405);
+      const b = await req.json().catch(() => ({}));
+      const liste = Array.isArray(b.numeros) ? b.numeros.slice(0, 1000) : [];
+      const nums = [...new Set(liste.map(numeroWaExclu).filter(Boolean))];
+      if (!nums.length) return json({ error: "Aucun numéro reconnu.", erreurs: { numeros: "Aucun numéro reconnu (ex. 07 12 34 56 78 ou +225 07 12 34 56 78)." } }, 400);
+      const now = Date.now(), ops = [];
+      for (const n of nums) ops.push(env.DB.prepare(`INSERT OR IGNORE INTO wa_exclus (empreinte, ajoute_le) VALUES (?, ?)`).bind(await empreinteWa(n), now));
+      for (let i = 0; i < ops.length; i += 100) await env.DB.batch(ops.slice(i, i + 100));
+      await journal(env, user, "whatsapp:exclus", { ajoutes: nums.length });
+      return json({ ok: true, reconnus: nums.length, n: (await env.DB.prepare(`SELECT COUNT(*) AS n FROM wa_exclus`).first()).n });
     }
     // Relier le compte WhatsApp Business à l'app (doc Meta : POST /{WABA-ID}/subscribed_apps, puis GET pour vérifier)
     if (path === "/api/admin/whatsapp/abonner" && method === "POST") {

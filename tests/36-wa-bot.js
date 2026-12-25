@@ -109,6 +109,24 @@ const textes = async (to) => (await envois()).filter((g) => g.type === "text" &&
     ok(mal.s === 400 && mal.j.erreurs.waba, "identifiant invalide refusé");
   }
 
+  section("Ne jamais répondre aux contacts du propriétaire");
+  {
+    sql("DELETE FROM rate"); sql("DELETE FROM wa_exclus");
+    const vcf = "BEGIN:VCARD\nFN:Ami\nTEL;CELL:07 11 22 33 44\nEND:VCARD\nBEGIN:VCARD\nFN:Cousin\nTEL:+225 05 99 88 77 66\nEND:VCARD";
+    const nums = vcf.match(/\+?[\d][\d\s().-]{6,}\d/g).map((x) => x.replace(/[^\d+]/g, ""));
+    const ajout = await appel(A, "/api/admin/whatsapp/exclus", "POST", { numeros: [...nums, "1234"] });
+    ok(ajout.s === 200 && ajout.j.reconnus === 2 && ajout.j.n === 2, "2 numéros du fichier de contacts ajoutés (un numéro trop court ignoré)");
+    ok(!sql("SELECT empreinte FROM wa_exclus").some((x) => /0711223344|2250711223344/.test(x.empreinte)), "seule une empreinte est gardée, pas le numéro");
+    const avant = (await envois()).length;
+    await poster(notif("2250711223344", "Salut mon frère")); await poster(notif("2250599887766", "Bonjour"));
+    await new Promise((r) => setTimeout(r, 800));
+    ok((await envois()).length === avant, "un ami qui écrit ne reçoit aucune réponse automatique (pas même « lu »)");
+    ok(!sql("SELECT id FROM wa_contacts WHERE id IN ('2250711223344','2250599887766')").length, "aucune trace de l'ami dans les contacts");
+    await poster(notif("2250700000099", "Bonjour")); await new Promise((r) => setTimeout(r, 800));
+    ok((await textes("2250700000099")).length >= 1, "un enseignant inconnu reçoit toujours la réponse");
+    ok((await appel(A, "/api/admin/whatsapp/exclus", "DELETE")).j.n === 0 && (await appel(A, "/api/admin/whatsapp/exclus")).j.n === 0, "« Tout effacer » vide la liste");
+  }
+
   section("Contacts (admin) et vie privée");
   r = await appel(A, "/api/admin/whatsapp/contacts");
   ok(r.s === 200 && r.j.contacts.length >= 2 && r.j.contacts.some((c) => c.numero === "2250505050505" && c.nom === "Paul"), "liste des contacts (prospects) pour l'admin");
@@ -116,6 +134,6 @@ const textes = async (to) => (await envois()).filter((g) => g.type === "text" &&
   r = await appel(A, "/api/admin/whatsapp");
   ok(r.j.bot.contacts30 >= 2 && r.j.bot.ia30 === 2, "chiffres des 30 jours");
   sql("UPDATE wa_contacts SET dernier_le = 0");
-  sql("DELETE FROM reglages WHERE cle LIKE 'wa.%' OR cle LIKE 'ia.%'"); sql("DELETE FROM wa_contacts"); sql("DELETE FROM wa_messages_recus"); sql("DELETE FROM wa_questions");
+  sql("DELETE FROM reglages WHERE cle LIKE 'wa.%' OR cle LIKE 'ia.%'"); sql("DELETE FROM wa_contacts"); sql("DELETE FROM wa_messages_recus"); sql("DELETE FROM wa_questions"); sql("DELETE FROM wa_exclus");
   fin();
 })().catch((e) => { console.error(e); process.exit(1); });

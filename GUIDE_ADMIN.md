@@ -201,3 +201,9 @@ Dans le menu de l’admin, touchez **« Son des ventes »** pour l’activer (ch
 - La formule « Suivi parent – année scolaire » coûte **1 000 F par défaut**. Changez le prix dans **Offres** si besoin. Seuls les comptes « Parent d’élève » la voient.
 - Un parent qui écrit « je n’ai pas de code » : il doit le demander à l’enseignant de son enfant (Classe → Parents d’élèves → Préparer et imprimer les codes).
 - Un parent qui attend : c’est l’enseignant qui accepte la demande, pas Fichéo.
+
+### Ne pas répondre automatiquement à vos amis (depuis le 25/12/2026)
+1. Sur le téléphone : application **Contacts** → ☰ ou ⋮ → **Gérer les contacts** (ou Paramètres) → **Exporter** → un fichier `.vcf`.
+2. Admin → WhatsApp → carte **« Ne jamais répondre à mes contacts »** → choisissez ce fichier → **Ajouter ces numéros**.
+3. Un nouvel ami ? Collez son numéro dans la même carte. « Tout effacer » vide la liste.
+Fichéo garde seulement une empreinte chiffrée de chaque numéro, jamais le numéro ni le nom. Les messages de ces numéros ne reçoivent aucune réponse et restent « non lus ».

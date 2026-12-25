@@ -865,6 +865,28 @@ async function carteWA() {
       $("#resWAabo").innerHTML = `✓ Compte relié. Applications reliées selon Meta : <b>${esc(r.apps.join(", ") || "aucune")}</b>. Réécrivez « FICHÉO » pour tester.`; }
     catch (e) { $("#resWAabo").textContent = ""; erreursForm(fa, e); }
   };
+  const fx = $("#fWAexcl");
+  if (fx) {
+    const majNb = (n) => { $("#nbExclus").innerHTML = `<b>${nombre(n)}</b> numéro(s) exclus de la réponse automatique.`; };
+    api("/api/admin/whatsapp/exclus").then((r) => majNb(r.n)).catch(() => { $("#nbExclus").textContent = ""; });
+    fx.onsubmit = async (ev) => {
+      ev.preventDefault(); fx.querySelectorAll(".err").forEach((e) => { e.hidden = true; }); $("#resWAexcl").textContent = "…";
+      let texte = fx.numeros.value;
+      if (fx.fichier.files[0]) texte += "\n" + await fx.fichier.files[0].text();
+      // Lignes « TEL… : numéro » d'un .vcf, ou tout numéro d'au moins 8 chiffres dans un .csv ou un texte collé
+      const nums = [...new Set((texte.match(/\+?[\d][\d\s().-]{6,}\d/g) || []).map((x) => x.replace(/[^\d+]/g, "")).filter((x) => x.replace("+", "").length >= 8))];
+      if (!nums.length) { $("#resWAexcl").textContent = ""; return toast("Aucun numéro trouvé."); }
+      let reconnus = 0, n = 0;
+      try {
+        for (let i = 0; i < nums.length; i += 1000) { const r = await api("/api/admin/whatsapp/exclus", { method: "POST", body: JSON.stringify({ numeros: nums.slice(i, i + 1000) }) }); reconnus += r.reconnus; n = r.n; }
+        majNb(n); fx.reset(); $("#resWAexcl").textContent = `✓ ${nombre(reconnus)} numéro(s) ajouté(s).`;
+      } catch (e) { $("#resWAexcl").textContent = ""; erreursForm(fx, e); }
+    };
+    $("#viderExclus").onclick = async () => {
+      if (!confirm("Effacer toute la liste ? La réponse automatique répondra de nouveau à ces numéros.")) return;
+      try { await api("/api/admin/whatsapp/exclus", { method: "DELETE" }); majNb(0); toast("Liste effacée."); } catch (e) { toast(e.message || "Réessayez."); }
+    };
+  }
   const ft = $("#fWAtest");
   if (ft) ft.onsubmit = async (ev) => {
     ev.preventDefault(); ft.querySelectorAll(".err").forEach((e) => { e.hidden = true; });
@@ -892,7 +914,14 @@ function carteBotHtml(b, lecture) {
       <p class="small" style="margin:6px 0">Si le test de Meta arrive dans les Journaux mais pas les vrais messages, le compte WhatsApp Business n'est peut-être pas relié à l'application (doc Meta : POST /{compte}/subscribed_apps).</p>
       <label class="field" data-champ="waba"><span>Identifiant du compte WhatsApp Business</span><input class="input" name="waba" inputmode="numeric" maxlength="25" placeholder="Ex. 1234567890123456">
       <small>WhatsApp Manager → Aperçu du compte, ou Meta for Developers → « ID du compte de messagerie ».</small><small class="err" hidden></small></label>
-      <button class="btn btn-accent btn-sm">Relier et vérifier</button> <span id="resWAabo" class="small"></span></form>`}`;
+      <button class="btn btn-accent btn-sm">Relier et vérifier</button> <span id="resWAabo" class="small"></span></form>
+    <form id="fWAexcl" class="card" style="margin-top:12px" novalidate><b>Ne jamais répondre à mes contacts</b>
+      <p class="small" style="margin:6px 0">Vos amis et votre famille ne recevront plus de réponse automatique. Fichéo ne peut pas lire le répertoire de votre téléphone : exportez-le en fichier, puis choisissez ce fichier ici.<br>
+      Android : application <b>Contacts</b> → ☰ ou ⋮ → <b>Gérer les contacts</b> (ou Paramètres) → <b>Exporter</b> → fichier .vcf.</p>
+      <p class="small" id="nbExclus">…</p>
+      <label class="field" data-champ="fichier"><span>Fichier de contacts (.vcf)</span><input class="input" type="file" name="fichier" accept=".vcf,.csv,.txt,text/vcard,text/x-vcard,text/csv,text/plain"><small class="err" hidden></small></label>
+      <label class="field" data-champ="numeros"><span>Ou collez des numéros (un par ligne)</span><textarea class="input" name="numeros" rows="3" placeholder="07 12 34 56 78"></textarea><small>Seule une empreinte chiffrée de chaque numéro est gardée, jamais le numéro ni le nom.</small><small class="err" hidden></small></label>
+      <button class="btn btn-accent btn-sm">Ajouter ces numéros</button> <button type="button" class="btn btn-ghost btn-sm" id="viderExclus">Tout effacer</button> <span id="resWAexcl" class="small"></span></form>`}`;
 }
 async function contactsWA() {
   const zone = $("#contactsWA");

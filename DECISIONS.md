@@ -722,3 +722,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Droit : l’essai gratuit du compte (14 jours), puis la formule « Suivi parent – année scolaire » (`parent_an`, type `parent`, **1 000 F par défaut, modifiable dans Offres**) jusqu’au 31 août (`users.parent_jusqua`). Un parent ne voit et n’achète que cette formule ; un enseignant ne la voit pas. Décidé par le serveur.
 - L’enseignant peut retirer un parent, le parent peut retirer un enfant. Suppression du compte : liens et codes effacés.
 - Pas encore : un vrai bulletin pour le parent (la page de l’enfant s’imprime), un interrupteur du directeur pour toute l’école, les messages WhatsApp aux parents. Une vérification auprès de l’ARTCI (données d’élèves mineurs) reste à faire par le propriétaire.
+
+## 25/12/2026 — Réponse automatique : jamais aux contacts du propriétaire
+- Constat : la réponse automatique répondait aussi aux amis du propriétaire (même numéro WhatsApp).
+- Fichéo ne peut pas lire le répertoire du téléphone (Meta envoie seulement les messages reçus) : le propriétaire exporte ses contacts (.vcf) et les ajoute dans l'admin.
+- Seule une empreinte SHA-256 de chaque numéro est gardée (`wa_exclus`), pas le numéro ni le nom. Un message d'un numéro exclu : aucune réponse, aucun « lu », aucune trace dans les contacts.

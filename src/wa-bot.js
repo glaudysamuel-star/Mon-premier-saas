@@ -79,6 +79,19 @@ export function intention(texte) {
   return "question";
 }
 
+// Numéros exclus (répertoire du propriétaire) : forme de Meta (indicatif + numéro, chiffres seuls), empreinte SHA-256
+// 07 12 34 56 78 → 2250712345678 ; +225…, 00225… → 225… ; 8 chiffres seuls (anciens numéros, Burkina) : ignorés car ambigus
+export function numeroWaExclu(v) {
+  let d = String(v ?? "").replace(/[^\d+]/g, "");
+  if (d.startsWith("+")) d = d.slice(1); else if (d.startsWith("00")) d = d.slice(2); else if (/^0\d{9}$/.test(d)) d = "225" + d;
+  d = d.replace(/\D/g, "");
+  return /^\d{11,15}$/.test(d) ? d : null;
+}
+export async function empreinteWa(n) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wa-exclu:" + n));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 // Numéro reçu (ex. 2250565107155) → numéro enregistré dans Fichéo (+2250565107155)
 const versLocal = (n) => (/^225\d{10}$/.test(n || "") ? "+" + n : null);
 
@@ -115,6 +128,8 @@ async function traiterMessage(env, cfg, bot, m, contacts, lien, contexteCompte) 
   const id = numero || String(m && m.from_user_id || "").slice(0, 100);
   const msgId = String(m && m.id || "").slice(0, 200);
   if (!id || !msgId) return;
+  // Numéro du répertoire du propriétaire (amis, famille) : aucune réponse, aucune trace, message laissé « non lu »
+  if (numero && (await env.DB.prepare(`SELECT 1 FROM wa_exclus WHERE empreinte = ?`).bind(await empreinteWa(numero)).first())) return;
   // Une seule fois par message (Meta peut renvoyer la même notification)
   const neuf = await env.DB.prepare(`INSERT OR IGNORE INTO wa_messages_recus (message_id, recu_le) VALUES (?, ?)`).bind(msgId, now).run();
   if (!neuf.meta || neuf.meta.changes !== 1) return;
