@@ -116,6 +116,13 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     });
   }
 
+  // ---------- Dernière vente réelle (son « caisse » de l'admin, interrogé toutes les 20 s) ----------
+  if (path === "/api/admin/derniere-vente" && method === "GET") {
+    const v = await db.prepare(`SELECT c.id, c.payee_le, c.montant_xof, c.offre_nom, COALESCE(u.nom, u.name) AS nom FROM commandes c LEFT JOIN users u ON u.id = c.user_id
+      WHERE c.statut = 'payee' AND c.mode = 'live' AND c.payee_le IS NOT NULL ORDER BY c.payee_le DESC LIMIT 1`).first();
+    return json({ vente: v || null });
+  }
+
   // ---------- Vue d'ensemble ----------
   if (path === "/api/admin/vue" && method === "GET") {
     const debutJour = now - (now % JOUR); // Abidjan est à l'heure UTC toute l'année

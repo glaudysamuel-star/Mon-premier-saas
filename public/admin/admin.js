@@ -966,4 +966,49 @@ async function afficher() {
   }
   window.addEventListener("hashchange", afficher);
   afficher();
+  surveillerVentes();
 })();
+
+// ---------- Son « caisse » à chaque vente réelle ----------
+// Son original fabriqué ici (Web Audio : deux notes de pièce + clic de tiroir), aucun fichier extérieur.
+// Le navigateur n'autorise le son qu'après un toucher : le bouton du menu l'active (choix gardé sur cet appareil).
+let audioVentes = null;
+function sonCaisse() {
+  try {
+    audioVentes = audioVentes || new (window.AudioContext || window.webkitAudioContext)();
+    const a = audioVentes, t = a.currentTime;
+    const note = (f, d, dur, vol) => { const o = a.createOscillator(), g = a.createGain(); o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(vol, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + dur);
+      o.connect(g).connect(a.destination); o.start(t + d); o.stop(t + d + dur + 0.05); };
+    const bruit = a.createBuffer(1, a.sampleRate * 0.06, a.sampleRate), c = bruit.getChannelData(0);
+    for (let i = 0; i < c.length; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / c.length);
+    const s = a.createBufferSource(), gb = a.createGain(); s.buffer = bruit; gb.gain.value = 0.25; s.connect(gb).connect(a.destination); s.start(t);
+    note(1318.5, 0.05, 0.25, 0.35); note(1975.5, 0.16, 0.6, 0.35); note(2637, 0.16, 0.45, 0.12);
+  } catch {}
+}
+function surveillerVentes() {
+  const btn = document.getElementById("sonVentes");
+  if (!btn) return;
+  const actif = () => localStorage.getItem("ficheo:admin:son") === "1";
+  const majBtn = () => { btn.textContent = actif() ? "🔔 Son des ventes : activé" : "🔕 Son des ventes : coupé"; btn.classList.toggle("on", actif()); };
+  btn.onclick = () => {
+    localStorage.setItem("ficheo:admin:son", actif() ? "0" : "1"); majBtn();
+    if (actif()) { sonCaisse(); if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {}); toast("Son activé : vous l'entendrez à chaque vente, tant que cette page reste ouverte."); }
+  };
+  majBtn();
+  let derniere = null;
+  const verifier = async () => {
+    try {
+      const { vente } = await api("/api/admin/derniere-vente");
+      const id = vente ? vente.id : "";
+      if (derniere !== null && id && id !== derniere) {
+        const txt = `Nouvelle vente : ${nombre(vente.montant_xof)} F · ${vente.offre_nom}${vente.nom ? " · " + vente.nom : ""}`;
+        if (actif()) { sonCaisse(); navigator.vibrate?.([120, 60, 120]); }
+        toast("💰 " + txt);
+        if (document.hidden && "Notification" in window && Notification.permission === "granted") { try { new Notification("Fichéo 💰", { body: txt, icon: "/logo/ficheo-icone-192.png" }); } catch {} }
+      }
+      derniere = id;
+    } catch {}
+  };
+  verifier(); setInterval(verifier, 20000);
+}

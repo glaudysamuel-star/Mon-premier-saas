@@ -100,3 +100,7 @@ ol.etapes li { margin: 6px 0; }
 .usage-l .kv { border: 0; padding-bottom: 4px; }
 .usage-barre { height: 8px; border-radius: 4px; background: var(--color-border); overflow: hidden; }
 .usage-barre span { display: block; height: 100%; border-radius: 4px; background: var(--color-primary, #243B7A); }
+
+/* Bouton « Son des ventes » du menu */
+.son-ventes { margin-top: 10px; background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.son-ventes.on { background: #F4A621; color: #243B7A; font-weight: 600; }
