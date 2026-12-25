@@ -98,6 +98,17 @@ const textes = async (to) => (await envois()).filter((g) => g.type === "text" &&
   ok(sql("SELECT COUNT(*) n FROM erreurs WHERE lieu = 'whatsapp:bot' AND message LIKE '%attend 123456789012345%'")[0].n >= 1, "… et noté pour l'admin (identifiant reçu et attendu)");
   ok((await poster({ object: "whatsapp_business_account", entry: [{ changes: [{ field: "messages", value: { statuses: [{ id: "x", status: "delivered" }] } }] }] })).status === 200, "accusé de réception : 200, rien à faire");
 
+  section("Relier le compte WhatsApp Business à l'app (subscribed_apps)");
+  {
+    sql("DELETE FROM rate");
+    const ok1 = await appel(A, "/api/admin/whatsapp/abonner", "POST", { waba: "2350003879119019" });
+    ok(ok1.s === 200 && ok1.j.apps.includes("Fichéo"), "compte relié, l'app est listée");
+    const ko = await appel(A, "/api/admin/whatsapp/abonner", "POST", { waba: "1234569999" });
+    ok(ko.s === 400 && /Meta a refusé/.test(ko.j.error), "refus de Meta expliqué");
+    const mal = await appel(A, "/api/admin/whatsapp/abonner", "POST", { waba: "abc" });
+    ok(mal.s === 400 && mal.j.erreurs.waba, "identifiant invalide refusé");
+  }
+
   section("Contacts (admin) et vie privée");
   r = await appel(A, "/api/admin/whatsapp/contacts");
   ok(r.s === 200 && r.j.contacts.length >= 2 && r.j.contacts.some((c) => c.numero === "2250505050505" && c.nom === "Paul"), "liste des contacts (prospects) pour l'admin");

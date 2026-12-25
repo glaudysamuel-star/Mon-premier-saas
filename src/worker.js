@@ -986,6 +986,31 @@ async function handleApi(req, env, ctx) {
       await journal(env, user, "whatsapp:reglages", { modifies });
       return json({ ok: true });
     }
+    // Relier le compte WhatsApp Business à l'app (doc Meta : POST /{WABA-ID}/subscribed_apps, puis GET pour vérifier)
+    if (path === "/api/admin/whatsapp/abonner" && method === "POST") {
+      if (!estSuperAdmin(user)) return json({ error: "Seul le super-administrateur peut faire cela." }, 403);
+      if (!(await limite(env, "waabo:" + user.id, 10, 3600_000))) return tropDeTentatives();
+      const b = await req.json().catch(() => ({}));
+      const waba = String(b.waba || "").replace(/\s/g, "");
+      if (!/^\d{5,25}$/.test(waba)) return json({ error: "Vérifiez les champs en rouge.", erreurs: { waba: "Seulement des chiffres (l'identifiant du compte WhatsApp Business)." } }, 400);
+      const cfg = await configWhatsapp(env);
+      if (!cfg.jeton) return json({ error: "Enregistrez d'abord le jeton d'accès WhatsApp." }, 400);
+      const base = env.DEV_LOGIN === "1" ? env.WHATSAPP_TEST_BASE || "http://127.0.0.1:8790/graph" : "https://graph.facebook.com";
+      const h = { authorization: "Bearer " + cfg.jeton };
+      try {
+        const p = await fetch(`${base}/v23.0/${waba}/subscribed_apps`, { method: "POST", headers: h });
+        const pj = await p.json().catch(() => ({}));
+        if (!p.ok || pj.success !== true) {
+          await journal(env, user, "whatsapp:abonner", { ok: false, code: pj?.error?.code ?? p.status });
+          return json({ error: `Meta a refusé (${p.status}${pj?.error?.code ? ", code " + pj.error.code : ""}). Vérifiez l'identifiant du compte et que le jeton a les permissions whatsapp_business_management et whatsapp_business_messaging.${pj?.error?.message ? " Message de Meta : « " + String(pj.error.message).slice(0, 200) + " »" : ""}` }, 400);
+        }
+        const g = await fetch(`${base}/v23.0/${waba}/subscribed_apps`, { headers: h });
+        const gj = await g.json().catch(() => ({}));
+        const apps = (Array.isArray(gj.data) ? gj.data : []).map((x) => String(x?.whatsapp_business_api_data?.name || x?.whatsapp_business_api_data?.id || "").slice(0, 80)).filter(Boolean);
+        await journal(env, user, "whatsapp:abonner", { ok: true, apps });
+        return json({ ok: true, apps });
+      } catch { return json({ error: "Meta ne répond pas. Réessayez dans un instant." }, 502); }
+    }
     if (path === "/api/admin/whatsapp/tester" && method === "POST") {
       if (!estSuperAdmin(user)) return json({ error: "Seul le super-administrateur peut envoyer un test." }, 403);
       if (!(await limite(env, "watest:" + user.id, 10, 3600_000))) return tropDeTentatives();

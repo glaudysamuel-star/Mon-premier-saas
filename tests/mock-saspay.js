@@ -38,6 +38,12 @@ http.createServer(async (req, res) => {
   if (!p.startsWith("/anthropic/")) journal.push({ m: req.method, p, auth: auth ? auth.slice(0, 15) + "…" : "", body: body ? JSON.parse(body) : null });
 
   // Imitation de l'API WhatsApp Cloud (Meta) : POST /graph/v23.0/{numero}/messages. Un numéro qui finit par 9999 est refusé (code 131026).
+  // Imitation de POST/GET /graph/v23.0/{WABA}/subscribed_apps (doc Meta) ; un compte qui finit par 9999 est refusé
+  const ms = p.match(/^\/graph\/v[\d.]+\/(\d+)\/subscribed_apps$/);
+  if (ms) {
+    if (ms[1].endsWith("9999")) return send(res, 403, { error: { message: "Your app doesn't have permission to subscribe to this WhatsApp Business Account.", code: 200 } });
+    return send(res, 200, req.method === "POST" ? { success: true } : { data: [{ whatsapp_business_api_data: { id: "1234", name: "Fichéo" } }] });
+  }
   const mg = p.match(/^\/graph\/(v[\d.]+)\/(\d+)\/messages$/);
   if (mg && req.method === "POST") {
     const b = JSON.parse(body || "{}");

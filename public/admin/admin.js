@@ -858,6 +858,13 @@ async function carteWA() {
   };
   $("#copierAdrWA").onclick = () => navigator.clipboard.writeText(w.bot.adresse).then(() => toast("Adresse copiée."), () => toast(w.bot.adresse));
   $("#voirContactsWA").onclick = () => contactsWA();
+  const fa = $("#fWAabo");
+  if (fa) fa.onsubmit = async (ev) => {
+    ev.preventDefault(); fa.querySelectorAll(".err").forEach((e) => { e.hidden = true; }); $("#resWAabo").textContent = "…";
+    try { const r = await api("/api/admin/whatsapp/abonner", { method: "POST", body: JSON.stringify({ waba: fa.waba.value }) });
+      $("#resWAabo").innerHTML = `✓ Compte relié. Applications reliées selon Meta : <b>${esc(r.apps.join(", ") || "aucune")}</b>. Réécrivez « FICHÉO » pour tester.`; }
+    catch (e) { $("#resWAabo").textContent = ""; erreursForm(fa, e); }
+  };
   const ft = $("#fWAtest");
   if (ft) ft.onsubmit = async (ev) => {
     ev.preventDefault(); ft.querySelectorAll(".err").forEach((e) => { e.hidden = true; });
@@ -880,7 +887,12 @@ function carteBotHtml(b, lecture) {
     <label class="field" data-champ="botActif" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="botActif" ${b.actif ? "checked" : ""} ${lecture}> <span>Réponse automatique en service</span><small class="err" hidden></small></label>
     <p class="small" style="margin:8px 0">30 derniers jours : <b>${b.contacts30}</b> personne(s) ont écrit (<b>${b.messages30}</b> messages), <b>${b.reponses30}</b> réponse(s) envoyée(s) dont <b>${b.ia30}</b> par l'IA ; <b>${b.inscrits30}</b> ont un compte Fichéo ; <b>${b.humain}</b> attendent l'équipe.</p>
     ${lecture ? "" : `<button class="btn btn-accent btn-sm">Enregistrer</button>`} <button type="button" class="btn btn-ghost btn-sm" id="voirContactsWA">Voir les contacts</button>
-    <div id="contactsWA"></div></form>`;
+    <div id="contactsWA"></div></form>
+    ${lecture ? "" : `<form id="fWAabo" class="card" style="margin-top:12px" novalidate><b>Relier le compte WhatsApp à l'application</b>
+      <p class="small" style="margin:6px 0">Si le test de Meta arrive dans les Journaux mais pas les vrais messages, le compte WhatsApp Business n'est peut-être pas relié à l'application (doc Meta : POST /{compte}/subscribed_apps).</p>
+      <label class="field" data-champ="waba"><span>Identifiant du compte WhatsApp Business</span><input class="input" name="waba" inputmode="numeric" maxlength="25" placeholder="Ex. 2350003879119019">
+      <small>WhatsApp Manager → Aperçu du compte, ou Meta for Developers → « ID du compte de messagerie ».</small><small class="err" hidden></small></label>
+      <button class="btn btn-accent btn-sm">Relier et vérifier</button> <span id="resWAabo" class="small"></span></form>`}`;
 }
 async function contactsWA() {
   const zone = $("#contactsWA");
