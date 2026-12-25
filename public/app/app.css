@@ -1131,10 +1131,14 @@ table.jc tbody tr { height: 25%; }
 .inst-fait svg { width: 56px; height: 56px; color: #1a8f4c; }
 .inst-fait h2 { margin: 8px 0; }
 
-/* Bandeau « Votre paiement n'est pas terminé » : il bouge doucement pour attirer l'œil (demande du propriétaire, 25/12/2026) */
-.bandeau-paie { border: 2px solid var(--color-accent, #F4A621); animation: paie-pulse 1.6s ease-in-out infinite; }
+/* Bandeau « Votre paiement n'est pas terminé » : fond mangue, il bat pour attirer l'œil (demande du propriétaire, 25/12/2026) */
+.bandeau-paie { background: #F4A621; color: #243B7A; border: 3px solid #243B7A; font-size: 17px; font-weight: 600;
+  display: flex !important; align-items: center; gap: 12px; animation: paie-pulse 1.2s ease-in-out infinite; }
+.bandeau-paie b { font-size: 19px; }
+.bandeau-paie .bp-ico { font-size: 30px; line-height: 1; animation: paie-sonne 1.2s ease-in-out infinite; }
 @keyframes paie-pulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244,166,33,.55); }
-  50% { transform: scale(1.025); box-shadow: 0 0 0 10px rgba(244,166,33,0); }
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244,166,33,.8); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 14px rgba(244,166,33,0); }
 }
-@media (prefers-reduced-motion: reduce) { .bandeau-paie { animation: none; } }
+@keyframes paie-sonne { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-18deg); } 40% { transform: rotate(16deg); } 60% { transform: rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .bandeau-paie, .bandeau-paie .bp-ico { animation: none; } }

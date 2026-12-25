@@ -954,7 +954,7 @@ function renderPaiement(id) {
 // Bandeau sur l'accueil : un paiement commencé mais pas encore confirmé
 function bandeauPaiement() {
   const id = localStorage.getItem("ficheo:commande");
-  return id ? `<a class="alert alert-info bandeau-paie" href="#/paiement/${esc(id)}" style="display:block;text-decoration:none"><b>Votre paiement n’est pas terminé.</b> Touchez ici pour le reprendre ou voir où il en est.</a>` : "";
+  return id ? `<a class="alert alert-info bandeau-paie" href="#/paiement/${esc(id)}" style="text-decoration:none"><span class="bp-ico" aria-hidden="true">🔔</span><span><b>Votre paiement n’est pas terminé.</b><br>Touchez ici pour le reprendre ou voir où il en est.</span></a>` : "";
 }
 
 // ---------- Écran : mon compte ----------
