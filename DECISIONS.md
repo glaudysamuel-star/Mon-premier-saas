@@ -727,3 +727,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Constat : la réponse automatique répondait aussi aux amis du propriétaire (même numéro WhatsApp).
 - Fichéo ne peut pas lire le répertoire du téléphone (Meta envoie seulement les messages reçus) : le propriétaire exporte ses contacts (.vcf) et les ajoute dans l'admin.
 - Seule une empreinte SHA-256 de chaque numéro est gardée (`wa_exclus`), pas le numéro ni le nom. Un message d'un numéro exclu : aucune réponse, aucun « lu », aucune trace dans les contacts.
+
+## 25/12/2026 — Page blanche sur un vieux téléphone
+- Constat : sur le téléphone d'un client, « Essayer gratuitement » ouvrait une page blanche (seulement le logo). Le site marche sur un navigateur récent : le navigateur du téléphone ne comprend sans doute pas le JavaScript récent de l'application.
+- `public/app/secours.js` (JavaScript ancien, ES5, chargé avant tout) : si rien ne s'affiche après 12 s, message « Fichéo ne s'ouvre pas sur ce téléphone » (mettre à jour Chrome, ou écrire sur WhatsApp), et signalement dans les Journaux (`app:page-blanche`, avec l'erreur et le navigateur ; route publique limitée à 5 par heure et par adresse).

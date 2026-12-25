@@ -486,6 +486,15 @@ async function handleApi(req, env, ctx) {
     if (origin && origin !== url.origin) return json({ error: "Origine refusée." }, 403);
   }
 
+  // Page de l'application restée blanche sur un téléphone (navigateur trop ancien, script bloqué) : signalée dans les Journaux.
+  // Public (avant la connexion), limité par adresse IP, texte court nettoyé ; jamais de données personnelles.
+  if (path === "/api/erreur-app" && method === "POST") {
+    if (!(await limite(env, "errapp:" + ipDe(req), 5, 3600_000))) return json({ ok: true });
+    const b = await req.json().catch(() => ({}));
+    const net = (v, n) => String(v || "").replace(/[\u0000-\u001F\u007F<>]/g, " ").slice(0, n);
+    await noterErreur(env, "app:page-blanche", `${net(b.message, 160)} — ${net(req.headers.get("user-agent"), 130)}`);
+    return json({ ok: true });
+  }
   if (path === "/api/config" && method === "GET") {
     // WhatsApp et email de contact : onglet Réglages de l'admin (sinon CONTACT_EMAIL dans Cloudflare)
     const { results } = await env.DB.prepare(`SELECT cle, valeur FROM reglages WHERE cle IN ('general.whatsapp', 'general.email')`).all();
