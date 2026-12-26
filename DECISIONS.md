@@ -743,3 +743,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 26/12/2026 — Envoyer le code parent sur WhatsApp
 - Sous chaque code de « Codes des parents » : bouton « Envoyer sur WhatsApp » (lien wa.me avec le message prêt : lien de l'app, profil « Parent d'élève », code). L'enseignant choisit le contact dans WhatsApp : Fichéo ne connaît pas le numéro du parent.
+
+## 26/12/2026 — Le parent signale une absence ; l'enseignant la voit dans l'appel du jour
+- Demande du propriétaire. Fiche de l'enfant (parent) : carte « Signaler une absence » (jour, moment : journée, matin ou après-midi, motif de 60 caractères au plus). Table `absences_parents` (une par enfant et par jour).
+- Le serveur décide : lien accepté par l'enseignant, droit « parent » (essai ou Suivi parent), jour de classe de la classe (pas le mercredi par défaut, ni un jour marqué sans classe), entre il y a 7 jours et dans 30 jours, 20 envois par jour, 10 absences à venir au plus par enfant.
+- Appel du jour (enseignant, en ligne) : encadré « Un parent a signalé une absence » (élève, moment, motif, parent) et bouton « Marquer absent », qui coche l'absence et écrit le motif s'il n'y en a pas. L'enseignant reste maître du registre : rien n'est coché sans lui.
+- Une fois vue par l'enseignant, le parent ne peut plus annuler ni changer (il le prévient directement) ; avant, il peut annuler. Retirer le parent ou supprimer le compte efface ses signalements.

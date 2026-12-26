@@ -81,6 +81,29 @@ const { ok, section, fin } = suite("43-parents");
   await appel(ens, "/api/parents/classe/clParent1/publier", "POST", { k: 1, publie: false });
   ok((await appel(par, `/api/parents/enfant/${lid}`)).j.evaluations.length === 0, "l'enseignant cache l'évaluation : le parent ne la voit plus");
 
+  console.log("— Le parent signale une absence");
+  { const iso = (t) => new Date(t).toISOString().slice(0, 10), jour = (w) => { let t = Date.now() + J; while (new Date(t).getUTCDay() !== w) t += J; return iso(t); };
+    const jeudi = jour(4), mercredi = jour(3), url = `/api/parents/enfant/${lid}/absences`;
+    ok((await appel(par, url, "POST", { date: mercredi, moment: "j", motif: "Maladie" })).j.erreurs?.date, "pas de classe le mercredi : refusé");
+    ok((await appel(par, url, "POST", { date: iso(Date.now() + 40 * J), moment: "j", motif: "Maladie" })).s === 400, "plus de 30 jours à l'avance : refusé");
+    ok((await appel(par, url, "POST", { date: jeudi, moment: "j", motif: "" })).j.erreurs?.motif, "le motif est demandé");
+    ok((await appel(par, url, "POST", { date: jeudi, moment: "m", motif: "Rendez-vous <b>médecin</b>" })).s === 200, "le parent signale une absence le matin avec le motif");
+    ok((await appel(par, url, "POST", { date: jeudi, moment: "j", motif: "Maladie" })).s === 200, "il la corrige (toute la journée, maladie)");
+    const vp = (await appel(par, `/api/parents/enfant/${lid}`)).j.signalements;
+    ok(vp.length === 1 && vp[0].moment === "j" && vp[0].motif === "Maladie" && !vp[0].vu, "le parent voit son signalement, pas encore vu");
+    ok((await appel(autre, `/api/parents/classe/clParent1/absences?date=${jeudi}`)).s === 404, "un autre enseignant ne voit pas les signalements");
+    ok((await appel(par, `/api/parents/classe/clParent1/absences?date=${jeudi}`)).s === 404, "le parent ne voit pas la liste de la classe");
+    const va = await appel(ens, `/api/parents/classe/clParent1/absences?date=${jeudi}`);
+    ok(va.s === 200 && va.j.absences.length === 1 && va.j.absences[0].eleveId === "e1" && va.j.absences[0].parent === "KOUADIO Jeanne" && va.j.absences[0].motif === "Maladie", "l'enseignant voit l'absence signalée ce jour-là (élève, parent, motif)");
+    ok((await appel(ens, `/api/parents/classe/clParent1/absences?date=${mercredi}`)).j.absences.length === 0, "rien un autre jour");
+    ok((await appel(ens, `/api/parents/classe/clParent1/absences`, "POST", { id: va.j.absences[0].id })).s === 200, "l'enseignant la reporte dans son appel");
+    ok((await appel(par, `/api/parents/enfant/${lid}`)).j.signalements[0].vu, "le parent voit « Vu par l'enseignant »");
+    ok((await appel(par, `${url}?date=${jeudi}`, "DELETE")).s === 409 && (await appel(par, url, "POST", { date: jeudi, moment: "m", motif: "Autre" })).s === 409, "après lecture : ni annulation ni changement");
+    const vendredi = jour(5);
+    await appel(par, url, "POST", { date: vendredi, moment: "a", motif: "Voyage" });
+    ok((await appel(par, `${url}?date=${vendredi}`, "DELETE")).s === 200 && (await appel(ens, `/api/parents/classe/clParent1/absences?date=${vendredi}`)).j.absences.length === 0, "avant lecture : le parent peut annuler");
+  }
+
   section("Droit payant");
   sql(`UPDATE users SET essai_fin = ${now - J} WHERE id = 'dev:7'`);
   const e4 = await appel(par, `/api/parents/enfant/${lid}`);

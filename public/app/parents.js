@@ -107,10 +107,45 @@ async function renderEnfant(id, ym) {
       <table class="tbl" style="width:100%;margin-top:8px"><tbody>${v.notes.map((n) => `<tr><td>${esc(pMatiere(n))}</td><td style="text-align:right"><b>${pNote(n.note)}</b> / ${n.max}</td></tr>`).join("")}</tbody></table>`}
     </section>`).join("")
     : `<section class="card"><h2>Notes</h2><p class="muted" style="margin-top:6px">L’enseignant n’a pas encore publié de résultats. Ils apparaîtront ici après chaque évaluation.</p></section>`;
-  $("#enfant").innerHTML = `${tete}${presences}${evals}
+  // Signaler une absence à l'enseignant (il la voit dans son appel du jour)
+  const PM = { j: "toute la journée", m: "le matin", a: "l’après-midi" };
+  const jourFr = (iso) => { const [a, m, j] = iso.split("-").map(Number); return new Date(Date.UTC(a, m - 1, j)).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }); };
+  const auj = r.aujourdhui || new Date().toISOString().slice(0, 10), dec = (n) => new Date(Date.parse(auj + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+  const sigs = (r.signalements || []).map((x) => `<li style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line, #E3E6F0)"><span class="grow"><b>${esc(jourFr(x.date))}</b>, ${PM[x.moment] || ""} : ${esc(x.motif)}<br>
+      <span class="muted small">${x.vu ? "✓ Vu par l’enseignant" : "Envoyé à l’enseignant"}</span></span>${x.vu ? "" : `<button class="btn btn-text danger btn-sm" data-annuler="${esc(x.date)}">Annuler</button>`}</li>`).join("");
+  const absence = `<section class="card no-print" id="carteAbsence"><div class="card-head"><span class="badge mango">${ic("cal")}</span><h2>Signaler une absence</h2></div>
+    <p class="muted small" style="margin-bottom:10px">Votre enfant ne viendra pas à l’école ? Prévenez l’enseignant : il le verra dans son appel du jour.</p>
+    ${sigs ? `<ul style="list-style:none;margin:0 0 12px;padding:0">${sigs}</ul>` : ""}
+    <form id="fAbsence" novalidate>
+      <label class="field"><span>Jour de l’absence</span><input class="input" type="date" name="date" value="${auj}" min="${dec(-7)}" max="${dec(30)}" required></label>
+      <label class="field"><span>Moment</span><select class="input" name="moment"><option value="j">Toute la journée</option><option value="m">Le matin</option><option value="a">L’après-midi</option></select></label>
+      <label class="field"><span>Motif</span><input class="input" name="motif" maxlength="60" placeholder="Ex. Maladie, rendez-vous chez le médecin" required></label>
+      <button class="btn btn-accent btn-block" type="submit">${ic("bulle")} Envoyer à l’enseignant</button>
+    </form></section>`;
+  $("#enfant").innerHTML = `${tete}${absence}${presences}${evals}
     <button class="btn btn-ghost btn-block no-print" id="imprimerEnfant" style="margin-top:8px">${ic("print")} Imprimer cette page</button>
     <p class="muted small" style="margin-top:12px">Une question sur les notes ou les absences ? Adressez-vous à l’enseignant de votre enfant.</p>`;
   $("#imprimerEnfant").onclick = () => { document.body.classList.add("print-mode"); window.print(); setTimeout(() => document.body.classList.remove("print-mode"), 500); };
+  const f = $("#fAbsence");
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    f.querySelectorAll(".err").forEach((x) => x.remove()); f.querySelectorAll(".field-err").forEach((x) => x.classList.remove("field-err"));
+    const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
+    try {
+      await api(`/api/parents/enfant/${id}/absences`, { method: "POST", body: JSON.stringify({ date: f.date.value, moment: f.moment.value, motif: f.motif.value }) });
+      toast("Absence envoyée à l’enseignant."); renderEnfant(id, ym);
+    } catch (e) {
+      btn.disabled = false;
+      const er = (e.data && e.data.erreurs) || {};
+      for (const [k, m] of Object.entries(er)) { const el = f[k]; if (el) { el.closest(".field").classList.add("field-err"); el.insertAdjacentHTML("afterend", `<span class="err small">${esc(m)}</span>`); } }
+      if (!Object.keys(er).length) toast(e.message || "Envoi impossible. Réessayez.");
+    }
+  };
+  document.querySelectorAll("[data-annuler]").forEach((b) => (b.onclick = async () => {
+    if (!confirm("Annuler ce signalement ?")) return;
+    try { await api(`/api/parents/enfant/${id}/absences?date=${encodeURIComponent(b.dataset.annuler)}`, { method: "DELETE" }); toast("Signalement annulé."); renderEnfant(id, ym); }
+    catch (e) { toast(e.message || "Réessayez."); }
+  }));
 }
 
 // ---------- Parent : formule « Suivi parent » ----------

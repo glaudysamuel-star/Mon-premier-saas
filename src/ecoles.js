@@ -122,6 +122,7 @@ export function opsSuppressionEcole(env, userId) {
     env.DB.prepare(`DELETE FROM ecoles WHERE directeur_id = ?`).bind(userId),
     env.DB.prepare(`DELETE FROM membres WHERE user_id = ?`).bind(userId),
     // Espace Parents (src/parents.js) : ses liens de parent et les codes de ses classes
+    env.DB.prepare(`DELETE FROM absences_parents WHERE lien_id IN (SELECT id FROM liens_parents WHERE parent_id = ?) OR classe_id IN (SELECT id FROM classes WHERE user_id = ?)`).bind(userId, userId),
     env.DB.prepare(`DELETE FROM liens_parents WHERE parent_id = ? OR classe_id IN (SELECT id FROM classes WHERE user_id = ?)`).bind(userId, userId),
     env.DB.prepare(`DELETE FROM codes_parents WHERE enseignant_id = ?`).bind(userId),
   ];

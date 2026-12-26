@@ -90,6 +90,35 @@ function prCalcul(d, ym) {
 const prPct = (x) => (x == null ? "—" : String(x).replace(".", ",") + " %");
 
 // ---------- Écran : faire l'appel ----------
+// Absences signalées par les parents pour ce jour (espace Parents) : l'enseignant les reporte d'un geste dans l'appel
+const PR_MOMENTS = { j: "toute la journée", m: "le matin", a: "l’après-midi" };
+async function prSignalements(id, date, type) {
+  if (!navigator.onLine) return;
+  let r; try { r = await api(`/api/parents/classe/${id}/absences?date=${date}`); } catch { return; }
+  const zone = $("#prParents"), c = state.store.classes[id];
+  if (!zone || !c || !r.absences || !r.absences.length) return;
+  const el = (k) => prEleves(c.data).find((x) => x.id === k);
+  const liste = r.absences.filter((a) => el(a.eleveId));
+  if (!liste.length) return;
+  const dejaNote = (a) => { const v = ((prMoisLu(c.data, date.slice(0, 7)).abs || {})[a.eleveId] || {})[Number(date.slice(8))] || "";
+    return a.moment === "j" ? v === "j" || (type === "m" && v === "m") : v === "j" || v === a.moment; };
+  zone.innerHTML = `<div class="alert alert-info" style="margin:0 0 10px"><b>${liste.length === 1 ? "Un parent a signalé une absence" : `${liste.length} parents ont signalé une absence`}</b>
+    <ul style="list-style:none;margin:8px 0 0;padding:0">${liste.map((a) => `<li style="display:flex;gap:8px;align-items:center;padding:6px 0">
+      <span class="grow"><b>${esc(el(a.eleveId).nom)}</b>, ${PR_MOMENTS[a.moment] || ""} : ${esc(a.motif)}<br><span class="muted small">Signalé par ${esc(a.parent)}${a.lien === "mere" ? " (mère)" : a.lien === "pere" ? " (père)" : a.lien === "tuteur" ? " (tuteur)" : ""}</span></span>
+      ${dejaNote(a) ? `<span class="small">✓ Noté</span>` : `<button class="btn btn-primary btn-sm" data-sig="${esc(a.id)}">Marquer absent</button>`}</li>`).join("")}</ul></div>`;
+  zone.querySelectorAll("[data-sig]").forEach((b) => (b.onclick = () => {
+    const a = liste.find((x) => x.id === b.dataset.sig); if (!a) return;
+    const ym = date.slice(0, 7), j = Number(date.slice(8));
+    update(id, (dd) => {
+      const m = prMois(presencesDe(dd), ym), ab = m.abs[a.eleveId] || (m.abs[a.eleveId] = {});
+      ab[j] = type === "m" ? "m" : a.moment === "j" ? "j" : (ab[j] && ab[j] !== a.moment) ? "j" : a.moment;
+      if (!m.motifs[a.eleveId]) m.motifs[a.eleveId] = String(a.motif).slice(0, PR_MOTIF_MAX);
+    });
+    api(`/api/parents/classe/${id}/absences`, { method: "POST", body: JSON.stringify({ id: a.id }) }).catch(() => {});
+    renderPresences(id, date);
+  }));
+}
+
 function renderPresences(id, date) {
   const c = state.store.classes[id];
   if (!c || c.deleted) { location.hash = "#/"; return; }
@@ -127,6 +156,7 @@ function renderPresences(id, date) {
         <select class="input" id="prType">${Object.entries(PR_TYPES).map(([k, v]) => `<option value="${k}"${k === type ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       ${!prDemi(type) ? `<div class="alert alert-info" style="margin:0">Pas de classe ce jour. Changez ci-dessus s’il y a eu classe (rattrapage).</div>`
         : `<p class="muted small" style="margin:0 0 8px">Tous les élèves sont présents au départ. Touchez <b>Matin</b> ou <b>Après-midi</b> pour marquer un absent.</p>
+          <div id="prParents"></div>
           <div class="pr-resume"><span>Absents le matin : <b class="num">${nAbs("m")}</b></span>${type === "j" ? `<span>l’après-midi : <b class="num">${nAbs("a")}</b></span>` : ""}</div>
           <ol class="pr-liste">${eleves.map(ligne).join("")}</ol>`}
     </section>
@@ -152,6 +182,7 @@ function renderPresences(id, date) {
         <select class="input" data-w="${w}">${Object.entries(PR_TYPES).map(([k, v]) => `<option value="${k}"${(sem[w] || "") === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>`).join("")}
     </details>`);
 
+  if (prDemi(type)) prSignalements(id, date, type);
   $("#prType").onchange = (ev) => {
     const v = ev.target.value;
     update(id, (dd) => { const m = prMois(presencesDe(dd), ym); const habituel = (dd.presences.semaine[ws] in PR_TYPES) ? dd.presences.semaine[ws] : "";
