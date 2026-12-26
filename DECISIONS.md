@@ -735,3 +735,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## 25/12/2026 — Rappel WhatsApp aux parents
 - Modèle `wa.modele.fin_parent` ({{1}} = nom) : 2 jours avant la fin du suivi (mois payé ou essai), tâche planifiée, 8 h–19 h, une fois par date de fin, parents ayant accepté les messages et suivant au moins un enfant.
 - Les relances « essai » des enseignants et le message de bienvenue ne partent plus aux parents (textes faits pour les enseignants).
+
+## 26/12/2026 — Compétence et Thème sur la fiche de leçon APC
+- Demande du propriétaire : l'en-tête de la fiche APC n'avait ni « Compétence » ni « Thème ». Ajout des deux champs (saisis par l'enseignant : les progressions officielles de Fichéo ne donnent que la leçon de la semaine), repris de la fiche précédente de la même discipline.
+- Fiche imprimée : Compétence, Thème, Leçon, Séance (avec Date, Niveau, Semaine, Durée), puis Matériel et Documentation sur toute la largeur.
+- L'aide IA reçoit la compétence et le thème (APC) ; le support reste réservé aux fiches PNAPAS. Rien ne dépend de l'essai : seule l'aide IA est réservée aux abonnés.
+
+## 26/12/2026 — Envoyer le code parent sur WhatsApp
+- Sous chaque code de « Codes des parents » : bouton « Envoyer sur WhatsApp » (lien wa.me avec le message prêt : lien de l'app, profil « Parent d'élève », code). L'enseignant choisit le contact dans WhatsApp : Fichéo ne connaît pas le numéro du parent.

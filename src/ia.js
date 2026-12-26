@@ -21,7 +21,7 @@ export const IA_DISCIPLINES = {
   poesie: "Poésie", lecture: "Lecture", eo: "Expression orale", ee: "Expression écrite", et1: "Exploitation de texte 1",
   et2: "Exploitation de texte 2", ecriture: "Écriture", sciences: "Sciences", hg: "Histoire-géographie", edhc: "EDHC", aec: "AEC", maths: "Mathématiques", eps: "EPS",
 };
-const LIM = { theme: 120, support: 200, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
+const LIM = { competence: 200, theme: 120, support: 200, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
 const HAB_MAX = 8, DER_MAX = 15;
 
 // Texte d'une entrée : une ligne, sans caractères de contrôle, raccourci
@@ -45,7 +45,9 @@ export function lireDemande(b) {
   const volet = VOLETS[discipline] && VOLETS[discipline].includes(b.volet) ? b.volet : "";
   const d = { niveau, discipline, modele, volet };
   for (const k of ["lecon", "seance", "materiel", "documentation", "duree"]) d[k] = ligne(b[k], LIM[k]);
-  for (const k of ["theme", "support"]) d[k] = modele === "pnapas" ? ligne(b[k], LIM[k]) : "";
+  d.theme = ligne(b.theme, LIM.theme);
+  d.support = modele === "pnapas" ? ligne(b.support, LIM.support) : "";
+  d.competence = modele === "pnapas" ? "" : ligne(b.competence, LIM.competence);
   if (d.lecon.length < 3) return { erreur: "Écrivez d'abord la leçon." };
   const s = Number(b.semaine);
   d.semaine = Number.isInteger(s) && s >= 1 && s <= 32 ? s : null;
@@ -127,6 +129,7 @@ function message(d) {
     pn ? `Modèle : fiche pratique PNAPAS de ${IA_DISCIPLINES[d.discipline].toLowerCase()}` : "Modèle : fiche de leçon APC",
     `Niveau : ${d.niveau}`,
     `Discipline : ${IA_DISCIPLINES[d.discipline]}${d.volet ? ` (séance de ${d.volet} seulement)` : ""}`,
+    d.competence ? `Compétence : ${d.competence}` : null,
     d.theme ? `Thème : ${d.theme}` : null,
     pn ? `Séquence : ${d.lecon}` : `Leçon : ${d.lecon}`,
     d.seance ? `Séance : ${d.seance}` : "Séance : non précisée",

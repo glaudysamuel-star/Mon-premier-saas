@@ -138,7 +138,12 @@ function module() {
     await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon"); await p.click("#newLecon"); await p.waitForSelector("#lcDisc");
     const optsCp = await p.$$eval("#lcDisc option", (o) => o.map((x) => x.value));
     ok(optsCp.includes("lecture") && optsCp.includes("maths") && !optsCp.includes("ecriture") && ["edhc", "aec", "eps"].every((k) => optsCp.includes(k)), "fiche de leçon APC en CP1 : le français (lecture-écriture…), les maths, EDHC, AEC, EPS (pas d'écriture à part)" + " [" + optsCp.join() + "]");
-    ok(!(await p.$('[data-k="theme"]')) && /Leçon/.test(await p.textContent("#lcv")), "fiche APC : pas de champ Thème, case « Leçon »");
+    ok(await p.$('[data-k="competence"]') && await p.$('[data-k="theme"]') && !(await p.$('[data-k="support"]')) && /Leçon/.test(await p.textContent("#lcv")), "fiche APC : champs Compétence et Thème, case « Leçon » (pas de Support)");
+    await p.fill('[data-k="competence"]', "Compétence 2"); await p.fill('[data-k="theme"]', "Le corps humain"); await sleep(300);
+    { await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon"); await p.$eval("#newLecon", (b) => b.click()); await p.waitForSelector("#lcDisc");
+      ok(await p.inputValue('[data-k="competence"]') === "Compétence 2" && await p.inputValue('[data-k="theme"]') === "Le corps humain", "fiche APC suivante : compétence et thème repris");
+      await p.goto(p.url() + "/fiche"); await p.waitForSelector(".lc-head");
+      ok(/Compétence\s*Compétence 2/.test(await p.textContent(".lc-head:not(.lc-ident)")) && /Thème\s*Le corps humain/.test(await p.textContent(".lc-head:not(.lc-ident)")), "fiche APC imprimée : lignes Compétence et Thème") }
     await p.goto(`${B}/app/#/classe/${idCp}/pnapas`); await p.waitForSelector("#newLecon");
     ok(/Fiches pratiques PNAPAS/.test(await p.textContent("h1")) && !(await p.$("#view a.class-card")), "liste PNAPAS : séparée (la fiche APC n'y est pas)");
     await p.click("#newLecon"); await p.waitForSelector("#lcDisc");
@@ -152,7 +157,7 @@ function module() {
     const tPn = await p.textContent("#fiche");
     ok(/FICHE PRATIQUE PNAPAS/.test(tPn) && /Thème/.test(tPn) && /Les lieux de vie/.test(tPn) && /Séquence/.test(tPn) && /Fiche N°/.test(tPn) && !/Séance/.test(await p.textContent(".lc-head:not(.lc-ident)")) && /DRENA/.test(tPn) && /IEPP/.test(tPn) && /École/.test(tPn) && /Enseignant\(e\)/.test(tPn) && /CONTENUS/.test(tPn) && /APPRENANT\.E\.S/.test(tPn) && /Mise en situation : Une situation écrite/.test(tPn) && !/Situation d’apprentissage/.test(tPn), "fiche PNAPAS à imprimer : DRENA, IEPP, école et enseignant en tête ; pas de ligne Séance ; en-tête PNAPAS (Thème, Séquence, Fiche N°), Contenus, « Mise en situation », apprenant.e.s");
     await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon");
-    ok(!/Les lieux de vie/.test(await p.textContent("#view")) && (await p.$$("#view a.class-card")).length === 1, "liste APC : la fiche PNAPAS n'y est pas");
+    ok(!/Les lieux de vie/.test(await p.textContent("#view")) && (await p.$$("#view a.class-card")).length === 2, "liste APC (2 fiches APC) : la fiche PNAPAS n'y est pas");
     await p.goto(`${B}/app/#/classe/${idSans}/lecons`); await p.waitForSelector(".alert");
     ok(/Indiquez d’abord le niveau/.test(await p.textContent(".alert")), "classe sans niveau : message clair");
     sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:2'`);

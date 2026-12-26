@@ -36,7 +36,7 @@ const lcMatieres = (niv) => {
 const lcMatieresDe = (niv, m) => (m === "pnapas" ? (lcCpCe(niv) ? lcMatieres(niv).filter(([k]) => LC_PNAPAS.includes(k)) : []) : rpMatieres(niv));
 const LC_MAX = 120; // fiches par classe (le document de la classe reste léger)
 const LC_HAB_MAX = 8, LC_DER_MAX = 15;
-const LC_LIM = { theme: 120, support: 200, ficheNo: 10, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
+const LC_LIM = { competence: 200, theme: 120, support: 200, ficheNo: 10, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
 const LC_DOC_DEF = "Guide pédagogique";
 const LC_PHASES = ["Présentation", "Développement", "Évaluation"];
 const LC_STRAT = ["TC", "TI", "TG", "TPE"];
@@ -131,7 +131,8 @@ function nouvelleLecon(id, modele) {
     id: uid(), creeLe: Date.now(), modele, discipline, date: lcAujourdhui(), semaine: null, semaineAuto: true, lecon: "", leconAuto: true,
     seance: "", seanceAuto: true, materiel: "", materielAuto: true, documentation: prec?.documentation || LC_DOC_DEF,
     duree: prec?.duree || (pn ? LC_DUREE_PN[discipline] || "30 min" : ""),
-    ...(pn ? { theme: prec?.theme || "", support: "", ficheNo: "" } : {}),
+    // APC : compétence et thème repris de la fiche précédente de la même discipline (demande du propriétaire, 26/12/2026)
+    ...(pn ? { theme: prec?.theme || "", support: "", ficheNo: "" } : { competence: prec?.competence || "", theme: prec?.theme || "" }),
     habiletes: [0, 1, 2].map(() => ({ h: "", c: "" })), situation: "",
     deroulement: LC_PHASES.map((phase) => ({ phase, ens: "", strat: "", elev: "" })),
   };
@@ -193,7 +194,7 @@ function renderLecon(id, lid) {
     <div class="page-head"><div><h1 id="lcTitre"></h1><p class="muted" id="lcSous"></p></div></div>
     <section class="card">
       <div class="card-head"><span class="badge">${ic("school")}</span><h2>${pn ? "En-tête de la fiche pratique PNAPAS" : "En-tête de la fiche de leçon APC"}</h2></div>
-      ${pn ? champ("theme", "Thème", "Ex. Les lieux de vie et la vie culturelle") : ""}
+      ${pn ? champ("theme", "Thème", "Ex. Les lieux de vie et la vie culturelle") : champ("competence", "Compétence", "Ex. Compétence 1") + champ("theme", "Thème", "Ex. Le corps humain")}
       <div class="grid2">
         <label class="field"><span>Discipline</span><select class="input" id="lcDisc">${mats.map(([k, l]) => `<option value="${k}"${f.discipline === k ? " selected" : ""}>${lcMinus(l)}</option>`).join("")}</select></label>
         <div class="field" id="lcVoletC"><span>${pn ? "Séquence de" : "Séance de"}</span><button type="button" class="input lc-volet-b" id="lcVoletB"></button></div>
@@ -266,8 +267,9 @@ function renderLecon(id, lid) {
   };
   $("#lcVoletB").onclick = choixVolet;
   $("#lcDisc").onchange = (e) => {
-    save((x) => { x.discipline = e.target.value; x.volet = ""; const p = lcPrec(c.data, x.discipline, lid, modele); if (!x.duree && p?.duree) x.duree = p.duree; });
-    const du = view.querySelector('[data-k="duree"]'); if (du) du.value = fiche().duree;
+    save((x) => { x.discipline = e.target.value; x.volet = ""; const p = lcPrec(c.data, x.discipline, lid, modele); if (!x.duree && p?.duree) x.duree = p.duree;
+      if (!pn && p) { if (!x.competence && p.competence) x.competence = p.competence; if (!x.theme && p.theme) x.theme = p.theme; } });
+    for (const k of ["duree", "competence", "theme"]) { const el = view.querySelector(`[data-k="${k}"]`); if (el) el.value = fiche()[k] || ""; }
     maj(); choixVolet();
   };
   $("#lcDate").onchange = (e) => {
@@ -346,7 +348,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
     const b = $("#lcIABtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
     $("#lcIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
     try {
-      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), theme: x.theme || "", support: x.support || "", lecon, seance: modele === "pnapas" ? "" : lcSeance(c0().data, x), materiel: lcMateriel(x),
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), competence: x.competence || "", theme: x.theme || "", support: x.support || "", lecon, seance: modele === "pnapas" ? "" : lcSeance(c0().data, x), materiel: lcMateriel(x),
         documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
       save((y) => { y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement; });
@@ -401,10 +403,12 @@ function ficheLecon(d, f) {
       <thead><tr><th>PHASES DIDACTIQUES / ÉTAPES</th><th>ACTIVITÉS DE L’ENSEIGNANT.E</th><th>STRAT. PÉD.</th><th>ACTIVITÉS DES APPRENANT.E.S</th></tr></thead><tbody>${ders}</tbody></table>`
     : `${titre}
     <table class="lc-head"><colgroup><col style="width:24%"><col style="width:44%"><col style="width:3%"><col style="width:13%"><col style="width:16%"></colgroup>
-      <tr>${l("Leçon", t(lcLecon(d, f)))}<td class="lc-gris" rowspan="4"></td>${l("Date", dateFr(f.date))}</tr>
-      <tr>${l("Séance", t(lcSeance(d, f)))}${l("Niveau", esc(niv))}</tr>
-      <tr>${l("Matériel", t(lcMateriel(f)))}${l("Semaine", sem)}</tr>
-      <tr>${l("Documentation", t(f.documentation))}${l("Durée", t(f.duree))}</tr></table>
+      <tr>${l("Compétence", t(f.competence))}<td class="lc-gris" rowspan="4"></td>${l("Date", dateFr(f.date))}</tr>
+      <tr>${l("Thème", t(f.theme))}${l("Niveau", esc(niv))}</tr>
+      <tr>${l("Leçon", t(lcLecon(d, f)))}${l("Semaine", sem)}</tr>
+      <tr>${l("Séance", t(lcSeance(d, f)))}${l("Durée", t(f.duree))}</tr>
+      <tr><th>Matériel</th><td colspan="4">${t(lcMateriel(f))}</td></tr>
+      <tr><th>Documentation</th><td colspan="4">${t(f.documentation)}</td></tr></table>
     <h2 class="lc-h">Tableau des habiletés et des contenus</h2>
     <table class="lc-t"><colgroup><col style="width:18%"><col></colgroup><thead><tr><th>Habiletés</th><th>Contenus</th></tr></thead><tbody>${habs}</tbody></table>
     <p class="lc-sit"><b>${lcSitLabel(false, f.discipline)} :</b> ${t(f.situation)}</p>
