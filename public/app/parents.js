@@ -40,7 +40,7 @@ async function renderParentAccueil() {
       : `<a class="alert alert-warning" href="#/abonnement" style="display:block;text-decoration:none"><b>Votre essai gratuit est terminé.</b> Touchez ici pour continuer à suivre vos enfants.</a>`;
     const cartes = r.enfants.map((e) => e.statut === "accepte"
       ? `<a class="card class-card" href="#/enfant/${esc(e.id)}"><span class="badge mango">${ic("users")}</span><span class="grow"><h2>${esc(e.nom)}</h2><span class="muted">${esc(e.classe)}${e.enseignant ? " · " + esc(e.enseignant) : ""}</span></span>${ic("chev", "ic chev")}</a>`
-      : e.statut === "attente" ? `<div class="card class-card"><span class="badge">${ic("clock")}</span><span class="grow"><h2>Demande envoyée</h2><span class="muted">L’enseignant doit accepter votre demande. Vous pourrez ensuite suivre votre enfant ici.</span></span></div>`
+      : e.statut === "attente" ? `<div class="card class-card"><span class="badge">${ic("dots")}</span><span class="grow"><h2>Demande envoyée</h2><span class="muted">L’enseignant doit accepter votre demande. Vous pourrez ensuite suivre votre enfant ici.</span></span></div>`
       : `<div class="card class-card"><span class="badge">${ic("users")}</span><span class="grow"><h2>Enfant introuvable</h2><span class="muted">La classe a changé. Demandez un nouveau code à l’enseignant.</span></span><button class="btn btn-text btn-sm danger" data-retirer="${esc(e.id)}">Retirer</button></div>`).join("");
     $("#enfants").innerHTML = `${droit}${cartes || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Ajoutez votre enfant</h2>
       <p style="margin-top:6px">Demandez à l’enseignant de votre enfant son <b>code parent</b> (il commence par PA-). Avec ce code, vous verrez ses absences et ses notes.</p></div>`}
@@ -185,6 +185,15 @@ async function renderParentsClasse(id) {
   }
 }
 
+// Message WhatsApp de l'enseignant au parent (le parent choisit le contact dans WhatsApp : Fichéo ne connaît pas son numéro)
+const messageCodeParent = (nom, classe, lien, code) => `Bonjour 👋 Vous pouvez suivre les absences et les notes de votre enfant ${nom}${classe ? " (" + classe + ")" : ""} sur votre téléphone, avec Fichéo.
+
+1. Touchez ce lien : ${lien} et connectez-vous avec votre compte Google.
+2. Choisissez « Parent d’élève ».
+3. Touchez « Ajouter un enfant » et tapez le code : ${code}
+
+Je validerai votre demande.`;
+
 async function renderCodesParents(id) {
   const c = state.store.classes[id];
   if (!c || c.deleted) { location.hash = "#/"; return; }
@@ -195,10 +204,12 @@ async function renderCodesParents(id) {
   try { r = await api(`/api/parents/classe/${id}/codes`, { method: "POST" }); } catch (e) { $("#codesParents").innerHTML = `<div class="alert alert-error">${esc(e.message || "Réessayez.")}</div>`; return; }
   const el = (d.eleves || []).filter((x) => String(x.nom || "").trim() && r.codes[x.id]);
   const lien = `${location.origin}/app/`;
-  $("#codesParents").innerHTML = `<div class="no-print"><h1>Codes des parents</h1><p class="muted">${el.length} code(s). Imprimez, découpez et donnez chaque papier à l’élève pour ses parents.</p>
+  $("#codesParents").innerHTML = `<div class="no-print"><h1>Codes des parents</h1><p class="muted">${el.length} code(s). Envoyez chaque code au parent sur WhatsApp, ou imprimez, découpez et donnez le papier à l’élève.</p>
       <button class="btn btn-accent btn-block" id="imprimerCodes" style="margin:12px 0">${ic("print")} Imprimer les codes</button></div>
     <div class="codes-parents">${el.map((e) => `<div class="code-parent"><b>Fichéo · Suivi de votre enfant</b><br>Élève : <b>${esc(e.nom)}</b> · ${esc(d.classe || "")}<br>
       1. Ouvrez ${esc(lien)} et connectez-vous avec Google.<br>2. Choisissez « Parent d’élève ».<br>3. Touchez « Ajouter un enfant » et tapez le code :
-      <div class="code-parent-code">${esc(r.codes[e.id])}</div></div>`).join("")}</div>`;
+      <div class="code-parent-code">${esc(r.codes[e.id])}</div>
+      <a class="btn btn-primary btn-block btn-sm no-print" style="margin-top:8px" target="_blank" rel="noopener" data-wa-code="${esc(e.id)}"
+        href="https://wa.me/?text=${encodeURIComponent(messageCodeParent(e.nom, d.classe, lien, r.codes[e.id]))}">${ic("wa")} Envoyer sur WhatsApp</a></div>`).join("")}</div>`;
   $("#imprimerCodes").onclick = () => { document.body.classList.add("print-mode"); window.print(); setTimeout(() => document.body.classList.remove("print-mode"), 500); };
 }
