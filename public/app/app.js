@@ -815,6 +815,25 @@ const detailOffre = (o, finAnnee) => o.type === "carnet"
   : o.type === "lecon_unite" ? `${o.fiches > 1 ? `${o.fiches} fiches de leçon` : "Une fiche de leçon"} à imprimer quand vous voulez, valable 12 mois. Elle se réimprime gratuitement pendant 7 jours.`
   : `${o.jours} jours d’impression illimitée`;
 const prixTexte = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0F"; // 10 000 F, espaces insécables
+// Ce que Fichéo fait pour l'enseignant, dit simplement en haut de la page des formules (demande du propriétaire, 26/12/2026)
+const atoutsFicheo = () => (estBf() ? [
+  ["📋", "Votre liste de classe", "photographiez la liste écrite à la main : Fichéo l’écrit pour vous."],
+  ["📝", "Notes et moyennes", "les moyennes et les rangs se calculent tout seuls, et les fiches de résultats sont prêtes à imprimer."],
+  ["📶", "Même sans connexion", "vos classes restent sur le téléphone et sont sauvegardées dès que le réseau revient."],
+] : [
+  ["📋", "Votre liste de classe", "photographiez la liste écrite à la main : Fichéo l’écrit pour vous."],
+  ["✅", "L’appel du jour", "un toucher par absent ; le registre du mois se remplit et s’imprime."],
+  ["📝", "Notes, moyennes et rangs", "calculés tout seuls ; fiches de résultats et bulletins prêts, avec la photo de l’élève."],
+  ["📚", "Les fiches PNAPAS", "test ASER, plans de session, fiches de réflexion et fiches pratiques, au bon format."],
+  ["🗓️", "Les fiches de leçon APC", "l’en-tête se remplit d’après les progressions officielles de la semaine."],
+  ["📊", "Et aussi", "répartition mensuelle, tableau récapitulatif, journal de classe, groupes d’EPS, export Excel."],
+  ["👪", "Les parents", "ils suivent les absences et les notes de leur enfant, si vous le voulez."],
+  ["📶", "Même sans connexion", "vos classes restent sur le téléphone et sont sauvegardées dès que le réseau revient."],
+]);
+const carteAtouts = () => { const li = ([i, t, d]) => `<li style="display:flex;gap:10px;margin:0 0 10px"><span aria-hidden="true" style="font-size:1.3em;line-height:1.2">${i}</span><span><b>${t}</b> : ${d}</span></li>`, a = atoutsFicheo();
+  return `<section class="card" style="margin-bottom:14px"><h2>Ce que Fichéo fait pour vous</h2>
+  <ul style="list-style:none;margin:10px 0 0;padding:0">${a.slice(0, 4).map(li).join("")}</ul>
+  ${a.length > 4 ? `<details><summary class="btn btn-text btn-sm" style="padding-left:0">Voir tout ce que fait Fichéo</summary><ul style="list-style:none;margin:10px 0 0;padding:0">${a.slice(4).map(li).join("")}</ul></details>` : ""}</section>`; };
 function renderAbonnement(cible) {
   const s = statutAcces(), sl = statutAcces("lecon"), L = (state.acces && state.acces.lecons) || null, h = heureFiable();
   let choix = "annee", offres = OFFRES, ouvert = false;
@@ -823,6 +842,7 @@ function renderAbonnement(cible) {
       <span class="grow"><b>${esc(o.nom)}</b><span class="muted small">${detailOffre(o, finAnnee)}</span></span><span class="prix num">${o.prixNormal ? `<s class="muted">${prixTexte(o.prixNormal)}</s> ` : ""}${prixTexte(o.prix)}</span></button>`;
   setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes classes</a>
     <div class="page-head"><div><h1>Imprimez vos fiches</h1><p class="muted">Fiches de résultats, bilans, export Excel, fiches ASER, plans de session et fiches de réflexion, pour toutes vos classes.</p></div></div>
+    ${carteAtouts()}
     ${s.statut === "abonne" ? `<div class="alert alert-success"><b>${state.acces && state.acces.aVie ? "Accès à vie : toutes les fonctionnalités de Fichéo" : `Impression illimitée jusqu’au ${jourFr(s.fin)}`}</b> ${leconsAPart() && sl.statut !== "abonne" ? "Les fiches de leçon ont leur propre formule (ci-dessous). " : ""}Un nouvel achat de l’année scolaire part de cette date.</div>` : ""}
     ${s.fiches > 0 ? `<div class="alert alert-info"><b>${s.fiches} fiche${s.fiches > 1 ? "s" : ""} dans votre carnet</b> Valables jusqu’au ${jourFr(s.fichesJusqua)}. Un nouveau carnet s’ajoute à ces fiches.</div>` : ""}
     ${L && L.jusqua && h.now < L.jusqua ? `<div class="alert alert-success"><b>Fiches de leçon + IA jusqu’au ${jourFr(L.jusqua)}</b> Un nouveau mois part de cette date.</div>`

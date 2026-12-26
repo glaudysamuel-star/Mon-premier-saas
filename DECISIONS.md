@@ -749,3 +749,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Le serveur décide : lien accepté par l'enseignant, droit « parent » (essai ou Suivi parent), jour de classe de la classe (pas le mercredi par défaut, ni un jour marqué sans classe), entre il y a 7 jours et dans 30 jours, 20 envois par jour, 10 absences à venir au plus par enfant.
 - Appel du jour (enseignant, en ligne) : encadré « Un parent a signalé une absence » (élève, moment, motif, parent) et bouton « Marquer absent », qui coche l'absence et écrit le motif s'il n'y en a pas. L'enseignant reste maître du registre : rien n'est coché sans lui.
 - Une fois vue par l'enseignant, le parent ne peut plus annuler ni changer (il le prévient directement) ; avant, il peut annuler. Retirer le parent ou supprimer le compte efface ses signalements.
+
+## 26/12/2026 — Page des formules : « Ce que Fichéo fait pour vous »
+- Demande du propriétaire : mieux expliquer au client ce que fait Fichéo. En haut de la page des formules, une carte en phrases simples : liste de classe photographiée, appel du jour, notes, moyennes et rangs, fiches PNAPAS ; « Voir tout ce que fait Fichéo » ouvre le reste (fiches de leçon APC, répartition, récapitulatif, journal, EPS, export Excel, parents, sans connexion). Au Burkina : seulement liste, notes et moyennes, sans connexion.
+- Quatre points visibles seulement, pour que les formules restent proches du haut de l'écran sur téléphone.
