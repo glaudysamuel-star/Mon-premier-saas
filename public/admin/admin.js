@@ -345,10 +345,19 @@ const RELANCES_GROUPES = [
       msg: (x) => `${bonjour(x)} Votre compte Inspection est prêt. Ouvrez Fichéo et touchez « Mon inspection » : si vous êtes l'inspecteur, touchez « Créer l'inspection » ; si vous faites partie de l'équipe, tapez le code de votre inspection. Une question ? Répondez à ce message.` },
   } },
 ];
+// Compteur du jour (27/12/2026) : WhatsApp a limité le numéro du propriétaire pendant 24 h après trop de nouvelles discussions
+// ouvertes en peu de temps. Au-delà de 10 envois dans la journée, « Pause conseillée » et une confirmation avant chaque envoi.
+const LIMITE_RELANCES_JOUR = 10;
+const envoisDuJour = () => { const v = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}"), d = new Date(); d.setHours(0, 0, 0, 0);
+  return Object.values(v).filter((t) => t >= d.getTime()).length; };
+const bandeauEnvois = (n) => n >= LIMITE_RELANCES_JOUR
+  ? `<div class="alert alert-warning" id="envoisJour" style="margin:0 0 10px"><b>Pause conseillée : reprenez demain.</b> ${nombre(n)} relances envoyées aujourd'hui. Au-delà, WhatsApp peut limiter votre numéro pendant 24 heures.</div>`
+  : `<p class="small" id="envoisJour" style="margin-bottom:8px">Envois aujourd'hui : <b class="num">${nombre(n)} / ${LIMITE_RELANCES_JOUR}</b> · pas plus de ${LIMITE_RELANCES_JOUR} par jour, étalés dans la journée, pour protéger votre numéro.</p>`;
 function carteRelances(r) {
   const faits = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}");
   return `<div class="card" id="relances" style="margin-bottom:16px"><h2>📣 Relancer</h2>
     <p class="small muted" style="margin-bottom:8px">Choisissez un groupe, puis une liste. Touchez « WhatsApp » : le message est déjà écrit, vous n'avez qu'à l'envoyer.</p>
+    ${bandeauEnvois(envoisDuJour())}
     ${RELANCES_GROUPES.map((G) => { const listes = r[G.cle] || {}, total = Object.keys(G.listes).reduce((a, k) => a + (listes[k] || []).length, 0);
       return `<details data-rd="${G.cle}" style="border-top:1px solid #e3e6ef;padding:8px 0"><summary><b>${G.titre}</b> · <span class="num">${nombre(total)}</span> à relancer</summary>
       ${Object.entries(G.listes).map(([k, R]) => { const l = listes[k] || [], id = `${G.cle}.${k}`;
@@ -419,9 +428,11 @@ async function vueStatistiques(maj) {
         <tr><td><b>Total</b></td><td></td><td class="num"><b>${nombre(s.secteursAbonnes.reduce((a, x) => a + x.abonnes, 0))}</b></td><td class="num"><b>${nombre(s.secteursAbonnes.reduce((a, x) => a + x.n, 0))}</b></td><td></td></tr></tbody>`)
         + '<p class="small muted" style="margin-top:8px">Abonnés actifs aujourd\'hui (année scolaire ou accès à vie). Le secteur et l\'IEPP sont ceux écrits par l\'utilisateur dans son profil.</p>' : '<p class="muted">—</p>'}</div>`;
   ouverts.forEach((k) => { const x = main.querySelector(`details[data-rd="${k}"]`); if (x) x.open = true; });
-  main.querySelectorAll("[data-rdcle]").forEach((b) => b.addEventListener("click", () => {
+  main.querySelectorAll("[data-rdcle]").forEach((b) => b.addEventListener("click", (e) => {
+    if (envoisDuJour() >= LIMITE_RELANCES_JOUR && !confirm(`Vous avez déjà envoyé ${LIMITE_RELANCES_JOUR} relances aujourd'hui. WhatsApp risque de limiter votre numéro. Envoyer quand même ?`)) { e.preventDefault(); return; }
     const v = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}"); v[b.dataset.rdcle] = Date.now();
-    localStorage.setItem(CLE_RELANCES_DIR, JSON.stringify(v)); b.textContent = "✓ Envoyé"; }));
+    localStorage.setItem(CLE_RELANCES_DIR, JSON.stringify(v)); b.textContent = "✓ Envoyé";
+    const z = main.querySelector("#envoisJour"); if (z) z.outerHTML = bandeauEnvois(envoisDuJour()); }));
   minuteurStats = setTimeout(() => { if (/^#\/statistiques/.test(location.hash) && !document.hidden) vueStatistiques(true).catch(() => {}); else if (/^#\/statistiques/.test(location.hash)) minuteurStats = setTimeout(() => vueStatistiques(true).catch(() => {}), 30_000); }, 30_000);
 }
 

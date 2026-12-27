@@ -766,3 +766,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Maîtres : inscrit, rien payé en réel, pas d'accès en cours, pas suspendu (mêmes critères que les listes de l'écran Utilisateurs préparées par ailleurs). Message du Burkina adapté (notes et moyennes seulement) ; la mention du Cadeau de Noël disparaît seule après le 6 janvier et n'est pas proposée au Burkina.
 - Conseiller et inspecteur : « vide » = aucune école (ou aucun secteur) acceptée et aucune demande. Pour l'inspection, les demandes comptent les secteurs et les membres de l'équipe.
 - Nom `RELANCES_GROUPES` dans `public/admin/admin.js` : `RELANCES` est déjà pris par les listes de l'écran Utilisateurs.
+
+## 27/12/2026 — Relances : au plus 10 par jour (compteur et pause)
+- Le 27/12/2026, WhatsApp a limité le numéro du propriétaire pendant 24 h (« spam, message automatisé ou envoi groupé ») après de nombreuses relances envoyées en peu de temps depuis la carte « Relancer ».
+- La carte compte les envois du jour (heure du téléphone, gardé dans le navigateur) ; à 10 : « Pause conseillée : reprenez demain » et une confirmation avant chaque nouvel envoi (refus = rien n'est ouvert). Pas de blocage dur : le propriétaire reste libre.
+- Seuil choisi par prudence (demande du propriétaire) : WhatsApp ne publie pas de chiffre que nous ayons pu lire ; l'aide de WhatsApp n'est pas accessible depuis l'environnement de travail.
