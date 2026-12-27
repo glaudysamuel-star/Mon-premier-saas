@@ -304,26 +304,59 @@ async function vueVue() {
 
 // ---------- Statistiques (mises à jour toutes les 30 s tant que l'écran est ouvert) ----------
 let minuteurStats = null;
-// Listes de relance des directeurs (27/12/2026) : un bouton WhatsApp par directeur, avec un message adapté ; « Envoyé » est gardé sur ce téléphone
+// Relances (27/12/2026) : maîtres, directeurs, conseillers, inspecteurs. Un bouton WhatsApp par personne, avec un message adapté
+// à l'étape où elle s'est arrêtée ; « Envoyé » est gardé sur ce téléphone. Les listes viennent de /api/admin/statistiques (admin seulement).
 const CLE_RELANCES_DIR = "ficheo:admin:relances-directeurs";
-const RELANCES_DIR = {
-  attente: { titre: "Demandes à accepter", aide: "Des enseignants attendent l'accord du directeur.",
-    msg: (x) => `Bonjour ${x.directeur || ""}, c'est Fichéo 👋 ${x.attente} enseignant(s) de ${x.ecole} ont demandé à rejoindre votre école sur Fichéo. Ouvrez Fichéo, touchez « Mon école », puis « Accepter » devant chaque nom. Dès que 2 enseignants sont acceptés, le tableau de bord de votre école s'ouvre.` },
-  vides: { titre: "École sans enseignant", aide: "École créée, aucun enseignant ni demande.",
-    msg: (x) => `Bonjour ${x.directeur || ""}, c'est Fichéo 👋 Votre école ${x.ecole} est bien créée. Pour y ajouter vos enseignants : ouvrez « Mon école », touchez « Envoyer le lien sur WhatsApp », puis envoyez-le dans le groupe de vos enseignants. Dès que 2 enseignants vous ont rejoint, le tableau de bord de l'école s'ouvre.` },
-  sansEcole: { titre: "École pas encore créée", aide: "Directeur inscrit, école pas encore créée.",
-    msg: (x) => `Bonjour ${x.directeur || ""}, c'est Fichéo 👋 Votre compte directeur est prêt. Il reste à créer votre école : ouvrez Fichéo, touchez « Créer mon école », puis partagez son lien avec vos enseignants sur WhatsApp. Une question ? Répondez à ce message.` },
-};
-function relancesDirecteurs(r) {
+const bonjour = (x) => `Bonjour ${x.nom || ""}, c'est Fichéo 👋`;
+const PROMO_NOEL = Date.UTC(2027, 0, 7);
+const RELANCES = [
+  { cle: "maitres", titre: "Maîtres", listes: {
+    sans_eleves: { titre: "Classe sans élèves", aide: "Classe créée, aucun élève ajouté.",
+      msg: (x) => `${bonjour(x)} Votre classe est prête sur Fichéo, il ne manque que vos élèves. Le plus rapide : ouvrez votre classe et prenez en photo votre liste écrite à la main. Fichéo écrit tous les noms pour vous. Ensuite, les moyennes, les rangs et les fiches se font tout seuls.` },
+    sans_fiche: { titre: "Élèves sans fiche imprimée", aide: "Élèves ajoutés, aucune fiche imprimée.",
+      msg: (x) => x.pays === "BF"
+        ? `${bonjour(x)} Vos élèves sont bien enregistrés, bravo ! Ouvrez votre classe, touchez « Notes et moyennes » et saisissez les notes d'une composition : Fichéo calcule les moyennes et les rangs, et prépare la fiche de résultats à imprimer.`
+        : `${bonjour(x)} Vos élèves sont bien enregistrés, bravo ! Ouvrez votre classe et choisissez une fiche : registre d'appel, fiche de résultats, test ASER… Touchez « Imprimer ou enregistrer en PDF » : votre première fiche est prête en deux minutes.` },
+    fin_7j: { titre: "Essai qui finit dans 7 jours", aide: "Essai en cours, rien payé.",
+      msg: (x) => `${bonjour(x)} Votre essai gratuit se termine le ${new Date(x.fin).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. Vos classes, vos élèves et vos notes restent enregistrés.${x.pays !== "BF" && Date.now() < PROMO_NOEL ? " 🎁 Cadeau de Noël : jusqu'au 6 janvier, l'année scolaire est à prix réduit." : ""} Pour continuer à imprimer vos fiches, touchez « Voir les formules » dans Fichéo. Une question ? Répondez à ce message.` },
+  } },
+  { cle: "directeurs", titre: "Directeurs", listes: {
+    attente: { titre: "Demandes à accepter", aide: "Des enseignants attendent l'accord du directeur.",
+      msg: (x) => `${bonjour(x)} ${x.n} enseignant(s) de ${x.lieu} ont demandé à rejoindre votre école sur Fichéo. Ouvrez Fichéo, touchez « Mon école », puis « Accepter » devant chaque nom. Dès que 2 enseignants sont acceptés, le tableau de bord de votre école s'ouvre.` },
+    vides: { titre: "École sans enseignant", aide: "École créée, aucun enseignant ni demande.",
+      msg: (x) => `${bonjour(x)} Votre école ${x.lieu} est bien créée. Pour y ajouter vos enseignants : ouvrez « Mon école », touchez « Envoyer le lien sur WhatsApp », puis envoyez-le dans le groupe de vos enseignants. Dès que 2 enseignants vous ont rejoint, le tableau de bord de l'école s'ouvre.` },
+    sansEcole: { titre: "École pas encore créée", aide: "Directeur inscrit, école pas encore créée.",
+      msg: (x) => `${bonjour(x)} Votre compte directeur est prêt. Il reste à créer votre école : ouvrez Fichéo, touchez « Créer mon école », puis partagez son lien avec vos enseignants sur WhatsApp. Une question ? Répondez à ce message.` },
+  } },
+  { cle: "conseillers", titre: "Conseillers pédagogiques", listes: {
+    attente: { titre: "Demandes à accepter", aide: "Des écoles attendent l'accord du conseiller.",
+      msg: (x) => `${bonjour(x)} ${x.n} école(s) ont demandé à rejoindre votre secteur ${x.lieu} sur Fichéo. Ouvrez Fichéo, touchez « Mon secteur », puis « Accepter » devant chaque école. Les chiffres de vos écoles s'ouvrent quand 2 écoles vérifiées ont rejoint votre secteur.` },
+    vides: { titre: "Secteur sans école", aide: "Secteur créé, aucune école ni demande.",
+      msg: (x) => `${bonjour(x)} Votre secteur ${x.lieu} est bien créé sur Fichéo. Pour y rattacher vos écoles : ouvrez « Mon secteur », touchez « Envoyer le lien sur WhatsApp », puis envoyez-le à vos directeurs. Les chiffres s'ouvrent quand 2 écoles vérifiées vous ont rejoint.` },
+    sans: { titre: "Secteur pas encore créé", aide: "Conseiller inscrit, secteur pas encore créé.",
+      msg: (x) => `${bonjour(x)} Votre compte de conseiller pédagogique est prêt. Il reste à créer votre secteur : ouvrez Fichéo, touchez « Mon secteur », puis « Créer mon secteur », et partagez son lien avec vos directeurs sur WhatsApp. Une question ? Répondez à ce message.` },
+  } },
+  { cle: "inspecteurs", titre: "Inspecteurs (IEPP)", listes: {
+    attente: { titre: "Demandes à accepter", aide: "Des secteurs ou des membres de l'équipe attendent l'accord de l'inspecteur.",
+      msg: (x) => `${bonjour(x)} ${x.n} demande(s) attendent votre accord dans l'inspection ${x.lieu} sur Fichéo (secteurs de vos conseillers ou membres de votre équipe). Ouvrez Fichéo, touchez « Mon inspection », puis « Accepter » devant chaque demande.` },
+    vides: { titre: "Inspection sans secteur", aide: "Inspection créée, aucun secteur ni demande.",
+      msg: (x) => `${bonjour(x)} Votre inspection ${x.lieu} est bien créée sur Fichéo. Pour que vos conseillers pédagogiques la rejoignent : ouvrez « Mon inspection », touchez « Envoyer le code sur WhatsApp », puis envoyez-le à vos conseillers et à votre équipe.` },
+    sans: { titre: "Inspection pas encore créée ni rejointe", aide: "Compte Inspection inscrit, sans inspection.",
+      msg: (x) => `${bonjour(x)} Votre compte Inspection est prêt. Ouvrez Fichéo et touchez « Mon inspection » : si vous êtes l'inspecteur, touchez « Créer l'inspection » ; si vous faites partie de l'équipe, tapez le code de votre inspection. Une question ? Répondez à ce message.` },
+  } },
+];
+function carteRelances(r) {
   const faits = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}");
-  return `<h3 id="relancesDir" style="margin:14px 0 8px;scroll-margin-top:70px">Relancer les directeurs</h3>
-    <p class="small muted" style="margin-bottom:8px">Touchez « WhatsApp » : le message est déjà écrit, vous n'avez qu'à l'envoyer.</p>
-    ${Object.entries(RELANCES_DIR).map(([k, R]) => { const l = r[k] || [];
-      return `<details class="card" data-rd="${k}" style="margin:0 0 8px;padding:10px 12px"><summary><b>${R.titre}</b> · <span class="num">${nombre(l.length)}</span> <span class="small muted">${R.aide}</span></summary>
-        ${l.length ? `<ul class="lst" style="margin-top:8px">${l.map((x) => { const cle = `${k}:${x.id}`, fait = faits[cle];
-          return `<li style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span>${esc(x.directeur || "—")}${x.ecole ? `<br><span class="small muted">${esc(x.ecole)}${k === "attente" ? ` · ${nombre(x.attente)} demande(s)` : ""}</span>` : ""}</span>
+  return `<div class="card" id="relances" style="margin-bottom:16px"><h2>📣 Relancer</h2>
+    <p class="small muted" style="margin-bottom:8px">Choisissez un groupe, puis une liste. Touchez « WhatsApp » : le message est déjà écrit, vous n'avez qu'à l'envoyer.</p>
+    ${RELANCES.map((G) => { const listes = r[G.cle] || {}, total = Object.keys(G.listes).reduce((a, k) => a + (listes[k] || []).length, 0);
+      return `<details data-rd="${G.cle}" style="border-top:1px solid #e3e6ef;padding:8px 0"><summary><b>${G.titre}</b> · <span class="num">${nombre(total)}</span> à relancer</summary>
+      ${Object.entries(G.listes).map(([k, R]) => { const l = listes[k] || [], id = `${G.cle}.${k}`;
+        return `<details class="card" data-rd="${id}" style="margin:8px 0 0;padding:10px 12px"><summary><b>${R.titre}</b> · <span class="num">${nombre(l.length)}</span> <span class="small muted">${R.aide}</span></summary>
+        ${l.length ? `<ul class="lst" style="margin-top:8px">${l.map((x) => { const cle = G.cle === "directeurs" ? `${k}:${x.id}` : `${id}:${x.id}`, fait = faits[cle];
+          return `<li style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span>${esc(x.nom || "—")}${x.lieu || x.n ? `<br><span class="small muted">${esc(x.lieu || "")}${k === "attente" ? ` · ${nombre(x.n)} demande(s)` : ""}</span>` : ""}</span>
             ${x.whatsapp ? `<a class="btn btn-accent btn-sm" style="flex:none" data-rdcle="${esc(cle)}" target="_blank" rel="noopener" href="${esc(waUser(x.whatsapp))}?text=${encodeURIComponent(R.msg(x))}">${fait ? "✓ Envoyé" : "WhatsApp"}</a>` : '<span class="small muted">pas de numéro</span>'}</li>`; }).join("")}</ul>`
-          : '<p class="small muted" style="margin-top:8px">Personne dans cette liste.</p>'}</details>`; }).join("")}`;
+          : '<p class="small muted" style="margin-top:8px">Personne dans cette liste.</p>'}</details>`; }).join("")}</details>`; }).join("")}</div>`;
 }
 async function vueStatistiques(maj) {
   clearTimeout(minuteurStats);
@@ -339,8 +372,8 @@ async function vueStatistiques(maj) {
   const ens = s.types.filter((x) => x.profil === "enseignant"), dir = s.types.filter((x) => x.profil === "directeur");
   const ouverts = [...main.querySelectorAll("details[data-rd][open]")].map((x) => x.dataset.rd);
   main.innerHTML = `<h1>Statistiques</h1>
-    <button class="btn btn-accent btn-sm" type="button" id="allerRelancesDir" style="margin:0 0 10px">📣 Relancer les directeurs</button>
     <p class="muted" style="margin-bottom:16px">Comptes inscrits (inscription terminée). Mis à jour automatiquement toutes les 30 secondes · dernière mise à jour <b id="statsLe">${new Date(s.le).toLocaleTimeString("fr-FR")}</b>.</p>
+    ${s.relances ? carteRelances(s.relances) : ""}
     <div class="tuiles">
       ${tuile("Tous les utilisateurs", nombre(total))}
       ${Object.keys(NOMS).map((k) => tuile(NOMS[k], nombre(p[k]?.inscrits || 0), `${nombre(p[k]?.abonnes || 0)} abonné(s) · ${nombre(p[k]?.essais || 0)} en essai · +${p[k]?.nouveaux7 || 0} en 7 j`)).join("")}
@@ -366,7 +399,6 @@ async function vueStatistiques(maj) {
       ${d.top.length ? lignes(`<thead><tr><th>École</th><th>Directeur</th><th>DRENA / IEPP</th><th>Type</th><th class="num">Enseignants</th><th class="num">En attente</th></tr></thead><tbody>
         ${d.top.map((e) => `<tr><td>${esc(e.nom)}</td><td>${esc(e.directeur || "—")}</td><td>${esc([e.drena, e.iepp].filter(Boolean).join(" / ") || "—")}</td><td>${e.type === "prive" ? "Privée" : e.type === "public" ? "Publique" : "—"}</td><td class="num">${nombre(e.enseignants)}</td><td class="num">${nombre(e.attente)}</td></tr>`).join("")}</tbody>`)
         : '<p class="muted">Aucune école pour le moment.</p>'}
-      ${d.relances ? relancesDirecteurs(d.relances) : ""}
     </div>
     <div class="grille" style="margin-top:16px">
       <div class="card"><h2>Conseillers et inspections</h2><ul class="lst">
@@ -386,7 +418,6 @@ async function vueStatistiques(maj) {
         ${s.secteursAbonnes.map((x) => `<tr><td>${esc(x.secteur)}</td><td>${esc(x.iepp || "—")}</td><td class="num"><b>${nombre(x.abonnes)}</b></td><td class="num">${nombre(x.n)}</td><td class="num">${pct(x.abonnes, x.n)}</td></tr>`).join("")}
         <tr><td><b>Total</b></td><td></td><td class="num"><b>${nombre(s.secteursAbonnes.reduce((a, x) => a + x.abonnes, 0))}</b></td><td class="num"><b>${nombre(s.secteursAbonnes.reduce((a, x) => a + x.n, 0))}</b></td><td></td></tr></tbody>`)
         + '<p class="small muted" style="margin-top:8px">Abonnés actifs aujourd\'hui (année scolaire ou accès à vie). Le secteur et l\'IEPP sont ceux écrits par l\'utilisateur dans son profil.</p>' : '<p class="muted">—</p>'}</div>`;
-  main.querySelector("#allerRelancesDir").onclick = () => { const x = main.querySelector('details[data-rd="attente"]'); if (x) x.open = true; main.querySelector("#relancesDir")?.scrollIntoView({ behavior: "smooth" }); };
   ouverts.forEach((k) => { const x = main.querySelector(`details[data-rd="${k}"]`); if (x) x.open = true; });
   main.querySelectorAll("[data-rdcle]").forEach((b) => b.addEventListener("click", () => {
     const v = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}"); v[b.dataset.rdcle] = Date.now();
