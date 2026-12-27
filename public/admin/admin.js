@@ -273,7 +273,7 @@ async function vueVue() {
       ${tuile("Conversion", pct(v.conversion.payeurs, v.conversion.inscrits), `${v.conversion.payeurs} payeur(s) sur ${v.conversion.inscrits} inscrit(s) · 30 j : ${pct(v.conversion.payeurs30, v.conversion.inscrits30)}`)}
     </div>
     ${v.usage ? (() => { const u = v.usage, base = u.inscrits || 1;
-      const etape = (nom, n, aide) => `<div class="usage-l"><div class="kv"><span>${nom}<br><span class="small muted">${aide}</span></span><b>${nombre(n)} <span class="small muted">${pct(n, u.inscrits)}</span></b></div>
+      const etape = (nom, n, aide) => `<div class="usage-l"><div class="kv"><span>${nom}<br><span class="small muted">${aide}</span></span><b style="white-space:nowrap;flex:none">${nombre(n)} <span class="small muted">${pct(n, u.inscrits)}</span></b></div>
         <div class="usage-barre"><span style="width:${Math.round((n / base) * 100)}%"></span></div></div>`;
       return `<div class="card" id="usage"><h2>Utilisation</h2>
       <p class="small muted" style="margin-bottom:10px">Parmi les ${nombre(u.inscrits)} inscrits : qui a vraiment commencé ? Un inscrit qui n'a pas créé de classe ne paiera pas.</p>
