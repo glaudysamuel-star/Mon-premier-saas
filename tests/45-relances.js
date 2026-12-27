@@ -5,6 +5,7 @@ const { B, J, sql, suite, session, appel, page } = require("./outils");
 const { ok, section, fin } = suite("45-relances");
 
 (async () => {
+  sql("DELETE FROM rate");
   const A = await session(1);
   for (const n of [2, 3, 4, 5, 6, 8]) await session(n);
   const now = Date.now();

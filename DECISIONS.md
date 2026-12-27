@@ -759,3 +759,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Trois listes dans la carte « Directeurs » : demandes à accepter (de la plus chargée à la moins chargée), école sans enseignant ni demande (la plus récente d'abord), directeur sans école ; 200 lignes au plus chacune, comptes suspendus exclus.
 - Même principe que les autres relances : un lien wa.me avec le message déjà écrit, envoyé par le propriétaire depuis son téléphone (pas d'envoi automatique : Meta exige un modèle approuvé pour un message envoyé en premier). « ✓ Envoyé » gardé dans le navigateur seulement.
 - Placé dans la route des statistiques (`/api/admin/statistiques`, réservée à l'admin) pour ne pas toucher à l'écran Utilisateurs.
+
+## 27/12/2026 — Carte « Relancer » pour tous les groupes (admin, Statistiques)
+- Demande du propriétaire, après les relances des directeurs (« très efficace ») : la même chose pour les conseillers, les inspecteurs et les maîtres.
+- Une seule carte « 📣 Relancer » en haut des statistiques : quatre groupes repliés (maîtres, directeurs, conseillers, inspecteurs), trois listes chacun. Elle remplace le bouton du haut et les listes du bas de la carte « Directeurs ».
+- Maîtres : inscrit, rien payé en réel, pas d'accès en cours, pas suspendu (mêmes critères que les listes de l'écran Utilisateurs préparées par ailleurs). Message du Burkina adapté (notes et moyennes seulement) ; la mention du Cadeau de Noël disparaît seule après le 6 janvier et n'est pas proposée au Burkina.
+- Conseiller et inspecteur : « vide » = aucune école (ou aucun secteur) acceptée et aucune demande. Pour l'inspection, les demandes comptent les secteurs et les membres de l'équipe.
+- Nom `RELANCES_GROUPES` dans `public/admin/admin.js` : `RELANCES` est déjà pris par les listes de l'écran Utilisateurs.

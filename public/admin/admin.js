@@ -309,7 +309,7 @@ let minuteurStats = null;
 const CLE_RELANCES_DIR = "ficheo:admin:relances-directeurs";
 const bonjour = (x) => `Bonjour ${x.nom || ""}, c'est Fichéo 👋`;
 const PROMO_NOEL = Date.UTC(2027, 0, 7);
-const RELANCES = [
+const RELANCES_GROUPES = [
   { cle: "maitres", titre: "Maîtres", listes: {
     sans_eleves: { titre: "Classe sans élèves", aide: "Classe créée, aucun élève ajouté.",
       msg: (x) => `${bonjour(x)} Votre classe est prête sur Fichéo, il ne manque que vos élèves. Le plus rapide : ouvrez votre classe et prenez en photo votre liste écrite à la main. Fichéo écrit tous les noms pour vous. Ensuite, les moyennes, les rangs et les fiches se font tout seuls.` },
@@ -349,7 +349,7 @@ function carteRelances(r) {
   const faits = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}");
   return `<div class="card" id="relances" style="margin-bottom:16px"><h2>📣 Relancer</h2>
     <p class="small muted" style="margin-bottom:8px">Choisissez un groupe, puis une liste. Touchez « WhatsApp » : le message est déjà écrit, vous n'avez qu'à l'envoyer.</p>
-    ${RELANCES.map((G) => { const listes = r[G.cle] || {}, total = Object.keys(G.listes).reduce((a, k) => a + (listes[k] || []).length, 0);
+    ${RELANCES_GROUPES.map((G) => { const listes = r[G.cle] || {}, total = Object.keys(G.listes).reduce((a, k) => a + (listes[k] || []).length, 0);
       return `<details data-rd="${G.cle}" style="border-top:1px solid #e3e6ef;padding:8px 0"><summary><b>${G.titre}</b> · <span class="num">${nombre(total)}</span> à relancer</summary>
       ${Object.entries(G.listes).map(([k, R]) => { const l = listes[k] || [], id = `${G.cle}.${k}`;
         return `<details class="card" data-rd="${id}" style="margin:8px 0 0;padding:10px 12px"><summary><b>${R.titre}</b> · <span class="num">${nombre(l.length)}</span> <span class="small muted">${R.aide}</span></summary>
