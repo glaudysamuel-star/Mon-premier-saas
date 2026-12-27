@@ -282,7 +282,7 @@ async function vueVue() {
       ${etape("Ont ajouté des élèves", u.eleves, "au moins un élève dans une classe")}
       ${etape("Ont imprimé", u.imprime, "au moins une fiche imprimée ou en PDF")}
       ${etape("Ont payé", u.payeurs, "au moins un paiement réel")}
-      <div class="kv" style="margin-top:10px"><span class="muted">Revenus dans les 7 derniers jours</span><b>${nombre(u.revenus7)}</b></div>
+      <div class="kv" style="margin-top:10px"><span class="muted">Revenus dans Fichéo ces 7 derniers jours <span class="small">(connectés)</span></span><b>${nombre(u.revenus7)}</b></div>
       <div class="kv"><span class="muted">Essais qui finissent dans les 7 jours</span><b>${nombre(u.finEssai7)}</b></div></div>`; })() : ""}
     <div class="card"><h2>Ventes des 30 derniers jours</h2>
       <p class="small muted" style="margin-bottom:10px">Touchez une barre pour voir le détail du jour.</p>
