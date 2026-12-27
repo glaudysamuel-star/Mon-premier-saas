@@ -53,3 +53,4 @@ Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l
 - `parents/` : « Partagez le suivi avec les parents » (Classe → Parents d'élèves, un code par élève envoyé sur WhatsApp ou imprimé, le parent tape le code, l'enseignant accepte et choisit les évaluations à montrer, le parent voit seulement son enfant ; 51,5 s, avec voix off).
 - `absences-parents/` : « Le parent signale une absence » (le parent envoie jour, moment et motif ; l'enseignant le voit dans l'appel du jour et touche « Marquer absent » ; 48 s, avec voix off).
 - `ficheo-en-bref/` : « Fichéo en bref » (les points de la carte « Ce que Fichéo fait pour vous » : liste photographiée, appel, moyennes et bulletins, PNAPAS, leçons APC, parents, sans connexion ; 49 s, avec voix off).
+- `premiere-fiche/` : « Votre première fiche » (relance des enseignants qui ont des élèves mais n'ont rien imprimé ; 45,5 s, sans voix pour l'instant).
