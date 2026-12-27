@@ -753,3 +753,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## 26/12/2026 — Page des formules : « Ce que Fichéo fait pour vous »
 - Demande du propriétaire : mieux expliquer au client ce que fait Fichéo. En haut de la page des formules, une carte en phrases simples : liste de classe photographiée, appel du jour, notes, moyennes et rangs, fiches PNAPAS ; « Voir tout ce que fait Fichéo » ouvre le reste (fiches de leçon APC, répartition, récapitulatif, journal, EPS, export Excel, parents, sans connexion). Au Burkina : seulement liste, notes et moyennes, sans connexion.
 - Quatre points visibles seulement, pour que les formules restent proches du haut de l'écran sur téléphone.
+
+## 27/12/2026 — Listes de relance des directeurs (admin, Statistiques)
+- Constat du propriétaire : 44 écoles sur 50 sans enseignant, 8 demandes en attente du directeur. Le tableau de bord de l'école ne s'ouvre qu'à 2 enseignants : il faut relancer les directeurs.
+- Trois listes dans la carte « Directeurs » : demandes à accepter (de la plus chargée à la moins chargée), école sans enseignant ni demande (la plus récente d'abord), directeur sans école ; 200 lignes au plus chacune, comptes suspendus exclus.
+- Même principe que les autres relances : un lien wa.me avec le message déjà écrit, envoyé par le propriétaire depuis son téléphone (pas d'envoi automatique : Meta exige un modèle approuvé pour un message envoyé en premier). « ✓ Envoyé » gardé dans le navigateur seulement.
+- Placé dans la route des statistiques (`/api/admin/statistiques`, réservée à l'admin) pour ne pas toucher à l'écran Utilisateurs.

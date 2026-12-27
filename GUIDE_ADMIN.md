@@ -194,6 +194,13 @@ Connectez-vous à Fichéo avec un autre compte Google (fenêtre privée) et insc
 ## Statistiques
 Onglet « Statistiques » : nombre d’utilisateurs par catégorie (enseignants, directeurs, conseillers, inspecteurs), écoles publiques et privées, et tout sur les directeurs (enseignants par directeur, demandes en attente, écoles les plus fournies). L’écran se met à jour tout seul toutes les 30 secondes.
 
+### Relancer les directeurs (depuis le 27/12/2026)
+Onglet « Statistiques », carte « Directeurs », en bas : **« Relancer les directeurs »**. Trois listes, à ouvrir d’un toucher :
+- **Demandes à accepter** : des enseignants attendent l’accord du directeur (le plus urgent : chaque acceptation peut ouvrir le tableau de bord de l’école).
+- **École sans enseignant** : école créée, aucun enseignant ni demande. Le message explique « Envoyer le lien sur WhatsApp » ; joignez la vidéo « Le code de votre école ».
+- **École pas encore créée** : directeur inscrit, école pas encore créée.
+Touchez **« WhatsApp »** : le message est déjà écrit avec le nom du directeur et de l’école. Le bouton devient « ✓ Envoyé » (gardé sur cet appareil seulement). Les comptes suspendus n’apparaissent pas.
+
 ### Son des ventes (depuis le 25/12/2026)
 Dans le menu de l’admin, touchez **« Son des ventes »** pour l’activer (choix gardé sur cet appareil). Tant qu’une page de l’admin reste ouverte, chaque vente réelle joue un son de caisse (fabriqué par Fichéo, aucun fichier extérieur), fait vibrer le téléphone et affiche « Nouvelle vente : montant, formule, nom ». Si l’onglet est en arrière-plan et que vous avez accepté les notifications, une notification s’affiche aussi. Vérification toutes les 20 secondes. Page fermée = pas de son.
 

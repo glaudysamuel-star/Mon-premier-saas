@@ -61,7 +61,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
   // ---------- Statistiques par profil, écoles publiques / privées, directeurs (demande du propriétaire, 24/12/2026) ----------
   // Comptes inscrits (inscription terminée) seulement. Lu à chaque appel : l'écran se met à jour tout seul toutes les 30 s.
   if (path === "/api/admin/statistiques" && method === "GET") {
-    const [profils, types, ecolesType, ecoles, secteurs, iepps, drenas, ieppsAbonnes, secteursAbonnes] = await Promise.all([
+    const [profils, types, ecolesType, ecoles, secteurs, iepps, drenas, ieppsAbonnes, secteursAbonnes, sansEcoleDir] = await Promise.all([
       db.prepare(`SELECT COALESCE(profil, 'enseignant') AS profil, COUNT(*) AS inscrits,
           SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes,
           SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) <= ?1 AND acces_vie = 0 AND COALESCE(essai_fin, 0) > ?1 THEN 1 ELSE 0 END) AS essais,
@@ -72,7 +72,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       db.prepare(`SELECT COALESCE(profil, 'enseignant') AS profil, COALESCE(type_ecole, '') AS type, COUNT(*) AS n
         FROM users WHERE cgu_at IS NOT NULL AND COALESCE(profil, 'enseignant') IN ('enseignant', 'directeur') GROUP BY 1, 2`).all(),
       db.prepare(`SELECT COALESCE(u.type_ecole, '') AS type, COUNT(*) AS n FROM ecoles e LEFT JOIN users u ON u.id = e.directeur_id GROUP BY 1`).all(),
-      db.prepare(`SELECT e.id, e.nom, e.drena, e.iepp, COALESCE(u.type_ecole, '') AS type, COALESCE(u.nom, u.name) AS directeur,
+      db.prepare(`SELECT e.id, e.nom, e.drena, e.iepp, COALESCE(u.type_ecole, '') AS type, COALESCE(u.nom, u.name) AS directeur, u.whatsapp, e.cree_le, COALESCE(u.suspendu, 0) AS suspendu,
           (SELECT COUNT(*) FROM membres m WHERE m.ecole_id = e.id AND m.statut = 'accepte') AS enseignants,
           (SELECT COUNT(*) FROM membres m WHERE m.ecole_id = e.id AND m.statut = 'en_attente') AS attente,
           EXISTS (SELECT 1 FROM rattachements r WHERE r.ecole_id = e.id AND r.statut = 'accepte') AS secteur
@@ -95,6 +95,10 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes
         FROM users WHERE cgu_at IS NOT NULL AND TRIM(COALESCE(secteur, '')) != ''
         GROUP BY TRIM(secteur) COLLATE NOCASE, TRIM(COALESCE(iepp, '')) COLLATE NOCASE ORDER BY abonnes DESC, n DESC`).bind(now).all(),
+      // Listes de relance des directeurs (27/12/2026) : directeurs inscrits qui n'ont pas encore créé leur école
+      db.prepare(`SELECT u.id, COALESCE(u.nom, u.name) AS directeur, u.whatsapp, u.cgu_at FROM users u
+        WHERE u.profil = 'directeur' AND u.cgu_at IS NOT NULL AND COALESCE(u.suspendu, 0) = 0
+          AND NOT EXISTS (SELECT 1 FROM ecoles e WHERE e.directeur_id = u.id) ORDER BY u.cgu_at DESC LIMIT 200`).all(),
     ]);
     const liste = ecoles.results, nb = liste.map((e) => e.enseignants).sort((a, b) => a - b);
     const somme = nb.reduce((a, b) => a + b, 0);
@@ -111,6 +115,14 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         tranches: [["Aucun enseignant", tranche(0, 0)], ["1 à 2", tranche(1, 2)], ["3 à 5", tranche(3, 5)], ["6 à 10", tranche(6, 10)], ["Plus de 10", tranche(11, 1e9)]],
         top: [...liste].sort((a, b) => b.enseignants - a.enseignants).slice(0, 10)
           .map((e) => ({ nom: e.nom, directeur: e.directeur, drena: e.drena, iepp: e.iepp, type: e.type, enseignants: e.enseignants, attente: e.attente })),
+        // Listes de relance (comptes non suspendus) : demandes à accepter, écoles sans enseignant, écoles pas encore créées
+        relances: {
+          attente: liste.filter((e) => !e.suspendu && e.attente > 0).sort((a, b) => b.attente - a.attente).slice(0, 200)
+            .map((e) => ({ id: e.id, ecole: e.nom, directeur: e.directeur, whatsapp: e.whatsapp, attente: e.attente, enseignants: e.enseignants })),
+          vides: liste.filter((e) => !e.suspendu && !e.enseignants && !e.attente).sort((a, b) => b.cree_le - a.cree_le).slice(0, 200)
+            .map((e) => ({ id: e.id, ecole: e.nom, directeur: e.directeur, whatsapp: e.whatsapp, cree_le: e.cree_le })),
+          sansEcole: sansEcoleDir.results.map((u) => ({ id: u.id, directeur: u.directeur, whatsapp: u.whatsapp, cgu_at: u.cgu_at })),
+        },
       },
       conseillers: secteurs, inspection: iepps, drenas: drenas.results, ieppsAbonnes: ieppsAbonnes.results, secteursAbonnes: secteursAbonnes.results,
     });

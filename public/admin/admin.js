@@ -304,6 +304,27 @@ async function vueVue() {
 
 // ---------- Statistiques (mises à jour toutes les 30 s tant que l'écran est ouvert) ----------
 let minuteurStats = null;
+// Listes de relance des directeurs (27/12/2026) : un bouton WhatsApp par directeur, avec un message adapté ; « Envoyé » est gardé sur ce téléphone
+const CLE_RELANCES_DIR = "ficheo:admin:relances-directeurs";
+const RELANCES_DIR = {
+  attente: { titre: "Demandes à accepter", aide: "Des enseignants attendent l'accord du directeur.",
+    msg: (x) => `Bonjour ${x.directeur || ""}, c'est Fichéo 👋 ${x.attente} enseignant(s) de ${x.ecole} ont demandé à rejoindre votre école sur Fichéo. Ouvrez Fichéo, touchez « Mon école », puis « Accepter » devant chaque nom. Dès que 2 enseignants sont acceptés, le tableau de bord de votre école s'ouvre.` },
+  vides: { titre: "École sans enseignant", aide: "École créée, aucun enseignant ni demande.",
+    msg: (x) => `Bonjour ${x.directeur || ""}, c'est Fichéo 👋 Votre école ${x.ecole} est bien créée. Pour y ajouter vos enseignants : ouvrez « Mon école », touchez « Envoyer le lien sur WhatsApp », puis envoyez-le dans le groupe de vos enseignants. Dès que 2 enseignants vous ont rejoint, le tableau de bord de l'école s'ouvre.` },
+  sansEcole: { titre: "École pas encore créée", aide: "Directeur inscrit, école pas encore créée.",
+    msg: (x) => `Bonjour ${x.directeur || ""}, c'est Fichéo 👋 Votre compte directeur est prêt. Il reste à créer votre école : ouvrez Fichéo, touchez « Créer mon école », puis partagez son lien avec vos enseignants sur WhatsApp. Une question ? Répondez à ce message.` },
+};
+function relancesDirecteurs(r) {
+  const faits = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}");
+  return `<h3 style="margin:14px 0 8px">Relancer les directeurs</h3>
+    <p class="small muted" style="margin-bottom:8px">Touchez « WhatsApp » : le message est déjà écrit, vous n'avez qu'à l'envoyer.</p>
+    ${Object.entries(RELANCES_DIR).map(([k, R]) => { const l = r[k] || [];
+      return `<details class="card" data-rd="${k}" style="margin:0 0 8px;padding:10px 12px"><summary><b>${R.titre}</b> · <span class="num">${nombre(l.length)}</span> <span class="small muted">${R.aide}</span></summary>
+        ${l.length ? `<ul class="lst" style="margin-top:8px">${l.map((x) => { const cle = `${k}:${x.id}`, fait = faits[cle];
+          return `<li style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span>${esc(x.directeur || "—")}${x.ecole ? `<br><span class="small muted">${esc(x.ecole)}${k === "attente" ? ` · ${nombre(x.attente)} demande(s)` : ""}</span>` : ""}</span>
+            ${x.whatsapp ? `<a class="btn btn-accent btn-sm" style="flex:none" data-rdcle="${esc(cle)}" target="_blank" rel="noopener" href="${esc(waUser(x.whatsapp))}?text=${encodeURIComponent(R.msg(x))}">${fait ? "✓ Envoyé" : "WhatsApp"}</a>` : '<span class="small muted">pas de numéro</span>'}</li>`; }).join("")}</ul>`
+          : '<p class="small muted" style="margin-top:8px">Personne dans cette liste.</p>'}</details>`; }).join("")}`;
+}
 async function vueStatistiques(maj) {
   clearTimeout(minuteurStats);
   const s = await api("/api/admin/statistiques");
@@ -316,6 +337,7 @@ async function vueStatistiques(maj) {
   const lignes = (rows) => `<div class="defile"><table class="liste">${rows}</table></div>`;
   const d = s.directeurs, maxT = Math.max(1, ...d.tranches.map((t) => t[1]));
   const ens = s.types.filter((x) => x.profil === "enseignant"), dir = s.types.filter((x) => x.profil === "directeur");
+  const ouverts = [...main.querySelectorAll("details[data-rd][open]")].map((x) => x.dataset.rd);
   main.innerHTML = `<h1>Statistiques</h1>
     <p class="muted" style="margin-bottom:16px">Comptes inscrits (inscription terminée). Mis à jour automatiquement toutes les 30 secondes · dernière mise à jour <b id="statsLe">${new Date(s.le).toLocaleTimeString("fr-FR")}</b>.</p>
     <div class="tuiles">
@@ -343,6 +365,7 @@ async function vueStatistiques(maj) {
       ${d.top.length ? lignes(`<thead><tr><th>École</th><th>Directeur</th><th>DRENA / IEPP</th><th>Type</th><th class="num">Enseignants</th><th class="num">En attente</th></tr></thead><tbody>
         ${d.top.map((e) => `<tr><td>${esc(e.nom)}</td><td>${esc(e.directeur || "—")}</td><td>${esc([e.drena, e.iepp].filter(Boolean).join(" / ") || "—")}</td><td>${e.type === "prive" ? "Privée" : e.type === "public" ? "Publique" : "—"}</td><td class="num">${nombre(e.enseignants)}</td><td class="num">${nombre(e.attente)}</td></tr>`).join("")}</tbody>`)
         : '<p class="muted">Aucune école pour le moment.</p>'}
+      ${d.relances ? relancesDirecteurs(d.relances) : ""}
     </div>
     <div class="grille" style="margin-top:16px">
       <div class="card"><h2>Conseillers et inspections</h2><ul class="lst">
@@ -362,6 +385,10 @@ async function vueStatistiques(maj) {
         ${s.secteursAbonnes.map((x) => `<tr><td>${esc(x.secteur)}</td><td>${esc(x.iepp || "—")}</td><td class="num"><b>${nombre(x.abonnes)}</b></td><td class="num">${nombre(x.n)}</td><td class="num">${pct(x.abonnes, x.n)}</td></tr>`).join("")}
         <tr><td><b>Total</b></td><td></td><td class="num"><b>${nombre(s.secteursAbonnes.reduce((a, x) => a + x.abonnes, 0))}</b></td><td class="num"><b>${nombre(s.secteursAbonnes.reduce((a, x) => a + x.n, 0))}</b></td><td></td></tr></tbody>`)
         + '<p class="small muted" style="margin-top:8px">Abonnés actifs aujourd\'hui (année scolaire ou accès à vie). Le secteur et l\'IEPP sont ceux écrits par l\'utilisateur dans son profil.</p>' : '<p class="muted">—</p>'}</div>`;
+  ouverts.forEach((k) => { const x = main.querySelector(`details[data-rd="${k}"]`); if (x) x.open = true; });
+  main.querySelectorAll("[data-rdcle]").forEach((b) => b.addEventListener("click", () => {
+    const v = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}"); v[b.dataset.rdcle] = Date.now();
+    localStorage.setItem(CLE_RELANCES_DIR, JSON.stringify(v)); b.textContent = "✓ Envoyé"; }));
   minuteurStats = setTimeout(() => { if (/^#\/statistiques/.test(location.hash) && !document.hidden) vueStatistiques(true).catch(() => {}); else if (/^#\/statistiques/.test(location.hash)) minuteurStats = setTimeout(() => vueStatistiques(true).catch(() => {}), 30_000); }, 30_000);
 }
 
