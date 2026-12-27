@@ -195,7 +195,7 @@ Connectez-vous à Fichéo avec un autre compte Google (fenêtre privée) et insc
 Onglet « Statistiques » : nombre d’utilisateurs par catégorie (enseignants, directeurs, conseillers, inspecteurs), écoles publiques et privées, et tout sur les directeurs (enseignants par directeur, demandes en attente, écoles les plus fournies). L’écran se met à jour tout seul toutes les 30 secondes.
 
 ### Relancer les directeurs (depuis le 27/12/2026)
-Onglet « Statistiques », carte « Directeurs », en bas : **« Relancer les directeurs »**. Trois listes, à ouvrir d’un toucher :
+Onglet « Statistiques » : touchez le bouton orange **« 📣 Relancer les directeurs »** tout en haut de la page (les listes sont en bas de la carte « Directeurs »). Trois listes, à ouvrir d’un toucher :
 - **Demandes à accepter** : des enseignants attendent l’accord du directeur (le plus urgent : chaque acceptation peut ouvrir le tableau de bord de l’école).
 - **École sans enseignant** : école créée, aucun enseignant ni demande. Le message explique « Envoyer le lien sur WhatsApp » ; joignez la vidéo « Le code de votre école ».
 - **École pas encore créée** : directeur inscrit, école pas encore créée.

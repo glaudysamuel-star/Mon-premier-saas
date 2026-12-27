@@ -316,7 +316,7 @@ const RELANCES_DIR = {
 };
 function relancesDirecteurs(r) {
   const faits = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}");
-  return `<h3 style="margin:14px 0 8px">Relancer les directeurs</h3>
+  return `<h3 id="relancesDir" style="margin:14px 0 8px;scroll-margin-top:70px">Relancer les directeurs</h3>
     <p class="small muted" style="margin-bottom:8px">Touchez « WhatsApp » : le message est déjà écrit, vous n'avez qu'à l'envoyer.</p>
     ${Object.entries(RELANCES_DIR).map(([k, R]) => { const l = r[k] || [];
       return `<details class="card" data-rd="${k}" style="margin:0 0 8px;padding:10px 12px"><summary><b>${R.titre}</b> · <span class="num">${nombre(l.length)}</span> <span class="small muted">${R.aide}</span></summary>
@@ -339,6 +339,7 @@ async function vueStatistiques(maj) {
   const ens = s.types.filter((x) => x.profil === "enseignant"), dir = s.types.filter((x) => x.profil === "directeur");
   const ouverts = [...main.querySelectorAll("details[data-rd][open]")].map((x) => x.dataset.rd);
   main.innerHTML = `<h1>Statistiques</h1>
+    <button class="btn btn-accent btn-sm" type="button" id="allerRelancesDir" style="margin:0 0 10px">📣 Relancer les directeurs</button>
     <p class="muted" style="margin-bottom:16px">Comptes inscrits (inscription terminée). Mis à jour automatiquement toutes les 30 secondes · dernière mise à jour <b id="statsLe">${new Date(s.le).toLocaleTimeString("fr-FR")}</b>.</p>
     <div class="tuiles">
       ${tuile("Tous les utilisateurs", nombre(total))}
@@ -385,6 +386,7 @@ async function vueStatistiques(maj) {
         ${s.secteursAbonnes.map((x) => `<tr><td>${esc(x.secteur)}</td><td>${esc(x.iepp || "—")}</td><td class="num"><b>${nombre(x.abonnes)}</b></td><td class="num">${nombre(x.n)}</td><td class="num">${pct(x.abonnes, x.n)}</td></tr>`).join("")}
         <tr><td><b>Total</b></td><td></td><td class="num"><b>${nombre(s.secteursAbonnes.reduce((a, x) => a + x.abonnes, 0))}</b></td><td class="num"><b>${nombre(s.secteursAbonnes.reduce((a, x) => a + x.n, 0))}</b></td><td></td></tr></tbody>`)
         + '<p class="small muted" style="margin-top:8px">Abonnés actifs aujourd\'hui (année scolaire ou accès à vie). Le secteur et l\'IEPP sont ceux écrits par l\'utilisateur dans son profil.</p>' : '<p class="muted">—</p>'}</div>`;
+  main.querySelector("#allerRelancesDir").onclick = () => { const x = main.querySelector('details[data-rd="attente"]'); if (x) x.open = true; main.querySelector("#relancesDir")?.scrollIntoView({ behavior: "smooth" }); };
   ouverts.forEach((k) => { const x = main.querySelector(`details[data-rd="${k}"]`); if (x) x.open = true; });
   main.querySelectorAll("[data-rdcle]").forEach((b) => b.addEventListener("click", () => {
     const v = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}"); v[b.dataset.rdcle] = Date.now();
