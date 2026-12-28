@@ -25,10 +25,10 @@ function bnEntete(d) {
   d = lieux(d);
   // Burkina Faso : en-tête sans les services ivoiriens (CEB et école écrites par l'enseignant)
   if (paysBf()) return `<div class="cs-head">
-      <div class="cs-min">${d.drena ? `<p class="g">RÉGION ${esc(String(d.drena).toUpperCase())}</p><p class="tiret">------------------------------</p>` : ""}
-        <p class="g">CEB ${esc(String(d.iepp || "").toUpperCase()) || pts(20)}</p><p class="tiret">------------------------------</p>
+      <div class="cs-min">${d.drena ? `<p class="g">${infoPays().region.toUpperCase()} ${esc(String(d.drena).toUpperCase())}</p><p class="tiret">------------------------------</p>` : ""}
+        <p class="g">${infoPays().circ} ${esc(String(d.iepp || "").toUpperCase()) || pts(20)}</p><p class="tiret">------------------------------</p>
         <p class="g">${/^\s*[ÉE]COLE\b/i.test(d.ecole || "") ? "" : "ÉCOLE "}${esc(String(d.ecole || "").toUpperCase()) || pts(24)}</p></div>
-      <div class="cs-rep"><p class="g">BURKINA FASO</p><p class="i">La Patrie ou la Mort, nous Vaincrons</p><p class="tiret">---------------------------</p>
+      <div class="cs-rep"><p class="g">${infoPays().ent}</p><p class="i">${infoPays().devise}</p><p class="tiret">---------------------------</p>
         <p style="margin-top:3mm">Année scolaire : <b>${esc(d.annee || "")}</b></p></div>
     </div>`;
   const drena = String(d.drena || "").trim().toUpperCase(), de = /^[AEIOUYÉH]/.test(drena) ? "D’" : "DE ";

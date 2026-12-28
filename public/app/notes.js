@@ -54,7 +54,13 @@ function persoDe(d) {
   if (!matieres.length) return null;
   return { matieres, max: Object.fromEntries(matieres.map((id) => [id, Number.isInteger(max[id]) && max[id] >= 1 && max[id] <= 200 ? max[id] : 20])), sur: p.sur === 10 ? 10 : 20 };
 }
-const paysBf = () => typeof state !== "undefined" && state.user?.pays === "BF";
+const paysBf = () => typeof state !== "undefined" && (state.user?.pays === "BF" || state.user?.pays === "BJ"); // Burkina Faso et Bénin : notes et moyennes d'abord
+// Ce qui change d'un pays à l'autre (Bénin ajouté le 28/12/2026) : nom, en-tête des fiches, circonscription, région
+const PAYS_INFO = {
+  BF: { nom: "Burkina Faso", au: "Au Burkina Faso", ent: "BURKINA FASO", devise: "La Patrie ou la Mort, nous Vaincrons", circ: "CEB", circLong: "CEB (circonscription d’éducation de base)", region: "Région", tel: "70 12 34 56" },
+  BJ: { nom: "Bénin", au: "Au Bénin", ent: "RÉPUBLIQUE DU BÉNIN", devise: "Fraternité – Justice – Travail", circ: "CS", circLong: "Circonscription scolaire (CS)", region: "Département", tel: "01 97 12 34 56" },
+};
+const infoPays = (p = typeof state !== "undefined" ? state.user?.pays : null) => PAYS_INFO[p] || PAYS_INFO.BF;
 const libelleCompo = (niv, c, court = false) => niv === "CM2" && c >= 3 && !paysBf()
   ? (court ? `Ex. blanc ${c - 2}` : `Examen blanc ${c - 2}`) : (court ? `Éval. ${c}` : `Évaluation ${c}`);
 const arrondi = (x) => Math.round((x + 1e-9) * 100) / 100;
@@ -475,7 +481,7 @@ function renderNotesBilan(id) {
       <label class="check" style="margin-top:10px"><input type="radio" name="formule" value="officielle" ${r.formule === "officielle" ? "checked" : ""}><span>(Moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3</span></label>
       <label class="check"><input type="radio" name="formule" value="iepp" ${r.formule === "iepp" ? "checked" : ""}><span>(E1 + E2 + E3 + E4 × 2) ÷ 5</span></label>
       ${r.b.libre || r.formule === "moyenne" ? `<label class="check"><input type="radio" name="formule" value="moyenne" ${r.formule === "moyenne" ? "checked" : ""}><span>Moyenne simple des évaluations faites</span></label>` : ""}
-      <p class="muted small" style="margin-top:6px">${paysBf() ? "Suivez la consigne de votre CEB." : "Suivez la consigne de votre IEPP. L’évaluation 4 est celle du passage."}</p></section>
+      <p class="muted small" style="margin-top:6px">${paysBf() ? `Suivez la consigne de votre ${infoPays().circ === "CS" ? "circonscription scolaire" : "CEB"}.` : "Suivez la consigne de votre IEPP. L’évaluation 4 est celle du passage."}</p></section>
     <section class="card"><div class="stats">
         <div class="stat"><b>${nombreFr(s.moyenne)}</b><span>moyenne annuelle de la classe</span></div>
         <div class="stat"><b>${s.admis}/${s.classes}</b><span>admis</span></div>
@@ -551,7 +557,7 @@ const lieux = (d) => { const u = (typeof state !== "undefined" && state.user) ||
 function enTeteDivo(d, titre) {
   d = lieux(d);
   return `<div class="dv-head">
-      <div class="dv-gauche">${paysBf() ? `${d.drena ? `<p><u>RÉGION</u> : ${esc(d.drena)}</p>` : ""}<p><u class="dv-esp">CEB</u> : ${esc(d.iepp) || pts(30)}</p><p><u>ÉCOLE</u> : ${esc(d.ecole) || pts(36)}</p>`
+      <div class="dv-gauche">${paysBf() ? `${d.drena ? `<p><u>${infoPays().region.toUpperCase()}</u> : ${esc(d.drena)}</p>` : ""}<p><u class="dv-esp">${infoPays().circ}</u> : ${esc(d.iepp) || pts(30)}</p><p><u>ÉCOLE</u> : ${esc(d.ecole) || pts(36)}</p>`
         : `<p><u class="dv-esp">DRENA</u> : ${esc(d.drena) || pts(30)}</p><p><u class="dv-esp">IEPP</u> : ${esc(d.iepp) || pts(30)}</p><p><u>EPP</u> : ${esc(sansEpp(d.ecole)) || pts(36)}</p>`}</div>
       <div class="dv-droite"><p><u>ANNEE SCOLAIRE</u> : ${esc(d.annee) || pts(20)}</p><p class="dv-cours"><u>COURS</u> : ${esc(d.classe || niveauClasse(d))}</p></div>
     </div><div class="dv-titre">${titre}</div>`;

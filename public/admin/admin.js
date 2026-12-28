@@ -496,7 +496,7 @@ async function vueUtilisateur(id) {
         <p class="small muted" style="margin-top:8px">Un compte suspendu peut se connecter et exporter ses données, mais ne peut plus imprimer ni payer.</p></div>
       <div class="card"><h2>Compte</h2>
         <div class="kv"><span class="muted">Profil</span><b>${esc(PROFILS[u.profil] || u.profil || "Enseignant")}</b></div>
-        <div class="kv"><span class="muted">Pays</span><b>${u.pays === "BF" ? "Burkina Faso" : "Côte d'Ivoire"} <button class="btn btn-ghost btn-sm" id="chPays">Changer de pays</button></b></div>
+        <div class="kv"><span class="muted">Pays</span><b>${u.pays === "BF" ? "Burkina Faso" : u.pays === "BJ" ? "Bénin" : "Côte d'Ivoire"} <button class="btn btn-ghost btn-sm" id="chPays">Changer de pays</button></b></div>
         <div class="kv"><span class="muted">École</span><b>${u.ecole ? `<a href="#/ecoles?q=${encodeURIComponent(u.ecole.code)}">${esc(u.ecole.nom)}</a> <span class="muted small">(dirigée · ${u.ecole.enseignants} enseignant(s) · ${u.ecole.verification.verifiee ? "vérifiée" : "non vérifiée"})</span>`
           : u.adhesion ? `<a href="#/ecoles?q=${encodeURIComponent(u.adhesion.ecole)}">${esc(u.adhesion.ecole)}</a> <span class="muted small">(${u.adhesion.statut === "accepte" ? "membre" : "demande en attente"})</span>` : "—"}</b></div>
         <div class="kv"><span class="muted">Avis sur Fichéo</span><b>${r.avis && !r.avis.aucun ? `<a href="#/avis?statut=${esc(r.avis.statut)}">${etoilesTexte(r.avis.note)}</a> <span class="muted small">${ETATS_AVIS[r.avis.statut][1]}</span>`
@@ -565,7 +565,7 @@ async function vueUtilisateur(id) {
     catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
   };
   $("#chPays").onclick = async () => {
-    const vers = u.pays === "BF" ? "CI" : "BF", nomVers = vers === "BF" ? "Burkina Faso" : "Côte d'Ivoire";
+    const vers = u.pays === "BF" || u.pays === "BJ" ? "CI" : "BF", nomVers = vers === "BF" ? "Burkina Faso" : "Côte d'Ivoire";
     const v = await demander({ titre: `Passer ce compte en ${nomVers}`,
       texte: vers === "BF" ? "Au Burkina Faso, l'application montre seulement les notes, moyennes, rangs et bulletins (en-tête « BURKINA FASO »). Le numéro WhatsApp ne change pas." : "Le compte retrouve toutes les fiches de Côte d'Ivoire. Le numéro WhatsApp ne change pas.",
       champs: [{ nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Compte de démonstration" }], bouton: `Passer en ${nomVers}` });

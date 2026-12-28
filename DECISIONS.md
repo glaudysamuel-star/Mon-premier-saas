@@ -810,3 +810,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - La liste ne remplace pas l'adhésion : les chiffres d'une classe ne viennent toujours que de l'enseignant qui la tient dans Fichéo, et la vérification de l'école compte toujours 2 enseignants inscrits avec des numéros différents.
 - Un enseignant inscrit avec un numéro de la liste voit l'invitation dans *Mon compte → Mon école* et la rejoint d'un geste (`POST /api/ecole/invitations/:id/accepter`) ; avec le code de l'école, il est accepté tout de suite. Son accord reste nécessaire (c'est lui qui touche « Rejoindre »). Le numéro WhatsApp n'étant pas vérifié par code, le directeur peut toujours retirer un membre.
 - Le statut de chaque ligne (a rejoint l'école, inscrit, pas encore sur Fichéo) est calculé par le serveur. Fiche « Liste du personnel enseignant » imprimable (type `ecole`, comme les autres fiches de l'école).
+
+## 28/12/2026 — Bénin : inscription ouverte, comme au Burkina Faso
+- Demande du propriétaire : « Comme pour le Burkina, crée la possibilité aux enseignants du Bénin de s'inscrire. »
+- Même formule que le Burkina (notes, moyennes, rangs, bulletins ; les autres fiches viendront des modèles envoyés par les premiers inscrits) : `PAYS_REDUITS = ["BF", "BJ"]` côté serveur, `estBf()` / `paysBf()` vrais pour les deux côté application, `infoPays()` donne le nom, l'en-tête et les mots propres à chaque pays.
+- Numéros : le Bénin est passé à 10 chiffres (01 devant les anciens 8 chiffres) le 30/11/2024 ; le serveur accepte les deux formes et enregistre +22901XXXXXXXX. À confirmer avec les premiers enseignants béninois.
+- Mots béninois : circonscription scolaire (CS) et département. Devise : « Fraternité – Justice – Travail ».
+- L'admin affiche « Bénin » ; le bouton « Changer de pays » d'un compte béninois le repasse en Côte d'Ivoire (comme pour le Burkina).
