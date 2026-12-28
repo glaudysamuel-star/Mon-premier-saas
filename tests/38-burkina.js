@@ -70,7 +70,7 @@ const { ok, section, fin } = suite("38-burkina");
     section("Fiche et bulletin imprimés");
     await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/notes/1/fiche`); await p.waitForSelector("#fiche");
     let t = await texteImprime(p);
-    ok(/CEB/.test(t) && /Calcul/.test(t) && /Histoire-Géo/.test(t) && !/DRENA|IEPP|MATRICULE/.test(t) && !(await p.$(".nf-paysage")), "fiche des résultats : CEB, matières écrites, ni DRENA ni IEPP, pas le modèle ivoirien du CM2");
+    ok(/C\s?E\s?B/.test(t) && /Calcul/.test(t) && /Histoire-Géo/.test(t) && !/DRENA|IEPP|MATRICULE/.test(t) && !(await p.$(".nf-paysage")), "fiche des résultats : CEB, matières écrites, ni DRENA ni IEPP, pas le modèle ivoirien du CM2");
     await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/bulletins/1`); await p.waitForSelector(".cs-head");
     t = await texteImprime(p);
     ok(/BURKINA FASO/.test(t) && /La Patrie ou la Mort, nous Vaincrons/.test(t) && !/COTE D’IVOIRE|Union – Discipline/.test(t), "bulletin : Burkina Faso et sa devise, rien d'ivoirien");

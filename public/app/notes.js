@@ -557,7 +557,7 @@ const lieux = (d) => { const u = (typeof state !== "undefined" && state.user) ||
 function enTeteDivo(d, titre) {
   d = lieux(d);
   return `<div class="dv-head">
-      <div class="dv-gauche">${paysBf() ? `${d.drena ? `<p><u>${infoPays().region.toUpperCase()}</u> : ${esc(d.drena)}</p>` : ""}<p><u class="dv-esp">${infoPays().circ}</u> : ${esc(d.iepp) || pts(30)}</p><p><u>ÉCOLE</u> : ${esc(d.ecole) || pts(36)}</p>`
+      <div class="dv-gauche">${paysBf() ? `${d.drena ? `<p><u>${infoPays().region.toUpperCase()}</u> : ${esc(d.drena)}</p>` : ""}<p><u class="dv-esp">${infoPays().circ}</u> : ${esc(String(d.iepp || "").replace(/^\s*(CS|CEB)\b\.?\s*/i, "")) || pts(30)}</p><p><u>ÉCOLE</u> : ${esc(d.ecole) || pts(36)}</p>`
         : `<p><u class="dv-esp">DRENA</u> : ${esc(d.drena) || pts(30)}</p><p><u class="dv-esp">IEPP</u> : ${esc(d.iepp) || pts(30)}</p><p><u>EPP</u> : ${esc(sansEpp(d.ecole)) || pts(36)}</p>`}</div>
       <div class="dv-droite"><p><u>ANNEE SCOLAIRE</u> : ${esc(d.annee) || pts(20)}</p><p class="dv-cours"><u>COURS</u> : ${esc(d.classe || niveauClasse(d))}</p></div>
     </div><div class="dv-titre">${titre}</div>`;
