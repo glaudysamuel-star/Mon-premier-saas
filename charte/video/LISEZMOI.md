@@ -58,3 +58,4 @@ Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l
 - `prescolaire/` : « Fichéo pour le préscolaire » (PS, MS, GS : fiches de préparation, évaluation acquis / en cours / non acquis, livret de l'enfant, appel ; fin : essai gratuit de 14 jours, lien dans la bio ; 71,7 s avec voix off, voir son `LISEZMOI.md`).
 - `direction-prescolaire/` : « Espace directeur du préscolaire » (école « Préscolaire », code, enseignants, tableau de bord acquis / en cours / non acquis, aucun nom d'enfant ; 57,1 s avec voix off, voir son `LISEZMOI.md`).
 - `livret-enfant/` : « Le livret de l'enfant » (préscolaire : évaluation A / EC / NA, livret rempli tout seul, appréciation, une page par enfant à remettre aux parents ; 48,9 s avec voix off, voir son `LISEZMOI.md`).
+- `liste-personnel/` : « Liste du personnel » (le directeur tape ses enseignants, les invite sur WhatsApp, ils rejoignent d'un geste, liste en A4 ; 57,6 s avec voix off, voir son `LISEZMOI.md`).

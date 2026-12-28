@@ -1,23 +1,23 @@
-# Fabrique video.html (vidéo « Le livret de l'enfant ») : paragraphes de la voix off, sous-titres et scènes au même endroit.
+# Fabrique video.html (vidéo « Liste du personnel ») : paragraphes de la voix off, sous-titres et scènes au même endroit.
 # Même modèle que ../prescolaire/. DEBUTS = début et fin de chaque paragraphe (../aligner.py puis silencedetect), puis python3 gen.py.
 import json
-# Voix reçue le 28/12/2026 (47,6 s)
-DEBUTS = [(0.0, 3.85), (4.32, 10.63), (11.1, 15.55), (15.92, 20.38), (20.76, 28.41), (28.88, 30.76), (31.22, 38.8), (39.32, 47.27)]
+# Voix reçue le 28/12/2026 (56,1 s)
+DEBUTS = [(0.0, 5.58), (6.01, 14.13), (14.6, 21.87), (22.34, 28.8), (29.3, 33.79), (34.27, 37.79), (38.29, 46.97), (47.41, 55.97)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
- ("Enseignants du préscolaire, le livret de l'enfant n'a jamais été aussi simple !",
-  ["Enseignants du *préscolaire,*", "le *livret de l'enfant*", "n'a jamais été *aussi simple !*"], "titre"),
- ("Chaque trimestre, évaluez vos enfants domaine par domaine : touchez acquis, en cours ou non acquis.",
-  ["*Chaque trimestre,*", "évaluez vos enfants", "*domaine par domaine* :", "touchez *acquis,* *en cours*", "ou *non acquis.*"], "eval"),
- ("Fichéo remplit tout seul le livret de chaque enfant : les cases sont déjà cochées.",
-  ["Fichéo remplit *tout seul*", "le livret de *chaque enfant* :", "les cases sont *déjà cochées.*"], "auto"),
- ("Ajoutez une petite appréciation pour chaque enfant, si vous le souhaitez.",
-  ["Ajoutez une petite *appréciation*", "pour chaque enfant,", "si vous le souhaitez."], "appr"),
- ("Puis imprimez : une page par enfant, avec votre école, la section et le trimestre déjà remplis, et la place pour les signatures.",
-  ["Puis *imprimez* :", "*une page par enfant,*", "avec votre *école,* la *section*", "et le *trimestre* déjà remplis,", "et la place pour les *signatures.*"], "imprime"),
- ("Il ne reste plus qu'à le remettre aux parents.",
-  ["Il ne reste plus qu'à le remettre", "*aux parents.*"], "parents"),
+ ("Directeurs et directrices, vos enseignants ne sont pas encore sur Fichéo ? Pas de problème !",
+  ["*Directeurs* et *directrices,*", "vos enseignants ne sont pas encore", "sur Fichéo ?", "*Pas de problème !*"], "titre"),
+ ("Dans Mon école, ouvrez « Personnel de l'école » et tapez vous-même la liste : le nom, la classe tenue et le numéro WhatsApp.",
+  ["Dans *Mon école,* ouvrez", "*« Personnel de l'école »*", "et tapez *vous-même* la liste :", "le *nom,* la *classe tenue*", "et le *numéro WhatsApp.*"], "saisie"),
+ ("Pour chaque enseignant, touchez « Inviter » : WhatsApp s'ouvre avec un message tout prêt et le lien de l'école.",
+  ["Pour chaque enseignant,", "touchez *« Inviter »* :", "WhatsApp s'ouvre avec un *message tout prêt*", "et le *lien de l'école.*"], "inviter"),
+ ("L'enseignant s'inscrit avec ce numéro, touche « Rejoindre », et c'est fait : vous n'avez rien à accepter.",
+  ["L'enseignant s'inscrit *avec ce numéro,*", "touche *« Rejoindre »,*", "et *c'est fait* :", "vous n'avez *rien à accepter.*"], "rejoindre"),
+ ("D'un coup d'œil, vous voyez qui a rejoint l'école et qui n'est pas encore inscrit.",
+  ["D'un *coup d'œil,* vous voyez", "qui *a rejoint* l'école", "et qui n'est *pas encore inscrit.*"], "statuts"),
+ ("Et vous imprimez la liste du personnel en A4.",
+  ["Et vous *imprimez*", "la *liste du personnel* en A4."], "a4"),
  ("Une question ? Écrivez-nous sur WhatsApp au plus deux cent vingt-cinq, zéro cinq, soixante-cinq, dix, soixante et onze, cinquante-cinq.",
   ["Une question ?", "Écrivez-nous sur *WhatsApp*", "au *+225 05 65 10 71 55.*"], "action"),
  ("Fichéo, toute l'école dans un seul outil. Pour faire l'essai gratuit de quatorze jours, il suffit de cliquer sur le lien dans la bio. Et abonnez-vous !",
@@ -28,17 +28,19 @@ def tel(img, x, y, d, anim="in"): return f'<div class="abs tel {anim}" style="le
 FICTIF = '<div class="abs fictif in" style="left:100px;top:1540px;--d:0.6s">Exemple fictif</div>'
 def PERSO(x, y, w, d): return f'<div class="abs perso" style="left:{x}px;top:{y}px;width:{w}px;height:{round(w * 1.9)}px;--d:{d}s"><svg><use href="#perso"/></svg></div>'
 def chip(x, y, txt, d, plein=True, fs=32): return f'<div class="abs chip{" plein" if plein else ""} pop" style="left:{x}px;top:{y}px;font-size:{fs}px;--d:{d}s">{txt}</div>'
+BULLE = '''
+  <div class="abs pop" style="left:430px;top:1010px;width:560px;--d:2.4s;background:#DCF8C6;border-radius:28px 28px 6px 28px;padding:26px 30px;box-shadow:0 10px 30px rgba(0,0,0,.18);font:500 27px/1.4 var(--f-corps,sans-serif);color:#111">
+    Bonjour BAMBA Issa 👋 Notre école EPP Les Flamboyants utilise maintenant Fichéo. Je vous ai mis dans la liste du personnel de l’école.<br><br>Pour nous rejoindre :<br>1. Touchez ce lien…
+    <div style="text-align:right;font-size:22px;color:#667;margin-top:8px">✓✓</div></div>'''
 SCENES = {
  "titre": '''
-  <div class="abs grand-q" style="top:440px;--d:0.2s">Le <span>livret</span><br>de l’enfant</div>''' + chip(170, 800, "Petite section", 0.9, fs=40) + chip(560, 800, "Moyenne section", 1.3, fs=40) + chip(330, 930, "Grande section", 1.7, fs=40) + PERSO(400, 1100, 260, 0.6),
- "eval": tel("cap-eval.png", 90, 660, 0.15) + chip(560, 760, "Chaque trimestre", 0.4, False, fs=28) + chip(560, 900, "A : acquis", 3.6) + chip(560, 1020, "EC : en cours", 4.3) + chip(560, 1140, "NA : non acquis", 5.0) + FICTIF,
- "auto": '''
-  <div class="abs a4 pop" style="left:90px;top:600px;width:900px;--d:0.2s"><img src="cap-livret-haut.png" alt=""></div>''' + chip(260, 1300, "Cases déjà cochées ✓", 2.6, fs=44) + FICTIF.replace("Exemple fictif", "Exemple fictif") ,
- "appr": tel("cap-livret-saisie.png", 90, 660, 0.15) + chip(560, 860, "Appréciation", 0.9) + chip(560, 1010, "Si vous voulez", 2.4) + FICTIF,
- "imprime": '''
-  <div class="abs a4 pop" style="left:170px;top:560px;width:740px;--d:0.2s"><img src="cap-livret-a4.png" alt=""></div>''' + chip(110, 1480, "1 page par enfant", 1.0, fs=34) + chip(560, 1480, "Déjà rempli ✓", 3.0, fs=34) + chip(330, 1590, "Signatures ✓", 6.2, fs=34),
- "parents": '''
-  <div class="abs grand-q" style="top:560px;--d:0.2s">À remettre<br><span>aux parents</span></div>''' + PERSO(400, 960, 260, 0.6),
+  <div class="abs grand-q" style="top:440px;--d:0.2s">Le <span>personnel</span><br>de l’école</div>''' + chip(200, 800, "Directeurs", 1.0, fs=42) + chip(560, 800, "Directrices", 1.5, fs=42) + PERSO(400, 1000, 260, 0.6),
+ "saisie": tel("cap-saisie.png", 90, 660, 0.15) + chip(560, 760, "Personnel de l’école", 1.2, False, fs=26) + chip(560, 900, "Nom", 4.0) + chip(560, 1020, "Classe tenue", 5.4) + chip(560, 1140, "WhatsApp", 6.8) + FICTIF,
+ "inviter": tel("cap-liste.png", 90, 660, 0.15) + chip(560, 760, "Inviter", 0.9) + BULLE + FICTIF,
+ "rejoindre": tel("cap-rejoindre.png", 90, 660, 0.15) + chip(560, 860, "Avec ce numéro", 0.6, False, fs=28) + chip(560, 1000, "« Rejoindre »", 1.8) + chip(560, 1140, "Rien à accepter ✓", 4.2, fs=28) + FICTIF,
+ "statuts": tel("cap-statuts.png", 90, 660, 0.15) + chip(560, 900, "A rejoint ✓", 1.4) + chip(560, 1040, "Pas encore inscrit", 2.8, fs=28) + FICTIF,
+ "a4": '''
+  <div class="abs a4 pop" style="left:90px;top:700px;width:900px;--d:0.2s"><img src="cap-fiche-a4.png" alt=""></div>''' + chip(320, 1220, "Liste en A4 ✓", 1.4, fs=44) + FICTIF,
  "action": chip(250, 480, "Une question ?", 0.2, fs=50) + '''
   <div class="abs wa pop" style="left:130px;top:640px;--d:1.4s">
     <div class="ico"><svg width="76" height="76"><use href="#wa"/></svg></div>
@@ -50,7 +52,7 @@ SCENES = {
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
     <div class="sous-fin in" style="--d:2.6s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit de 14 jours :<br><b>lien dans la bio</b></div>
-    <div class="abonne pop" style="--d:6.8s">🔔 Abonnez-vous !</div>
+    <div class="abonne pop" style="--d:7.2s">🔔 Abonnez-vous !</div>
   </div>''',
 }
 
@@ -82,9 +84,9 @@ haut = haut.replace("</style>", """.carte-cmp { width: 430px; padding: 30px 28px
 .carte-cmp.ok { border-color: #1F9D55; } .carte-cmp.ok em { background: #1F9D55; color: #fff; }
 .carte-cmp.ko { border-color: var(--rouge); } .carte-cmp.ko em { background: var(--rouge); color: #fff; } .carte-cmp.ko span { text-decoration: line-through; opacity: .6; }
 </style>""", 1)
-haut = haut.replace("TUTORIEL · COMMENT MARCHE FICHÉO", "PRÉSCOLAIRE · LIVRET DE L’ENFANT")
+haut = haut.replace("TUTORIEL · COMMENT MARCHE FICHÉO", "MON ÉCOLE · PERSONNEL")
 haut = haut.replace("Tutoriel « Comment marche Fichéo » (5 étapes). Rendu : node rendu.js (voir LISEZMOI.md). Même modèle que ../aida-parrainage/.",
-                    "Vidéo « Le livret de l’enfant ». FABRIQUÉE par gen.py : ne pas modifier à la main. Même modèle que ../comment-ca-marche/.")
+                    "Vidéo « Liste du personnel ». FABRIQUÉE par gen.py : ne pas modifier à la main. Même modèle que ../comment-ca-marche/.")
 script = modele[modele.index("<script>"):]
 script = script[:script.index("const SOUS")] + "const SOUS = " + json.dumps(sous, ensure_ascii=False) + f";\nconst FIN = {FIN};\n" + script[script.index("const racine"):]
 # Sous-titres : pas de chevauchement entre deux morceaux qui se suivent (l'un s'efface avant que l'autre apparaisse)
