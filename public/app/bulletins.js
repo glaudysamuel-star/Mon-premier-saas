@@ -40,7 +40,7 @@ function bjApresDe(v, prefixe, n) {
   const t = String(v || "").trim().replace(prefixe, "").replace(/^(de\s+|d['’]\s*)/i, "").trim();
   return t ? deNom(t) + esc(t.toUpperCase()) : "DE " + pts(n);
 }
-function bjEntete(d) {
+function bjEntete(d, enPlus = "") {
   const prive = state.user?.typeEcole === "prive";
   return `<div class="cs-head">
       <div class="cs-min"><p class="g">MINISTÈRE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE</p><p class="tiret">------------------------------</p>
@@ -48,7 +48,7 @@ function bjEntete(d) {
         <p class="g">CIRCONSCRIPTION SCOLAIRE ${bjApresDe(d.iepp, /^\s*(circonscription\s+scolaire|cs)\b\.?\s*/i, 20)}</p><p class="tiret">------------------------------</p>
         <p class="g">ÉCOLE PRIMAIRE ${prive ? "PRIVÉE" : "PUBLIQUE"} ${bjApresDe(d.ecole, /^\s*(([ée]cole\s+primaire\s+(publique|priv[ée]e))|epp|epc|[ée]cole)\b\.?\s*/i, 24)}</p></div>
       <div class="cs-rep"><p class="g">RÉPUBLIQUE DU BÉNIN</p><p class="i">Fraternité – Justice – Travail</p><p class="tiret">---------------------------</p>
-        <p style="margin-top:3mm">Année scolaire : <b>${esc(d.annee || "")}</b></p></div>
+        <p style="margin-top:3mm">Année scolaire : <b>${esc(d.annee || "")}</b></p>${enPlus}</div>
     </div>`;
 }
 

@@ -556,6 +556,9 @@ function comptes(lignes, cle) {
 const lieux = (d) => { const u = (typeof state !== "undefined" && state.user) || {}; return { ...d, drena: d.drena || u.drena || "", iepp: d.iepp || u.iepp || "", secteur: d.secteur || u.secteur || "" }; };
 function enTeteDivo(d, titre) {
   d = lieux(d);
+  // Bénin : l'en-tête officiel complet, comme sur le bulletin et la liste de classe (bjEntete, bulletins.js)
+  if (state.user?.pays === "BJ" && typeof bjEntete === "function")
+    return `${bjEntete(d, `<p>Cours : <b>${esc(d.classe || niveauClasse(d))}</b></p>`)}<div class="dv-titre" style="margin-top:6mm">${titre}</div>`;
   return `<div class="dv-head">
       <div class="dv-gauche">${paysBf() ? `${d.drena ? `<p><u>${infoPays().region.toUpperCase()}</u> : ${esc(d.drena)}</p>` : ""}<p><u class="dv-esp">${infoPays().circ}</u> : ${esc(String(d.iepp || "").replace(/^\s*(CS|CEB)\b\.?\s*/i, "")) || pts(30)}</p><p><u>ÉCOLE</u> : ${esc(d.ecole) || pts(36)}</p>`
         : `<p><u class="dv-esp">DRENA</u> : ${esc(d.drena) || pts(30)}</p><p><u class="dv-esp">IEPP</u> : ${esc(d.iepp) || pts(30)}</p><p><u>EPP</u> : ${esc(sansEpp(d.ecole)) || pts(36)}</p>`}</div>

@@ -47,7 +47,7 @@ const { ok, section, fin } = suite("50-benin");
     await p.evaluate((cid) => { update(cid, (d) => { d.notes.compositions = { 1: { m: { l1: { e1: 15, e2: 12 } } } }; }); }, id);
     await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/notes/1/fiche`); await p.waitForSelector("#fiche");
     let t = await texteImprime(p);
-    ok(/DÉPARTEMENT/.test(t) && /C\s?S\s*:/.test(t) && !/DRENA|IEPP|CEB/.test(t), "fiche des résultats : département et circonscription, rien d'ivoirien ni du Burkina");
+    ok(/RÉPUBLIQUE DU BÉNIN/.test(t) && /DIRECTION DÉPARTEMENTALE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE DE L’ATLANTIQUE/.test(t) && /CIRCONSCRIPTION SCOLAIRE DE TEST/.test(t) && /Cours : CM1/.test(t) && /EVALUATION N° 1/.test(t) && !/DRENA|IEPP|CEB/.test(t), "fiche des résultats : en-tête officiel du Bénin, cours et titre, rien d'ivoirien ni du Burkina");
     await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/bulletins/1`); await p.waitForSelector(".cs-head");
     t = await texteImprime(p);
     ok(/RÉPUBLIQUE DU BÉNIN/.test(t) && /Fraternité – Justice – Travail/.test(t) && !/BURKINA|COTE D’IVOIRE/.test(t), "bulletin : République du Bénin et sa devise");

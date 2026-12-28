@@ -827,5 +827,5 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 28/12/2026 — Bénin : en-tête officiel des fiches imprimées
 - Demande d'une enseignante béninoise, relayée par le propriétaire : « Ministère des Enseignements Maternel et Primaire / Direction Départementale des Enseignements Maternel et Primaire d… / Circonscription Scolaire de… / École Primaire Publique ou Privée de… », à droite « République du Bénin, Fraternité – Justice – Travail ».
-- `bjEntete` (bulletins.js) pour le bulletin et la liste de classe ; « publique » ou « privée » d'après le type d'école du compte. Les 12 départements reçoivent leur article (« de l'Atlantique », « du Borgou », « des Collines », « de la Donga »…) ; « CS », « EPP » ou « École » écrits par l'enseignant ne sont pas répétés.
+- `bjEntete` (bulletins.js) pour le bulletin, la liste de classe et la fiche des résultats (avec le cours, à droite) ; « publique » ou « privée » d'après le type d'école du compte. Les 12 départements reçoivent leur article (« de l'Atlantique », « du Borgou », « des Collines », « de la Donga »…) ; « CS », « EPP » ou « École » écrits par l'enseignant ne sont pas répétés.
 - La liste de classe du Burkina et du Bénin portait encore l'en-tête ivoirien : elle prend maintenant celui de leurs bulletins.
