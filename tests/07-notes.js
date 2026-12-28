@@ -162,6 +162,14 @@ function compo(N, d, c, notes) {
       "fiche imprimée (modèle DRENA / IEPP / EPP) : en-tête, élèves, moyennes et rangs");
     ok(JSON.stringify(await p.$$eval("#fiche .dv td.nom", (t) => t.map((x) => x.textContent))) === JSON.stringify(["KONAN Ange", "KOUADIO Marie", "TRAORÉ Awa", "YAO Paul"])
       && await p.$eval("#fiche .dv th", (t) => t.textContent) === "Rang", "élèves par ordre alphabétique, colonne Rang en premier");
+    const noms = () => p.$$eval("#fiche .dv td.nom", (t) => t.map((x) => x.textContent));
+    await p.click('[data-ordre="merite"]');
+    ok(JSON.stringify(await noms()) === JSON.stringify(["KONAN Ange", "TRAORÉ Awa", "KOUADIO Marie", "YAO Paul"]) && await p.$eval('[data-ordre="merite"]', (b) => b.classList.contains("on")),
+      "« Ordre de mérite » : rang 1 en haut (ex aequo par ordre alphabétique)");
+    await p.reload(); await p.waitForSelector("#fiche");
+    ok((await noms())[1] === "TRAORÉ Awa", "ordre de mérite gardé pour la prochaine fois");
+    await p.click('[data-ordre="alpha"]');
+    ok((await noms())[1] === "KOUADIO Marie", "retour à l'ordre alphabétique");
     ok(/STATISTIQUES/.test(texte) && /75,00 %/.test(texte) && /50,00 %/.test(texte) && /Le Maître du cours/.test(texte) && /L’Inspecteur/.test(texte),
       "fiche imprimée : statistiques garçons / filles / total, signatures");
     ok(JSON.stringify(await p.$$eval("#fiche .dv-stat td.obs", (t) => t.map((x) => x.textContent))) === JSON.stringify(["Passable (moy. 10,30)", "Assez bien (moy. 13,27)", "Passable (moy. 11,78)"]),

@@ -776,3 +776,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Demande du propriétaire : après la note du dernier élève, l'écran passe tout seul à la matière suivante (exploitation de texte → éveil au milieu → …), dans l'ordre du barème (officiel ou « mon barème », Burkina compris).
 - Sur « Suivant » (ou Entrée) au dernier élève : la matière suivante s'ouvre sur la première note vide, le clavier reste ouvert, un message dit « Maintenant : <matière> ». Après la dernière matière : message et bouton « Voir les résultats » mis en vue.
 - Le choix manuel des matières (puces en haut) reste possible.
+
+## 28/12/2026 — Fiches de résultats : ordre alphabétique ou ordre de mérite
+- Demande du propriétaire : après le calcul des moyennes, l'enseignant choisit l'ordre des élèves sur la fiche imprimée.
+- Deux boutons au-dessus de la fiche : « Ordre alphabétique » (par défaut, comme les modèles reçus) et « Ordre de mérite » (rang 1 en haut ; ex aequo par ordre alphabétique ; absents et notes incomplètes à la fin). Le choix est gardé sur le téléphone.
+- Vaut pour la fiche d'une évaluation, le modèle officiel du CM2, le bilan annuel et la liste des admis. L'export Excel reste par ordre alphabétique.
