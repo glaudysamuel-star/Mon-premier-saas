@@ -1,8 +1,8 @@
 # Fabrique video.html (vidéo « Inscription au Bénin ») : paragraphes de la voix off, sous-titres et scènes au même endroit.
 # Même modèle que ../liste-personnel/. DEBUTS = début et fin de chaque paragraphe (../aligner.py puis silencedetect), puis python3 gen.py.
 import json
-# Voix à recevoir : en attendant, temps estimés d'après la longueur des textes
-DEBUTS = []
+# Voix reçue le 28/12/2026 (47,9 s)
+DEBUTS = [(0.0, 2.65), (3.12, 5.79), (6.31, 11.88), (12.38, 14.96), (15.47, 18.81), (19.34, 22.96), (23.45, 28.35), (28.86, 38.51), (38.99, 47.46)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
@@ -50,8 +50,8 @@ SCENES = {
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
-    <div class="sous-fin in" style="--d:2.6s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit de 14 jours :<br><b>lien dans la bio</b></div>
-    <div class="abonne pop" style="--d:7.2s">🔔 Abonnez-vous !</div>
+    <div class="sous-fin in" style="--d:1.6s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit de 14 jours :<br><b>lien dans la bio</b></div>
+    <div class="abonne pop" style="--d:7.9s">🔔 Abonnez-vous !</div>
   </div>''',
 }
 
