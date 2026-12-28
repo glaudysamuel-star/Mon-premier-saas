@@ -1,7 +1,7 @@
 // Imitation locale de SasPay pour les tests (formes de réponse copiées de l'OpenAPI officielle).
 const http = require("http"), crypto = require("crypto");
 const PORT = 8790, WORKER = "http://127.0.0.1:8787";
-const sessions = {}, txs = {}, journal = [], anthropic = [], graph = [];
+const sessions = {}, txs = {}, journal = [], anthropic = [], graph = [], fb = [], fbReels = {};
 const options = { refuseExp: false }; // réglable par /__option?refuse_exp=1 (simule un refus de expires_at)
 const env = (data, code = 200) => ({ success: true, data, code });
 const err = (message, codeErr, code) => ({ success: false, error: { message, code: codeErr }, code });
@@ -35,6 +35,37 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   let body = ""; for await (const c of req) body += c;
   const p = url.pathname, auth = req.headers.authorization || "";
+  // Imitation de la publication de Reels sur une Page (doc Meta, Graph API v27.0) : video_reels start/finish, rupload, ?fields=status.
+  // Jeton valable = commence par EAA ; « EAAperime… » → code 190 ; une Page qui finit par 9999 refuse (code 200) ; description « REFUS » → refus au finish.
+  if (/^\/(graph\/v27\.0|rupload)\//.test(p)) {
+    const q = new URLSearchParams(body || ""), jeton = auth.replace(/^(Bearer|OAuth) /, "");
+    fb.push({ m: req.method, p, auth: auth.split(" ")[0], params: Object.fromEntries(q), query: Object.fromEntries(url.searchParams), entetes: { offset: req.headers.offset, file_size: req.headers.file_size, longueur: req.headers["content-length"] } });
+    if (!jeton.startsWith("EAA")) return send(res, 400, { error: { message: "Invalid OAuth access token.", type: "OAuthException", code: 190 } });
+    if (jeton.startsWith("EAAperime")) return send(res, 400, { error: { message: "Error validating access token: Session has expired", type: "OAuthException", code: 190 } });
+    const mr = p.match(/^\/graph\/v27\.0\/(\d+)\/video_reels$/), mu = p.match(/^\/rupload\/video-upload\/v27\.0\/(\d+)$/), mv = p.match(/^\/graph\/v27\.0\/(\d+)$/);
+    if (mr && req.method === "POST") {
+      if (mr[1].endsWith("9999")) return send(res, 403, { error: { message: "(#200) Requires pages_manage_posts permission", type: "OAuthException", code: 200 } });
+      if (q.get("upload_phase") === "start") { const id = String(1e15 + fb.length); fbReels[id] = { etape: "start" }; return send(res, 200, { video_id: id, upload_url: `https://rupload.facebook.com/video-upload/v27.0/${id}` }); }
+      if (q.get("upload_phase") === "finish") {
+        const v = fbReels[q.get("video_id")];
+        if (!v || v.etape !== "envoyee") return send(res, 400, { error: { message: "imitation : vidéo pas envoyée", type: "OAuthException", code: 100 } });
+        if (q.get("description") === "REFUS") return send(res, 400, { error: { message: "imitation", type: "OAuthException", code: 1363040 } });
+        v.etape = q.get("video_state"); return send(res, 200, { success: true });
+      }
+    }
+    if (mu && req.method === "POST") {
+      const v = fbReels[mu[1]];
+      if (!v || !auth.startsWith("OAuth ") || req.headers.offset !== "0" || req.headers.file_size !== req.headers["content-length"]) return send(res, 400, { error: { message: "imitation : envoi mal formé", code: 100 } });
+      v.etape = "envoyee"; return send(res, 200, { success: true });
+    }
+    if (mv && req.method === "GET") {
+      if (url.searchParams.get("fields") === "name") return mv[1].endsWith("8888") ? send(res, 400, { error: { message: "Unsupported get request.", type: "GraphMethodException", code: 100 } }) : send(res, 200, { name: "Fichéo (imitation)", id: mv[1] });
+      const v = fbReels[mv[1]]; if (!v) return send(res, 404, { error: { message: "imitation", code: 100 } });
+      const fini = v.etape === "PUBLISHED";
+      return send(res, 200, { status: { video_status: fini ? "ready" : "processing", uploading_phase: { status: "complete" }, processing_phase: { status: fini ? "complete" : "in_progress" }, publishing_phase: { status: fini ? "complete" : "not_started" } }, id: mv[1] });
+    }
+    return send(res, 404, { error: { message: "imitation : route inconnue", code: 100 } });
+  }
   if (!p.startsWith("/anthropic/")) journal.push({ m: req.method, p, auth: auth ? auth.slice(0, 15) + "…" : "", body: body ? JSON.parse(body) : null });
 
   // Imitation de l'API WhatsApp Cloud (Meta) : POST /graph/v23.0/{numero}/messages. Un numéro qui finit par 9999 est refusé (code 131026).
@@ -99,6 +130,7 @@ http.createServer(async (req, res) => {
   // Contrôle des tests
   if (p === "/__anthropic") return send(res, 200, anthropic);
   if (p === "/__graph") return send(res, 200, graph);
+  if (p === "/__facebook") return send(res, 200, fb);
   if (p === "/__journal") return send(res, 200, journal);
   if (p === "/__option") { options.refuseExp = url.searchParams.get("refuse_exp") === "1"; return send(res, 200, options); }
   if (p === "/__payer") { const s = sessions[url.searchParams.get("s")]; const tx = payer(s, url.searchParams.get("phone"), url.searchParams.get("network") || "wave_ci", url.searchParams.get("sanslien") === "1");

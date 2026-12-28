@@ -1062,7 +1062,7 @@ async function afficher() {
   main.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
   window.scrollTo(0, 0);
   const vues = { vue: vueVue, statistiques: vueStatistiques, utilisateurs: () => (sous ? vueUtilisateur(sous) : vueUtilisateurs(params)), commandes: () => vueCommandes(params),
-    ecoles: () => vueEcoles(params), avis: () => vueAvis(params), offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, reglages: vueReglages, journaux: () => vueJournaux(params) };
+    ecoles: () => vueEcoles(params), avis: () => vueAvis(params), offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, facebook: () => vueFacebook(), reglages: vueReglages, journaux: () => vueJournaux(params) };
   try { await (vues[tab] || vueVue)(); }
   catch (e) {
     main.innerHTML = `<div class="alert alert-error">${esc(e.message || "Erreur du serveur. Réessayez dans un instant.")}</div><button class="btn btn-accent" id="reessayer" style="margin-top:12px">Réessayer</button>`;

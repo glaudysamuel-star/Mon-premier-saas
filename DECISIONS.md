@@ -817,3 +817,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Numéros : le Bénin est passé à 10 chiffres (01 devant les anciens 8 chiffres) le 30/11/2024 ; le serveur accepte les deux formes et enregistre +22901XXXXXXXX. À confirmer avec les premiers enseignants béninois.
 - Mots béninois : circonscription scolaire (CS) et département. Devise : « Fraternité – Justice – Travail ».
 - L'admin affiche « Bénin » ; le bouton « Changer de pays » d'un compte béninois le repasse en Côte d'Ivoire (comme pour le Burkina).
+
+## 28/12/2026 — Publier les vidéos sur la Page Facebook depuis l'admin
+- Demande du propriétaire (« Fichéo est sur Facebook et TikTok, c'est sur ces deux qu'il faut travailler », puis « construis la page Publier sur Facebook »).
+- Facebook : Reels Publishing API de Meta (Graph API v27.0), lue dans la doc officielle : `video_reels` start → envoi sur rupload (`Authorization: OAuth`, `offset`, `file_size`) → finish (`PUBLISHED` ou `SCHEDULED` + `scheduled_publish_time`), état par `?fields=status`. Code : `src/facebook.js`, écran `public/admin/facebook.js`, table `publications_fb`.
+- Jeton de la Page chiffré (`fb.jeton`, AES-GCM), essayé auprès de Facebook avant d'être enregistré, jamais renvoyé ni écrit dans les journaux ; envoyé seulement dans les en-têtes, jamais dans l'adresse. Super-administrateur seulement. 30 vidéos par 24 h (limite de Meta) ; 60 Mo au plus (la vidéo passe par la mémoire du Worker).
+- La doc Meta ne dit pas si l'application doit passer la vérification de Meta pour `pages_manage_posts` quand l'administrateur de la Page est aussi celui de l'application : à voir au premier essai réel.
+- TikTok écarté : la Content Posting API interdit les outils de publication pour ses propres comptes et les logos ou marques dans les vidéos envoyées (règles officielles lues le 28/12/2026).

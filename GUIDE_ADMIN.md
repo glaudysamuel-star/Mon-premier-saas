@@ -228,3 +228,18 @@ Fichéo garde seulement une empreinte chiffrée de chaque numéro, jamais le num
 - **Payeurs** (tuile Conversion) : personnes qui ont payé elles-mêmes en ligne au moins une fois, quel que soit l'achat.
 - **Abonnés actifs** : personnes dont l'abonnement court aujourd'hui. La ligne « dont… » dit d'où il vient : *payé eux-mêmes* (année scolaire), *par l'école* (formule école payée par le directeur), *offerts par vous* (jours ajoutés dans la fiche de l'utilisateur), *parrainage*.
 - Un payeur qui n'a acheté qu'un carnet, les fiches de leçon, le suivi parent ou un espace conseiller n'est pas un abonné.
+
+## Publier sur Facebook (onglet « Facebook »)
+Publier une vidéo verticale (Reel) sur la Page Facebook de Fichéo, tout de suite ou à une heure choisie (15 minutes à 29 jours plus tard). Réservé au super-administrateur.
+
+**Relier la Page (une seule fois)**
+1. Identifiant de la Page : Facebook → la Page Fichéo → « À propos » → « Transparence de la Page » (une suite de chiffres).
+2. Jeton d'accès de la Page : sur developers.facebook.com, outil « Graph API Explorer », choisir l'application Meta de Fichéo (celle de WhatsApp), demander un jeton d'utilisateur avec les permissions `pages_show_list`, `pages_read_engagement` et `pages_manage_posts`, puis choisir la Page Fichéo pour obtenir le jeton de la Page.
+3. Pour un jeton qui ne s'arrête pas au bout d'une heure : dans l'outil « Débogueur de jeton d'accès », « Prolonger le jeton d'accès » (jeton d'utilisateur de 60 jours), puis reprendre le jeton de la Page à partir de ce jeton prolongé (selon la doc Meta, il n'a alors pas de date de fin).
+4. Coller l'identifiant et le jeton dans l'onglet « Facebook », puis « Enregistrer ». Fichéo l'essaie tout de suite auprès de Facebook, le chiffre et ne le réaffiche jamais.
+
+**Ne jamais** envoyer ce jeton par WhatsApp, par e-mail, dans la discussion avec Claude, ni en capture d'écran. S'il a été montré, le révoquer (changer le mot de passe Facebook ou retirer l'application dans les paramètres de la Page) et en créer un nouveau.
+
+**Envoyer une vidéo** : mp4 vertical 9:16, 3 à 90 secondes, 60 Mo au plus ; titre facultatif ; description avec les #hashtags ; « Tout de suite » ou « À une heure choisie ». Facebook accepte 30 vidéos par jour au plus. Le bouton « Actualiser » de la liste demande à Facebook où en est la vidéo.
+
+TikTok n'est pas relié : ses règles interdisent les outils qui publient sur ses propres comptes et les logos dans les vidéos envoyées par l'API. Les vidéos TikTok se publient toujours à la main.

@@ -39,6 +39,9 @@ Chaque enseignant a un lien personnel (`…/?p=CODE`) dans *Mon compte → Invit
 ## Burkina Faso (notes et moyennes d'abord)
 À l'inscription, l'enseignant choisit son pays. Burkina Faso : numéro +226 (8 chiffres), CEB au lieu de l'IEPP, profil enseignant seulement (`users.pays`, décidé par le serveur, fixé à la première inscription). Dans la classe : seulement « Notes et moyennes » (et l'invitation à envoyer ses modèles de fiches sur WhatsApp). L'enseignant écrit ses matières et la note maximale de chacune (`d.notes.perso.libres`), moyenne sur 10 ou 20 ; moyennes, rangs, bilan (moyenne simple par défaut), fiches et bulletins à l'en-tête « BURKINA FASO — La Patrie ou la Mort, nous Vaincrons ». Lien des publicités : `?pays=bf` présélectionne le pays. Admin : fiche du compte → « Changer de pays » (motif obligatoire, journal), par exemple pour un compte de démonstration.
 
+## Publier sur Facebook (admin)
+Onglet « Facebook » de l'admin : envoyer une vidéo verticale (Reel) sur la Page Facebook de Fichéo, tout de suite ou programmée (API Reels de Meta, `src/facebook.js`). Jeton de la Page chiffré, super-administrateur seulement. Mode d'emploi : GUIDE_ADMIN.md.
+
 ## Bénin (comme le Burkina Faso, depuis le 28/12/2026)
 À l'inscription, troisième choix « Bénin » : numéro +229 à 10 chiffres commençant par 01 (un ancien numéro à 8 chiffres reçoit 01 devant), circonscription scolaire (CS, rangée dans `iepp`) au lieu de l'IEPP, département facultatif (rangé dans `drena`), pas de secteur, profil enseignant seulement. L'application est la même qu'au Burkina (notes, moyennes, rangs, bulletins) ; fiches et bulletins portent « RÉPUBLIQUE DU BÉNIN », « Fraternité – Justice – Travail », DÉPARTEMENT et CS. Lien direct : `/app/?pays=bj`. Test : `tests/50-benin.js`.
 

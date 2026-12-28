@@ -22,6 +22,7 @@ import { schemaPhotos, routePhotos, opsSuppressionPhotos, opSuppressionPhotosCla
 import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR, numerosWaExclus, empreinteWa } from "./wa-bot.js";
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
 import { schemaParents, routesParents } from "./parents.js";
+import { schemaFacebook, routesFacebook } from "./facebook.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -43,6 +44,7 @@ async function ensureSchema(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS classes_user ON classes(user_id)`),
     ...schemaPhotos(db),
     ...schemaParents(db),
+    ...schemaFacebook(db),
     db.prepare(`CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS impressions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, pendant TEXT NOT NULL, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS impressions_user ON impressions(user_id, cree_le)`),
@@ -914,6 +916,10 @@ async function handleApi(req, env, ctx) {
   if (path.startsWith("/api/admin/")) {
     if (!estAdmin(user)) return json({ error: "Accès réservé." }, 403);
     if (method !== "GET" && !(await limite(env, "admin:" + user.id, 60, 600_000))) return tropDeTentatives();
+
+    // Publier une vidéo sur la Page Facebook (super-administrateur seulement) : src/facebook.js
+    const fb = await routesFacebook({ req, env, user, path, method, json, journal, estSuperAdmin });
+    if (fb) return fb;
 
     if (path === "/api/admin/moi" && method === "GET") {
       return json({ email: user.email, nom: user.nom || user.name, role: user.role, superadmin: estSuperAdmin(user) });
