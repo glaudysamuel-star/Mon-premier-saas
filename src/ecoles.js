@@ -78,7 +78,32 @@ async function vueEcoleDirecteur(env, ecole) {
     verification: await etatVerification(env, ecole),
     enseignants: results.filter((r) => r.statut === "accepte").map(m),
     demandes: results.filter((r) => r.statut === "en_attente").map(m),
+    personnel: await personnelDe(env, ecole.id),
   };
+}
+// Liste du personnel (28/12/2026) : statut calculé par le serveur — « membre » (a rejoint l'école), « inscrit » (a un compte Fichéo avec ce numéro), « invite »
+export const MAX_PERSONNEL = 80;
+async function personnelDe(env, ecoleId) {
+  const { results } = await env.DB.prepare(`SELECT p.id, p.nom, p.classe, p.whatsapp,
+      EXISTS (SELECT 1 FROM users u JOIN membres m ON m.user_id = u.id WHERE u.whatsapp = p.whatsapp AND m.ecole_id = p.ecole_id AND m.statut = 'accepte') AS membre,
+      EXISTS (SELECT 1 FROM users u WHERE u.whatsapp = p.whatsapp AND u.cgu_at IS NOT NULL) AS inscrit
+    FROM personnel p WHERE p.ecole_id = ? ORDER BY p.nom COLLATE NOCASE`).bind(ecoleId).all();
+  return results.map((r) => ({ id: r.id, nom: r.nom, classe: r.classe || "", whatsapp: r.whatsapp || "", statut: r.membre ? "membre" : r.inscrit ? "inscrit" : "invite" }));
+}
+// Écoles qui ont mis ce numéro dans leur liste du personnel (côté enseignant)
+async function invitationsDe(env, user) {
+  if (!user.whatsapp) return [];
+  const { results } = await env.DB.prepare(`SELECT p.id, e.nom, COALESCE(d.nom, d.name) AS directeur FROM personnel p JOIN ecoles e ON e.id = p.ecole_id
+    LEFT JOIN users d ON d.id = e.directeur_id WHERE p.whatsapp = ? AND e.directeur_id <> ? LIMIT 5`).bind(user.whatsapp, user.id).all();
+  return results.map((r) => ({ id: r.id, ecole: r.nom, directeur: r.directeur || "" }));
+}
+export function validerPersonnel(b, normaliserWhatsapp, pays) {
+  const t = (v) => String(v || "").replace(/\s+/g, " ").trim();
+  const p = { nom: t(b.nom), classe: t(b.classe), whatsapp: null }, erreurs = {};
+  if (p.nom.length < 2 || p.nom.length > 80 || /[<>{}]/.test(p.nom)) erreurs.nom = "Indiquez le nom de l'enseignant (ex. KOUADIO Marie).";
+  if (p.classe.length > 40 || /[<>{}]/.test(p.classe)) erreurs.classe = "Indiquez la classe tenue (ex. CE1 A), 40 caractères au plus.";
+  if (t(b.whatsapp)) { p.whatsapp = normaliserWhatsapp(t(b.whatsapp), pays); if (!p.whatsapp) erreurs.whatsapp = "Numéro WhatsApp incorrect (ex. 07 01 02 03 04)."; }
+  return { p, erreurs };
 }
 const vueAdhesion = (a) => a && ({ statut: a.statut, demandeLe: a.demande_le, accepteLe: a.accepte_le,
   ecole: { nom: a.ecole_nom, iepp: a.ecole_iepp, drena: a.ecole_drena, secteur: a.ecole_secteur, directeur: a.directeur_nom || "" } });
@@ -89,7 +114,8 @@ export async function vueMonEcole(env, user) {
     const e = await ecoleDuDirecteur(env, user.id);
     return { profil, ecole: e ? await vueEcoleDirecteur(env, e) : null, adhesion: null };
   }
-  return { profil, ecole: null, adhesion: vueAdhesion(await adhesionDe(env, user.id)) };
+  const a = await adhesionDe(env, user.id);
+  return { profil, ecole: null, adhesion: vueAdhesion(a), invitations: profil === "enseignant" && !(a && a.statut === "accepte") ? await invitationsDe(env, user) : [] };
 }
 
 // Changement de profil (inscription ou Mon compte) : renvoie un message d'erreur, ou null si c'est possible.
@@ -121,6 +147,7 @@ export function opsSuppressionEcole(env, userId) {
   return [
     ...opsSuppressionSecteur(env, userId),
     env.DB.prepare(`DELETE FROM membres WHERE ecole_id IN (SELECT id FROM ecoles WHERE directeur_id = ?)`).bind(userId),
+    env.DB.prepare(`DELETE FROM personnel WHERE ecole_id IN (SELECT id FROM ecoles WHERE directeur_id = ?)`).bind(userId),
     env.DB.prepare(`DELETE FROM ecoles WHERE directeur_id = ?`).bind(userId),
     env.DB.prepare(`DELETE FROM membres WHERE user_id = ?`).bind(userId),
     // Espace Parents (src/parents.js) : ses liens de parent et les codes de ses classes
@@ -130,7 +157,7 @@ export function opsSuppressionEcole(env, userId) {
   ];
 }
 
-export async function routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives, paiement }) {
+export async function routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives, paiement, normaliserWhatsapp }) {
   if (!path.startsWith("/api/ecole")) return null;
   if (!user.cgu_at) return json({ error: "Terminez d'abord votre inscription." }, 403);
   if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
@@ -163,10 +190,24 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
     if (a && a.statut === "accepte") return json({ error: `Vous êtes déjà membre de l'école « ${a.ecole_nom} ». Quittez-la d'abord.` }, 409);
     const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM membres WHERE ecole_id = ?`).bind(e.id).first();
     if (n.n >= MAX_MEMBRES && !(a && a.ecole_id === e.id)) return json({ error: "Cette école a atteint le nombre maximum de membres. Écrivez-nous sur WhatsApp." }, 409);
-    // Une demande en attente ailleurs est remplacée par la nouvelle
-    await env.DB.prepare(`INSERT INTO membres (id, user_id, ecole_id, statut, demande_le) VALUES (?1, ?2, ?3, 'en_attente', ?4)
-      ON CONFLICT(user_id) DO UPDATE SET ecole_id = ?3, statut = 'en_attente', demande_le = ?4, accepte_le = NULL WHERE statut = 'en_attente'`)
-      .bind(nouvelId("mb_"), user.id, e.id, now).run();
+    // Une demande en attente ailleurs est remplacée par la nouvelle. Si le directeur a mis ce numéro dans sa liste du personnel, l'enseignant est accepté tout de suite.
+    const liste = user.whatsapp && await env.DB.prepare(`SELECT 1 FROM personnel WHERE ecole_id = ? AND whatsapp = ?`).bind(e.id, user.whatsapp).first();
+    await rejoindre(env, user.id, e.id, liste ? "accepte" : "en_attente", now);
+    return json(await vueMonEcole(env, user));
+  }
+
+  // Invitation de la liste du personnel : l'enseignant dont le numéro WhatsApp est dans la liste rejoint l'école d'un geste (sans attendre le directeur)
+  const iv = path.match(/^\/api\/ecole\/invitations\/(pe_[a-f0-9]{20})\/accepter$/);
+  if (iv && method === "POST") {
+    if (!(await limite(env, "ecode:" + user.id, 20, 600_000))) return tropDeTentatives();
+    if (profil !== "enseignant") return json({ error: "Seul un compte enseignant peut rejoindre une école. Changez votre profil dans Mon compte." }, 409);
+    const p = user.whatsapp && await env.DB.prepare(`SELECT p.ecole_id, e.directeur_id, e.nom FROM personnel p JOIN ecoles e ON e.id = p.ecole_id WHERE p.id = ? AND p.whatsapp = ?`).bind(iv[1], user.whatsapp).first();
+    if (!p || p.directeur_id === user.id) return json({ error: "Cette invitation n'existe plus. Demandez le code de l'école à votre directeur." }, 404);
+    const a = await adhesionDe(env, user.id);
+    if (a && a.statut === "accepte") return json({ error: `Vous êtes déjà membre de l'école « ${a.ecole_nom} ». Quittez-la d'abord.` }, 409);
+    const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM membres WHERE ecole_id = ?`).bind(p.ecole_id).first();
+    if (n.n >= MAX_MEMBRES) return json({ error: "Cette école a atteint le nombre maximum de membres. Écrivez-nous sur WhatsApp." }, 409);
+    await rejoindre(env, user.id, p.ecole_id, "accepte", now);
     return json(await vueMonEcole(env, user));
   }
 
@@ -288,8 +329,37 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
     await env.DB.batch([
       opRetirerEcoleDuSecteur(env, ecole.id),
       env.DB.prepare(`DELETE FROM membres WHERE ecole_id = ?`).bind(ecole.id),
+      env.DB.prepare(`DELETE FROM personnel WHERE ecole_id = ?`).bind(ecole.id),
       env.DB.prepare(`DELETE FROM ecoles WHERE id = ?`).bind(ecole.id),
     ]);
+    return json(await vueMonEcole(env, user));
+  }
+
+  // Liste du personnel : ajouter, modifier, retirer une ligne
+  if (path === "/api/ecole/personnel" && method === "POST") {
+    if (!(await limite(env, "ecole:" + user.id, 100, 600_000))) return tropDeTentatives();
+    const { p, erreurs } = validerPersonnel(await corps(), normaliserWhatsapp, user.pays === "BF" ? "BF" : "CI");
+    if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+    const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM personnel WHERE ecole_id = ?`).bind(ecole.id).first();
+    if (n.n >= MAX_PERSONNEL) return json({ error: `La liste compte déjà ${MAX_PERSONNEL} personnes.` }, 409);
+    if (p.whatsapp && await env.DB.prepare(`SELECT 1 FROM personnel WHERE ecole_id = ? AND whatsapp = ?`).bind(ecole.id, p.whatsapp).first())
+      return json({ error: "Ce numéro est déjà dans la liste.", erreurs: { whatsapp: "Ce numéro est déjà dans la liste." } }, 409);
+    await env.DB.prepare(`INSERT INTO personnel (id, ecole_id, nom, classe, whatsapp, cree_le) VALUES (?, ?, ?, ?, ?, ?)`).bind(nouvelId("pe_"), ecole.id, p.nom, p.classe, p.whatsapp, now).run();
+    return json(await vueMonEcole(env, user));
+  }
+  const pe = path.match(/^\/api\/ecole\/personnel\/(pe_[a-f0-9]{20})$/);
+  if (pe && (method === "PUT" || method === "DELETE")) {
+    if (!(await limite(env, "ecole:" + user.id, 100, 600_000))) return tropDeTentatives();
+    let r;
+    if (method === "DELETE") r = await env.DB.prepare(`DELETE FROM personnel WHERE id = ? AND ecole_id = ?`).bind(pe[1], ecole.id).run();
+    else {
+      const { p, erreurs } = validerPersonnel(await corps(), normaliserWhatsapp, user.pays === "BF" ? "BF" : "CI");
+      if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
+      if (p.whatsapp && await env.DB.prepare(`SELECT 1 FROM personnel WHERE ecole_id = ? AND whatsapp = ? AND id <> ?`).bind(ecole.id, p.whatsapp, pe[1]).first())
+        return json({ error: "Ce numéro est déjà dans la liste.", erreurs: { whatsapp: "Ce numéro est déjà dans la liste." } }, 409);
+      r = await env.DB.prepare(`UPDATE personnel SET nom = ?, classe = ?, whatsapp = ? WHERE id = ? AND ecole_id = ?`).bind(p.nom, p.classe, p.whatsapp, pe[1], ecole.id).run();
+    }
+    if (r.meta.changes !== 1) return json({ error: "Cette ligne n'existe plus. Rechargez la page." }, 404);
     return json(await vueMonEcole(env, user));
   }
 
@@ -310,6 +380,13 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
   }
 
   return json({ error: "Introuvable." }, 404);
+}
+
+// Adhésion d'un enseignant : une demande en attente (ou une adhésion acceptée, seulement si `statut` = « accepte ») est remplacée
+function rejoindre(env, userId, ecoleId, statut, now) {
+  return env.DB.prepare(`INSERT INTO membres (id, user_id, ecole_id, statut, demande_le, accepte_le) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+    ON CONFLICT(user_id) DO UPDATE SET ecole_id = ?3, statut = ?4, demande_le = ?5, accepte_le = ?6 WHERE statut = 'en_attente'`)
+    .bind(nouvelId("mb_"), userId, ecoleId, statut, now, statut === "accepte" ? now : null).run();
 }
 
 // Offres payées par le directeur (actives seulement)

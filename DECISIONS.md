@@ -803,3 +803,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Demande du propriétaire : le préscolaire a sa direction séparée du primaire. Une école porte un **ordre** (`ecoles.ordre` : `primaire` par défaut, ou `prescolaire`), choisi par le directeur à la création et modifiable ; toute autre valeur devient `primaire` (serveur).
 - Le tableau de bord additionne, par trimestre et par domaine, les évaluations A / EC / NA des classes PS, MS, GS partagées (`src/synthese.js`, `prescoClasse`). Seuls les élèves de la classe et les valeurs A, EC, NA comptent ; aucun nom d'enfant n'est renvoyé.
 - Le profil reste « Directeur d'école » (pas de profil à part) : mêmes droits, même code d'école, même vérification.
+
+## 28/12/2026 — Liste du personnel tapée par le directeur
+
+- Demande du propriétaire : le directeur peut renseigner seul les noms de ses enseignants. Table `personnel` (nom, classe tenue, WhatsApp facultatif, 80 lignes au plus par école), routes `POST /api/ecole/personnel` et `PUT`/`DELETE /api/ecole/personnel/:id`, réservées au directeur de l'école ; tout est validé par le serveur (numéro au format +225 ou +226, pas deux fois le même numéro).
+- La liste ne remplace pas l'adhésion : les chiffres d'une classe ne viennent toujours que de l'enseignant qui la tient dans Fichéo, et la vérification de l'école compte toujours 2 enseignants inscrits avec des numéros différents.
+- Un enseignant inscrit avec un numéro de la liste voit l'invitation dans *Mon compte → Mon école* et la rejoint d'un geste (`POST /api/ecole/invitations/:id/accepter`) ; avec le code de l'école, il est accepté tout de suite. Son accord reste nécessaire (c'est lui qui touche « Rejoindre »). Le numéro WhatsApp n'étant pas vérifié par code, le directeur peut toujours retirer un membre.
+- Le statut de chaque ligne (a rejoint l'école, inscrit, pas encore sur Fichéo) est calculé par le serveur. Fiche « Liste du personnel enseignant » imprimable (type `ecole`, comme les autres fiches de l'école).

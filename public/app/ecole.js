@@ -158,11 +158,19 @@ function dessinerMonEcole(box, r) {
     };
     return;
   }
-  box.innerHTML = `<p class="small" style="margin:6px 0 10px">Votre directeur utilise Fichéo ? Demandez-lui le code de l’école et tapez-le ici.</p>
+  const inv = (r.invitations || []).map((x) => `<div class="alert alert-info" style="margin:8px 0"><b>${esc(x.ecole)} vous a mis dans sa liste du personnel</b>
+      ${x.directeur ? `Directeur : ${esc(x.directeur)}. ` : ""}${CE_QUE_VOIT_LE_DIRECTEUR}
+      <button class="btn btn-accent btn-block" data-inv="${esc(x.id)}" style="margin-top:8px">Rejoindre ${esc(x.ecole)}</button></div>`).join("");
+  box.innerHTML = `${inv}<p class="small" style="margin:6px 0 10px">Votre directeur utilise Fichéo ? Demandez-lui le code de l’école et tapez-le ici.</p>
     <form id="formCode" novalidate style="display:flex;gap:8px;align-items:flex-start">
       <label class="field" style="flex:1;margin:0"><span class="sr">Code de l’école</span><input class="input num" name="code" placeholder="EC-XXXXXX" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
       <button class="btn btn-primary btn-sm" type="submit" style="margin-top:4px">Voir</button></form>
     <small class="err" id="codeErr" hidden></small><div id="apercuEcole"></div>`;
+  box.querySelectorAll("[data-inv]").forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { dessinerMonEcole(box, await api(`/api/ecole/invitations/${encodeURIComponent(b.dataset.inv)}/accepter`, { method: "POST" })); toast("Vous avez rejoint l’école."); }
+    catch (e) { toast(e.message || "Vérifiez votre connexion puis réessayez."); b.disabled = false; }
+  });
   const f = $("#formCode"), err = $("#codeErr");
   f.onsubmit = async (ev) => {
     ev.preventDefault(); err.hidden = true; $("#apercuEcole").innerHTML = "";
@@ -188,6 +196,7 @@ function routeEcole(hash) {
   if (hash === "#/ecole") { renderEcole(); return true; }
   if (hash === "#/ecole/tableau") { choisirCtx(CTX_DIRECTEUR); renderTableau(); return true; }
   if (hash === "#/ecole/formule") { renderFormule(); return true; }
+  if (hash === "#/ecole/personnel/fiche") { renderFichePersonnel(); return true; }
   const m = hash.match(/^#\/ecole\/fiche\/([1-4]|bilan|fin|effectifs)$/);
   if (m) { choisirCtx(CTX_DIRECTEUR); renderFicheEcole(m[1]); return true; }
   // Étape 5 : le conseiller pédagogique
@@ -292,6 +301,7 @@ Code de l'école : ${e.code}`;
       <p class="muted small" style="margin:6px 0 6px">N’acceptez que les enseignants de votre école.</p>${e.demandes.map((m) => ligne(m, "demande")).join("")}</div>` : ""}
     <div class="card"><b class="card-t">Enseignants (<span class="num">${e.enseignants.length}</span>)</b>
       ${e.enseignants.length ? e.enseignants.map((m) => ligne(m, "membre")).join("") : `<p class="muted small" style="margin-top:6px">Aucun enseignant pour l’instant. Envoyez-leur le code de l’école.</p>`}</div>
+    ${cartePersonnel(e)}
     ${carteSecteurDirecteur(e)}
     ${formEcole(e, false)}
     <div class="card"><b class="card-t">Fermer l’école</b>
@@ -301,6 +311,7 @@ Code de l'école : ${e.code}`;
         <button class="btn btn-danger btn-block" id="confirmerFermer" disabled>Fermer définitivement</button></div></div>`);
   brancherFormEcole(false);
   brancherSecteurDirecteur(e);
+  brancherPersonnel(e);
   view.querySelectorAll("[data-act]").forEach((b) => b.onclick = async () => {
     const act = b.dataset.act;
     if (act === "refuser" && !confirm(`Refuser la demande de ${b.dataset.nom} ?`)) return;
@@ -323,6 +334,87 @@ Code de l'école : ${e.code}`;
     try { dessinerEcole(await api("/api/ecole", { method: "DELETE", body: JSON.stringify({ confirmation: $("#confFermer").value }) })); toast("L’école est fermée."); }
     catch (err) { toast(err.message || "Vérifiez votre connexion puis réessayez."); $("#confirmerFermer").disabled = false; }
   };
+}
+
+// ---------- Liste du personnel (28/12/2026) ----------
+// Le directeur tape ses enseignants (nom, classe, WhatsApp) et les invite un par un sur WhatsApp. L'enseignant inscrit avec ce numéro
+// rejoint l'école d'un geste, sans attendre l'accord du directeur. Le statut (membre, inscrit, pas encore inscrit) vient du serveur.
+const STATUT_PERSONNEL = { membre: ["A rejoint l’école ✓", "abonne"], inscrit: ["Inscrit sur Fichéo, pas encore dans l’école", "essai"], invite: ["Pas encore sur Fichéo", ""] };
+function messageInvitation(e, x) {
+  return `Bonjour ${x.nom} 👋 Notre école ${e.nom} utilise maintenant Fichéo, l'application des enseignants du ${e.ordre === "prescolaire" ? "préscolaire" : "primaire"}. Je vous ai mis dans la liste du personnel de l'école.
+
+Pour nous rejoindre :
+1. Touchez ce lien : ${lienInvitation("ecole", e.code)}
+2. Connectez-vous avec votre compte Google et inscrivez-vous avec ce numéro WhatsApp.
+3. Touchez le bouton pour rejoindre l'école : comme vous êtes dans ma liste, vous êtes accepté tout de suite.
+
+Code de l'école : ${e.code}`;
+}
+function cartePersonnel(e) {
+  const l = e.personnel || [];
+  const ligne = (x) => `<div class="lst membre" style="align-items:flex-start"><div class="grow"><b>${esc(x.nom)}</b>${x.classe ? `<span class="muted small"> · ${esc(x.classe)}</span>` : ""}
+      <div class="small num muted">${x.whatsapp ? esc(x.whatsapp) : "Pas de numéro WhatsApp"}</div>
+      <span class="pill etat ${STATUT_PERSONNEL[x.statut][1]}" style="margin:4px 0 0;display:inline-block">${STATUT_PERSONNEL[x.statut][0]}</span>
+      <div style="display:flex;gap:16px;margin-top:2px"><button class="btn btn-text btn-sm" style="padding:6px 0" data-pe-modif="${esc(x.id)}">Modifier</button>
+        <button class="btn btn-text btn-sm danger" style="padding:6px 0" data-pe-suppr="${esc(x.id)}" data-nom="${esc(x.nom)}">Retirer</button></div></div>
+    ${x.statut !== "membre" && x.whatsapp ? `<a class="btn btn-sm wa" target="_blank" rel="noopener" href="https://wa.me/${esc(x.whatsapp.replace(/\D/g, ""))}?text=${encodeURIComponent(messageInvitation(e, x))}">${ic("wa")} Inviter</a>` : ""}</div>`;
+  return `<div class="card" id="cartePersonnel"><b class="card-t">Personnel de l’école (<span class="num">${l.length}</span>)</b>
+    <p class="muted small" style="margin:6px 0 8px">Tapez vous-même la liste de vos enseignants, puis invitez-les sur WhatsApp. Celui qui s’inscrit avec ce numéro rejoint l’école d’un geste : vous n’avez rien à accepter. Ses chiffres n’arrivent dans le tableau de bord que lorsqu’il utilise Fichéo pour sa classe.</p>
+    ${l.map(ligne).join("")}
+    <form id="formPersonnel" novalidate style="margin-top:10px"><input type="hidden" name="id" value="">
+      <label class="field" id="pe-nom"><span>Nom et prénoms</span><input class="input" name="nom" maxlength="80" placeholder="Ex. KOUADIO Marie"><small class="err" hidden></small></label>
+      <label class="field" id="pe-classe"><span>Classe tenue</span><input class="input" name="classe" maxlength="40" placeholder="Ex. CE1 A ou Grande section"><small class="err" hidden></small></label>
+      <label class="field" id="pe-whatsapp"><span>Numéro WhatsApp</span><input class="input num" name="whatsapp" inputmode="tel" maxlength="20" placeholder="Ex. 07 01 02 03 04"><small class="err" hidden></small></label>
+      <div class="row-actions"><button class="btn btn-primary" type="submit" id="pe-ok">Ajouter à la liste</button><button class="btn btn-text" type="button" id="pe-annuler" hidden>Annuler</button></div></form>
+    ${l.length ? `<a class="btn btn-ghost btn-block" style="margin-top:12px" href="#/ecole/personnel/fiche">${ic("print")} Imprimer la liste du personnel</a>` : ""}</div>`;
+}
+function brancherPersonnel(e) {
+  const f = $("#formPersonnel"); if (!f) return;
+  const montrer = (erreurs = {}) => ["nom", "classe", "whatsapp"].forEach((k) => {
+    const box = $("#pe-" + k), x = $(".err", box);
+    box.classList.toggle("field-err", !!erreurs[k]); x.hidden = !erreurs[k]; x.textContent = erreurs[k] || "";
+  });
+  f.onsubmit = async (ev) => {
+    ev.preventDefault(); montrer();
+    const id = f.id.value, b = $("#pe-ok"); b.disabled = true;
+    try {
+      const r = await api(id ? `/api/ecole/personnel/${encodeURIComponent(id)}` : "/api/ecole/personnel", { method: id ? "PUT" : "POST",
+        body: JSON.stringify({ nom: f.nom.value, classe: f.classe.value, whatsapp: f.whatsapp.value }) });
+      toast(id ? "Ligne modifiée." : "Ajouté à la liste du personnel.");
+      dessinerEcole(r); $("#formPersonnel [name=nom]")?.focus();
+    } catch (err) { montrer(err.erreurs || {}); toast(err.message || "Vérifiez votre connexion puis réessayez."); b.disabled = false; }
+  };
+  $("#pe-annuler").onclick = () => { f.reset(); f.id.value = ""; $("#pe-ok").textContent = "Ajouter à la liste"; $("#pe-annuler").hidden = true; montrer(); };
+  view.querySelectorAll("[data-pe-modif]").forEach((b) => b.onclick = () => {
+    const x = e.personnel.find((p) => p.id === b.dataset.peModif); if (!x) return;
+    f.id.value = x.id; f.nom.value = x.nom; f.classe.value = x.classe; f.whatsapp.value = x.whatsapp;
+    $("#pe-ok").textContent = "Enregistrer"; $("#pe-annuler").hidden = false; f.scrollIntoView({ block: "center" }); f.nom.focus();
+  });
+  view.querySelectorAll("[data-pe-suppr]").forEach((b) => b.onclick = async () => {
+    if (!confirm(`Retirer ${b.dataset.nom} de la liste du personnel ? S’il a rejoint l’école, il en reste membre.`)) return;
+    b.disabled = true;
+    try { dessinerEcole(await api(`/api/ecole/personnel/${encodeURIComponent(b.dataset.peSuppr)}`, { method: "DELETE" })); toast("Retiré de la liste."); }
+    catch (err) { toast(err.message || "Vérifiez votre connexion puis réessayez."); b.disabled = false; }
+  });
+}
+async function renderFichePersonnel() {
+  const retour = `<a href="#/ecole" class="btn btn-text back">${ic("back")} Mon école</a>`;
+  setView(`${retour}<div class="spinner" aria-label="Chargement"></div>`);
+  let r; try { r = await api("/api/ecole"); }
+  catch (e) { if (location.hash === "#/ecole/personnel/fiche") setView(`${retour}<div class="alert alert-error">${esc(e.message || "Vérifiez votre connexion puis réessayez.")}</div>`); return; }
+  if (location.hash !== "#/ecole/personnel/fiche" || !r.ecole) return;
+  const e = r.ecole, l = e.personnel || [], c = "border:1px solid #000;padding:6px 8px;text-align:left";
+  document.body.classList.add("print-mode");
+  setView(`<div class="no-print">${retour}<div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">Liste du personnel de l’école, A4.</p></div></div>
+      <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div></div>
+    <div class="fiche-wrap"><div class="fiche" id="fiche" style="font:13px Arial,sans-serif;color:#000;background:#fff;padding:24px">
+      <div style="display:flex;justify-content:space-between;gap:12px"><div><u>DRENA</u> : ${esc(e.drena || "")}<br><u>IEPP</u> : ${esc(e.iepp || "")}<br><u>ÉCOLE</u> : ${esc(e.nom)}</div>
+        <div><u>ANNÉE SCOLAIRE</u> : ${esc(anneeScolaire())}<br><u>SECTEUR</u> : ${esc(e.secteur || "")}</div></div>
+      <h2 style="text-align:center;border:1px solid #000;padding:8px;margin:18px auto;width:max-content;font-size:16px">LISTE DU PERSONNEL ENSEIGNANT</h2>
+      <table style="width:100%;border-collapse:collapse"><thead><tr><th style="${c}">N°</th><th style="${c}">Nom et prénoms</th><th style="${c}">Classe tenue</th><th style="${c}">Contact</th></tr></thead>
+        <tbody>${l.map((x, i) => `<tr><td style="${c}">${i + 1}</td><td style="${c}">${esc(x.nom)}</td><td style="${c}">${esc(x.classe)}</td><td style="${c}">${esc(x.whatsapp)}</td></tr>`).join("")}</tbody></table>
+      <p style="text-align:right;margin-top:40px"><u>Le Directeur</u></p></div></div>`);
+  porteImpression("ecole", `${e.id}:ecole:personnel`);
 }
 
 // ---------- Version 3, étape 2 : tableau de bord du directeur ----------
@@ -972,16 +1064,19 @@ async function renderRejoindre() {
   $("#demanderInv").onclick = async () => {
     const b = $("#demanderInv"); b.disabled = true;
     try {
-      await api(ecole ? "/api/ecole/rejoindre" : "/api/ecole/secteur", { method: "POST", body: JSON.stringify({ code: i.code }) });
+      const r = await api(ecole ? "/api/ecole/rejoindre" : "/api/ecole/secteur", { method: "POST", body: JSON.stringify({ code: i.code }) });
       oublierInvitation();
-      toast(ecole ? "Demande envoyée au directeur." : "Demande envoyée au conseiller.");
-      renderRejoindreEnvoye(ecole, x);
+      const accepte = ecole && r.adhesion && r.adhesion.statut === "accepte"; // numéro dans la liste du personnel : accepté tout de suite
+      toast(accepte ? "Vous avez rejoint l’école." : ecole ? "Demande envoyée au directeur." : "Demande envoyée au conseiller.");
+      renderRejoindreEnvoye(ecole, x, accepte);
     } catch (e) { toast(e.message || "Vérifiez votre connexion puis réessayez."); b.disabled = false; }
   };
 }
-function renderRejoindreEnvoye(ecole, x) {
-  setView(`<a href="#/" class="btn btn-text back">${ic("back")} Accueil</a><div class="page-head"><div><h1>Demande envoyée</h1></div></div>
-    <div class="alert alert-success" id="demandeEnvoyee"><b>${ecole ? esc(x.nom) : "Secteur " + esc(x.nom)}</b> ${ecole
+function renderRejoindreEnvoye(ecole, x, accepte = false) {
+  setView(`<a href="#/" class="btn btn-text back">${ic("back")} Accueil</a><div class="page-head"><div><h1>${accepte ? "Vous avez rejoint l’école" : "Demande envoyée"}</h1></div></div>
+    <div class="alert alert-success" id="demandeEnvoyee"><b>${ecole ? esc(x.nom) : "Secteur " + esc(x.nom)}</b> ${accepte
+      ? `Votre directeur vous avait mis dans la liste du personnel : vous êtes membre de l’école. Vous pouvez choisir les classes partagées dans Mon compte, Mon école.`
+      : ecole
       ? `Le directeur${x.directeur ? ` (${esc(x.directeur)})` : ""} doit maintenant accepter votre demande dans Mon école. Vous verrez l’état de la demande dans Mon compte, Mon école.`
       : `Le conseiller${x.conseiller ? ` (${esc(x.conseiller)})` : ""} doit maintenant accepter la demande dans Mon secteur.`}</div>
     <a class="btn btn-primary btn-block" href="${ecole ? "#/" : "#/ecole"}">${ecole ? "Mes classes" : "Mon école"}</a>`);

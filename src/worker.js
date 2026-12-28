@@ -90,6 +90,10 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS membres (id TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, ecole_id TEXT NOT NULL,
       statut TEXT NOT NULL, demande_le INTEGER NOT NULL, accepte_le INTEGER)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS membres_ecole ON membres(ecole_id, statut)`),
+    // Liste du personnel tapée par le directeur (28/12/2026) : nom, classe, WhatsApp ; l'enseignant inscrit avec ce numéro rejoint l'école d'un geste
+    db.prepare(`CREATE TABLE IF NOT EXISTS personnel (id TEXT PRIMARY KEY, ecole_id TEXT NOT NULL, nom TEXT NOT NULL, classe TEXT, whatsapp TEXT, cree_le INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS personnel_ecole ON personnel(ecole_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS personnel_wa ON personnel(whatsapp)`),
     // Étape 5 : secteur du conseiller pédagogique (un par conseiller) et rattachement des écoles (un secteur par école)
     db.prepare(`CREATE TABLE IF NOT EXISTS secteurs (id TEXT PRIMARY KEY, conseiller_id TEXT NOT NULL UNIQUE, nom TEXT NOT NULL, drena TEXT, iepp TEXT,
       code TEXT NOT NULL UNIQUE, cree_le INTEGER NOT NULL)`),
@@ -825,7 +829,7 @@ async function handleApi(req, env, ctx) {
   const rav = await routesAvis({ req, env, user, path, method, json, limite, tropDeTentatives });
   if (rav) return rav;
 
-  const re = await routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives,
+  const re = await routesEcole({ req, env, user, path, method, json, limite, tropDeTentatives, normaliserWhatsapp,
     paiement: { estAdmin, vueCommande, noterErreur, MSG_PAIEMENT_INDISPO } });
   if (re) return re;
   const rsec = await routesSecteur({ req, env, user, path, method, json, limite, tropDeTentatives,
