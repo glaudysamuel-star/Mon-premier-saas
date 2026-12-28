@@ -55,3 +55,4 @@ Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l
 - `ficheo-en-bref/` : « Fichéo en bref » (les points de la carte « Ce que Fichéo fait pour vous » : liste photographiée, appel, moyennes et bulletins, PNAPAS, leçons APC, parents, sans connexion ; 49 s, avec voix off).
 - `premiere-fiche/` : « Votre première fiche » (relance des enseignants qui ont des élèves mais n'ont rien imprimé ; 37 s, avec voix off).
 - `ia-avant-7-janvier/` : vidéo courte « L'IA toute l'année : abonnez-vous avant le 7 janvier » (aujourd'hui comprise dans l'année, dès le 7 janvier au mois ; 38,7 s avec voix off ; à ne plus diffuser à partir du 7 janvier, voir son `LISEZMOI.md`).
+- `prescolaire/` : « Fichéo pour le préscolaire » (PS, MS, GS : fiches de préparation, évaluation acquis / en cours / non acquis, livret de l'enfant, appel ; fin : essai gratuit de 14 jours, lien dans la bio ; 71,7 s avec voix off, voir son `LISEZMOI.md`).
