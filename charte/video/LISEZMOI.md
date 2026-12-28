@@ -54,3 +54,4 @@ Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l
 - `absences-parents/` : « Le parent signale une absence » (le parent envoie jour, moment et motif ; l'enseignant le voit dans l'appel du jour et touche « Marquer absent » ; 48 s, avec voix off).
 - `ficheo-en-bref/` : « Fichéo en bref » (les points de la carte « Ce que Fichéo fait pour vous » : liste photographiée, appel, moyennes et bulletins, PNAPAS, leçons APC, parents, sans connexion ; 49 s, avec voix off).
 - `premiere-fiche/` : « Votre première fiche » (relance des enseignants qui ont des élèves mais n'ont rien imprimé ; 37 s, avec voix off).
+- `ia-avant-7-janvier/` : vidéo courte « L'IA toute l'année : abonnez-vous avant le 7 janvier » (aujourd'hui comprise dans l'année, dès le 7 janvier au mois ; 38,7 s avec voix off ; à ne plus diffuser à partir du 7 janvier, voir son `LISEZMOI.md`).
