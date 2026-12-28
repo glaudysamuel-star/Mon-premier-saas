@@ -833,3 +833,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## 28/12/2026 — Assistant et robot WhatsApp : connaissances mises à jour
 - Un parent a reçu du robot WhatsApp « je ne connais pas d'espace Parent d'élève » : le mode d'emploi de l'assistant (`src/support.js`, utilisé aussi par le robot) ne parlait pas des parents.
 - Ajouts : l'espace parents (profil, code de l'enfant, acceptation par l'enseignant, formule « Suivi parent »), le préscolaire et sa direction, la liste du personnel, le Burkina Faso et le Bénin. Un code de parent envoyé par l'enseignant est présenté comme une démarche normale.
+
+## 28/12/2026 — Espace parents compris dans l'abonnement des professionnels
+- Demande du propriétaire : les enseignants, directeurs, conseillers et inspecteurs abonnés ont l'espace parents (suivre leurs propres enfants) sans payer « Suivi parent ». Seuls les parents qui ne sont pas des professionnels inscrits paient.
+- Serveur : `droitParent(u, now, inclus)` renvoie « inclus » si `abonnementPro` est vrai (année scolaire, accès à vie, formule fiches de leçon, espace directeur, formule conseiller, formule IEPP). Un professionnel sans abonnement a l'essai, puis doit s'abonner (pas de formule Suivi parent pour lui).
+- Écran : « Mes enfants » dans le menu du compte (`#/mes-enfants`), pour tous les profils sauf parent. Test : `tests/52-parents-pros.js`.

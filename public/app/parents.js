@@ -7,6 +7,9 @@
 const LIENS_PARENT = { mere: "Mère", pere: "Père", tuteur: "Tuteur ou tutrice" };
 const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const estParent = () => state.user?.profil === "parent";
+// Enseignant, directeur, conseiller ou inspecteur : il suit aussi ses propres enfants, depuis « #/mes-enfants » (menu du compte).
+// Avec un abonnement Fichéo, c'est compris (le serveur répond droit « inclus ») ; seuls les autres parents paient « Suivi parent ».
+const ACCUEIL_PARENT = () => (estParent() ? "#/" : "#/mes-enfants");
 const pNote = (x) => (x == null ? "—" : String(Math.round(x * 100) / 100).replace(".", ","));
 const pMois = (ym) => { const [a, m] = ym.split("-").map(Number); return `${MOIS_FR[m - 1]} ${a}`; };
 const decalerMois = (ym, n) => { const [a, m] = ym.split("-").map(Number); const d = new Date(Date.UTC(a, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
@@ -14,6 +17,13 @@ const pMatiere = (n) => n.nom || (typeof MATIERES !== "undefined" && MATIERES[n.
 const horsLigneParents = () => `<div class="alert alert-info">Connectez-vous à internet pour voir les nouvelles de votre enfant.</div>`;
 
 function routeParents(hash) {
+  const me = document.getElementById("menuEnfants"); if (me) me.hidden = !state.user || estParent();
+  if (!estParent() && state.user) {
+    const m = hash.match(/^#\/enfant\/(lp_[a-f0-9]{20})(?:\/(\d{4}-\d{2}))?$/);
+    if (m) { renderEnfant(m[1], m[2]); return true; }
+    if (hash === "#/enfants/ajouter") { renderAjouterEnfant(); return true; }
+    if (hash === "#/mes-enfants") { renderParentAccueil(); return true; }
+  }
   if (estParent()) {
     if (hash === "#/abonnement" || hash === "#/abonnement/lecons") { renderParentAbonnement(); return true; }
     const m = hash.match(/^#\/enfant\/(lp_[a-f0-9]{20})(?:\/(\d{4}-\d{2}))?$/);
@@ -34,8 +44,11 @@ async function renderParentAccueil() {
   if (!navigator.onLine) { $("#enfants").innerHTML = horsLigneParents(); return; }
   try {
     const r = await api("/api/parents/enfants"); state.parentJusqua = r.parentJusqua;
-    if (location.hash !== "#/" && location.hash !== "" && location.hash !== "#") return;
-    const droit = r.droit ? (r.droit === "abonne" ? `<div class="alert alert-success"><b>Suivi parent jusqu’au ${jourFr(r.parentJusqua)}</b></div>`
+    if (estParent() ? location.hash !== "#/" && location.hash !== "" && location.hash !== "#" : location.hash !== "#/mes-enfants") return;
+    const droit = r.droit === "inclus" ? `<div class="alert alert-success"><b>Compris dans votre abonnement Fichéo.</b> Suivez vos propres enfants sans rien payer de plus.</div>`
+      : r.pro ? (r.droit ? `<div class="alert alert-info"><b>Essai gratuit jusqu’au ${jourFr(r.essaiFin)}</b> Ensuite, l’espace parents est compris dans votre abonnement Fichéo. <a href="#/abonnement">Voir les formules</a></div>`
+        : `<a class="alert alert-warning" href="#/abonnement" style="display:block;text-decoration:none"><b>Votre essai gratuit est terminé.</b> L’espace parents est compris dans votre abonnement Fichéo : touchez ici pour voir les formules.</a>`)
+      : r.droit ? (r.droit === "abonne" ? `<div class="alert alert-success"><b>Suivi parent jusqu’au ${jourFr(r.parentJusqua)}</b></div>`
       : `<div class="alert alert-info"><b>Essai gratuit jusqu’au ${jourFr(r.essaiFin)}</b> Ensuite, le suivi de vos enfants demande la formule « Suivi parent », au mois. <a href="#/abonnement">Voir le prix</a></div>`)
       : `<a class="alert alert-warning" href="#/abonnement" style="display:block;text-decoration:none"><b>Votre essai gratuit est terminé.</b> Touchez ici pour continuer à suivre vos enfants.</a>`;
     const cartes = r.enfants.map((e) => e.statut === "accepte"
@@ -53,7 +66,7 @@ async function renderParentAccueil() {
 }
 
 function renderAjouterEnfant() {
-  setView(`<a href="#/" class="btn btn-text back">${ic("back")} Mes enfants</a>
+  setView(`<a href="${ACCUEIL_PARENT()}" class="btn btn-text back">${ic("back")} Mes enfants</a>
     <div class="page-head"><div><h1>Ajouter un enfant</h1><p class="muted">Tapez le code parent donné par l’enseignant.</p></div></div>
     <form class="card" id="fEnfant" novalidate>
       <label class="field" data-champ="code"><span>Code parent</span><input class="input" name="code" autocapitalize="characters" autocomplete="off" maxlength="14" placeholder="PA-7K2M9QXT" style="font-family:monospace;letter-spacing:1px"><small class="err" hidden></small></label>
@@ -67,7 +80,7 @@ function renderAjouterEnfant() {
     ev.preventDefault(); f.querySelectorAll(".err").forEach((e) => { e.hidden = true; });
     if (!navigator.onLine) return toast("Connectez-vous à internet pour envoyer la demande.");
     const b = $("button.btn-accent", f); b.disabled = true;
-    try { await api("/api/parents/rejoindre", { method: "POST", body: JSON.stringify({ code: f.code.value, lien }) }); toast("Demande envoyée à l’enseignant."); location.hash = "#/"; }
+    try { await api("/api/parents/rejoindre", { method: "POST", body: JSON.stringify({ code: f.code.value, lien }) }); toast("Demande envoyée à l’enseignant."); location.hash = ACCUEIL_PARENT(); }
     catch (e) {
       for (const [k, v] of Object.entries(e.erreurs || {})) { const x = f.querySelector(`[data-champ="${k}"] .err`); if (x) { x.textContent = v; x.hidden = false; } }
       toast(e.message || "Réessayez."); b.disabled = false;
@@ -78,7 +91,7 @@ function renderAjouterEnfant() {
 // ---------- Parent : la page d'un enfant ----------
 async function renderEnfant(id, ym) {
   ym = ym || new Date().toISOString().slice(0, 7);
-  setView(`<a href="#/" class="btn btn-text back no-print">${ic("back")} Mes enfants</a><div id="enfant"><div class="spinner" aria-label="Chargement"></div></div>`);
+  setView(`<a href="${ACCUEIL_PARENT()}" class="btn btn-text back no-print">${ic("back")} Mes enfants</a><div id="enfant"><div class="spinner" aria-label="Chargement"></div></div>`);
   if (!navigator.onLine) { $("#enfant").innerHTML = horsLigneParents(); return; }
   let r;
   try { r = await api(`/api/parents/enfant/${id}?mois=${ym}`); }
@@ -90,7 +103,8 @@ async function renderEnfant(id, ym) {
   if (r.abonnement) {
     $("#enfant").innerHTML = `${tete}<div class="card"><h2>Suivez ${esc(r.nom.split(" ").slice(-1)[0] || "votre enfant")} chaque mois</h2>
       <ul class="lst" style="margin:10px 0 14px 18px"><li>ses absences et retards, jour par jour ;</li><li>ses notes et sa moyenne à chaque évaluation ;</li><li>la moyenne de la classe pour comparer.</li></ul>
-      <a class="btn btn-accent btn-block" href="#/abonnement">Voir la formule Suivi parent</a></div>`;
+      ${estParent() ? `<a class="btn btn-accent btn-block" href="#/abonnement">Voir la formule Suivi parent</a>`
+        : `<p class="muted" style="margin-bottom:12px">C’est compris dans votre abonnement Fichéo : rien de plus à payer.</p><a class="btn btn-accent btn-block" href="#/abonnement">Voir les formules</a>`}</div>`;
     return;
   }
   const p = r.presences, jours = p.absences.map((a) => `${a.jour}${a.marque === "m" ? " (matin)" : a.marque === "a" ? " (après-midi)" : ""}`);
@@ -248,3 +262,6 @@ async function renderCodesParents(id) {
         href="https://wa.me/?text=${encodeURIComponent(messageCodeParent(e.nom, d.classe, lien, r.codes[e.id]))}">${ic("wa")} Envoyer sur WhatsApp</a></div>`).join("")}</div>`;
   $("#imprimerCodes").onclick = () => { document.body.classList.add("print-mode"); window.print(); setTimeout(() => document.body.classList.remove("print-mode"), 500); };
 }
+
+// Le lien « Mes enfants » du menu du compte ferme le menu, comme « Mon compte »
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#menuEnfants")) { const m = document.getElementById("userMenu"); if (m) m.hidden = true; } });

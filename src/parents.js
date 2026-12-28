@@ -43,9 +43,12 @@ function nouveauCode() {
 }
 const nouvelId = (p) => p + [...crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
-// Droit du parent : essai gratuit du compte ou formule « Suivi parent » (jusqu'au 31 août)
-export function droitParent(u, now = Date.now()) {
+// Droit du parent : essai gratuit du compte ou formule « Suivi parent » (jusqu'au 31 août).
+// Demande du propriétaire (28/12/2026) : pour un enseignant, directeur, conseiller ou inspecteur abonné, l'espace parents
+// est COMPRIS dans son abonnement (« inclus ») ; seuls les parents qui ne sont pas des professionnels de Fichéo paient « Suivi parent ».
+export function droitParent(u, now = Date.now(), inclus = false) {
   if (!u || u.suspendu) return null;
+  if (inclus) return "inclus";
   if ((u.parent_jusqua || 0) > now) return "abonne";
   return u.essai_fin && now < u.essai_fin ? "essai" : null;
 }
@@ -119,7 +122,7 @@ const MOMENTS = ["j", "m", "a"];
 const ligneTexte = (v, n) => String(v || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const jourIso = (t) => new Date(t).toISOString().slice(0, 10);
 
-export async function routesParents({ req, env, user, path, method, json, limite, tropDeTentatives }) {
+export async function routesParents({ req, env, user, path, method, json, limite, tropDeTentatives, abonnementPro = async () => false }) {
   if (!path.startsWith("/api/parents")) return null;
   if (!user.cgu_at) return json({ error: "Terminez d'abord votre inscription." }, 403);
   if (user.suspendu) return json({ error: "Votre compte est suspendu. Écrivez-nous sur WhatsApp." }, 403);
@@ -188,7 +191,9 @@ export async function routesParents({ req, env, user, path, method, json, limite
   }
 
   // ===== Côté parent =====
-  if (profil !== "parent") return json({ error: "Cet espace est réservé aux parents d'élèves." }, 403);
+  // Tous les comptes peuvent suivre leurs propres enfants (un enseignant est souvent parent d'élève, lui aussi)
+  const pro = profil !== "parent";
+  const droitDuCompte = async () => droitParent(user, now, pro && !user.suspendu && (await abonnementPro(user, now)));
   if (path === "/api/parents/rejoindre" && method === "POST") {
     if (!(await limite(env, "prej:" + user.id, 10, 3600_000))) return tropDeTentatives();
     const b = await corps(), code = normaliserCodeParent(b.code), lien = LIENS.includes(b.lien) ? b.lien : null;
@@ -216,7 +221,7 @@ export async function routesParents({ req, env, user, path, method, json, limite
       enfants.push(l.statut === "accepte" && e ? { id: l.id, statut: "accepte", nom: nomEleve(e), classe: String(c.d.classe || niveauClasse(c.d) || "").slice(0, 60), enseignant: c.enseignant || "" }
         : { id: l.id, statut: e ? "attente" : "introuvable", demandeLe: l.demande_le });
     }
-    return json({ enfants, droit: droitParent(user, now), parentJusqua: user.parent_jusqua || null, essaiFin: user.essai_fin || null });
+    return json({ enfants, droit: await droitDuCompte(), pro, parentJusqua: user.parent_jusqua || null, essaiFin: user.essai_fin || null });
   }
   // Le parent signale une absence (POST {date, moment, motif}) ou retire un signalement pas encore vu (DELETE ?date=)
   const ma = path.match(/^\/api\/parents\/enfant\/(lp_[a-f0-9]{20})\/absences$/);
@@ -224,7 +229,7 @@ export async function routesParents({ req, env, user, path, method, json, limite
     const l = await env.DB.prepare(`SELECT * FROM liens_parents WHERE id = ? AND parent_id = ? AND statut = 'accepte'`).bind(ma[1], user.id).first();
     const c = l && await classeDe(env, l.classe_id);
     if (!c || !eleves(c.d).some((x) => x.id === l.eleve_id)) return json({ error: "Enfant introuvable." }, 404);
-    if (!droitParent(user, now)) return json({ error: "Le signalement des absences fait partie de la formule Suivi parent.", abonnement: true }, 402);
+    if (!(await droitDuCompte())) return json({ error: "Le signalement des absences fait partie de la formule Suivi parent.", abonnement: true }, 402);
     if (!(await limite(env, "pabs:" + user.id, 20, 86400_000))) return tropDeTentatives();
     if (method === "DELETE") {
       const q = new URL(req.url).searchParams.get("date") || "";
@@ -257,7 +262,7 @@ export async function routesParents({ req, env, user, path, method, json, limite
     if (!e) return json({ error: "Enfant introuvable." }, 404);
     const base = { nom: nomEleve(e), sexe: e.sexe === "F" ? "F" : e.sexe === "G" ? "G" : "", classe: String(c.d.classe || niveauClasse(c.d) || "").slice(0, 60),
       annee: String(c.d.annee || "").slice(0, 20), enseignant: c.enseignant || "", ecole: String(c.d.ecole || "").slice(0, 80) };
-    const droit = droitParent(user, now);
+    const droit = await droitDuCompte();
     if (!droit) return json({ ...base, abonnement: true }, 402);
     const url = new URL(req.url), q = url.searchParams.get("mois");
     const ym = /^\d{4}-(0[1-9]|1[0-2])$/.test(q || "") ? q : new Date(now).toISOString().slice(0, 7);

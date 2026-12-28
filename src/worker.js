@@ -325,6 +325,15 @@ async function accesComplet(env, u, now = Date.now()) {
   if (u.profil === "inspection") { a.ieppImprime = await droitInspection(env, u, now); a.ieppJusqua = (await ieppDuCompte(env, u))?.iepp?.acces_jusqua || null; }
   return a;
 }
+// Abonné « professionnel » (enseignant, directeur, conseiller, inspecteur) : l'espace parents est compris (src/parents.js)
+async function abonnementPro(env, u, now = Date.now()) {
+  if (!u || u.suspendu) return false;
+  if (aVie(u) || (u.abonne_jusqua || 0) > now || (u.lecons_jusqua || 0) > now) return true;
+  if (u.profil === "directeur" && ((await espaceJusqua(env, u.id)) || 0) > now) return true;
+  if (u.profil === "conseiller" && (u.conseiller_jusqua || 0) > now) return true;
+  if (u.profil === "inspection" && ((await ieppDuCompte(env, u))?.iepp?.acces_jusqua || 0) > now) return true;
+  return false;
+}
 async function espaceJusqua(env, userId) {
   const e = await env.DB.prepare(`SELECT espace_jusqua FROM ecoles WHERE directeur_id = ?`).bind(userId).first();
   return (e && e.espace_jusqua) || null;
@@ -835,7 +844,7 @@ async function handleApi(req, env, ctx) {
   }
 
   // ---------- Écoles (version 3) ----------
-  const rpa = await routesParents({ req, env, user, path, method, json, limite, tropDeTentatives });
+  const rpa = await routesParents({ req, env, user, path, method, json, limite, tropDeTentatives, abonnementPro: (u, now) => abonnementPro(env, u, now) });
   if (rpa) return rpa;
   const rav = await routesAvis({ req, env, user, path, method, json, limite, tropDeTentatives });
   if (rav) return rav;

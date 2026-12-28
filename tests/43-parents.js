@@ -43,7 +43,7 @@ const { ok, section, fin } = suite("43-parents");
   section("Demande et validation");
   ok((await appel(par, "/api/parents/rejoindre", "POST", { code: "PA-AAAAAAAA", lien: "mere" })).s === 404, "un code inconnu est refusé");
   ok((await appel(par, "/api/parents/rejoindre", "POST", { code: c1.j.codes.e1 })).s === 400, "le lien (mère, père, tuteur) est demandé");
-  ok((await appel(ens, "/api/parents/rejoindre", "POST", { code: c1.j.codes.e1, lien: "mere" })).s === 403, "un enseignant ne peut pas se lier comme parent");
+  // Un enseignant peut aussi suivre ses propres enfants (28/12/2026) : voir tests/52-parents-pros.js
   const dem = await appel(par, "/api/parents/rejoindre", "POST", { code: c1.j.codes.e1.toLowerCase().replace("-", " "), lien: "mere" });
   ok(dem.s === 200, "le code tapé en minuscules avec un espace est accepté");
   const en1 = await appel(par, "/api/parents/enfants");
