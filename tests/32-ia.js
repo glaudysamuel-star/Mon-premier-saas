@@ -55,6 +55,7 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     ok(dpn && dpn.modele === "pnapas" && dpn.theme === "Les nombres" && lireDemande(demande({ theme: "X", support: "Y", competence: "C1" })).demande.support === "" && lireDemande(demande({ theme: "X", competence: "C1" })).demande.competence === "C1" && lireDemande(demande({ theme: "X" })).demande.theme === "X" && dpn.competence === "", "PNAPAS au CE2 en maths : thème et support ; APC : compétence et thème, pas de support");
     ok(!("avecSituation" in dpn), "PNAPAS : plus de choix avec ou sans situation (toujours une mise en situation)");
     ok((await appel(S, "/api/ia/lecon", "POST", demande({ discipline: "danse" }))).s === 400, "discipline inconnue : refusée");
+    ok(lireDemande(demande({ discipline: "histoire" })).demande?.discipline === "histoire" && lireDemande(demande({ discipline: "geo" })).demande?.discipline === "geo", "histoire et géographie acceptées séparément");
     ok((await appel(S, "/api/ia/lecon", "POST", demande({ lecon: " " }))).s === 400, "sans leçon : refusé");
     ok((await appel(S, "/api/ia/lecon", "POST", "pas du json")).s === 400, "corps illisible : refusé");
 

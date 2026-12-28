@@ -781,3 +781,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Demande du propriétaire : après le calcul des moyennes, l'enseignant choisit l'ordre des élèves sur la fiche imprimée.
 - Deux boutons au-dessus de la fiche : « Ordre alphabétique » (par défaut, comme les modèles reçus) et « Ordre de mérite » (rang 1 en haut ; ex aequo par ordre alphabétique ; absents et notes incomplètes à la fin). Le choix est gardé sur le téléphone.
 - Vaut pour la fiche d'une évaluation, le modèle officiel du CM2, le bilan annuel et la liste des admis. L'export Excel reste par ordre alphabétique.
+
+## 28/12/2026 — Fiches de leçon : histoire et géographie séparées
+- Demande du propriétaire : chaque matière a sa fiche. La liste des disciplines propose « Histoire » et « Géographie » à la place de « Histoire-géographie » (du CE1 au CM2 ; rien au CP, comme avant).
+- La répartition mensuelle garde une seule ligne « Histoire-géographie », car la progression officielle les mélange semaine par semaine : sa leçon de la semaine est proposée aux deux fiches (l'enseignant la change si besoin). Matériel propre à chacune.
+- Les anciennes fiches « Histoire-géographie » restent lisibles, modifiables et imprimables. L'aide IA accepte les deux disciplines.

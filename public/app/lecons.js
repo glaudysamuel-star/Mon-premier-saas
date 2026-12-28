@@ -26,14 +26,19 @@ const lcModeleDe = (niv, f) => (f.modele === "pnapas" || f.modele === "apc" ? f.
 const lcEstPn = (d, f) => lcModeleDe(niveauClasse(d), f) === "pnapas";
 const lcListe = (m) => (m === "pnapas" ? "pnapas" : "lecons");
 const LC_DUREE_PN = { maths: "45 min", poesie: "25 min", ecriture: "25 min" }; // sinon 30 min
+// Histoire et géographie : une fiche chacune (demande du propriétaire, 28/12/2026). La répartition mensuelle garde une seule ligne
+// « Histoire-géographie » (progression officielle commune) : sa leçon de la semaine est proposée aux deux. Les anciennes fiches « hg » restent lisibles.
+const LC_HG = ["histoire", "geo"];
+const lcHg = (m) => m.flatMap((x) => (x[0] === "hg" ? [["histoire", "HISTOIRE"], ["geo", "GÉOGRAPHIE"]] : [x]));
+const lcRp = (k) => (LC_HG.includes(k) ? "hg" : k);
 const lcMatieres = (niv) => {
-  const m = rpMatieres(niv);
+  const m = lcHg(rpMatieres(niv));
   if (!/^CE[12]$/.test(niv || "")) return m;
   const i = m.findIndex(([k]) => k === "ee") + 1;
   return [...m.slice(0, i), ["ecriture", "ÉCRITURE"], ...m.slice(i)];
 };
 // Disciplines proposées : APC = toutes celles du niveau ; PNAPAS = français et maths, du CP1 au CE2
-const lcMatieresDe = (niv, m) => (m === "pnapas" ? (lcCpCe(niv) ? lcMatieres(niv).filter(([k]) => LC_PNAPAS.includes(k)) : []) : rpMatieres(niv));
+const lcMatieresDe = (niv, m) => (m === "pnapas" ? (lcCpCe(niv) ? lcMatieres(niv).filter(([k]) => LC_PNAPAS.includes(k)) : []) : lcHg(rpMatieres(niv)));
 const LC_MAX = 120; // fiches par classe (le document de la classe reste léger)
 const LC_HAB_MAX = 8, LC_DER_MAX = 15;
 const LC_LIM = { competence: 200, theme: 120, support: 200, ficheNo: 10, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
@@ -43,7 +48,7 @@ const LC_STRAT = ["TC", "TI", "TG", "TPE"];
 
 const leconsDe = (d) => (d.lecons = d.lecons || []);
 const lcTri = (l) => l.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.creeLe - a.creeLe);
-const lcNomDisc = (niv, k) => { const m = lcMatieres(niv).find(([x]) => x === k); return m ? m[1] : ""; };
+const lcNomDisc = (niv, k) => { const m = lcMatieres(niv).find(([x]) => x === k) || RP_MATIERES.find(([x]) => x === k); return m ? m[1] : ""; };
 // Exploitation de texte : l'enseignant choisit la partie de la séance (demande du propriétaire, 23/12/2026).
 // La progression écrit « vocabulaire / orthographe » (ET1) et « grammaire / conjugaison » (ET2) : Fichéo garde la partie choisie.
 const LC_VOLETS = { et1: [["vocabulaire", "Vocabulaire"], ["orthographe", "Orthographe"]], et2: [["grammaire", "Grammaire"], ["conjugaison", "Conjugaison"]] };
@@ -95,7 +100,7 @@ function lcSemaineDe(d, iso) {
   return sems[Math.max(0, Math.min(sems.length - 1, i))];
 }
 const lcSemaine = (d, f) => (f.semaineAuto ? lcSemaineDe(d, f.date) : Number(f.semaine) || null);
-const lcGuide = (d, f) => { const s = lcSemaine(d, f), niv = niveauClasse(d); return s && niv && rpMatieres(niv).some(([k]) => k === f.discipline) ? lcPartie(rpTexte(d, niv, f.discipline, s), f) : ""; };
+const lcGuide = (d, f) => { const s = lcSemaine(d, f), niv = niveauClasse(d); return s && niv && rpMatieres(niv).some(([k]) => k === lcRp(f.discipline)) ? lcPartie(rpTexte(d, niv, lcRp(f.discipline), s), f) : ""; };
 const lcLecon = (d, f) => (f.leconAuto ? lcGuide(d, f) : f.lecon || "");
 // Séance et matériel remplis par Fichéo (demande du propriétaire, 20/12/2026) tant que l'enseignant ne les change pas.
 // Anciennes fiches (sans drapeau) : remplies par Fichéo seulement si la case est vide.
@@ -105,6 +110,7 @@ const LC_MATERIEL = {
   eo: "Images ou planche illustrée, tableau, craie", ecriture: "Tableau réglé, ardoises, craie, cahiers d’exercices", ee: "Cahiers d’expression écrite, tableau, craie",
   et1: "Texte au tableau, ardoises, cahiers d’exercices", et2: "Texte au tableau, ardoises, cahiers d’exercices",
   sciences: "Planches illustrées, objets réels, ardoises, craie", hg: "Carte murale, planches illustrées, ardoises",
+  histoire: "Frise chronologique, images et documents d’histoire, ardoises", geo: "Carte murale de la Côte d’Ivoire, planches illustrées, ardoises",
   edhc: "Images illustrées, tableau, ardoises", aec: "Matériel de dessin et de bricolage, modèle à reproduire",
   maths: "Matériel de manipulation, ardoises, tableau, craie", eps: "Sifflet, plots, ballons, terrain",
 };

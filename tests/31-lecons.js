@@ -12,7 +12,7 @@ function module() {
   const NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
   const ctx = vm.createContext({ NIVEAUX_APC: ["CM1", "CM2"], heureFiable: () => ({ now: Date.UTC(2026, 11, 16) }), niveauClasse: (d) => (NIVEAUX.includes(d.niveau) ? d.niveau : "") });
   const lire = (f) => fs.readFileSync(path.join(__dirname, "../public/app", f), "utf8");
-  return vm.runInContext(lire("progressions.js") + "\n" + lire("repartition.js") + "\n" + lire("lecons.js") + "\n;({ rpOfficiel, lcSemaineDe, lcSemaine, lcGuide, lcLecon })", ctx);
+  return vm.runInContext(lire("progressions.js") + "\n" + lire("repartition.js") + "\n" + lire("lecons.js") + "\n;({ rpOfficiel, lcSemaineDe, lcSemaine, lcGuide, lcLecon, lcMatieresDe, lcNomDisc })", ctx);
 }
 
 (async () => {
@@ -41,6 +41,11 @@ function module() {
     ok(R.lcLecon(d, { ...g, volet: "grammaire" }) === gram.trim() && R.lcLecon(d, { ...g, volet: "conjugaison" }) === conj.trim() && R.lcLecon(d, { ...g, volet: "vocabulaire" }) === R.lcLecon(d, g),
       "exploitation de texte 2 : grammaire ou conjugaison ; partie inconnue ignorée"); }
   ok(R.lcGuide({ niveau: "CP1" }, { ...f, discipline: "sciences" }) === "", "discipline absente au CP (sciences) : pas de leçon inventée");
+  { const ks = R.lcMatieresDe("CM1", "apc").map(([k]) => k), hg = { ...f, semaineAuto: false, semaine: 10 };
+    ok(ks.includes("histoire") && ks.includes("geo") && !ks.includes("hg") && ks.indexOf("geo") === ks.indexOf("histoire") + 1 && !R.lcMatieresDe("CP1", "apc").some(([k]) => ["histoire", "geo"].includes(k)),
+      "histoire et géographie : deux disciplines séparées (pas au CP)");
+    ok(R.lcLecon(d, { ...hg, discipline: "histoire" }) === R.rpOfficiel("CM1").hg[10] && R.lcLecon(d, { ...hg, discipline: "geo" }) === R.rpOfficiel("CM1").hg[10] && R.lcNomDisc("CM1", "hg") === "HISTOIRE-GÉOGRAPHIE",
+      "leçon prise dans la progression d'histoire-géographie ; anciennes fiches « Histoire-géographie » toujours nommées"); }
 
   const nav = await chromium.launch();
   try {

@@ -19,7 +19,7 @@ export const estPnapas = (d) => d.modele === "pnapas";
 // Mêmes disciplines et mêmes limites que l'application (public/app/repartition.js et lecons.js)
 export const IA_DISCIPLINES = {
   poesie: "Poésie", lecture: "Lecture", eo: "Expression orale", ee: "Expression écrite", et1: "Exploitation de texte 1",
-  et2: "Exploitation de texte 2", ecriture: "Écriture", sciences: "Sciences", hg: "Histoire-géographie", edhc: "EDHC", aec: "AEC", maths: "Mathématiques", eps: "EPS",
+  et2: "Exploitation de texte 2", ecriture: "Écriture", sciences: "Sciences", hg: "Histoire-géographie", histoire: "Histoire", geo: "Géographie", edhc: "EDHC", aec: "AEC", maths: "Mathématiques", eps: "EPS",
 };
 const LIM = { competence: 200, theme: 120, support: 200, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
 const HAB_MAX = 8, DER_MAX = 15;
