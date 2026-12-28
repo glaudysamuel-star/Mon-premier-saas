@@ -51,6 +51,11 @@ const { ok, section, fin } = suite("50-benin");
     await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/bulletins/1`); await p.waitForSelector(".cs-head");
     t = await texteImprime(p);
     ok(/RÉPUBLIQUE DU BÉNIN/.test(t) && /Fraternité – Justice – Travail/.test(t) && !/BURKINA|COTE D’IVOIRE/.test(t), "bulletin : République du Bénin et sa devise");
+    ok(/MINISTÈRE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE/.test(t) && /DIRECTION DÉPARTEMENTALE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE DE L’ATLANTIQUE/.test(t)
+      && /CIRCONSCRIPTION SCOLAIRE DE TEST/.test(t) && /ÉCOLE PRIMAIRE PUBLIQUE DE TEST/.test(t), "bulletin : en-tête officiel du Bénin (ministère, direction départementale, circonscription, école publique)");
+    await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/liste`); await p.waitForSelector(".lc-titre");
+    t = await texteImprime(p);
+    ok(/RÉPUBLIQUE DU BÉNIN/.test(t) && /CIRCONSCRIPTION SCOLAIRE DE TEST/.test(t) && !/COTE D’IVOIRE|IEPP|DIRECTION REGIONALE/.test(t), "liste de classe : en-tête du Bénin, rien d'ivoirien");
     await appel(S, `/api/classes/${id}`, "DELETE", { updatedAt: Date.now() });
   } finally { sql("UPDATE users SET pays = 'CI' WHERE id = 'dev:2'"); await nav.close(); fin(); }
 })();

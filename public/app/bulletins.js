@@ -21,8 +21,40 @@ const bnAdmis = (moy, b) => (moy == null ? "" : moy >= b.seuil ? " ok" : " ko");
 const bnTon = (app) => (/Excellent|^Bien/.test(app) ? " ton-bon" : /Assez bien|Passable/.test(app) ? " ton-moyen" : app ? " ton-faible" : "");
 const bnNe = (e) => (e.sexe === "F" ? "Née" : e.sexe === "G" ? "Né" : "Né(e)");
 
+// Bénin : en-tête officiel donné par une enseignante béninoise (28/12/2026) :
+// MINISTÈRE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE / DIRECTION DÉPARTEMENTALE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE D… /
+// CIRCONSCRIPTION SCOLAIRE DE… / ÉCOLE PRIMAIRE PUBLIQUE (ou PRIVÉE) DE… ; à droite RÉPUBLIQUE DU BÉNIN, Fraternité – Justice – Travail.
+// Les 12 départements et leur article (« du Borgou », « de l'Atlantique »…) ; un nom inconnu reçoit « de » ou « d' ».
+const BJ_DEPARTEMENTS = { alibori: "DE L’", atacora: "DE L’", atlantique: "DE L’", borgou: "DU ", collines: "DES ", couffo: "DU ", donga: "DE LA ",
+  littoral: "DU ", mono: "DU ", oueme: "DE L’", plateau: "DU ", zou: "DU " };
+const sansAccents = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const deNom = (t) => (/^[AEIOUYH]/i.test(sansAccents(t)) ? "D’" : "DE ");
+function bjDepartement(v) {
+  const t = String(v || "").trim().replace(/^(d[ée]partement|ddemp)\s+(de\s+|du\s+|des\s+|d['’]\s*)?/i, "");
+  if (!t) return pts(20);
+  if (/^(du|des|de|d['’]|l['’]|la)\b/i.test(t) || /^[dl]['’]/i.test(t)) return esc(t.toUpperCase());
+  const art = BJ_DEPARTEMENTS[sansAccents(t).toLowerCase().replace(/[^a-z]/g, "")];
+  return (art || deNom(t)) + esc(t.toUpperCase());
+}
+function bjApresDe(v, prefixe, n) {
+  const t = String(v || "").trim().replace(prefixe, "").replace(/^(de\s+|d['’]\s*)/i, "").trim();
+  return t ? deNom(t) + esc(t.toUpperCase()) : "DE " + pts(n);
+}
+function bjEntete(d) {
+  const prive = state.user?.typeEcole === "prive";
+  return `<div class="cs-head">
+      <div class="cs-min"><p class="g">MINISTÈRE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE</p><p class="tiret">------------------------------</p>
+        <p class="g">DIRECTION DÉPARTEMENTALE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE ${bjDepartement(d.drena)}</p><p class="tiret">------------------------------</p>
+        <p class="g">CIRCONSCRIPTION SCOLAIRE ${bjApresDe(d.iepp, /^\s*(circonscription\s+scolaire|cs)\b\.?\s*/i, 20)}</p><p class="tiret">------------------------------</p>
+        <p class="g">ÉCOLE PRIMAIRE ${prive ? "PRIVÉE" : "PUBLIQUE"} ${bjApresDe(d.ecole, /^\s*(([ée]cole\s+primaire\s+(publique|priv[ée]e))|epp|epc|[ée]cole)\b\.?\s*/i, 24)}</p></div>
+      <div class="cs-rep"><p class="g">RÉPUBLIQUE DU BÉNIN</p><p class="i">Fraternité – Justice – Travail</p><p class="tiret">---------------------------</p>
+        <p style="margin-top:3mm">Année scolaire : <b>${esc(d.annee || "")}</b></p></div>
+    </div>`;
+}
+
 function bnEntete(d) {
   d = lieux(d);
+  if (state.user?.pays === "BJ") return bjEntete(d);
   // Burkina Faso : en-tête sans les services ivoiriens (CEB et école écrites par l'enseignant)
   if (paysBf()) return `<div class="cs-head">
       <div class="cs-min">${d.drena ? `<p class="g">${infoPays().region.toUpperCase()} ${esc(String(d.drena).toUpperCase())}</p><p class="tiret">------------------------------</p>` : ""}

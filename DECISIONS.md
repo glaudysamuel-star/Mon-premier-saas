@@ -824,3 +824,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Jeton de la Page chiffré (`fb.jeton`, AES-GCM), essayé auprès de Facebook avant d'être enregistré, jamais renvoyé ni écrit dans les journaux ; envoyé seulement dans les en-têtes, jamais dans l'adresse. Super-administrateur seulement. 30 vidéos par 24 h (limite de Meta) ; 60 Mo au plus (la vidéo passe par la mémoire du Worker).
 - La doc Meta ne dit pas si l'application doit passer la vérification de Meta pour `pages_manage_posts` quand l'administrateur de la Page est aussi celui de l'application : à voir au premier essai réel.
 - TikTok écarté : la Content Posting API interdit les outils de publication pour ses propres comptes et les logos ou marques dans les vidéos envoyées (règles officielles lues le 28/12/2026).
+
+## 28/12/2026 — Bénin : en-tête officiel des fiches imprimées
+- Demande d'une enseignante béninoise, relayée par le propriétaire : « Ministère des Enseignements Maternel et Primaire / Direction Départementale des Enseignements Maternel et Primaire d… / Circonscription Scolaire de… / École Primaire Publique ou Privée de… », à droite « République du Bénin, Fraternité – Justice – Travail ».
+- `bjEntete` (bulletins.js) pour le bulletin et la liste de classe ; « publique » ou « privée » d'après le type d'école du compte. Les 12 départements reçoivent leur article (« de l'Atlantique », « du Borgou », « des Collines », « de la Donga »…) ; « CS », « EPP » ou « École » écrits par l'enseignant ne sont pas répétés.
+- La liste de classe du Burkina et du Bénin portait encore l'en-tête ivoirien : elle prend maintenant celui de leurs bulletins.

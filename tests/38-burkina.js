@@ -74,6 +74,9 @@ const { ok, section, fin } = suite("38-burkina");
     await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/bulletins/1`); await p.waitForSelector(".cs-head");
     t = await texteImprime(p);
     ok(/BURKINA FASO/.test(t) && /La Patrie ou la Mort, nous Vaincrons/.test(t) && !/COTE D’IVOIRE|Union – Discipline/.test(t), "bulletin : Burkina Faso et sa devise, rien d'ivoirien");
+    await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/liste`); await p.waitForSelector(".lc-titre");
+    t = await texteImprime(p);
+    ok(/BURKINA FASO/.test(t) && !/COTE D’IVOIRE|IEPP|DIRECTION REGIONALE/.test(t), "liste de classe : en-tête du Burkina, rien d'ivoirien");
 
     section("Calcul du serveur (tableau de bord)");
     await sleep(1500); await p.evaluate(() => sync()); await sleep(1500);

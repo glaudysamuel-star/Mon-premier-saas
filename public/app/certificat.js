@@ -103,14 +103,15 @@ function ficheListe(d, alpha) {
   if (alpha) el.sort((a, b) => String(a.nom || "").localeCompare(String(b.nom || ""), "fr"));
   const g = el.filter((e) => e.sexe === "G").length, f = el.filter((e) => e.sexe === "F").length;
   const drena = String(d.drena || "").trim().toUpperCase(), de = /^[AEIOUYÉH]/.test(drena) ? "D’" : "DE ";
-  return `<div class="cs-head">
+  // Burkina Faso et Bénin : le même en-tête que leurs bulletins (bnEntete, bulletins.js)
+  return `${paysBf() ? bnEntete(d) : `<div class="cs-head">
       <div class="cs-min"><p>MINISTERE DE L’EDUCATION NATIONALE,<br>DE L’ALPHABETISATION ET DE L’ENSEIGNEMENT TECHNIQUE</p><p class="tiret">------------------------------</p>
         <p class="g">DIRECTION REGIONALE ${drena ? de + esc(drena) : "DE " + pts(20)}</p><p class="tiret">------------------------------</p>
         <p class="g">IEPP ${esc(String(sansIeppCert(d.iepp)).toUpperCase()) || pts(20)}</p><p class="tiret">------------------------------</p>
         <p class="g">EPP ${esc(String(sansEpp(d.ecole)).toUpperCase()) || pts(24)}</p></div>
       <div class="cs-rep"><p class="g">REPUBLIQUE DE COTE D’IVOIRE</p><p class="i">Union – Discipline – Travail</p><p class="tiret">---------------------------</p>
         <p style="margin-top:3mm">Année scolaire : <b>${esc(d.annee || "")}</b></p></div>
-    </div>
+    </div>`}
     <div class="cs-titre lc-titre">LISTE DE CLASSE</div>
     <p class="lc-info">Classe : <b>${esc(d.classe || niveauClasse(d) || "")}</b><span>Enseignant(e) : <b>${esc(d.enseignant || (typeof nomFichesActuel === "function" && nomFichesActuel()) || state.user?.name || "")}</b></span></p>
     <table class="dv lc-t"><colgroup><col style="width:10mm"><col style="width:28mm"><col><col style="width:12mm"><col style="width:26mm"><col style="width:36mm"></colgroup>
