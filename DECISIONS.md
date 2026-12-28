@@ -771,3 +771,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Le 27/12/2026, WhatsApp a limité le numéro du propriétaire pendant 24 h (« spam, message automatisé ou envoi groupé ») après de nombreuses relances envoyées en peu de temps depuis la carte « Relancer ».
 - La carte compte les envois du jour (heure du téléphone, gardé dans le navigateur) ; à 10 : « Pause conseillée : reprenez demain » et une confirmation avant chaque nouvel envoi (refus = rien n'est ouvert). Pas de blocage dur : le propriétaire reste libre.
 - Seuil choisi par prudence (demande du propriétaire) : WhatsApp ne publie pas de chiffre que nous ayons pu lire ; l'aide de WhatsApp n'est pas accessible depuis l'environnement de travail.
+
+## 28/12/2026 — Saisie des notes : passage automatique à la matière suivante
+- Demande du propriétaire : après la note du dernier élève, l'écran passe tout seul à la matière suivante (exploitation de texte → éveil au milieu → …), dans l'ordre du barème (officiel ou « mon barème », Burkina compris).
+- Sur « Suivant » (ou Entrée) au dernier élève : la matière suivante s'ouvre sur la première note vide, le clavier reste ouvert, un message dit « Maintenant : <matière> ». Après la dernière matière : message et bouton « Voir les résultats » mis en vue.
+- Le choix manuel des matières (puces en haut) reste possible.

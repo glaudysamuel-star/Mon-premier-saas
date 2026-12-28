@@ -127,7 +127,10 @@ function compo(N, d, c, notes) {
     // Exploitation de texte : on tape et on passe au suivant avec « Entrée »
     await p.click(".saisie li:nth-child(1) .note");
     for (const v of ["40", "30,5", "40", "10"]) { await p.keyboard.type(v); await p.keyboard.press("Enter"); }
-    ok(await p.$eval(".chip[aria-selected=true] .num", (e) => e.textContent) === "4/4", "« Entrée » passe à l'élève suivant ; compteur 4/4");
+    ok(await p.$eval(".mat-choix .chip:nth-child(1) .num", (e) => e.textContent) === "4/4", "« Entrée » passe à l'élève suivant ; compteur 4/4");
+    ok(await p.$eval(".mat-choix .chip:nth-child(2)", (e) => e.getAttribute("aria-selected")) === "true"
+      && await p.evaluate(() => document.activeElement === document.querySelector(".saisie li:nth-child(1) .note")), "après le dernier élève : la matière suivante s'ouvre, sur le premier élève");
+    await p.click(".mat-choix .chip:nth-child(1)"); await p.waitForSelector(".mat-choix .chip:nth-child(1)[aria-selected=true]");
     await p.fill(".saisie li:nth-child(4) .note", "60");
     ok(await p.$eval(".saisie li:nth-child(4) .note", (e) => e.classList.contains("bad")), "note au-dessus du maximum (50) : signalée en rouge");
     await p.fill(".saisie li:nth-child(4) .note", "10");
