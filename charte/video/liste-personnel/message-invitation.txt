@@ -1,0 +1,8 @@
+Bonjour BAMBA Issa 👋 Notre école EPP Les Flamboyants utilise maintenant Fichéo, l'application des enseignants du primaire. Je vous ai mis dans la liste du personnel de l'école.
+
+Pour nous rejoindre :
+1. Touchez ce lien : http://127.0.0.1:8787/app/?ecole=EC-2UPAU7
+2. Connectez-vous avec votre compte Google et inscrivez-vous avec ce numéro WhatsApp.
+3. Touchez le bouton pour rejoindre l'école : comme vous êtes dans ma liste, vous êtes accepté tout de suite.
+
+Code de l'école : EC-2UPAU7
