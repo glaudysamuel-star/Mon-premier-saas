@@ -269,7 +269,7 @@ async function vueVue() {
       ${tuile("30 jours", prix(v.ca.mois.brut), `${v.ca.mois.ventes} vente(s) · reçu ${prix(v.ca.mois.net)}`)}
       ${tuile("Depuis le début", prix(v.ca.total.brut), `${v.ca.total.ventes} vente(s) · reçu ${prix(v.ca.total.net)}`)}
       ${tuile("Inscrits", nombre(v.inscrits.total), `+${v.inscrits.jour} aujourd'hui · +${v.inscrits.semaine} en 7 j · +${v.inscrits.mois} en 30 j`)}
-      ${tuile("Abonnés actifs", nombre(v.actifs.abonnes), `${nombre(v.actifs.essais)} en essai gratuit`)}
+      ${tuile("Abonnés actifs", nombre(v.actifs.abonnes), `${nombre(v.actifs.essais)} en essai gratuit${detailAbonnes(v.actifs.origines)}`)}
       ${tuile("Conversion", pct(v.conversion.payeurs, v.conversion.inscrits), `${v.conversion.payeurs} payeur(s) sur ${v.conversion.inscrits} inscrit(s) · 30 j : ${pct(v.conversion.payeurs30, v.conversion.inscrits30)}`)}
     </div>
     ${v.usage ? (() => { const u = v.usage, base = u.inscrits || 1;
@@ -353,6 +353,13 @@ const envoisDuJour = () => { const v = JSON.parse(localStorage.getItem(CLE_RELAN
 const bandeauEnvois = (n) => n >= LIMITE_RELANCES_JOUR
   ? `<div class="alert alert-warning" id="envoisJour" style="margin:0 0 10px"><b>Pause conseillée : reprenez demain.</b> ${nombre(n)} relances envoyées aujourd'hui. Au-delà, WhatsApp peut limiter votre numéro pendant 24 heures.</div>`
   : `<p class="small" id="envoisJour" style="margin-bottom:8px">Envois aujourd'hui : <b class="num">${nombre(n)} / ${LIMITE_RELANCES_JOUR}</b> · pas plus de ${LIMITE_RELANCES_JOUR} par jour, étalés dans la journée, pour protéger votre numéro.</p>`;
+// Origine des abonnements en cours (tuile « Abonnés actifs ») : payé par l'enseignant, formule école du directeur, jours ajoutés dans l'admin, parrainage
+const detailAbonnes = (o) => {
+  if (!o) return "";
+  const parts = [[o.paiement, "payé eux-mêmes"], [o.ecole, "par l’école"], [o.manuel, "offerts par vous"], [o.parrainage, "parrainage"], [o.autre, "autre"]]
+    .filter(([n]) => n > 0).map(([n, t]) => `${n} ${t}`);
+  return parts.length ? `<span id="detailAbonnes" style="display:block;margin-top:4px">dont ${parts.join(" · ")}</span>` : "";
+};
 function carteRelances(r) {
   const faits = JSON.parse(localStorage.getItem(CLE_RELANCES_DIR) || "{}");
   return `<div class="card" id="relances" style="margin-bottom:16px"><h2>📣 Relancer</h2>

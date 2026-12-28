@@ -179,7 +179,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
        FROM commandes WHERE statut = 'payee' AND mode = 'live' AND payee_le >= ?`).bind(depuis).first();
     const inscrits = (depuis) => db.prepare(`SELECT COUNT(*) AS n FROM users WHERE cgu_at IS NOT NULL AND cgu_at >= ?`).bind(depuis).first();
     const [jour, semaine, mois, total, insJour, insSemaine, insMois, insTotal, payeurs, payeurs30, parOffre, serieVentes, serieInscrits,
-      derniers, enAttente, whRefuses, erreurs, statuts, usage] = await Promise.all([
+      derniers, enAttente, whRefuses, erreurs, statuts, origines, usage] = await Promise.all([
       ca(debutJour), ca(now - 7 * JOUR), ca(now - 30 * JOUR), ca(0),
       inscrits(debutJour), inscrits(now - 7 * JOUR), inscrits(now - 30 * JOUR), inscrits(0),
       db.prepare(`SELECT COUNT(DISTINCT c.user_id) AS n FROM commandes c JOIN users u ON u.id = c.user_id
@@ -203,6 +203,14 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) > ?1 THEN 1 ELSE 0 END) AS abonnes,
           SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) <= ?1 AND COALESCE(essai_fin, 0) > ?1 THEN 1 ELSE 0 END) AS essais
         FROM users`).bind(now).first(),
+      // Origine de l'abonnement de chaque abonné actif (demande du propriétaire, 28/12/2026) : le droit en cours qui finit le plus tard
+      // parmi ceux qui donnent des jours d'abonnement (paiement de l'année scolaire, formule école, jours ajoutés par l'admin, parrainage).
+      // Les achats sans jours d'abonnement (carnet, fiches de leçon, suivi parent, espaces conseiller, directeur, IEPP) sont écartés.
+      db.prepare(`SELECT o, COUNT(*) AS n FROM (SELECT (SELECT d.origine FROM droits d LEFT JOIN commandes c ON c.id = d.commande_id
+            WHERE d.user_id = u.id AND d.fin > ?1 AND d.origine IN ('paiement', 'ecole', 'manuel', 'parrainage')
+              AND (d.origine <> 'paiement' OR COALESCE(c.type, '') NOT IN ('carnet', 'lecon_unite', 'lecons', 'parent', 'espace_conseiller', 'iepp', 'ecole', 'espace_directeur'))
+            ORDER BY d.fin DESC LIMIT 1) AS o
+          FROM users u WHERE u.suspendu = 0 AND COALESCE(u.abonne_jusqua, 0) > ?1) GROUP BY o`).bind(now).all(),
       // Utilisation : parmi les inscrits, combien ont commencé à se servir de Fichéo (classe, élèves, impression), sont revenus, finissent leur essai bientôt
       db.prepare(`SELECT
           SUM(CASE WHEN EXISTS (SELECT 1 FROM classes c WHERE c.user_id = u.id AND c.deleted = 0) THEN 1 ELSE 0 END) AS classe,
@@ -223,7 +231,8 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     return json({
       ca: { jour, semaine, mois, total },
       inscrits: { jour: insJour.n, semaine: insSemaine.n, mois: insMois.n, total: insTotal.n },
-      actifs: { abonnes: statuts.abonnes || 0, essais: statuts.essais || 0 },
+      actifs: { abonnes: statuts.abonnes || 0, essais: statuts.essais || 0,
+        origines: Object.fromEntries(["paiement", "ecole", "manuel", "parrainage", null].map((k) => [k ?? "autre", (origines.results || []).find((x) => x.o === k)?.n || 0])) },
       conversion: { payeurs: payeurs.n, inscrits: insTotal.n, payeurs30: payeurs30.n, inscrits30: insMois.n },
       usage: { inscrits: insTotal.n, classe: usage.classe || 0, eleves: usage.eleves || 0, imprime: usage.imprime || 0, payeurs: payeurs.n,
         revenus7: usage.revenus7 || 0, finEssai7: usage.finEssai7 || 0 },

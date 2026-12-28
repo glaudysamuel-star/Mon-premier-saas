@@ -223,3 +223,8 @@ Fichéo garde seulement une empreinte chiffrée de chaque numéro, jamais le num
 - Collez son nom exact dans Admin → Réglages → Messages WhatsApp → **« Modèle « suivi parent bientôt fini » »**, puis Enregistrez.
 - Fichéo l'envoie 2 jours avant la fin du mois payé (ou de l'essai gratuit), entre 8 h et 19 h, une seule fois par mois, seulement aux parents qui ont accepté les messages WhatsApp et qui suivent au moins un enfant.
 - Les parents ne reçoivent jamais les messages « bienvenue » et « essai » des enseignants.
+
+## Abonnés actifs et payeurs : pourquoi les chiffres diffèrent
+- **Payeurs** (tuile Conversion) : personnes qui ont payé elles-mêmes en ligne au moins une fois, quel que soit l'achat.
+- **Abonnés actifs** : personnes dont l'abonnement court aujourd'hui. La ligne « dont… » dit d'où il vient : *payé eux-mêmes* (année scolaire), *par l'école* (formule école payée par le directeur), *offerts par vous* (jours ajoutés dans la fiche de l'utilisateur), *parrainage*.
+- Un payeur qui n'a acheté qu'un carnet, les fiches de leçon, le suivi parent ou un espace conseiller n'est pas un abonné.
