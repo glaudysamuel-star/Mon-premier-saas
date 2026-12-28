@@ -829,3 +829,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Demande d'une enseignante béninoise, relayée par le propriétaire : « Ministère des Enseignements Maternel et Primaire / Direction Départementale des Enseignements Maternel et Primaire d… / Circonscription Scolaire de… / École Primaire Publique ou Privée de… », à droite « République du Bénin, Fraternité – Justice – Travail ».
 - `bjEntete` (bulletins.js) pour le bulletin, la liste de classe et la fiche des résultats (avec le cours, à droite) ; « publique » ou « privée » d'après le type d'école du compte. Les 12 départements reçoivent leur article (« de l'Atlantique », « du Borgou », « des Collines », « de la Donga »…) ; « CS », « EPP » ou « École » écrits par l'enseignant ne sont pas répétés.
 - La liste de classe du Burkina et du Bénin portait encore l'en-tête ivoirien : elle prend maintenant celui de leurs bulletins.
+
+## 28/12/2026 — Assistant et robot WhatsApp : connaissances mises à jour
+- Un parent a reçu du robot WhatsApp « je ne connais pas d'espace Parent d'élève » : le mode d'emploi de l'assistant (`src/support.js`, utilisé aussi par le robot) ne parlait pas des parents.
+- Ajouts : l'espace parents (profil, code de l'enfant, acceptation par l'enseignant, formule « Suivi parent »), le préscolaire et sa direction, la liste du personnel, le Burkina Faso et le Bénin. Un code de parent envoyé par l'enseignant est présenté comme une démarche normale.
