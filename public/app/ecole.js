@@ -5,7 +5,7 @@
 
 const PROFILS = [
   { k: "enseignant", nom: "Enseignant tenant de classe", aide: "Votre classe, les notes et moyennes, vos fiches PNAPAS." },
-  { k: "directeur", nom: "Directeur d’école", aide: "Votre école et ses enseignants, le code de l’école à partager." },
+  { k: "directeur", nom: "Directeur d’école", aide: "Votre école (primaire ou préscolaire) et ses enseignants, le code de l’école à partager." },
   { k: "conseiller", nom: "Conseiller pédagogique", aide: "Les écoles de votre secteur et leurs chiffres, vos bulletins de visite." },
   { k: "inspection", nom: "Inspection (IEPP)", aide: "Inspecteur, conseiller principal, intendance, conseillers extrascolaires, services : les chiffres de toute la circonscription." },
   { k: "parent", nom: "Parent d’élève", aide: "Suivez les absences et les notes de votre enfant, avec le code donné par son enseignant." },
@@ -225,11 +225,18 @@ function formEcole(e, creer) {
     <label class="field" id="e-nom" style="margin-top:10px"><span>Nom de l’école</span><input class="input" name="nom" maxlength="80" placeholder="Ex. EPP Les Flamboyants" value="${v("nom")}"><small class="err" hidden></small></label>
     <label class="field" id="e-drena"><span>DRENA</span><input class="input" name="drena" maxlength="60" placeholder="Ex. Divo" value="${v("drena")}"><small class="err" hidden></small></label>
     <label class="field" id="e-iepp"><span>Inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${v("iepp")}"><small class="err" hidden></small></label>
+    <div class="field" id="e-ordre"><span class="lbl" style="display:block;font-weight:600;margin-bottom:4px">Ordre d’enseignement</span>
+      <div class="seg" role="radiogroup" aria-label="Ordre d’enseignement">${[["primaire", "Primaire"], ["prescolaire", "Préscolaire"]].map(([k, n]) =>
+        `<button type="button" role="radio" data-ordre="${k}" class="${(e?.ordre || "primaire") === k ? "on" : ""}" aria-checked="${(e?.ordre || "primaire") === k}">${n}</button>`).join("")}</div>
+      <small class="muted">Le préscolaire a sa direction à part : choisissez « Préscolaire » si vous dirigez une école maternelle.</small></div>
     <label class="field" id="e-secteur"><span>Secteur pédagogique</span><input class="input" name="secteur" maxlength="60" placeholder="Ex. Boudoukou" value="${v("secteur")}"><small class="err" hidden></small></label>
     <button class="btn ${creer ? "btn-accent btn-block" : "btn-primary btn-sm"}" type="submit">${creer ? "Créer mon école" : "Enregistrer"}</button></form>`;
 }
 function brancherFormEcole(creer) {
   const f = $("#formEcole");
+  let ordre = f.querySelector("[data-ordre].on")?.dataset.ordre || "primaire";
+  f.querySelectorAll("[data-ordre]").forEach((b) => b.onclick = () => { ordre = b.dataset.ordre;
+    f.querySelectorAll("[data-ordre]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); }); });
   const montrer = (erreurs = {}) => ["nom", "drena", "iepp", "secteur"].forEach((k) => {
     const box = $("#e-" + k), e = $(".err", box);
     box.classList.toggle("field-err", !!erreurs[k]); e.hidden = !erreurs[k]; e.textContent = erreurs[k] || "";
@@ -238,7 +245,7 @@ function brancherFormEcole(creer) {
     ev.preventDefault();
     const b = $("button[type=submit]", f); b.disabled = true;
     try {
-      const r = await api("/api/ecole", { method: creer ? "POST" : "PUT", body: JSON.stringify({ nom: f.nom.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value }) });
+      const r = await api("/api/ecole", { method: creer ? "POST" : "PUT", body: JSON.stringify({ nom: f.nom.value, drena: f.drena.value, iepp: f.iepp.value, secteur: f.secteur.value, ordre }) });
       toast(creer ? "Votre école est créée. Partagez son code avec vos enseignants." : "École enregistrée.");
       dessinerEcole(r);
     } catch (e) { montrer(e.erreurs || {}); toast(e.message || "Vérifiez votre connexion puis réessayez."); b.disabled = false; }
@@ -254,7 +261,7 @@ function dessinerEcole(r) {
   }
   const v = e.verification;
   // Message envoyé par le directeur à ses enseignants (demande du propriétaire, 25/12/2026 : plus général que les fiches PNAPAS)
-  const message = `Bonjour chers collègues 👋 Notre école ${e.nom} utilise maintenant Fichéo, l'application des enseignants du primaire : fiches de leçon et fiches PNAPAS, registre d'appel, notes, moyennes, bulletins et documents de la classe, tout sur le téléphone, même sans réseau. Moins de papier, plus de temps pour nos élèves. Essai gratuit de 14 jours.
+  const message = `Bonjour chers collègues 👋 Notre école ${e.nom} utilise maintenant Fichéo, l'application des enseignants du ${e.ordre === "prescolaire" ? "préscolaire" : "primaire"} : fiches de leçon et fiches PNAPAS, registre d'appel, notes, moyennes, bulletins et documents de la classe, tout sur le téléphone, même sans réseau. Moins de papier, plus de temps pour nos élèves. Essai gratuit de 14 jours.
 
 En tant que votre directeur, je l'ai testée pour vous et je vous la recommande : elle va vraiment alléger notre travail. Je compte sur chacun de vous pour nous rejoindre dès aujourd'hui.
 
@@ -268,7 +275,7 @@ Code de l'école : ${e.code}`;
     ${actions === "demande"
       ? `<button class="btn btn-primary btn-sm" data-act="accepter" data-id="${esc(m.id)}">Accepter</button><button class="btn btn-ghost btn-sm" data-act="refuser" data-id="${esc(m.id)}" data-nom="${esc(m.nom)}">Refuser</button>`
       : `<button class="btn btn-text btn-sm danger" data-act="retirer" data-id="${esc(m.id)}" data-nom="${esc(m.nom)}">Retirer</button>`}</div>`;
-  setView(`${tete}<div class="page-head"><div><p class="muted">Mon école</p><h1>${esc(e.nom)}</h1>
+  setView(`${tete}<div class="page-head"><div><p class="muted">Mon école${e.ordre === "prescolaire" ? " · préscolaire" : ""}</p><h1>${esc(e.nom)}</h1>
       <p class="muted small">${esc([e.iepp && "IEPP " + e.iepp, e.drena && "DRENA " + e.drena, e.secteur && "Secteur " + e.secteur].filter(Boolean).join(" · "))}</p></div></div>
     ${v.verifiee ? `<div class="alert alert-success"><b>École vérifiée</b> ${v.parAdmin ? "Vérifiée par l’équipe Fichéo." : `${v.enseignants} enseignants l’ont rejointe.`}</div>
       <a class="card class-card espace" href="#/ecole/tableau" id="ouvrirTableau"><span class="badge mango">${ic("users")}</span><span class="grow"><h2>Tableau de bord</h2>
@@ -348,6 +355,7 @@ function vuesTableau(t) {
   if (t.niveaux.some((n) => Object.keys(n.aser).length)) v.push({ k: "aser", nom: "ASER" });
   const f = t.ecole.fin;
   if (f && f.T.nonDecides < f.T.effectif) v.push({ k: "fin", nom: "Fin d’année" });
+  for (const p of ["1", "2", "3"]) if (t.ecole.presco && t.ecole.presco[p]) v.push({ k: "ps" + p, nom: `Préscolaire · ${p}${p === "1" ? "er" : "e"} trimestre` });
   return v;
 }
 async function renderTableau() {
@@ -387,8 +395,23 @@ function dessinerTableau(t) {
   if (sel) sel.onchange = () => { choixTableau.annee = sel.value; choixTableau.vue = null; renderTableau(); };
   view.querySelectorAll("[data-vue]").forEach((b) => b.onclick = () => { choixTableau.vue = b.dataset.vue; dessinerTableau(t); });
   const box = $("#tbVue");
-  if (box) box.innerHTML = vue === "aser" ? vueAser(t) : vue === "fin" ? vueFin(t) : vue === "bilan" ? vueResultats(t, "bilan") : vueResultats(t, Number(vue));
+  if (box) box.innerHTML = /^ps[1-3]$/.test(vue || "") ? vuePresco(t, vue.slice(2)) : vue === "aser" ? vueAser(t) : vue === "fin" ? vueFin(t) : vue === "bilan" ? vueResultats(t, "bilan") : vueResultats(t, Number(vue));
   view.querySelectorAll("[data-periode]").forEach((b) => b.onclick = () => { choixTableau.periode = b.dataset.periode; dessinerTableau(t); });
+}
+// Préscolaire (28/12/2026) : par domaine, part des enfants Acquis / En cours / Non acquis, pour l'école puis pour chaque classe. Aucun nom d'enfant.
+const PS_NOMS = { langage: "Langage oral", prelecture: "Pré-lecture", graphisme: "Graphisme et pré-écriture", premath: "Pré-mathématiques", eveil: "Éveil et découverte du monde",
+  motricite: "Motricité et éducation physique", comptine: "Comptines, chants et poésie", arts: "Arts plastiques", vivre: "Vivre ensemble" };
+function vuePresco(t, p) {
+  const ligne = (nom, c) => { const n = c.A + c.EC + c.NA; if (!n) return "";
+    const w = (x) => Math.round((x / n) * 100);
+    return `<div class="tb-classe" style="display:block"><div class="small"><b>${esc(nom)}</b> <span class="muted">· ${n} enfant${n > 1 ? "s" : ""} évalué${n > 1 ? "s" : ""}</span></div>
+      <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 4px;background:var(--color-border)" aria-hidden="true"><i style="width:${w(c.A)}%;background:#1F9D55"></i><i style="width:${w(c.EC)}%;background:#F4A621"></i><i style="width:${w(c.NA)}%;background:#B3261E"></i></div>
+      <div class="muted small">Acquis ${c.A} (${w(c.A)} %) · En cours ${c.EC} · Non acquis ${c.NA}</div></div>`; };
+  const doms = (x) => Object.entries(PS_NOMS).map(([k, nom]) => ligne(nom, x[k] || { A: 0, EC: 0, NA: 0 })).join("");
+  let html = `<div class="card tb-ecole"><b class="card-t">Toute l’école · ${p}${p === "1" ? "er" : "e"} trimestre</b>${doms(t.ecole.presco[p])}</div>`;
+  for (const c of t.classes.filter((c) => c.presco && c.presco[p]))
+    html += `<div class="card tb-niveau"><div class="tb-niv-tete"><h2>${esc(c.classe)}</h2><span class="muted small">${esc(c.enseignant)}</span></div>${doms(c.presco[p])}</div>`;
+  return html + `<p class="muted small" style="margin:8px 4px 18px">Chiffres des évaluations saisies par les enseignants (acquis, en cours, non acquis). Aucun nom d’enfant n’est montré.</p>`;
 }
 // Effectifs par niveau et par classe (toujours affichés)
 function blocEffectifs(t) {

@@ -34,7 +34,8 @@ const nouvelId = (p) => p + Array.from(crypto.getRandomValues(new Uint8Array(10)
 // Nom, DRENA, inspection, secteur de l'école
 export function validerEcole(b) {
   const t = (v) => String(v || "").replace(/\s+/g, " ").trim();
-  const e = { nom: t(b.nom), drena: t(b.drena), iepp: t(b.iepp), secteur: t(b.secteur) };
+  // Ordre d'enseignement (28/12/2026) : le préscolaire a sa direction à part, séparée du primaire
+  const e = { nom: t(b.nom), drena: t(b.drena), iepp: t(b.iepp), secteur: t(b.secteur), ordre: b.ordre === "prescolaire" ? "prescolaire" : "primaire" };
   const erreurs = {};
   const bad = (v, min, max) => v.length < min || v.length > max || /[<>{}]/.test(v);
   if (bad(e.nom, 3, 80)) erreurs.nom = "Indiquez le nom de l'école (ex. EPP Les Flamboyants).";
@@ -71,6 +72,7 @@ async function vueEcoleDirecteur(env, ecole) {
   const m = (r) => ({ id: r.id, nom: r.nom || "Enseignant", demandeLe: r.demande_le, accepteLe: r.accepte_le });
   return {
     id: ecole.id, nom: ecole.nom, drena: ecole.drena, iepp: ecole.iepp, secteur: ecole.secteur, code: ecole.code, creeLe: ecole.cree_le,
+    ordre: ecole.ordre === "prescolaire" ? "prescolaire" : "primaire",
     espaceJusqua: ecole.espace_jusqua || null,
     rattachement: vueRattachement(await rattachementDe(env, ecole.id)) || null,
     verification: await etatVerification(env, ecole),
@@ -184,14 +186,14 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
     if (method === "POST") {
       if (ecole) return json({ error: "Vous avez déjà une école." }, 409);
       for (let i = 0; i < 5; i++) {
-        const r = await env.DB.prepare(`INSERT INTO ecoles (id, directeur_id, nom, drena, iepp, secteur, code, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT DO NOTHING`).bind(nouvelId("ec_"), user.id, v.nom, v.drena, v.iepp, v.secteur, nouveauCode(), now).run();
+        const r = await env.DB.prepare(`INSERT INTO ecoles (id, directeur_id, nom, drena, iepp, secteur, code, cree_le, ordre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT DO NOTHING`).bind(nouvelId("ec_"), user.id, v.nom, v.drena, v.iepp, v.secteur, nouveauCode(), now, v.ordre).run();
         if (r.meta.changes === 1) break;
         if (await ecoleDuDirecteur(env, user.id)) return json({ error: "Vous avez déjà une école." }, 409);
       }
     } else {
       if (!ecole) return json({ error: "Créez d'abord votre école." }, 404);
-      await env.DB.prepare(`UPDATE ecoles SET nom = ?, drena = ?, iepp = ?, secteur = ? WHERE id = ?`).bind(v.nom, v.drena, v.iepp, v.secteur, ecole.id).run();
+      await env.DB.prepare(`UPDATE ecoles SET nom = ?, drena = ?, iepp = ?, secteur = ?, ordre = ? WHERE id = ?`).bind(v.nom, v.drena, v.iepp, v.secteur, v.ordre, ecole.id).run();
     }
     return json(await vueMonEcole(env, user));
   }
@@ -210,7 +212,7 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
     if (!verification.verifiee) return json({ error: `Le tableau de bord s'ouvre quand votre école est vérifiée : ${SEUIL_VERIFICATION} enseignants doivent l'avoir rejointe.`, verification }, 403);
     const a = new URL(req.url).searchParams.get("annee");
     const t = await tableauEcole(env, ecole, a && MOTIF_ANNEE.test(a) ? a : anneeEnCours());
-    return json({ ...t, etablissement: { id: ecole.id, nom: ecole.nom, drena: ecole.drena, iepp: ecole.iepp, secteur: ecole.secteur } });
+    return json({ ...t, etablissement: { id: ecole.id, nom: ecole.nom, drena: ecole.drena, iepp: ecole.iepp, secteur: ecole.secteur, ordre: ecole.ordre === "prescolaire" ? "prescolaire" : "primaire" } });
   }
 
   // ---------- Version 3, étape 4 : formule école et espace directeur ----------

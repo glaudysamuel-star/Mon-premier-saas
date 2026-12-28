@@ -797,3 +797,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Évaluation sans notes : par trimestre et par domaine, Acquis / En cours / Non acquis. Livret : une page A4 par enfant, cases cochées, appréciation de l'enseignant, signatures enseignant / directeur / parents.
 - Domaines proposés (à confirmer) : langage oral, pré-lecture, graphisme et pré-écriture, pré-mathématiques, éveil et découverte du monde, motricité et éducation physique, comptines-chants-poésie, arts plastiques, vivre ensemble.
 - Impression payante comme les autres fiches (types `prepa` et `livret`). Cahier journal du préscolaire : plus tard, avec un modèle.
+
+## 28/12/2026 — Direction du préscolaire
+
+- Demande du propriétaire : le préscolaire a sa direction séparée du primaire. Une école porte un **ordre** (`ecoles.ordre` : `primaire` par défaut, ou `prescolaire`), choisi par le directeur à la création et modifiable ; toute autre valeur devient `primaire` (serveur).
+- Le tableau de bord additionne, par trimestre et par domaine, les évaluations A / EC / NA des classes PS, MS, GS partagées (`src/synthese.js`, `prescoClasse`). Seuls les élèves de la classe et les valeurs A, EC, NA comptent ; aucun nom d'enfant n'est renvoyé.
+- Le profil reste « Directeur d'école » (pas de profil à part) : mêmes droits, même code d'école, même vérification.

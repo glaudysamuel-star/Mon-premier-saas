@@ -153,7 +153,7 @@ async function ensureSchema(db) {
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
     droits: { fiches: "INTEGER", commande_liee: "TEXT" },
-    ecoles: { espace_jusqua: "INTEGER" },
+    ecoles: { espace_jusqua: "INTEGER", ordre: "TEXT" },
   };
   for (const [table, colonnes] of Object.entries(ajouts)) {
     const cols = new Set((await db.prepare(`PRAGMA table_info(${table})`).all()).results.map((c) => c.name));

@@ -133,6 +133,30 @@ function additionnerFin(liste) {
 
 // ---------- ASER (copie de statsPeriode dans public/app/aser.js) ----------
 export const ASER_PERIODES = ["debut", "mi", "fin"];
+// Préscolaire (public/app/presco.js) : par trimestre et par domaine, nombre d'enfants Acquis / En cours / Non acquis. Aucun nom d'enfant.
+export const PS_DOMAINES = ["langage", "prelecture", "graphisme", "premath", "eveil", "motricite", "comptine", "arts", "vivre"];
+const PS_VALEURS = ["A", "EC", "NA"];
+function prescoClasse(d) {
+  const ids = new Set(eleves(d).map((e) => e.id)), ev = objet(objet(d.presco).eval), out = {};
+  for (const t of ["1", "2", "3"]) {
+    const x = objet(ev[t]), dom = {}; let vu = false;
+    for (const k of PS_DOMAINES) {
+      const c = { A: 0, EC: 0, NA: 0 };
+      for (const [eid, v] of Object.entries(x)) if (ids.has(eid) && PS_VALEURS.includes(objet(v)[k])) { c[objet(v)[k]]++; vu = true; }
+      dom[k] = c;
+    }
+    if (vu) out[t] = dom;
+  }
+  return out;
+}
+function additionnerPresco(liste) {
+  const out = {};
+  for (const p of liste) for (const [t, dom] of Object.entries(p)) {
+    out[t] = out[t] || Object.fromEntries(PS_DOMAINES.map((k) => [k, { A: 0, EC: 0, NA: 0 }]));
+    for (const k of PS_DOMAINES) for (const v of PS_VALEURS) out[t][k][v] += dom[k][v];
+  }
+  return out;
+}
 const ASER_NIVEAUX = { fr: 6, ma: 5 }; // Débutant → Compréhension ; Débutant → Division
 const MAX_ELEVES = 54;
 function aserPeriode(d, p) {
@@ -160,7 +184,7 @@ export function syntheseClasse(d) {
   const out = {
     classe: String(d.classe || niveau || "Classe").slice(0, 60), niveau, annee: String(d.annee || "").slice(0, 20),
     effectif: { G: el.filter((e) => e.sexe === "G").length, F: el.filter((e) => e.sexe === "F").length, T: el.length },
-    evaluations: [], bilan: null, aser: {}, fin: null,
+    evaluations: [], bilan: null, aser: {}, fin: null, presco: PRESCO.includes(niveau) ? prescoClasse(d) : {},
   };
   if (BAREMES[niveau]) {
     for (const k of COMPOS) {
@@ -264,5 +288,6 @@ export async function tableauEcole(env, ecole, annee) {
   classes.forEach((c) => { c.evaluations.forEach(nettoyer); nettoyer(c.bilan); });
   niveaux.forEach((n) => { n.evaluations.forEach(nettoyer); nettoyer(n.bilan); });
   return { annee, annees: [...annees].sort().reverse(), enseignants, classes, niveaux, ecole: { classes: classes.length, couvertes, effectif: total, evaluations: evalEcole,
-    fin: (() => { const l = classes.map((c) => c.fin).filter(Boolean); return l.length ? { classes: l.length, ...additionnerFin(l) } : null; })() } };
+    fin: (() => { const l = classes.map((c) => c.fin).filter(Boolean); return l.length ? { classes: l.length, ...additionnerFin(l) } : null; })(),
+    presco: additionnerPresco(classes.map((c) => c.presco || {})) } };
 }
