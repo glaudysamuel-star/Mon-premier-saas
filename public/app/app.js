@@ -1312,6 +1312,7 @@ ${estBf() ? `<label class="field"><span>CEB</span><input class="input" data-k="i
       <span class="badge">${ic("check")}</span>
       <span class="grow"><h2>Présences</h2><span class="muted">Faites l’appel matin et après-midi : Fichéo compte les absences et remplit le registre du mois.</span></span>
       ${ic("chev", "ic chev")}</a>
+    ${typeof cartesPresco === "function" ? cartesPresco(id) : ""}
     <p class="muted small" style="margin:4px 4px 16px" id="notePresco">Classe du préscolaire : notes, test ASER et fiches PNAPAS ne s’appliquent pas. Les effectifs comptent dans le tableau de l’école et de l’inspection.</p>` : `
     <a class="card class-card" href="#/classe/${id}/notes">
       <span class="badge mango">${ic("edit")}</span>
@@ -1622,6 +1623,7 @@ function render() {
   if (routePresences(location.hash)) return;
   if (routeRepartition(location.hash)) return;
   if (routeLecons(location.hash)) return;
+  if (typeof routePresco === "function" && routePresco(location.hash)) return;
   if (routeCertificat(location.hash)) return;
   if (routeBulletins(location.hash)) return;
   if (routeEps(location.hash)) return;

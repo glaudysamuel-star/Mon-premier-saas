@@ -134,6 +134,7 @@
 - [ ] Suite des modules vus chez le concurrent : bulletin individuel (modèle reçu : bulletin d'une école privée ; un modèle d'école publique est-il différent ?)
 
 ## Bloqué / à faire de votre côté
+- [ ] **Préscolaire** : faire vérifier par des enseignants du préscolaire la fiche de préparation, les neuf domaines et le livret (proposition du 28/12/2026) ; envoyer un modèle de cahier journal du préscolaire.
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).
 - [ ] Ajouter `CONTACT_EMAIL` (Text) dans Cloudflare pour afficher l'email de contact sur les pages
 - [ ] Informations légales (passages surlignés dans mentions légales, CGV, confidentialité ; déclaration ARTCI)

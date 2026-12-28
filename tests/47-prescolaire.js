@@ -1,0 +1,59 @@
+// Préscolaire (proposition du 28/12/2026) : fiches de préparation, évaluation par domaine (A / EC / NA) et livret de l'enfant.
+// Compte dev:2, classe fictive de grande section (supprimée à la fin).
+const { chromium } = require("playwright");
+const { B, sql, suite, session, appel, page, sleep } = require("./outils");
+const { ok, section, fin } = suite("47-prescolaire");
+
+(async () => {
+  sql("DELETE FROM rate");
+  const E = await session(2), now = Date.now(), id = "prescoTest" + now.toString(36);
+  sql(`UPDATE users SET nom = 'KOUADIO Marie', whatsapp = '+2250500000002', secteur = 'Divo 2', type_ecole = 'public', cgu_at = ${now}, profil = 'enseignant', pays = 'CI', suspendu = 0, essai_fin = ${now + 10 * 86400000} WHERE id = 'dev:2'`);
+  const data = { classe: "GS A", niveau: "GS", ecole: "EPP Les Palmiers", iepp: "Divo 3", drena: "Divo", enseignant: "KOUADIO Marie", annee: "2026-2027",
+    eleves: [["KONAN Aya", "F"], ["BAMBA Issa", "G"], ["KONE Ali", "G"]].map(([nom, sexe], i) => ({ id: "pe" + i, nom, sexe, ajouteLe: now })) };
+  await appel(E, `/api/classes/${id}`, "PUT", { data, updatedAt: now });
+  const nav = await chromium.launch();
+  try {
+    const p = await page(nav, "telephone", E);
+    section("Ma classe");
+    await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${id}"]`, { timeout: 60000 });
+    await p.evaluate((id) => { location.hash = `#/classe/${id}`; }, id); await p.waitForSelector("#cartePrepas");
+    ok(await p.isVisible("#cartePrEval") && await p.isVisible("#notePresco") && !(await p.$(`a[href="#/classe/${id}/notes"]`)), "classe de grande section : cartes « Fiches de préparation » et « Évaluation et livrets », pas de notes");
+
+    section("Fiche de préparation");
+    await p.click("#cartePrepas"); await p.waitForSelector("#newPrepa"); await p.click("#newPrepa"); await p.waitForSelector("#prDom");
+    await p.selectOption("#prDom", "graphisme"); await p.fill('[data-k="activite"]', "Le cercle"); await p.fill('[data-k="objectif"]', "Tracer un cercle fermé.");
+    ok((await p.$$(".pr-etape")).length === 3, "trois étapes proposées (modifiables)");
+    await p.click("#prAjout"); await p.fill('.pr-etape[data-i="1"] [data-e="enfants"]', "Les enfants tracent des cercles dans le sable.");
+    ok((await p.$$(".pr-etape")).length === 4, "ajouter une étape");
+    await sleep(300); await p.click('a[href$="/fiche"]'); await p.waitForSelector("#fiche .pr-titre");
+    const t = await p.textContent("#fiche");
+    ok(/FICHE DE PRÉPARATION/.test(t) && /Graphisme et pré-écriture/.test(t) && /Le cercle/.test(t) && /Tracer un cercle fermé/.test(t) && /tracent des cercles/.test(t) && /Grande section/.test(t) && /EPP Les Palmiers/.test(t),
+      "fiche imprimée : en-tête, domaine, activité, objectif, déroulement");
+    ok(await p.isVisible("#print") && !(await p.$(".filigrane")), "pendant l'essai : impression possible");
+
+    section("Évaluation et livret");
+    await p.evaluate((id) => { location.hash = `#/classe/${id}/presco-eval/1`; }, id); await p.waitForSelector(".pr-liste");
+    const noms = await p.$$eval(".pr-liste li b", (b) => b.map((x) => x.textContent));
+    ok(JSON.stringify(noms) === JSON.stringify(["BAMBA Issa", "KONAN Aya", "KONE Ali"]), "enfants par ordre alphabétique");
+    await p.click('li[data-e="pe0"] [data-v="A"]'); await p.click('li[data-e="pe1"] [data-v="EC"]');
+    ok(await p.$eval('li[data-e="pe0"] [data-v="A"]', (b) => b.classList.contains("on")) && /2\/3/.test(await p.textContent('[data-dom="langage"]')), "A / EC choisis ; compteur du domaine 2/3");
+    await p.click('li[data-e="pe1"] [data-v="EC"]');
+    ok(!(await p.$eval('li[data-e="pe1"] [data-v="EC"]', (b) => b.classList.contains("on"))), "toucher encore : efface");
+    await p.click('[data-dom="premath"]'); await p.waitForSelector('[data-dom="premath"][aria-selected="true"]'); await p.click('li[data-e="pe0"] [data-v="NA"]');
+    await p.click("#allerLivret"); await p.waitForSelector('[data-appr="pe0"]');
+    await p.fill('[data-appr="pe0"]', "Enfant attentif."); await sleep(300);
+    await p.click("#livretFiche"); await p.waitForSelector("#fiche .fiche-page");
+    const pages = await p.$$eval("#fiche .fiche-page", (x) => x.map((y) => y.textContent));
+    const aya = pages.find((x) => /KONAN Aya/.test(x)) || "";
+    ok(pages.length === 3 && /LIVRET DE L’ENFANT · 1ER TRIMESTRE/.test(aya) && /Enfant attentif/.test(aya) && (aya.match(/✓/g) || []).length === 2 && /Les parents/.test(aya),
+      "livrets : une page par enfant, cases cochées (langage acquis, pré-maths non acquis), appréciation, signatures");
+    ok(p.erreurs.length === 0, "aucune erreur dans la page" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
+    await p.evaluate(() => sync()).catch(() => {}); await sleep(1500);
+    const srv = (await appel(E, "/api/classes")).j.classes.find((c) => c.id === id);
+    ok(srv && srv.data.presco && srv.data.presco.prepas.length === 1 && srv.data.presco.eval[1].pe0.langage === "A", "enregistré sur le serveur");
+  } finally {
+    await nav.close();
+    await appel(E, `/api/classes/${id}`, "DELETE", { updatedAt: Date.now() });
+  }
+  fin();
+})().catch((e) => { console.error(e); process.exit(1); });

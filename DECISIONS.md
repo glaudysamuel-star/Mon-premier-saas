@@ -790,3 +790,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## 28/12/2026 — Admin : origine des abonnés actifs
 - Question du propriétaire : « pourquoi 20 payeurs si 26 abonnés ? ». Sous « Abonnés actifs », une ligne « dont X payé eux-mêmes · Y par l'école · Z offerts par vous · W parrainage ».
 - Calcul côté serveur : pour chaque abonné actif, le droit en cours qui finit le plus tard parmi ceux qui donnent des jours d'abonnement ; les achats sans abonnement (carnet, fiches de leçon, parent, espaces) sont écartés. « Autre » si aucun droit n'explique l'accès.
+
+## 28/12/2026 — Préscolaire : fiches de préparation, évaluation et livret (proposition)
+- Demande du propriétaire : « beaucoup d'utilisateurs réclament le préscolaire » ; ils réclament tout. Aucun modèle officiel reçu : le propriétaire a demandé une proposition simple, à faire vérifier par des enseignants du préscolaire.
+- Fiches de préparation : domaine, activité, thème, objectif, matériel, durée, et un déroulement en étapes (3 proposées : mise en situation, activité principale, évaluation ; noms modifiables, 6 au plus) avec « ce que fait l'enseignant » et « ce que font les enfants ».
+- Évaluation sans notes : par trimestre et par domaine, Acquis / En cours / Non acquis. Livret : une page A4 par enfant, cases cochées, appréciation de l'enseignant, signatures enseignant / directeur / parents.
+- Domaines proposés (à confirmer) : langage oral, pré-lecture, graphisme et pré-écriture, pré-mathématiques, éveil et découverte du monde, motricité et éducation physique, comptines-chants-poésie, arts plastiques, vivre ensemble.
+- Impression payante comme les autres fiches (types `prepa` et `livret`). Cahier journal du préscolaire : plus tard, avec un modèle.

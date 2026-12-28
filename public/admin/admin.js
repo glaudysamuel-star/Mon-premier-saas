@@ -470,7 +470,7 @@ async function vueUtilisateurs(params) {
 }
 
 const TYPES_FICHE = { aser: "Fiche ASER", plan: "Plan de session", reflexion: "Fiche de réflexion", "notes-compo": "Résultats d'une évaluation",
-  "notes-bilan": "Bilan annuel", "notes-export": "Export Excel", ecole: "Fiche de l'école", visite: "Bulletin de visite", eps: "Groupes d'EPS", recap: "Tableau récapitulatif", presences: "Registre d'appel", repartition: "Répartition mensuelle", lecon: "Fiche de leçon", "recap-export": "Export Excel du récapitulatif", certificat: "Certificat de scolarité", liste: "Liste de classe", bulletin: "Bulletins de notes", journal: "Journal de classe" };
+  "notes-bilan": "Bilan annuel", "notes-export": "Export Excel", ecole: "Fiche de l'école", visite: "Bulletin de visite", eps: "Groupes d'EPS", recap: "Tableau récapitulatif", presences: "Registre d'appel", repartition: "Répartition mensuelle", lecon: "Fiche de leçon", "recap-export": "Export Excel du récapitulatif", certificat: "Certificat de scolarité", liste: "Liste de classe", bulletin: "Bulletins de notes", journal: "Journal de classe", prepa: "Fiche de préparation (préscolaire)", livret: "Livret de l'enfant (préscolaire)" };
 async function vueUtilisateur(id) {
   const r = await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}`);
   const u = r.utilisateur, a = r.acces, superAdmin = !!r.superadmin;
