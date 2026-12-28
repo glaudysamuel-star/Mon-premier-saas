@@ -60,3 +60,4 @@ Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l
 - `livret-enfant/` : « Le livret de l'enfant » (préscolaire : évaluation A / EC / NA, livret rempli tout seul, appréciation, une page par enfant à remettre aux parents ; 48,9 s avec voix off, voir son `LISEZMOI.md`).
 - `liste-personnel/` : « Liste du personnel » (le directeur tape ses enseignants, les invite sur WhatsApp, ils rejoignent d'un geste, liste en A4 ; 57,6 s avec voix off, voir son `LISEZMOI.md`).
 - `benin/` : « Inscription au Bénin » (choisir « Bénin », numéro et circonscription scolaire, notes et moyennes, bulletin de la République du Bénin, modèles de fiches sur WhatsApp ; 49,1 s avec voix off, voir son `LISEZMOI.md`).
+- `admin-facebook/` : tutoriel **privé** « Publier sur Facebook depuis l'admin » (à ne pas publier ; voix off à recevoir, voir son `LISEZMOI.md`).

@@ -25,7 +25,9 @@ async function vueFacebook() {
       <button class="btn btn-accent btn-sm">Enregistrer</button></form>
     ${pret ? `<form class="card" id="fbReel" novalidate style="margin-top:16px"><h2>Nouvelle vidéo</h2>
       <p class="small muted" style="margin-bottom:10px">mp4 vertical (9:16), 3 à 90 secondes, ${Math.round(d.maxOctets / 1048576)} Mo au plus. Aujourd'hui : ${d.aujourdhui} vidéo(s) sur ${d.parJour} permises par Facebook.</p>
-      <label class="field" data-champ="video"><span>La vidéo</span><input class="input" name="video" type="file" accept="video/mp4"><small class="err" hidden></small></label>
+      <div class="field" data-champ="video"><span>La vidéo</span>
+        <label class="btn btn-ghost" style="align-self:flex-start;cursor:pointer">🎬 Choisir la vidéo<input name="video" type="file" accept="video/mp4" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+        <small id="fbFichier" class="muted">Aucune vidéo choisie.</small><small class="err" hidden></small></div>
       <label class="field" data-champ="titre"><span>Titre (facultatif)</span><input class="input" name="titre" maxlength="100"><small class="err" hidden></small></label>
       <label class="field" data-champ="description"><span>Description</span><textarea class="input" name="description" rows="6" maxlength="${d.descriptionMax}"></textarea>
         <small>Le texte sous la vidéo, avec les #hashtags.</small><small class="err" hidden></small></label>
@@ -54,6 +56,7 @@ async function vueFacebook() {
 
   const fr = $("#fbReel");
   if (fr) {
+    fr.video.onchange = () => { const f = fr.video.files[0]; $("#fbFichier").textContent = f ? `${f.name} (${(f.size / 1048576).toFixed(1).replace(".", ",")} Mo)` : "Aucune vidéo choisie."; };
     fr.querySelectorAll("[name=moment]").forEach((x) => (x.onchange = () => { $("#fbQuand").hidden = fr.moment.value !== "plus_tard"; }));
     fr.onsubmit = async (ev) => {
       ev.preventDefault(); effacer(fr);
