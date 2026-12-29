@@ -245,7 +245,7 @@ Publier une vidéo verticale (Reel) sur la Page Facebook de Fichéo, tout de sui
 TikTok n'est pas relié : ses règles interdisent les outils qui publient sur ses propres comptes et les logos dans les vidéos envoyées par l'API. Les vidéos TikTok se publient toujours à la main.
 
 ## Ambassadeurs
-1. L'ambassadeur doit d'abord être inscrit sur Fichéo.
+1. L'ambassadeur doit d'abord être inscrit sur Fichéo et avoir payé l'abonnement annuel (sinon la nomination est refusée).
 2. Admin → **Ambassadeurs** → tapez l'adresse e-mail de son compte → **Nommer** (20 % par défaut).
 3. Il voit alors « 🌍 Ambassadeur : ma part » dans le menu de son compte, avec son lien d'invitation à partager.
 4. Chaque mois, regardez la carte de chaque ambassadeur : « À verser » apparaît à partir de 5 000 FCFA.

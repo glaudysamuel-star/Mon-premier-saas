@@ -7,6 +7,8 @@
 // - Le calcul est automatique ; le versement est fait par le propriétaire (Wave, Mobile Money…) puis noté « versé » ici :
 //   un retrait SasPay demande une IP de serveur autorisée, que Cloudflare Workers n'a pas (voir DECISIONS.md).
 // - Un ambassadeur retiré garde ce qu'il a gagné jusqu'au retrait (« fin ») ; les paiements suivants ne comptent plus.
+// - Condition pour être nommé (demande du propriétaire, 29/12/2026) : avoir payé l'abonnement annuel de Fichéo (« Année scolaire »,
+//   ou l'ancienne offre « 1 an »), en paiement réel confirmé.
 // - Seul le super-administrateur nomme un ambassadeur et note un versement. C'est le serveur qui calcule tout.
 
 export const TAUX_DEFAUT = 20;
@@ -50,6 +52,12 @@ export async function bilanAmbassadeur(env, amb, now = Date.now()) {
   };
 }
 
+// Dernier abonnement annuel payé (paiement réel) : condition pour être nommé ambassadeur
+export async function abonnementAnnuel(env, userId) {
+  return env.DB.prepare(`SELECT id, offre_nom, payee_le FROM commandes WHERE user_id = ? AND statut = 'payee' AND mode = 'live'
+      AND (type = 'annee_scolaire' OR offre_id IN ('annee', 'an')) ORDER BY payee_le DESC LIMIT 1`).bind(userId).first();
+}
+
 export async function estAmbassadeur(env, userId) {
   return !!(await env.DB.prepare(`SELECT 1 AS x FROM ambassadeurs WHERE user_id = ? AND actif = 1`).bind(userId).first());
 }
@@ -73,7 +81,8 @@ export async function routesAmbassadeurs({ req, env, user, path, method, json, j
     const liste = [];
     for (const a of results) {
       const b = await bilanAmbassadeur(env, a);
-      liste.push({ id: a.user_id, nom: a.nom, email: a.email, whatsapp: a.whatsapp, pays: a.pays || "CI", ...b, lignes: b.lignes.slice(0, 20) });
+      const an = await abonnementAnnuel(env, a.user_id);
+      liste.push({ id: a.user_id, nom: a.nom, email: a.email, whatsapp: a.whatsapp, pays: a.pays || "CI", annuel: an ? an.payee_le : null, ...b, lignes: b.lignes.slice(0, 20) });
     }
     return json({ ambassadeurs: liste, tauxDefaut: TAUX_DEFAUT, seuil: SEUIL_XOF, moyens: MOYENS, superadmin: estSuperAdmin(user) });
   }
@@ -91,6 +100,7 @@ export async function routesAmbassadeurs({ req, env, user, path, method, json, j
     const u = await env.DB.prepare(`SELECT id, nom, pays, cgu_at, suspendu FROM users WHERE lower(email) = ?`).bind(email).first();
     if (!u || !u.cgu_at) return json({ error: "Vérifiez les champs en rouge.", erreurs: { email: "Aucun compte inscrit avec cette adresse." } }, 400);
     if (u.suspendu) return json({ error: "Vérifiez les champs en rouge.", erreurs: { email: "Ce compte est suspendu." } }, 400);
+    if (!(await abonnementAnnuel(env, u.id))) return json({ error: "Vérifiez les champs en rouge.", erreurs: { email: "Ce compte n'a pas encore payé l'abonnement annuel de Fichéo : c'est la condition pour être ambassadeur." } }, 400);
     const now = Date.now();
     const deja = await env.DB.prepare(`SELECT * FROM ambassadeurs WHERE user_id = ?`).bind(u.id).first();
     if (deja?.actif) return json({ error: "Vérifiez les champs en rouge.", erreurs: { email: "Ce compte est déjà ambassadeur." } }, 409);

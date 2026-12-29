@@ -32,7 +32,11 @@ const nettoyer = () => {
     r = await appel(A, "/api/admin/ambassadeurs", "POST", { email, taux: 80 });
     ok(r.s === 400 && r.j.erreurs?.taux, "pourcentage hors limites refusé");
     r = await appel(A, "/api/admin/ambassadeurs", "POST", { email });
-    ok(r.s === 200, "le super-administrateur nomme l'ambassadeur (20 % par défaut)");
+    ok(r.s === 400 && /abonnement annuel/.test(r.j.erreurs?.email || ""), "refusé sans abonnement annuel payé");
+    sql(`INSERT INTO commandes (id, user_id, offre_id, offre_nom, montant_xof, duree_jours, type, statut, mode, cree_le, payee_le)
+      VALUES ('cmd_ambAn', 'dev:3', 'annee', 'Année scolaire', 2500, 365, 'annee_scolaire', 'payee', 'live', ${now}, ${now})`);
+    r = await appel(A, "/api/admin/ambassadeurs", "POST", { email });
+    ok(r.s === 200, "abonnement annuel payé : le super-administrateur nomme l'ambassadeur (20 % par défaut)");
     ok((await appel(E, "/api/me")).j.user.ambassadeur === true, "le compte sait qu'il est ambassadeur");
 
     section("Calcul");

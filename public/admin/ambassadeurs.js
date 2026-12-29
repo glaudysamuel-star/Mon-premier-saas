@@ -17,7 +17,7 @@ async function vueAmbassadeurs() {
   const ro = d.superadmin ? "" : "disabled";
   const cartes = d.ambassadeurs.map((a) => `<div class="card" style="margin-top:14px" data-amb="${esc(a.id)}">
       <h2>${esc(a.nom || a.email)} ${a.actif ? "" : `<small class="muted">(retiré)</small>`}</h2>
-      <p class="small muted">${esc(AMB_PAYS_ADMIN[a.pays] || a.pays)} · ${esc(a.email || "")} · ${esc(a.whatsapp || "")} · ${a.taux} % depuis le ${ambD(a.debut)}</p>
+      <p class="small muted">${esc(AMB_PAYS_ADMIN[a.pays] || a.pays)} · ${esc(a.email || "")} · ${esc(a.whatsapp || "")} · ${a.taux} % depuis le ${ambD(a.debut)} · ${a.annuel ? `abonnement annuel payé le ${ambD(a.annuel)}` : "abonnement annuel non trouvé"}</p>
       <p style="margin:8px 0"><b>${a.filleuls}</b> filleul(s) · <b>${a.abonnes}</b> abonné(s) · gagné <b>${ambF(a.gagne)}</b> · versé <b>${ambF(a.verse)}</b></p>
       <p class="amb-reste" style="font-size:1.1rem;margin-bottom:8px">Reste à verser : <b>${ambF(a.reste)}</b>
         ${a.reste >= d.seuil ? ` <span class="badge" style="background:#F4A621;color:#243B7A;padding:2px 8px;border-radius:10px">À verser</span>` : ""}</p>
@@ -34,6 +34,7 @@ async function vueAmbassadeurs() {
   main.innerHTML = `<h1>Ambassadeurs</h1>
     <p class="muted" style="margin:6px 0 16px">Un ambassadeur reçoit ${d.tauxDefaut} % des abonnements payés par les enseignants inscrits avec son lien d'invitation, pendant 24 mois après l'inscription de chacun. Fichéo calcule tout ; vous envoyez l'argent (Wave, Mobile Money) puis vous notez le versement. « À verser » apparaît à partir de ${ambF(d.seuil)}.</p>
     <form class="card" id="ambNouveau" novalidate><h2>Nommer un ambassadeur</h2>
+      <p class="small muted" style="margin-bottom:8px">Condition : le compte doit avoir payé l'abonnement annuel de Fichéo.</p>
       <label class="field" data-champ="email"><span>Adresse e-mail du compte Fichéo</span><input class="input" name="email" type="email" ${ro}><small class="err" hidden></small></label>
       <label class="field" data-champ="taux"><span>Pourcentage</span><input class="input" name="taux" inputmode="numeric" value="${d.tauxDefaut}" ${ro}><small class="err" hidden></small></label>
       <button class="btn btn-accent btn-sm" ${ro}>Nommer</button>${d.superadmin ? "" : `<p class="small muted">Réservé au super-administrateur.</p>`}</form>
