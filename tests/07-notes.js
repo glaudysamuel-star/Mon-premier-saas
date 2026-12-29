@@ -130,6 +130,12 @@ function compo(N, d, c, notes) {
     ok(await p.$eval(".mat-choix .chip:nth-child(1) .num", (e) => e.textContent) === "4/4", "« Entrée » passe à l'élève suivant ; compteur 4/4");
     ok(await p.$eval(".mat-choix .chip:nth-child(2)", (e) => e.getAttribute("aria-selected")) === "true"
       && await p.evaluate(() => document.activeElement === document.querySelector(".saisie li:nth-child(1) .note")), "après le dernier élève : la matière suivante s'ouvre, sur le premier élève");
+    // Passage automatique, sans « Suivant » : la note du dernier élève suffit (29/12/2026)
+    for (const v of ["35", "20", "35"]) { await p.keyboard.type(v); await p.keyboard.press("Enter"); }
+    await p.keyboard.type("10");
+    ok(await p.$eval(".mat-choix .chip:nth-child(2)", (e) => e.getAttribute("aria-selected")) === "true", "dernier élève tapé : on reste un instant sur la matière (pour finir la note)");
+    await p.waitForSelector(".mat-choix .chip:nth-child(3)[aria-selected=true]", { timeout: 5000 });
+    ok(await p.evaluate(() => document.activeElement === document.querySelector(".saisie li:nth-child(1) .note")), "sans toucher « Suivant » : la matière suivante s'ouvre toute seule, sur le premier élève");
     await p.click(".mat-choix .chip:nth-child(1)"); await p.waitForSelector(".mat-choix .chip:nth-child(1)[aria-selected=true]");
     await p.fill(".saisie li:nth-child(4) .note", "60");
     ok(await p.$eval(".saisie li:nth-child(4) .note", (e) => e.classList.contains("bad")), "note au-dessus du maximum (50) : signalée en rouge");

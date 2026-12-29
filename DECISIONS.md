@@ -849,3 +849,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Journaux : des pages blanches « Unexpected token '.' » (navigateurs qui ne comprennent pas « ?. ») et « page blanche sans erreur » (scripts encore en téléchargement après 12 s, en 3G lente).
 - Mise en ligne : `wrangler.jsonc` lance `node outils/compat.mjs` (esbuild, dépendance figée en 0.28.2) qui copie `public/` dans `.compat/public/` (non versé) et réécrit le JavaScript de l'application et de l'admin pour Chrome 61 et plus. Les fichiers servis sont ceux de `.compat/public/` ; on continue d'écrire le code dans `public/`.
 - `public/app/secours.js` (ES5) : ajoute Object.fromEntries, flat, flatMap et at s'ils manquent ; tant que les scripts se téléchargent, affiche « Chargement de Fichéo… » (jusqu'à 90 s) ; le message « navigateur trop ancien » seulement s'il y a une erreur ; sinon « connexion trop lente » avec « Réessayer ». Test : `tests/54-compat.js`.
+
+## 29/12/2026 — Saisie des notes : passage automatique à la matière suivante
+- Demande du propriétaire : le maître tape les notes de tous les élèves d'une matière ; à la note du dernier élève, l'écran glisse légèrement vers la matière suivante, sans toucher « Suivant ».
+- Le passage se fait quand toutes les notes de la matière sont là (absents compris) et que la note du dernier élève ne bouge plus : 0,5 s si elle ne peut plus changer (2 chiffres après la virgule, ou le maximum), sinon 1,8 s (pour laisser taper 7 puis ,5). « Suivant » au dernier élève fait passer tout de suite. Test : `tests/07-notes.js`.

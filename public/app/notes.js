@@ -375,7 +375,10 @@ function carteBaremeLibre(id, zone, d, actif) {
   rendre();
 }
 
+// Minuteur du passage automatique à la matière suivante (annulé à chaque nouvel écran)
+let minuteurMatiere = 0;
 function renderNotesCompo(id, k, mode) {
+  clearTimeout(minuteurMatiere);
   const c = state.store.classes[id];
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data, niv = niveauClasse(d);
@@ -413,7 +416,7 @@ function renderNotesCompo(id, k, mode) {
   const compte = (mid) => { const cp = notesDe(d).compositions[k] || {}; return (d.eleves || []).filter((e) => absents.has(e.id) || (cp.m && cp.m[mid] && typeof cp.m[mid][e.id] === "number")).length; };
   setView(head + `<div class="mat-choix" role="tablist">${b.matieres.map((x) => `<button class="chip" role="tab" data-mat="${x.id}" aria-selected="${x.id === mat}">${x.nom}<span class="num">${compte(x.id)}/${d.eleves.length}</span></button>`).join("")}</div>
     <section class="card"><div class="card-head"><h2>${m.nom} <span class="muted num">/ ${m.max}</span></h2></div>
-      <p class="muted small" style="margin:-8px 0 10px">Tapez la note puis « Suivant » sur le clavier : après le dernier élève, Fichéo passe à la matière suivante. Virgule acceptée (7,5).</p>
+      <p class="muted small" style="margin:-8px 0 10px">Tapez la note puis « Suivant » sur le clavier pour l’élève suivant. Après la note du dernier élève, Fichéo passe tout seul à la matière suivante. Virgule acceptée (7,5).</p>
       <ol class="saisie">${parNom(d.eleves).map((e, i) => `<li data-e="${esc(e.id)}" class="${absents.has(e.id) ? "absent" : ""}"><span class="n">${i + 1}</span><span class="grow nom">${esc(e.nom || "Sans nom")}</span>
         <input class="input num note" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Note de ${esc(e.nom || "l’élève " + (i + 1))} en ${m.nom}, sur ${m.max}" value="${valeur(e)}" ${absents.has(e.id) ? "disabled" : ""}>
         <button type="button" class="abs" aria-pressed="${absents.has(e.id)}" title="Absent à cette évaluation">Abs</button></li>`).join("")}</ol></section>
@@ -421,6 +424,26 @@ function renderNotesCompo(id, k, mode) {
   brancherDate();
   view.querySelectorAll(".chip").forEach((bt) => (bt.onclick = () => { sessionStorage.setItem(cleMat, bt.dataset.mat); renderNotesCompo(id, k, "saisie"); }));
   const champs = [...view.querySelectorAll(".saisie .note")];
+  // Passage à la matière suivante (exploitation de texte → éveil au milieu → …), sur la première note vide, avec un léger
+  // glissement de l'écran (demandes du propriétaire, 28 et 29/12/2026). Le focus est donné tout de suite pour garder le clavier ouvert.
+  const passer = (inp) => {
+    clearTimeout(minuteurMatiere);
+    const pos = b.matieres.findIndex((x) => x.id === mat), apres = b.matieres[pos + 1];
+    if (!apres) { inp.blur(); toast(`${m.nom} : toutes les notes sont saisies. Touchez « Voir les résultats ».`); view.querySelector('a[href$="/resultats"].btn')?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    sessionStorage.setItem(cleMat, apres.id);
+    renderNotesCompo(id, k, "saisie");
+    const notes = [...view.querySelectorAll(".saisie .note")].filter((x) => !x.disabled);
+    const cible = notes.find((x) => !x.value) || notes[0];
+    view.querySelector(`.chip[data-mat="${apres.id}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+    if (cible) { cible.focus(); cible.scrollIntoView({ block: "center" }); }
+    const carte = view.querySelector(".saisie")?.closest(".card");
+    if (carte && carte.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      carte.animate([{ transform: "translateX(48px)", opacity: 0.35 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "ease-out" });
+    toast(`${m.nom} : c’est fait. Maintenant : ${apres.nom}.`);
+  };
+  const actifs = champs.filter((x) => !x.disabled), dernier = actifs[actifs.length - 1];
+  // Toutes les notes de la matière sont là (ou l'élève est absent) : rien ne manque avant de passer
+  const complet = () => actifs.every((x) => x.value.trim() !== "" && lireNote(x.value, m.max) !== null);
   champs.forEach((inp, i) => {
     const eid = inp.closest("li").dataset.e;
     inp.addEventListener("input", () => {
@@ -434,6 +457,13 @@ function renderNotesCompo(id, k, mode) {
       });
       const puce = view.querySelector(`.chip[data-mat="${mat}"] .num`);
       if (puce) puce.textContent = `${compte(mat)}/${d.eleves.length}`;
+      // Note du dernier élève : passage automatique, sans toucher « Suivant ». On attend un court instant pour laisser
+      // finir la note (7 → 7,5) : tout de suite si elle ne peut plus changer (2 chiffres après la virgule, ou le maximum).
+      clearTimeout(minuteurMatiere);
+      if (inp !== dernier || v === "" || /[.,]$/.test(inp.value.trim()) || !complet()) return;
+      const fini = /[.,]\d{2}$/.test(inp.value.trim()) || v === m.max;
+      const avant = inp.value;
+      minuteurMatiere = setTimeout(() => { if (document.activeElement === inp && inp.value === avant && complet()) passer(inp); }, fini ? 500 : 1800);
     });
     inp.addEventListener("blur", () => { if (lireNote(inp.value, m.max) === null) toast(`Note entre 0 et ${m.max}, avec 2 chiffres après la virgule au plus.`); });
     inp.addEventListener("keydown", (ev) => {
@@ -441,17 +471,7 @@ function renderNotesCompo(id, k, mode) {
       ev.preventDefault();
       const suivant = champs.slice(i + 1).find((x) => !x.disabled);
       if (suivant) { suivant.focus(); return; }
-      // Dernier élève : on passe à la matière suivante (exploitation de texte → éveil au milieu → …), sur la première note vide
-      // (demande du propriétaire, 28/12/2026). Le focus est donné tout de suite, dans le même geste, pour garder le clavier ouvert.
-      const pos = b.matieres.findIndex((x) => x.id === mat), apres = b.matieres[pos + 1];
-      if (!apres) { inp.blur(); toast(`${m.nom} : toutes les notes sont saisies. Touchez « Voir les résultats ».`); view.querySelector('a[href$="/resultats"].btn')?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-      sessionStorage.setItem(cleMat, apres.id);
-      renderNotesCompo(id, k, "saisie");
-      const notes = [...view.querySelectorAll(".saisie .note")].filter((x) => !x.disabled);
-      const cible = notes.find((x) => !x.value) || notes[0];
-      view.querySelector(`.chip[data-mat="${apres.id}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
-      if (cible) { cible.focus(); cible.scrollIntoView({ block: "center" }); }
-      toast(`${m.nom} : c’est fait. Maintenant : ${apres.nom}.`);
+      passer(inp); // dernier élève : « Suivant » fait aussi passer à la matière suivante, sans attendre
     });
   });
   view.querySelectorAll(".saisie .abs").forEach((bt) => (bt.onclick = () => {
