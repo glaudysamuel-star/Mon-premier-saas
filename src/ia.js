@@ -90,6 +90,21 @@ Durées indicatives : Calculine 3 min, Prérequis 5 min, Mise en situation 3 min
 Séance de renforcement (30 min), si la séance l'indique : Calculine (celle du jour), Rappel (synthèse « Je fais le point » de la séance d'acquisition), Exercices (présentation de l'exercice porté au tableau, lecture, explication de la consigne ; production individuelle sur les ardoises ; correction collective avec explication et justification, puis correction individuelle).
 Séance d'évaluation (30 min), si la séance l'indique : Calculine, Exercices du cahier d'exercices (présentation, lecture de l'énoncé, explication de la consigne ; production individuelle dans le cahier ; correction collective puis individuelle).`,
 };
+// Modèle APC propre à une discipline : EPS d'après une fiche d'EPS de CE2 envoyée par un enseignant (29/12/2026).
+// Seule la forme est décrite (étapes et rôle de chacune) : aucun texte de la fiche n'est recopié.
+const APC_DISC = {
+  eps: `La situation s'appelle « Exemple de situation » : une circonstance proche des élèves (compétition entre écoles, fête, jeu du quartier) qui leur donne une raison de s'entraîner, et la tâche à réaliser sur un terrain bien matérialisé.
+Le déroulement d'une séance d'EPS a ces étapes, dans cet ordre, avec exactement ces noms dans le champ « phase » :
+- « Présentation – Prise en main » : sortie vers le terrain dans l'ordre et le calme, rappel des règles de bonne conduite, mise en rang, distribution du matériel (foulards, dossards) par les responsables des équipes ou des clubs ;
+- « Présentation – Exploitation de la situation » : questions sur l'exemple de situation ; les élèves disent ce qui va se passer et comment ils vont s'y préparer ;
+- « Présentation – Mise en train » : échauffement progressif adapté à l'activité (par exemple courir lentement autour du terrain, changer de direction ou d'allure au signal) ; les élèves repèrent les rôles et les bons et mauvais comportements ;
+- « Développement – Mise en place » : organisation du terrain et des groupes (équipes ou clubs, rôles : joueurs, juges, arbitres, organisateurs), décrite précisément en mots ;
+- « Développement – Pratique dirigée » : a) la consigne du jeu ou de l'exercice (règles, comptage des points, sécurité, départ au signal) ; b) les élèves pratiquent, l'enseignant observe et intervient (mauvaise application des règles, faux départs, sanctions, inversion des rôles) ;
+- « Développement – Objectivation » : les élèves assis dans le calme ; questions sur ce qu'il fallait faire et sur la technique de ceux qui ont réussi ; les élèves expliquent ;
+- « Retour au calme » : rangement du matériel par les responsables, questions sur ce qu'on a fait aujourd'hui et sur ce qu'il fallait faire pour réussir, annonce des résultats, retour en classe dans le silence.
+Stratégie : surtout le travail collectif (TC) ; pour la pratique, le travail de groupe (TG). Les activités des élèves sont des actions concrètes (courent, se mettent en rang, applaudissent les gagnants…).`,
+};
+
 const SYSTEME_PNAPAS = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CE2) à préparer leurs fiches pratiques PNAPAS (Programme national d'amélioration des apprentissages scolaires), en français et en mathématiques. Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
 
 À partir de l'en-tête de la fiche, rédige en français simple et correct, sur le modèle des fiches pratiques PNAPAS :
@@ -123,7 +138,7 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-function message(d) {
+export function message(d) {
   const pn = estPnapas(d);
   return [
     pn ? `Modèle : fiche pratique PNAPAS de ${IA_DISCIPLINES[d.discipline].toLowerCase()}` : "Modèle : fiche de leçon APC",
@@ -139,6 +154,7 @@ function message(d) {
     d.duree ? `Durée : ${d.duree}` : "Durée : non précisée",
     d.semaine ? `Semaine de l'année scolaire : ${d.semaine}` : null,
     pn ? `\nRepères pour cette discipline :\n${PNAPAS_DISC[/^et/.test(d.discipline) ? "et" : d.discipline]}` : null,
+    !pn && APC_DISC[d.discipline] ? `\nRepères pour cette discipline (ils remplacent les phases générales du déroulement) :\n${APC_DISC[d.discipline]}` : null,
   ].filter(Boolean).join("\n");
 }
 

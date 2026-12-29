@@ -839,3 +839,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Serveur : `droitParent(u, now, inclus)` renvoie « inclus » si `abonnementPro` est vrai (année scolaire, accès à vie, formule fiches de leçon, espace directeur, formule conseiller, formule IEPP). Un professionnel sans abonnement a l'essai, puis doit s'abonner (pas de formule Suivi parent pour lui).
 - Écran : « Mes enfants » dans le menu du compte (`#/mes-enfants`), pour tous les profils sauf parent. Test : `tests/52-parents-pros.js`.
 - 29/12/2026 : si le maître de l'enfant n'est pas sur Fichéo, l'enseignant parent l'invite depuis « Mes enfants » (carte « Invitez le maître sur WhatsApp », message prêt avec son lien de parrainage : essai plus long pour le maître, jours gratuits pour le parrain selon les règles du parrainage).
+
+## 29/12/2026 — Fiche de leçon APC d'EPS : étapes propres à l'EPS
+- Un enseignant signale que les étapes des fiches ne sont pas respectées et envoie une fiche d'EPS de CE2 (document non versé dans Git).
+- La fiche d'EPS a maintenant ses étapes : Présentation (prise en main, exploitation de la situation, mise en train), Développement (mise en place, pratique dirigée, objectivation), Retour au calme ; la situation s'appelle « Exemple de situation ». Les mêmes étapes sont données à l'IA (`src/ia.js`, `APC_DISC`). Test : `tests/53-eps.js`.
+- À confirmer : la fiche reçue numérote « IV/ Retour au calme » sans montrer de III. Les fiches PNAPAS de lecture et de mathématiques au CE2, signalées aussi, attendent les modèles de l'enseignant.

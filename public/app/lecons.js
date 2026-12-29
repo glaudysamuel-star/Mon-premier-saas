@@ -44,6 +44,11 @@ const LC_HAB_MAX = 8, LC_DER_MAX = 15;
 const LC_LIM = { competence: 200, theme: 120, support: 200, ficheNo: 10, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
 const LC_DOC_DEF = "Guide pédagogique";
 const LC_PHASES = ["Présentation", "Développement", "Évaluation"];
+// EPS (APC) : étapes de la fiche d'EPS envoyée par un enseignant (CE2, 29/12/2026) : Présentation (prise en main, exploitation
+// de la situation, mise en train), Développement (mise en place, pratique dirigée, objectivation), Retour au calme.
+const LC_PHASES_EPS = ["Présentation – Prise en main", "Présentation – Exploitation de la situation", "Présentation – Mise en train",
+  "Développement – Mise en place", "Développement – Pratique dirigée", "Développement – Objectivation", "Retour au calme"];
+const lcPhases = (disc, pn) => (!pn && disc === "eps" ? LC_PHASES_EPS : LC_PHASES);
 const LC_STRAT = ["TC", "TI", "TG", "TPE"];
 
 const leconsDe = (d) => (d.lecons = d.lecons || []);
@@ -140,7 +145,7 @@ function nouvelleLecon(id, modele) {
     // APC : compétence et thème repris de la fiche précédente de la même discipline (demande du propriétaire, 26/12/2026)
     ...(pn ? { theme: prec?.theme || "", support: "", ficheNo: "" } : { competence: prec?.competence || "", theme: prec?.theme || "" }),
     habiletes: [0, 1, 2].map(() => ({ h: "", c: "" })), situation: "",
-    deroulement: LC_PHASES.map((phase) => ({ phase, ens: "", strat: "", elev: "" })),
+    deroulement: lcPhases(discipline, pn).map((phase) => ({ phase, ens: "", strat: "", elev: "" })),
   };
   update(id, (dd) => leconsDe(dd).push(f));
   location.hash = `#/classe/${id}/lecon/${f.id}`;
@@ -373,7 +378,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
 
 // En français PNAPAS, la rubrique porte sur le support et la mise en situation ; en maths, c'est la situation d'apprentissage
 // PNAPAS : la situation d'apprentissage est devenue la « mise en situation » (document de formation du propriétaire, 23/12/2026)
-const lcSitLabel = (pn) => (pn ? "Mise en situation" : "Situation d’apprentissage");
+const lcSitLabel = (pn, disc) => (pn ? "Mise en situation" : disc === "eps" ? "Exemple de situation" : "Situation d’apprentissage");
 
 // ---------- Fiche à imprimer (A4 portrait) ----------
 function ficheLecon(d, f) {
@@ -382,7 +387,7 @@ function ficheLecon(d, f) {
   const hab = f.habiletes.filter((x) => (x.h || "").trim() || (x.c || "").trim());
   const habs = (hab.length ? hab : [{}, {}, {}]).map((x) => `<tr><td class="lc-hab">${t(x.h)}</td><td>${t(x.c)}</td></tr>`).join("");
   const der = f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
-  const ders = (der.length ? der : LC_PHASES.map((phase) => ({ phase }))).map((x) => `<tr><td class="lc-phase">${t(x.phase)}</td><td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}</td></tr>`).join("");
+  const ders = (der.length ? der : lcPhases(f.discipline, lcEstPn(d, f)).map((phase) => ({ phase }))).map((x) => `<tr><td class="lc-phase">${t(x.phase)}</td><td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}</td></tr>`).join("");
   const l = (a, b) => `<th>${a}</th><td>${b}</td>`, pn = lcEstPn(d, f);
   // Identité imprimée sur chaque fiche, dans l'ordre hiérarchique (DRENA, IEPP, école, enseignant), pour qu'une fiche
   // ne serve pas à un autre enseignant (demande du propriétaire, 23/12/2026). Le nom est celui fixé pour les fiches du compte.
