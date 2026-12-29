@@ -1,8 +1,8 @@
 # Fabrique video.html (vidéo « Espace parents compris dans l’abonnement ») : paragraphes de la voix off, sous-titres et scènes au même endroit.
 # Même modèle que ../liste-personnel/. DEBUTS = début et fin de chaque paragraphe (../aligner.py puis silencedetect), puis python3 gen.py.
 import json
-# Voix pas encore reçue : temps estimés (remplacer DEBUTS après ../aligner.py)
-DEBUTS = []
+# Débuts et fins relevés sur la voix reçue le 29/12/2026 (aligner.py puis pauses)
+DEBUTS = [(0.0, 4.76), (5.2, 8.76), (9.25, 12.74), (13.2, 18.87), (19.37, 23.73), (24.18, 27.86), (28.32, 32.23), (32.75, 40.05), (40.59, 48.39)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
