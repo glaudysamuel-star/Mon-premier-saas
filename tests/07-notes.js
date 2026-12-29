@@ -130,9 +130,11 @@ function compo(N, d, c, notes) {
     ok(await p.$eval(".mat-choix .chip:nth-child(1) .num", (e) => e.textContent) === "4/4", "« Entrée » passe à l'élève suivant ; compteur 4/4");
     ok(await p.$eval(".mat-choix .chip:nth-child(2)", (e) => e.getAttribute("aria-selected")) === "true"
       && await p.evaluate(() => document.activeElement === document.querySelector(".saisie li:nth-child(1) .note")), "après le dernier élève : la matière suivante s'ouvre, sur le premier élève");
-    // Passage automatique, sans « Suivant » : la note du dernier élève suffit (29/12/2026)
-    for (const v of ["35", "20", "35"]) { await p.keyboard.type(v); await p.keyboard.press("Enter"); }
-    await p.keyboard.type("10");
+    // Passage automatique, sans « Suivant » : la dernière note qui manque suffit, même si ce n'est pas le dernier nom (29/12/2026)
+    await p.click(".saisie li:nth-child(4) .note"); await p.keyboard.type("10"); await p.keyboard.press("Enter");
+    ok(await p.evaluate(() => document.activeElement === document.querySelector(".saisie li:nth-child(1) .note")), "« Suivant » mène à la prochaine note vide");
+    for (const v of ["35", "20"]) { await p.keyboard.type(v); await p.keyboard.press("Enter"); }
+    await p.keyboard.type("35");
     ok(await p.$eval(".mat-choix .chip:nth-child(2)", (e) => e.getAttribute("aria-selected")) === "true", "dernier élève tapé : on reste un instant sur la matière (pour finir la note)");
     await p.waitForSelector(".mat-choix .chip:nth-child(3)[aria-selected=true]", { timeout: 5000 });
     ok(await p.evaluate(() => document.activeElement === document.querySelector(".saisie li:nth-child(1) .note")), "sans toucher « Suivant » : la matière suivante s'ouvre toute seule, sur le premier élève");

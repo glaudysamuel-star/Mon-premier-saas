@@ -441,9 +441,12 @@ function renderNotesCompo(id, k, mode) {
       carte.animate([{ transform: "translateX(48px)", opacity: 0.35 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "ease-out" });
     toast(`${m.nom} : c’est fait. Maintenant : ${apres.nom}.`);
   };
-  const actifs = champs.filter((x) => !x.disabled), dernier = actifs[actifs.length - 1];
-  // Toutes les notes de la matière sont là (ou l'élève est absent) : rien ne manque avant de passer
+  const actifs = champs.filter((x) => !x.disabled);
+  // Toutes les notes de la matière sont là (ou l'élève est absent) : rien ne manque avant de passer.
+  // C'est la DERNIÈRE NOTE TAPÉE qui compte, pas le dernier nom de la liste : le maître peut noter dans le désordre
+  // (demande du propriétaire, 29/12/2026). Une matière déjà complète à l'ouverture (pour corriger une note) ne bascule pas toute seule.
   const complet = () => actifs.every((x) => x.value.trim() !== "" && lireNote(x.value, m.max) !== null);
+  const dejaComplet = actifs.length > 0 && complet();
   champs.forEach((inp, i) => {
     const eid = inp.closest("li").dataset.e;
     inp.addEventListener("input", () => {
@@ -460,7 +463,7 @@ function renderNotesCompo(id, k, mode) {
       // Note du dernier élève : passage automatique, sans toucher « Suivant ». On attend un court instant pour laisser
       // finir la note (7 → 7,5) : tout de suite si elle ne peut plus changer (2 chiffres après la virgule, ou le maximum).
       clearTimeout(minuteurMatiere);
-      if (inp !== dernier || v === "" || /[.,]$/.test(inp.value.trim()) || !complet()) return;
+      if (dejaComplet || v === "" || /[.,]$/.test(inp.value.trim()) || !complet()) return;
       const fini = /[.,]\d{2}$/.test(inp.value.trim()) || v === m.max;
       const avant = inp.value;
       minuteurMatiere = setTimeout(() => { if (document.activeElement === inp && inp.value === avant && complet()) passer(inp); }, fini ? 500 : 1800);
@@ -469,7 +472,8 @@ function renderNotesCompo(id, k, mode) {
     inp.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter") return;
       ev.preventDefault();
-      const suivant = champs.slice(i + 1).find((x) => !x.disabled);
+      if (!dejaComplet && complet()) { passer(inp); return; } // c'était la dernière note qui manquait
+      const suivant = champs.slice(i + 1).find((x) => !x.disabled && !x.value.trim()) || champs.find((x) => !x.disabled && !x.value.trim()) || champs.slice(i + 1).find((x) => !x.disabled);
       if (suivant) { suivant.focus(); return; }
       passer(inp); // dernier élève : « Suivant » fait aussi passer à la matière suivante, sans attendre
     });

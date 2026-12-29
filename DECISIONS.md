@@ -853,3 +853,4 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## 29/12/2026 — Saisie des notes : passage automatique à la matière suivante
 - Demande du propriétaire : le maître tape les notes de tous les élèves d'une matière ; à la note du dernier élève, l'écran glisse légèrement vers la matière suivante, sans toucher « Suivant ».
 - Le passage se fait quand toutes les notes de la matière sont là (absents compris) et que la note du dernier élève ne bouge plus : 0,5 s si elle ne peut plus changer (2 chiffres après la virgule, ou le maximum), sinon 1,8 s (pour laisser taper 7 puis ,5). « Suivant » au dernier élève fait passer tout de suite. Test : `tests/07-notes.js`.
+- Précision du propriétaire (29/12/2026) : c'est la dernière note qui manque qui déclenche le passage, pas le dernier nom de la liste (le maître peut noter dans le désordre) ; « Suivant » mène à la prochaine note vide. Une matière déjà complète à l'ouverture (pour corriger) ne bascule pas toute seule.
