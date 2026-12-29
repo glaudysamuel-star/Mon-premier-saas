@@ -869,3 +869,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Condition pour être nommé (ajout du propriétaire) : avoir payé l'abonnement annuel de Fichéo (« Année scolaire » ou ancienne offre « 1 an »), en paiement réel. Vérifiée par le serveur à la nomination.
 - « À verser » s'affiche à partir de 5 000 FCFA. Seul le super-administrateur nomme, retire et note un versement ; chaque action est journalisée.
 - L'ambassadeur voit sa page « Ambassadeur : ma part » (menu du compte) : sa part, ce mois-ci, ses filleuls abonnés (prénom et initiale seulement), les versements reçus, son lien d'invitation.
+
+## 29/12/2026 — En-tête des fiches de leçon pré-rempli d'après le programme officiel
+- Demande du propriétaire : remplir toutes les cases de l'en-tête d'après le programme de l'année, compétence comprise.
+- Source : programmes éducatifs officiels CE1 à CM2 (PDF « Programme et guides », AUF, apprendre.auf.org) et CP1, CP2 (même collection, déjà utilisée pour les progressions). Le corps du programme donne COMPÉTENCE → THÈME → LEÇON.
+- `public/app/programme.js` (généré par `outils/programme-ct.py`) donne, pour chaque niveau, discipline et semaine de la progression, la compétence et le thème : la leçon de la progression est rapprochée de la leçon du programme par les mots en commun ; poésie : compétence de l'oral et thème du poème donné par la progression. 1 190 semaines sur 1 380 sont reconnues ; les autres restent vides (sinon la fiche précédente de la discipline).
+- Fiche APC : compétence et thème « remplis par Fichéo » (comme la séance et le matériel), modifiables, avec « Reprendre celui de Fichéo ». Les anciennes fiches gardent ce que l'enseignant a écrit.
+- Fiche PNAPAS : Fiche N° = numéro suivant dans la discipline.
+- Durée : le programme ne donne que le volume horaire de la semaine (ex. sciences CM1 : 1 h 45), pas la durée d'une séance ; elle reste reprise de la fiche précédente en attendant les durées officielles de l'emploi du temps.

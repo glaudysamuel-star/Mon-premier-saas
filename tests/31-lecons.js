@@ -143,12 +143,18 @@ function module() {
     await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon"); await p.click("#newLecon"); await p.waitForSelector("#lcDisc");
     const optsCp = await p.$$eval("#lcDisc option", (o) => o.map((x) => x.value));
     ok(optsCp.includes("lecture") && optsCp.includes("maths") && !optsCp.includes("ecriture") && ["edhc", "aec", "eps"].every((k) => optsCp.includes(k)), "fiche de leçon APC en CP1 : le français (lecture-écriture…), les maths, EDHC, AEC, EPS (pas d'écriture à part)" + " [" + optsCp.join() + "]");
-    ok(await p.$('[data-k="competence"]') && await p.$('[data-k="theme"]') && !(await p.$('[data-k="support"]')) && /Leçon/.test(await p.textContent("#lcv")), "fiche APC : champs Compétence et Thème, case « Leçon » (pas de Support)");
-    await p.fill('[data-k="competence"]', "Compétence 2"); await p.fill('[data-k="theme"]', "Le corps humain"); await sleep(300);
-    { await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon"); await p.$eval("#newLecon", (b) => b.click()); await p.waitForSelector("#lcDisc");
-      ok(await p.inputValue('[data-k="competence"]') === "Compétence 2" && await p.inputValue('[data-k="theme"]') === "Le corps humain", "fiche APC suivante : compétence et thème repris");
-      await p.goto(p.url() + "/fiche"); await p.waitForSelector(".lc-head");
-      ok(/Compétence\s*Compétence 2/.test(await p.textContent(".lc-head:not(.lc-ident)")) && /Thème\s*Le corps humain/.test(await p.textContent(".lc-head:not(.lc-ident)")), "fiche APC imprimée : lignes Compétence et Thème") }
+    ok(await p.$("#lcComp") && await p.$("#lcTheme") && !(await p.$('[data-k="support"]')) && /Leçon/.test(await p.textContent("#lcv")), "fiche APC : champs Compétence et Thème, case « Leçon » (pas de Support)");
+    // Compétence et thème remplis d'après le programme officiel pour la discipline et la semaine (demande du 29/12/2026)
+    await p.selectOption("#lcDisc", "edhc"); await sleep(200); await p.selectOption("#lcSem", "4"); await sleep(300);
+    const attendu = await p.evaluate(() => progCompetenceTheme("CP1", "edhc", 4));
+    ok(attendu.competence.startsWith("Compétence") && attendu.theme && await p.inputValue("#lcComp") === attendu.competence && await p.inputValue("#lcTheme") === attendu.theme
+      && /Rempli par Fichéo/.test(await p.textContent("#lcCompAide")), `fiche APC : compétence et thème du programme officiel (${attendu.theme})`);
+    await p.fill("#lcTheme", "Le corps humain"); await sleep(300);
+    { await p.goto(p.url() + "/fiche"); await p.waitForSelector(".lc-head");
+      const tete = await p.textContent(".lc-head:not(.lc-ident)");
+      ok(tete.includes(attendu.competence) && /Thème\s*Le corps humain/.test(tete), "fiche APC imprimée : compétence du programme, thème écrit par l'enseignant gardé") }
+    { await p.goto(`${B}/app/#/classe/${idCp}/lecons`); await p.waitForSelector("#newLecon"); await p.$eval("#newLecon", (b) => b.click()); await p.waitForSelector("#lcComp");
+      ok((await p.inputValue("#lcComp")).length > 0 && (await p.inputValue("#lcTheme")).length > 0, "fiche APC suivante : compétence et thème déjà remplis (programme, sinon fiche précédente)") }
     await p.goto(`${B}/app/#/classe/${idCp}/pnapas`); await p.waitForSelector("#newLecon");
     ok(/Fiches pratiques PNAPAS/.test(await p.textContent("h1")) && !(await p.$("#view a.class-card")), "liste PNAPAS : séparée (la fiche APC n'y est pas)");
     await p.click("#newLecon"); await p.waitForSelector("#lcDisc");
