@@ -243,3 +243,11 @@ Publier une vidéo verticale (Reel) sur la Page Facebook de Fichéo, tout de sui
 **Envoyer une vidéo** : mp4 vertical 9:16, 3 à 90 secondes, 60 Mo au plus ; titre facultatif ; description avec les #hashtags ; « Tout de suite » ou « À une heure choisie ». Facebook accepte 30 vidéos par jour au plus. Le bouton « Actualiser » de la liste demande à Facebook où en est la vidéo.
 
 TikTok n'est pas relié : ses règles interdisent les outils qui publient sur ses propres comptes et les logos dans les vidéos envoyées par l'API. Les vidéos TikTok se publient toujours à la main.
+
+## Ambassadeurs
+1. L'ambassadeur doit d'abord être inscrit sur Fichéo.
+2. Admin → **Ambassadeurs** → tapez l'adresse e-mail de son compte → **Nommer** (20 % par défaut).
+3. Il voit alors « 🌍 Ambassadeur : ma part » dans le menu de son compte, avec son lien d'invitation à partager.
+4. Chaque mois, regardez la carte de chaque ambassadeur : « À verser » apparaît à partir de 5 000 FCFA.
+5. Envoyez l'argent par Wave ou Mobile Money, puis notez le montant, le moyen et la référence → **Noter le versement**.
+6. Seuls les paiements réels, faits après la nomination, comptent. Un remboursement est déduit tout seul.

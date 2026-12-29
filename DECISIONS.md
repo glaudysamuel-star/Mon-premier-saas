@@ -860,3 +860,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Numéros : 9 chiffres depuis le 6 avril 2024 (fin de la cohabitation avec les 8 chiffres, annoncée par l'ARCEP Gabon) ; mobiles 062, 065, 066 (Libertis, Moov) et 074, 077 (Airtel) ; de l'étranger, +241 et les 8 chiffres après le 0. Fichéo range « +241 » et 8 chiffres.
 - En-tête : « RÉPUBLIQUE GABONAISE », devise « Union – Travail – Justice » (Constitution), province et circonscription (le primaire est organisé en circonscriptions dirigées par un inspecteur pédagogique, rapport UNESCO 2008). Aucun modèle officiel reçu : à faire vérifier par des enseignants gabonais.
 - Liste du personnel : les numéros sont maintenant lus selon le pays du directeur (Bénin et Gabon compris ; avant, seulement Burkina ou Côte d'Ivoire).
+
+## 29/12/2026 — Ambassadeurs par pays
+- Demande du propriétaire : faire des premiers inscrits de chaque pays des ambassadeurs de la marque, payés sur les abonnements.
+- Règle choisie par le propriétaire : **20 % des abonnements payés par SES filleuls** (inscrits avec son lien de parrainage), **pendant 24 mois** (730 jours) après l'inscription de chaque filleul.
+- Comptent seulement : les paiements réels confirmés (`commandes.statut = 'payee'`, mode `live`), payés après la nomination et avant un éventuel retrait. Base : le prix payé (`montant_xof`), pas le net après frais SasPay. Une commande remboursée sort du calcul ; si elle était déjà versée, le reste à verser baisse.
+- Calcul automatique (`src/ambassadeurs.js`), versement semi-automatique : le propriétaire envoie l'argent (Wave, Mobile Money) puis le note dans l'admin (jamais plus que le reste à verser). Raison : un retrait SasPay demande une IP de serveur autorisée (`403 ip_not_whitelisted`), que Cloudflare Workers n'a pas.
+- « À verser » s'affiche à partir de 5 000 FCFA. Seul le super-administrateur nomme, retire et note un versement ; chaque action est journalisée.
+- L'ambassadeur voit sa page « Ambassadeur : ma part » (menu du compte) : sa part, ce mois-ci, ses filleuls abonnés (prénom et initiale seulement), les versements reçus, son lien d'invitation.

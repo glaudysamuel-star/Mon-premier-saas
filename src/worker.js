@@ -23,6 +23,7 @@ import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR, numerosWaExclus, empr
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
 import { schemaParents, routesParents } from "./parents.js";
 import { schemaFacebook, routesFacebook } from "./facebook.js";
+import { schemaAmbassadeurs, routesAmbassadeurs, estAmbassadeur } from "./ambassadeurs.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
 const SESSION_DAYS = 60;
@@ -45,6 +46,7 @@ async function ensureSchema(db) {
     ...schemaPhotos(db),
     ...schemaParents(db),
     ...schemaFacebook(db),
+    ...schemaAmbassadeurs(db),
     db.prepare(`CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS impressions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, pendant TEXT NOT NULL, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS impressions_user ON impressions(user_id, cree_le)`),
@@ -587,7 +589,7 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me" && method === "GET") {
     // aImprime : sert à la carte « Prochaine étape » de l'accueil (disparaît après la première impression)
     const imp = await env.DB.prepare(`SELECT 1 AS x FROM impressions WHERE user_id = ? LIMIT 1`).bind(user.id).first();
-    return json({ user: { ...vueUser(user), aImprime: !!imp }, acces: await accesComplet(env, user) });
+    return json({ user: { ...vueUser(user), aImprime: !!imp, ambassadeur: await estAmbassadeur(env, user.id) }, acces: await accesComplet(env, user) });
   }
 
   // Fin de l'inscription : nom, WhatsApp, acceptation des CGU. Démarre l'essai gratuit (une seule fois).
@@ -854,6 +856,8 @@ async function handleApi(req, env, ctx) {
   }
 
   // ---------- Écoles (version 3) ----------
+  // Ambassadeurs : bilan de l'ambassadeur (src/ambassadeurs.js) ; les routes /api/admin/ambassadeurs passent plus bas, après le contrôle du rôle
+  if (path === "/api/me/ambassadeur") { const ra = await routesAmbassadeurs({ req, env, user, path, method, json, journal, estSuperAdmin }); if (ra) return ra; }
   const rpa = await routesParents({ req, env, user, path, method, json, limite, tropDeTentatives, abonnementPro: (u, now) => abonnementPro(env, u, now) });
   if (rpa) return rpa;
   const rav = await routesAvis({ req, env, user, path, method, json, limite, tropDeTentatives });
@@ -939,6 +943,8 @@ async function handleApi(req, env, ctx) {
     // Publier une vidéo sur la Page Facebook (super-administrateur seulement) : src/facebook.js
     const fb = await routesFacebook({ req, env, user, path, method, json, journal, estSuperAdmin });
     if (fb) return fb;
+    const ramb = await routesAmbassadeurs({ req, env, user, path, method, json, journal, estSuperAdmin });
+    if (ramb) return ramb;
 
     if (path === "/api/admin/moi" && method === "GET") {
       return json({ email: user.email, nom: user.nom || user.name, role: user.role, superadmin: estSuperAdmin(user) });

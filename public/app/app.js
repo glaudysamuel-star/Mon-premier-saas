@@ -1607,6 +1607,7 @@ function render() {
   document.body.classList.remove("print-locked"); document.getElementById("essai-page")?.remove(); document.getElementById("page-paysage")?.remove();
   if (ouvrirInvitationSiBesoin()) return; // le changement d'adresse relance render() sur « Rejoindre »
   if (typeof routeParents === "function" && routeParents(location.hash)) return; // espace Parents (parents.js)
+  if (typeof routeAmbassadeur === "function" && routeAmbassadeur(location.hash)) return; // ambassadeurs (ambassadeur.js)
   if (location.hash === "#/abonnement") return renderAbonnement();
   if (location.hash === "#/abonnement/lecons") return renderAbonnement("lecons");
   if (location.hash === "#/compte") return renderCompte();
