@@ -16,7 +16,7 @@ const FORMULES = { annee_scolaire: "l'année scolaire", carnet: "le carnet de fi
 export const libelleFormule = (type) => FORMULES[type] || "votre formule";
 
 // Numéro enregistré → format international sans « + » : Côte d'Ivoire (ex. 0708080808 → 2250708080808), Burkina Faso (+22670123456 → 22670123456)
-export const versInternational = (n) => { const d = String(n || "").replace(/\D/g, ""); return /^0\d{9}$/.test(d) ? "225" + d : /^225\d{10}$/.test(d) || /^226\d{8}$/.test(d) || /^229\d{10}$/.test(d) ? d : null; };
+export const versInternational = (n) => { const d = String(n || "").replace(/\D/g, ""); return /^0\d{9}$/.test(d) ? "225" + d : /^225\d{10}$/.test(d) || /^226\d{8}$/.test(d) || /^229\d{10}$/.test(d) || /^241\d{8}$/.test(d) ? d : null; };
 const texteParam = (v) => String(v ?? "").replace(/[\n\r\t]+/g, " ").replace(/ {4,}/g, "   ").trim().slice(0, 60) || "-";
 
 export async function configWhatsapp(env, reglages = null) {

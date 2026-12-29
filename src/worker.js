@@ -362,8 +362,9 @@ const ipDe = (req) => req.headers.get("cf-connecting-ip") || "local";
 const tropDeTentatives = () => json({ error: "Trop de tentatives. Patientez quelques minutes puis réessayez." }, 429);
 
 // Pays des enseignants : Côte d'Ivoire (par défaut), Burkina Faso et Bénin (28/12/2026) — ces deux-là : notes et moyennes d'abord
-const PAYS = ["CI", "BF", "BJ"];
-const PAYS_REDUITS = ["BF", "BJ"];
+// Gabon (29/12/2026) : comme le Bénin
+const PAYS = ["CI", "BF", "BJ", "GA"];
+const PAYS_REDUITS = ["BF", "BJ", "GA"];
 const paysDe = (u) => (u && PAYS.includes(u.pays) ? u.pays : "CI");
 // Numéro WhatsApp. Côte d'Ivoire : 10 chiffres commençant par 01, 05 ou 07 (avec ou sans +225).
 // Burkina Faso : 8 chiffres commençant par 5, 6 ou 7 (mobiles), avec ou sans +226.
@@ -381,6 +382,14 @@ function normaliserWhatsapp(v, pays = "CI") {
     if (/^\d{8}$/.test(d)) d = "01" + d;
     return /^01\d{8}$/.test(d) ? "+229" + d : null;
   }
+  // Gabon : numéros à 9 chiffres depuis le 6 avril 2024 (mobiles 062, 065, 066, 074, 077 ; ARCEP Gabon) ; de l'étranger,
+  // +241 suivi des 8 chiffres après le 0. Rangé en +241 et 8 chiffres ; un ancien numéro à 8 chiffres (07 28 01 50) reçoit
+  // le chiffre du nouveau préfixe (077 28 01 50) seulement si l'enseignant le tape (on ne devine pas l'opérateur).
+  if (pays === "GA") {
+    if (d.length === 11 && d.startsWith("241")) d = d.slice(3);
+    if (/^[67]\d{7}$/.test(d)) d = "0" + d;
+    return /^0(6[256]|7[47])\d{6}$/.test(d) ? "+241" + d.slice(1) : null;
+  }
   if (d.length === 13 && d.startsWith("225")) d = d.slice(3);
   return /^0[157]\d{8}$/.test(d) ? "+225" + d : null;
 }
@@ -391,6 +400,7 @@ function validerProfil(b, pays = "CI", profilActuel = null) {
   const whatsapp = normaliserWhatsapp(b.whatsapp, pays);
   if (!whatsapp) erreurs.whatsapp = pays === "BF" ? "Numéro invalide : 8 chiffres commençant par 5, 6 ou 7 (ex. 70 12 34 56)."
     : pays === "BJ" ? "Numéro invalide : 10 chiffres commençant par 01 (ex. 01 97 12 34 56)."
+    : pays === "GA" ? "Numéro invalide : 9 chiffres commençant par 062, 065, 066, 074 ou 077 (ex. 077 12 34 56)."
     : "Numéro invalide : 10 chiffres commençant par 01, 05 ou 07 (ex. 07 12 34 56 78).";
   // DRENA et inspection : imprimées en haut des fiches (obligatoires à l'inscription, modifiables dans Mon compte)
   const lieu = (v) => String(v || "").replace(/\s+/g, " ").trim();
@@ -403,7 +413,7 @@ function validerProfil(b, pays = "CI", profilActuel = null) {
   if (PAYS_REDUITS.includes(pays)) {
     delete erreurs.secteur;
     if (!drena) delete erreurs.drena;
-    if (erreurs.iepp) erreurs.iepp = pays === "BJ" ? "Indiquez votre circonscription scolaire." : "Indiquez votre CEB (circonscription d’éducation de base).";
+    if (erreurs.iepp) erreurs.iepp = pays === "BJ" ? "Indiquez votre circonscription scolaire." : pays === "GA" ? "Indiquez votre circonscription." : "Indiquez votre CEB (circonscription d’éducation de base).";
   }
   // Profil : enseignant, directeur ou conseiller (absent = inchangé)
   const profil = b.profil === undefined ? null : String(b.profil);
@@ -413,7 +423,7 @@ function validerProfil(b, pays = "CI", profilActuel = null) {
   // Type d'école (absent = inchangé)
   const typeEcole = b.typeEcole === undefined || b.typeEcole === null ? null : String(b.typeEcole);
   if (typeEcole !== null && !TYPES_ECOLE.includes(typeEcole)) erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
-  if (PAYS_REDUITS.includes(pays) && profil && profil !== "enseignant") erreurs.profil = `${pays === "BJ" ? "Au Bénin" : "Au Burkina Faso"}, Fichéo s’ouvre d’abord aux enseignants.`;
+  if (PAYS_REDUITS.includes(pays) && profil && profil !== "enseignant") erreurs.profil = `${pays === "BJ" ? "Au Bénin" : pays === "GA" ? "Au Gabon" : "Au Burkina Faso"}, Fichéo s’ouvre d’abord aux enseignants.`;
   // Parent d'élève : seulement le nom et le numéro WhatsApp
   if ((profil || profilActuel) === "parent") for (const k of ["drena", "iepp", "secteur", "typeEcole"]) delete erreurs[k];
   return { nom, whatsapp, drena, iepp, secteur: PAYS_REDUITS.includes(pays) ? "" : secteur, profil, tientClasse, typeEcole, erreurs };

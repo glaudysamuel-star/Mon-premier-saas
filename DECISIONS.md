@@ -854,3 +854,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Demande du propriétaire : le maître tape les notes de tous les élèves d'une matière ; à la note du dernier élève, l'écran glisse légèrement vers la matière suivante, sans toucher « Suivant ».
 - Le passage se fait quand toutes les notes de la matière sont là (absents compris) et que la note du dernier élève ne bouge plus : 0,5 s si elle ne peut plus changer (2 chiffres après la virgule, ou le maximum), sinon 1,8 s (pour laisser taper 7 puis ,5). « Suivant » au dernier élève fait passer tout de suite. Test : `tests/07-notes.js`.
 - Précision du propriétaire (29/12/2026) : c'est la dernière note qui manque qui déclenche le passage, pas le dernier nom de la liste (le maître peut noter dans le désordre) ; « Suivant » mène à la prochaine note vide. Une matière déjà complète à l'ouverture (pour corriger) ne bascule pas toute seule.
+
+## 29/12/2026 — Gabon
+- Demande du propriétaire : ouvrir Fichéo aux enseignants du Gabon, comme au Bénin (notes, moyennes, rangs, bulletins ; enseignant seulement).
+- Numéros : 9 chiffres depuis le 6 avril 2024 (fin de la cohabitation avec les 8 chiffres, annoncée par l'ARCEP Gabon) ; mobiles 062, 065, 066 (Libertis, Moov) et 074, 077 (Airtel) ; de l'étranger, +241 et les 8 chiffres après le 0. Fichéo range « +241 » et 8 chiffres.
+- En-tête : « RÉPUBLIQUE GABONAISE », devise « Union – Travail – Justice » (Constitution), province et circonscription (le primaire est organisé en circonscriptions dirigées par un inspecteur pédagogique, rapport UNESCO 2008). Aucun modèle officiel reçu : à faire vérifier par des enseignants gabonais.
+- Liste du personnel : les numéros sont maintenant lus selon le pays du directeur (Bénin et Gabon compris ; avant, seulement Burkina ou Côte d'Ivoire).

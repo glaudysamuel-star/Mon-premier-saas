@@ -206,3 +206,6 @@ Profil « Parent d’élève » : le parent tape le code de son enfant (prépar�
 
 ## Anciens navigateurs
 Avant chaque mise en ligne (et avant `wrangler dev`), `outils/compat.mjs` copie `public/` dans `.compat/public/` et réécrit le JavaScript pour les anciens navigateurs (Chrome 61 et plus) : c'est ce dossier qui est servi. On écrit toujours le code dans `public/`. Il faut `npm install` (esbuild).
+
+## Gabon
+Depuis le 29/12/2026, comme au Bénin : « Gabon » à l'inscription (lien `…/app/?pays=ga`), numéro WhatsApp à 9 chiffres (062, 065, 066, 074, 077 ; rangé en +241 et 8 chiffres), circonscription et province, enseignant seulement ; notes, moyennes, rangs et bulletins avec l'en-tête « République gabonaise – Union, Travail, Justice ». Test : `tests/55-gabon.js`.

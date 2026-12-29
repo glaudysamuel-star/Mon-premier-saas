@@ -986,7 +986,7 @@ const consigneOrange = () => (estBf() ? "" : `<div class="alert alert-info consi
 const MOYENS = { WAVE: "Wave", ORANGE: "Orange Money", MTN: "MTN MoMo", MOOV: "Moov Money", CARD: "Carte bancaire" };
 const jourFr = (t) => new Date(t).toLocaleDateString("fr-FR");
 // Pays du compte : Côte d'Ivoire (par défaut) ou Burkina Faso (décidé par le serveur à l'inscription)
-const estBf = () => state.user?.pays === "BF" || state.user?.pays === "BJ"; // Burkina Faso et Bénin (28/12/2026) : notes et moyennes d'abord
+const estBf = () => ["BF", "BJ", "GA"].includes(state.user?.pays); // Burkina Faso, Bénin (28/12/2026) et Gabon (29/12/2026) : notes et moyennes d'abord
 const telAffiche = (w) => (w || "").replace(/^\+22[56]/, "").replace(/(\d{2})(?=\d)/g, "$1 ");
 function renderCompte(versParrainage = false) {
   const u = state.user, s = statutAcces();
@@ -1168,7 +1168,7 @@ function renderBienvenue() {
   setView(`<div class="page-head"><div><h1>Bienvenue${prenom ? ", " + esc(prenom) : ""} !</h1><p class="muted" id="sousTitre">Encore une étape, et votre essai gratuit de 14 jours commence.</p></div></div>
     <div class="alert alert-info" id="invitation" hidden></div>
     <form class="card" id="bienvenue" novalidate>
-      <div class="field" id="f-pays"><span class="lbl">Votre pays</span><div class="seg" role="radiogroup" style="margin:6px 0 0;grid-template-columns:repeat(3,1fr)"><button type="button" data-pays="CI" class="on" aria-pressed="true">Côte d’Ivoire</button><button type="button" data-pays="BF" aria-pressed="false">Burkina Faso</button><button type="button" data-pays="BJ" aria-pressed="false">Bénin</button></div>
+      <div class="field" id="f-pays"><span class="lbl">Votre pays</span><div class="seg" role="radiogroup" style="margin:6px 0 0;grid-template-columns:repeat(2,1fr)"><button type="button" data-pays="CI" class="on" aria-pressed="true">Côte d’Ivoire</button><button type="button" data-pays="BF" aria-pressed="false">Burkina Faso</button><button type="button" data-pays="BJ" aria-pressed="false">Bénin</button><button type="button" data-pays="GA" aria-pressed="false">Gabon</button></div>
         <small class="aide" id="aidePays" hidden><span id="auPays">Au Burkina Faso</span>, Fichéo commence par les notes, les moyennes et les rangs. Les autres fiches arriveront avec les modèles de nos premiers enseignants.</small></div>
       <div class="field" id="f-profil"><span class="lbl">Vous êtes</span>${choixProfil(profilDe(u))}<small class="err" hidden></small></div>
       <label class="field" id="f-nom"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}" required><small class="err" hidden></small></label>
@@ -1214,12 +1214,12 @@ function renderBienvenue() {
     if (bf) f.querySelector('[data-profil="enseignant"]')?.click();
     f.whatsapp.placeholder = bf ? ip.tel : "07 12 34 56 78";
     f.drena.placeholder = bf ? "" : "Ex. Divo"; f.drena.required = !bf;
-    f.iepp.placeholder = bf ? (p === "BJ" ? "Nom de votre circonscription scolaire" : "Nom de votre CEB") : "Ex. Divo 3"; f.secteur.required = !bf;
-    f.querySelectorAll("[data-ci]").forEach((x) => (x.textContent = !bf ? x.dataset.ci : p === "BF" ? x.dataset.bf : x.closest("#f-iepp") ? "Votre circonscription scolaire (CS)" : "Votre département (facultatif)"));
+    f.iepp.placeholder = bf ? ip.circPh : "Ex. Divo 3"; f.secteur.required = !bf;
+    f.querySelectorAll("[data-ci]").forEach((x) => (x.textContent = !bf ? x.dataset.ci : p === "BF" ? x.dataset.bf : x.closest("#f-iepp") ? ip.votreCirc : `Votre ${ip.region.toLowerCase()} (facultatif)`));
   };
   f.querySelectorAll("[data-pays]").forEach((bt) => (bt.onclick = () => choisirPays(bt.dataset.pays)));
-  const paysLien = (location.search.match(/(?:^|[?&])pays=(bf|bj)\b/i) || [])[1]?.toUpperCase();
-  const paysDepart = ["BF", "BJ"].includes(u.pays) ? u.pays : paysLien || (["BF", "BJ"].includes(localStorage.getItem("ficheo:pays")) ? localStorage.getItem("ficheo:pays") : null);
+  const paysLien = (location.search.match(/(?:^|[?&])pays=(bf|bj|ga)\b/i) || [])[1]?.toUpperCase();
+  const paysDepart = ["BF", "BJ", "GA"].includes(u.pays) ? u.pays : paysLien || (["BF", "BJ", "GA"].includes(localStorage.getItem("ficheo:pays")) ? localStorage.getItem("ficheo:pays") : null);
   if (paysDepart) choisirPays(paysDepart);
   const montrer = (erreurs = {}) => ["profil", "nom", "whatsapp", "drena", "iepp", "secteur", "cgu"].forEach((k) => {
     const box = $("#f-" + k), e = $(".err", box);
@@ -1285,7 +1285,7 @@ function renderClass(id) {
         <label class="field"><span>Classe</span><input class="input" data-k="classe" list="niveaux" placeholder="Ex. CE2 B" value="${esc(d.classe)}"></label>
         <label class="field"><span>Niveau</span><select class="input" id="niveau"><option value="">Choisir…</option><optgroup label="Primaire">${NIVEAUX.map((n) => `<option value="${n}" ${!estPresco(d) && niveauClasse(d) === n ? "selected" : ""}>${n}</option>`).join("")}</optgroup><optgroup label="Préscolaire">${Object.entries(PRESCO).map(([k, nom]) => `<option value="${k}" ${d.niveau === k ? "selected" : ""}>${nom}</option>`).join("")}</optgroup></select><small>${estPresco(d) ? "Préscolaire : appel, liste de classe et effectifs." : "Fixe les matières et le barème des moyennes."}</small></label>
         <label class="field"><span>École</span><input class="input" data-k="ecole" placeholder="${estBf() ? "Nom de l’école" : "Ex. EPP Yopougon 3"}" value="${esc(d.ecole)}"></label>
-${estBf() ? `<label class="field"><span>${infoPays().circ === "CS" ? "Circonscription scolaire" : "CEB"}</span><input class="input" data-k="iepp" value="${esc(d.iepp)}"><small>${infoPays().circ === "CS" ? "Circonscription scolaire (CS)." : "Circonscription d’éducation de base."}</small></label>
+${estBf() ? `<label class="field"><span>${infoPays().circMot}</span><input class="input" data-k="iepp" value="${esc(d.iepp)}"><small>${infoPays().circ === "CS" ? "Circonscription scolaire (CS)." : "Circonscription d’éducation de base."}</small></label>
         <label class="field"><span>${infoPays().region}</span><input class="input" data-k="drena" value="${esc(d.drena)}"><small>Facultatif.</small></label>` : `
         <label class="field"><span>Inspection (IEPP)</span><input class="input" data-k="iepp" placeholder="Ex. Yopougon Nord" value="${esc(d.iepp)}"></label>
         <label class="field"><span>Secteur pédagogique</span><input class="input" data-k="secteur" placeholder="Ex. Boudoukou" value="${esc(d.secteur)}"><small>Pour la fiche officielle du CM2.</small></label>

@@ -314,7 +314,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         utilisateur: { id: cible.id, email: cible.email, nom: cible.nom || cible.name, nomGoogle: cible.name, whatsapp: cible.whatsapp,
           profil: PROFILS.includes(cible.profil) ? cible.profil : "enseignant", ecole, secteur,
           adhesion: adh ? { ecoleId: adh.ecole_id, ecole: adh.ecole_nom, directeur: adh.directeur_nom, statut: adh.statut, demandeLe: adh.demande_le, accepteLe: adh.accepte_le } : null,
-          pays: ["BF", "BJ"].includes(cible.pays) ? cible.pays : "CI", nomFiches: cible.nom_fiches || null, classesMax: Number.isInteger(cible.classes_max) && cible.classes_max > 0 ? cible.classes_max : 2,
+          pays: ["BF", "BJ", "GA"].includes(cible.pays) ? cible.pays : "CI", nomFiches: cible.nom_fiches || null, classesMax: Number.isInteger(cible.classes_max) && cible.classes_max > 0 ? cible.classes_max : 2,
           aVie: !!cible.acces_vie, role: cible.role, inscritLe: cible.cgu_at, creeLe: cible.created_at, vuLe: cible.last_login, suspendu: !!cible.suspendu, source },
         superadmin: estSuperAdmin(user), acces: vueAcces(cible, now), lecons: await vueLecons(env, cible, now), commandes: commandes.results, droits: droits.results,
         impressions: impressions.results, classes: classes.n, classesAnnee: await classesDeLAnnee(db, cible.id), journal: journalCible.results,
@@ -379,7 +379,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       if (!motif) erreurs.motif = "Indiquez un motif (3 à 200 caractères).";
       if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
       await db.prepare(`UPDATE users SET pays = ? WHERE id = ?`).bind(pays, cible.id).run();
-      await journal(env, user, "utilisateur:pays", { user: cible.id, email: cible.email, pays, avant: ["BF", "BJ"].includes(cible.pays) ? cible.pays : "CI", motif });
+      await journal(env, user, "utilisateur:pays", { user: cible.id, email: cible.email, pays, avant: ["BF", "BJ", "GA"].includes(cible.pays) ? cible.pays : "CI", motif });
       return json({ ok: true, pays });
     }
     if (mu[2] === "classes" && method === "POST") {
