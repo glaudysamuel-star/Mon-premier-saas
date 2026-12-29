@@ -4,7 +4,7 @@
 "use strict";
 
 const PROFILS = [
-  { k: "enseignant", nom: "Enseignant tenant de classe", aide: "Votre classe, les notes et moyennes, vos fiches PNAPAS." },
+  { k: "enseignant", nom: "Enseignant tenant de classe", aide: "Votre classe, les notes et moyennes, vos fiches." },
   { k: "directeur", nom: "Directeur d’école", aide: "Votre école (primaire ou préscolaire) et ses enseignants, le code de l’école à partager." },
   { k: "conseiller", nom: "Conseiller pédagogique", aide: "Les écoles de votre secteur et leurs chiffres, vos bulletins de visite." },
   { k: "inspection", nom: "Inspection (IEPP)", aide: "Inspecteur, conseiller principal, intendance, conseillers extrascolaires, services : les chiffres de toute la circonscription." },
