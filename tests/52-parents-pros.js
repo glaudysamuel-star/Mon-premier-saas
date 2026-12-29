@@ -44,6 +44,9 @@ const { ok, section, fin } = suite("52-parents-pros");
     await p.click("#userBtn"); await p.waitForSelector("#menuEnfants:not([hidden])");
     await p.click("#menuEnfants"); await p.waitForSelector("#enfants .alert");
     ok(/Compris dans votre abonnement/.test(await p.textContent("#enfants")) && /KONAN Aya/.test(await p.textContent("#enfants")), "« Mes enfants » : compris dans l'abonnement, l'enfant est listé");
+    await p.waitForSelector("#inviterMaitre:not([hidden])");
+    const wa = decodeURIComponent(await p.getAttribute("#inviterMaitreWa", "href"));
+    ok(/^https:\/\/wa\.me\/\?text=/.test(wa) && /\?p=[A-Za-z0-9]+/.test(wa) && /parent d'un élève/.test(wa), "« Invitez le maître » : message WhatsApp avec le lien personnel");
     await p.click(`a[href^="#/enfant/"]`); await p.waitForSelector("#enfant h1");
     ok(await p.isVisible(`a.back[href="#/mes-enfants"]`), "le retour mène à « Mes enfants », pas aux classes");
   } finally { sql("DELETE FROM liens_parents; DELETE FROM codes_parents; DELETE FROM classes WHERE id = 'clParPro1'"); await nav.close(); fin(); }

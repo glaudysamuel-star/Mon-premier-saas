@@ -58,11 +58,31 @@ async function renderParentAccueil() {
     $("#enfants").innerHTML = `${droit}${cartes || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Ajoutez votre enfant</h2>
       <p style="margin-top:6px">Demandez à l’enseignant de votre enfant son <b>code parent</b> (il commence par PA-). Avec ce code, vous verrez ses absences et ses notes.</p></div>`}
       <a class="btn btn-accent btn-block" href="#/enfants/ajouter">${ic("plus")} Ajouter un enfant</a>
-      <p class="muted small" style="margin-top:14px">Vous voyez seulement vos enfants : jamais les autres élèves. L’enseignant valide chaque demande.</p>`;
+      <p class="muted small" style="margin-top:14px">Vous voyez seulement vos enfants : jamais les autres élèves. L’enseignant valide chaque demande.</p>
+      ${estParent() ? "" : `<div class="card" id="inviterMaitre" hidden style="margin-top:16px"></div>`}`;
+    if (!estParent()) carteInviterMaitre();
     view.querySelectorAll("[data-retirer]").forEach((b) => b.onclick = async () => {
       try { await api(`/api/parents/liens/${b.dataset.retirer}/retirer`, { method: "POST" }); renderParentAccueil(); } catch (e) { toast(e.message || "Réessayez."); }
     });
   } catch (e) { $("#enfants").innerHTML = `<div class="alert alert-error">${esc(e.message || "Impossible d’afficher vos enfants. Réessayez.")}</div>`; }
+}
+
+// Enseignant parent : le maître de son enfant n'est pas sur Fichéo → il l'invite avec son lien personnel (parrainage)
+async function carteInviterMaitre() {
+  const box = document.getElementById("inviterMaitre"); if (!box) return;
+  let p; try { p = await api("/api/me/parrainage"); } catch { return; }
+  if (!p || !p.lien || !document.body.contains(box)) return;
+  const message = `Bonjour, je suis parent d'un élève de votre classe 👋
+
+J'utilise *Fichéo* sur mon téléphone pour ma propre classe : l'appel, les notes, les moyennes, les bulletins et les fiches se font tout seuls 📱
+
+Avec Fichéo, je pourrais aussi suivre les absences et les notes de mon enfant, si vous l'utilisez pour votre classe.
+🎁 Essayez gratuitement pendant ${p.essaiTotal || 14} jours, sans rien payer :
+👉 ${p.lien}`;
+  box.innerHTML = `<b class="card-t">Le maître de votre enfant n’est pas sur Fichéo ?</b>
+    <p class="small" style="margin:6px 0 10px">Invitez-le. Dès qu’il a créé sa classe, il vous donne le code de votre enfant. Avec votre lien, il a <b>${p.essaiTotal || 14} jours d’essai</b>${p.joursMois > 0 ? ", et vous gagnez des jours gratuits s’il achète une formule" : ""}.</p>
+    <a class="btn btn-block wa" id="inviterMaitreWa" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">${ic("wa")} Invitez le maître sur WhatsApp</a>`;
+  box.hidden = false;
 }
 
 function renderAjouterEnfant() {
