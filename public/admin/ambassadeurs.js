@@ -1,7 +1,7 @@
 // Admin → « Ambassadeurs » (demande du propriétaire, 29/12/2026) : nommer un ambassadeur par pays, voir ce qui lui revient
 // (20 % des abonnements payés par ses filleuls pendant 24 mois, calculé par le serveur) et noter chaque versement envoyé.
 // Utilise les outils communs de admin.js ($, esc, api, toast, main).
-const AMB_PAYS_ADMIN = { CI: "Côte d'Ivoire", BF: "Burkina Faso", BJ: "Bénin", GA: "Gabon" };
+const AMB_PAYS_ADMIN = { CI: "Côte d'Ivoire", BF: "Burkina Faso", BJ: "Bénin", GA: "Gabon", ML: "Mali", SN: "Sénégal", CM: "Cameroun", TG: "Togo", NE: "Niger" };
 const ambF = (n) => `${Math.round(n || 0).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ")} FCFA`;
 const ambD = (ms) => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 const AMB_MOYENS_ADMIN = { wave: "Wave", orange: "Orange Money", mtn: "MTN MoMo", moov: "Moov Money", airtel: "Airtel Money", autre: "Autre moyen" };

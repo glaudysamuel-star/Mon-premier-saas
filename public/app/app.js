@@ -986,7 +986,7 @@ const consigneOrange = () => (estBf() ? "" : `<div class="alert alert-info consi
 const MOYENS = { WAVE: "Wave", ORANGE: "Orange Money", MTN: "MTN MoMo", MOOV: "Moov Money", CARD: "Carte bancaire" };
 const jourFr = (t) => new Date(t).toLocaleDateString("fr-FR");
 // Pays du compte : Côte d'Ivoire (par défaut) ou Burkina Faso (décidé par le serveur à l'inscription)
-const estBf = () => ["BF", "BJ", "GA"].includes(state.user?.pays); // Burkina Faso, Bénin (28/12/2026) et Gabon (29/12/2026) : notes et moyennes d'abord
+const estBf = () => paysBf(); // hors Côte d'Ivoire (Burkina Faso, Bénin, Gabon, Mali, Sénégal, Cameroun, Togo, Niger) : notes et moyennes d'abord (notes.js)
 const telAffiche = (w) => (w || "").replace(/^\+22[56]/, "").replace(/(\d{2})(?=\d)/g, "$1 ");
 function renderCompte(versParrainage = false) {
   const u = state.user, s = statutAcces();
@@ -1168,7 +1168,7 @@ function renderBienvenue() {
   setView(`<div class="page-head"><div><h1>Bienvenue${prenom ? ", " + esc(prenom) : ""} !</h1><p class="muted" id="sousTitre">Encore une étape, et votre essai gratuit de 14 jours commence.</p></div></div>
     <div class="alert alert-info" id="invitation" hidden></div>
     <form class="card" id="bienvenue" novalidate>
-      <div class="field" id="f-pays"><span class="lbl">Votre pays</span><div class="seg" role="radiogroup" style="margin:6px 0 0;grid-template-columns:repeat(2,1fr)"><button type="button" data-pays="CI" class="on" aria-pressed="true">Côte d’Ivoire</button><button type="button" data-pays="BF" aria-pressed="false">Burkina Faso</button><button type="button" data-pays="BJ" aria-pressed="false">Bénin</button><button type="button" data-pays="GA" aria-pressed="false">Gabon</button></div>
+      <div class="field" id="f-pays"><span class="lbl">Votre pays</span><div class="seg" role="radiogroup" style="margin:6px 0 0;grid-template-columns:repeat(2,1fr)">${PAYS_CHOIX.map(([k, nom, drapeau]) => `<button type="button" data-pays="${k}"${k === "CI" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}><span class="drapeau" aria-hidden="true">${drapeau}</span> ${nom}</button>`).join("")}</div>
         <small class="aide" id="aidePays" hidden><span id="auPays">Au Burkina Faso</span>, Fichéo commence par les notes, les moyennes et les rangs. Les autres fiches arriveront avec les modèles de nos premiers enseignants.</small></div>
       <div class="field" id="f-profil"><span class="lbl">Vous êtes</span>${choixProfil(profilDe(u))}<small class="err" hidden></small></div>
       <label class="field" id="f-nom"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}" required><small class="err" hidden></small></label>
@@ -1218,8 +1218,8 @@ function renderBienvenue() {
     f.querySelectorAll("[data-ci]").forEach((x) => (x.textContent = !bf ? x.dataset.ci : p === "BF" ? x.dataset.bf : x.closest("#f-iepp") ? ip.votreCirc : `Votre ${ip.region.toLowerCase()} (facultatif)`));
   };
   f.querySelectorAll("[data-pays]").forEach((bt) => (bt.onclick = () => choisirPays(bt.dataset.pays)));
-  const paysLien = (location.search.match(/(?:^|[?&])pays=(bf|bj|ga)\b/i) || [])[1]?.toUpperCase();
-  const paysDepart = ["BF", "BJ", "GA"].includes(u.pays) ? u.pays : paysLien || (["BF", "BJ", "GA"].includes(localStorage.getItem("ficheo:pays")) ? localStorage.getItem("ficheo:pays") : null);
+  const paysLien = (location.search.match(/(?:^|[?&])pays=(bf|bj|ga|ml|sn|cm|tg|ne)\b/i) || [])[1]?.toUpperCase();
+  const paysMemo = localStorage.getItem("ficheo:pays"), paysDepart = PAYS_INFO[u.pays] ? u.pays : paysLien || (PAYS_INFO[paysMemo] ? paysMemo : null);
   if (paysDepart) choisirPays(paysDepart);
   const montrer = (erreurs = {}) => ["profil", "nom", "whatsapp", "drena", "iepp", "secteur", "cgu"].forEach((k) => {
     const box = $("#f-" + k), e = $(".err", box);

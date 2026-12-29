@@ -338,7 +338,7 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
   // Liste du personnel : ajouter, modifier, retirer une ligne
   if (path === "/api/ecole/personnel" && method === "POST") {
     if (!(await limite(env, "ecole:" + user.id, 100, 600_000))) return tropDeTentatives();
-    const { p, erreurs } = validerPersonnel(await corps(), normaliserWhatsapp, ["BF", "BJ", "GA"].includes(user.pays) ? user.pays : "CI");
+    const { p, erreurs } = validerPersonnel(await corps(), normaliserWhatsapp, user.pays && user.pays !== "CI" ? user.pays : "CI");
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM personnel WHERE ecole_id = ?`).bind(ecole.id).first();
     if (n.n >= MAX_PERSONNEL) return json({ error: `La liste compte déjà ${MAX_PERSONNEL} personnes.` }, 409);
@@ -353,7 +353,7 @@ export async function routesEcole({ req, env, user, path, method, json, limite, 
     let r;
     if (method === "DELETE") r = await env.DB.prepare(`DELETE FROM personnel WHERE id = ? AND ecole_id = ?`).bind(pe[1], ecole.id).run();
     else {
-      const { p, erreurs } = validerPersonnel(await corps(), normaliserWhatsapp, ["BF", "BJ", "GA"].includes(user.pays) ? user.pays : "CI");
+      const { p, erreurs } = validerPersonnel(await corps(), normaliserWhatsapp, user.pays && user.pays !== "CI" ? user.pays : "CI");
       if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
       if (p.whatsapp && await env.DB.prepare(`SELECT 1 FROM personnel WHERE ecole_id = ? AND whatsapp = ? AND id <> ?`).bind(ecole.id, p.whatsapp, pe[1]).first())
         return json({ error: "Ce numéro est déjà dans la liste.", erreurs: { whatsapp: "Ce numéro est déjà dans la liste." } }, 409);

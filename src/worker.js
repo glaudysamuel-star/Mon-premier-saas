@@ -364,9 +364,20 @@ const ipDe = (req) => req.headers.get("cf-connecting-ip") || "local";
 const tropDeTentatives = () => json({ error: "Trop de tentatives. Patientez quelques minutes puis réessayez." }, 429);
 
 // Pays des enseignants : Côte d'Ivoire (par défaut), Burkina Faso et Bénin (28/12/2026) — ces deux-là : notes et moyennes d'abord
-// Gabon (29/12/2026) : comme le Bénin
-const PAYS = ["CI", "BF", "BJ", "GA"];
-const PAYS_REDUITS = ["BF", "BJ", "GA"];
+// Gabon (29/12/2026) : comme le Bénin ; Mali, Sénégal, Cameroun, Togo, Niger (29/12/2026) : de même
+const PAYS = ["CI", "BF", "BJ", "GA", "ML", "SN", "CM", "TG", "NE"];
+const PAYS_REDUITS = PAYS.filter((p) => p !== "CI");
+// Pour chaque pays ouvert après le Bénin : « au … », circonscription demandée à l'inscription, et numéro WhatsApp (mobiles).
+// Numéros (plans de numérotation publiés par l'UIT et les régulateurs ; préfixes mobiles larges pour ne refuser aucun vrai numéro) :
+//   Mali +223 et Niger +227 : 8 chiffres ; Togo +228 : 8 chiffres (mobiles en 7 ou 9) ; Sénégal +221 : 9 chiffres en 70 à 78 ;
+//   Cameroun +237 : 9 chiffres, mobiles en 6.
+const PAYS_SIMPLES = {
+  ML: { au: "Au Mali", ind: "223", re: /^[5-9]\d{7}$/, msg: "8 chiffres (ex. 76 12 34 56)", circ: "Indiquez votre CAP (centre d’animation pédagogique)." },
+  SN: { au: "Au Sénégal", ind: "221", re: /^7[0-8]\d{7}$/, msg: "9 chiffres commençant par 70 à 78 (ex. 77 123 45 67)", circ: "Indiquez votre IEF (inspection de l’éducation et de la formation)." },
+  CM: { au: "Au Cameroun", ind: "237", re: /^6\d{8}$/, msg: "9 chiffres commençant par 6 (ex. 6 77 12 34 56)", circ: "Indiquez votre inspection d’arrondissement." },
+  TG: { au: "Au Togo", ind: "228", re: /^[79]\d{7}$/, msg: "8 chiffres commençant par 7 ou 9 (ex. 90 12 34 56)", circ: "Indiquez votre inspection (IEPP)." },
+  NE: { au: "Au Niger", ind: "227", re: /^[7-9]\d{7}$/, msg: "8 chiffres commençant par 7, 8 ou 9 (ex. 96 12 34 56)", circ: "Indiquez votre inspection." },
+};
 const paysDe = (u) => (u && PAYS.includes(u.pays) ? u.pays : "CI");
 // Numéro WhatsApp. Côte d'Ivoire : 10 chiffres commençant par 01, 05 ou 07 (avec ou sans +225).
 // Burkina Faso : 8 chiffres commençant par 5, 6 ou 7 (mobiles), avec ou sans +226.
@@ -392,6 +403,11 @@ function normaliserWhatsapp(v, pays = "CI") {
     if (/^[67]\d{7}$/.test(d)) d = "0" + d;
     return /^0(6[256]|7[47])\d{6}$/.test(d) ? "+241" + d.slice(1) : null;
   }
+  const ps = PAYS_SIMPLES[pays];
+  if (ps) {
+    if (d.startsWith(ps.ind) && ps.re.test(d.slice(ps.ind.length))) d = d.slice(ps.ind.length);
+    return ps.re.test(d) ? "+" + ps.ind + d : null;
+  }
   if (d.length === 13 && d.startsWith("225")) d = d.slice(3);
   return /^0[157]\d{8}$/.test(d) ? "+225" + d : null;
 }
@@ -403,6 +419,7 @@ function validerProfil(b, pays = "CI", profilActuel = null) {
   if (!whatsapp) erreurs.whatsapp = pays === "BF" ? "Numéro invalide : 8 chiffres commençant par 5, 6 ou 7 (ex. 70 12 34 56)."
     : pays === "BJ" ? "Numéro invalide : 10 chiffres commençant par 01 (ex. 01 97 12 34 56)."
     : pays === "GA" ? "Numéro invalide : 9 chiffres commençant par 062, 065, 066, 074 ou 077 (ex. 077 12 34 56)."
+    : PAYS_SIMPLES[pays] ? `Numéro invalide : ${PAYS_SIMPLES[pays].msg}.`
     : "Numéro invalide : 10 chiffres commençant par 01, 05 ou 07 (ex. 07 12 34 56 78).";
   // DRENA et inspection : imprimées en haut des fiches (obligatoires à l'inscription, modifiables dans Mon compte)
   const lieu = (v) => String(v || "").replace(/\s+/g, " ").trim();
@@ -415,7 +432,7 @@ function validerProfil(b, pays = "CI", profilActuel = null) {
   if (PAYS_REDUITS.includes(pays)) {
     delete erreurs.secteur;
     if (!drena) delete erreurs.drena;
-    if (erreurs.iepp) erreurs.iepp = pays === "BJ" ? "Indiquez votre circonscription scolaire." : pays === "GA" ? "Indiquez votre circonscription." : "Indiquez votre CEB (circonscription d’éducation de base).";
+    if (erreurs.iepp) erreurs.iepp = pays === "BJ" ? "Indiquez votre circonscription scolaire." : pays === "GA" ? "Indiquez votre circonscription." : PAYS_SIMPLES[pays] ? PAYS_SIMPLES[pays].circ : "Indiquez votre CEB (circonscription d’éducation de base).";
   }
   // Profil : enseignant, directeur ou conseiller (absent = inchangé)
   const profil = b.profil === undefined ? null : String(b.profil);
@@ -425,7 +442,7 @@ function validerProfil(b, pays = "CI", profilActuel = null) {
   // Type d'école (absent = inchangé)
   const typeEcole = b.typeEcole === undefined || b.typeEcole === null ? null : String(b.typeEcole);
   if (typeEcole !== null && !TYPES_ECOLE.includes(typeEcole)) erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
-  if (PAYS_REDUITS.includes(pays) && profil && profil !== "enseignant") erreurs.profil = `${pays === "BJ" ? "Au Bénin" : pays === "GA" ? "Au Gabon" : "Au Burkina Faso"}, Fichéo s’ouvre d’abord aux enseignants.`;
+  if (PAYS_REDUITS.includes(pays) && profil && profil !== "enseignant") erreurs.profil = `${pays === "BJ" ? "Au Bénin" : pays === "GA" ? "Au Gabon" : PAYS_SIMPLES[pays]?.au || "Au Burkina Faso"}, Fichéo s’ouvre d’abord aux enseignants.`;
   // Parent d'élève : seulement le nom et le numéro WhatsApp
   if ((profil || profilActuel) === "parent") for (const k of ["drena", "iepp", "secteur", "typeEcole"]) delete erreurs[k];
   return { nom, whatsapp, drena, iepp, secteur: PAYS_REDUITS.includes(pays) ? "" : secteur, profil, tientClasse, typeEcole, erreurs };

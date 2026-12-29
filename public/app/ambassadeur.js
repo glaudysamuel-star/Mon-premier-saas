@@ -3,7 +3,7 @@
 // Utilise les outils communs de app.js ($, esc, api, setView, state).
 const ambFcfa = (n) => `${Math.round(n || 0).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ")} FCFA`;
 const ambJour = (ms) => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-const AMB_PAYS = { CI: "en Côte d’Ivoire", BF: "au Burkina Faso", BJ: "au Bénin", GA: "au Gabon" };
+const AMB_PAYS = { CI: "en Côte d’Ivoire", BF: "au Burkina Faso", BJ: "au Bénin", GA: "au Gabon", ML: "au Mali", SN: "au Sénégal", CM: "au Cameroun", TG: "au Togo", NE: "au Niger" };
 const AMB_MOYENS = { wave: "Wave", orange: "Orange Money", mtn: "MTN MoMo", moov: "Moov Money", airtel: "Airtel Money", autre: "Autre moyen" };
 
 function routeAmbassadeur(hash) {

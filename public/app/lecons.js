@@ -271,7 +271,8 @@ function renderLecon(id, lid) {
     for (const [k, champ, aide, auto] of AUTO) {
       const a = auto(x), est = lcAuto(x, k);
       if (k !== sauf) $(champ).value = est ? a : x[k] || "";
-      $(aide).innerHTML = est ? (a ? `${ic("check")} Rempli par Fichéo. Vous pouvez le modifier.` : "")
+      $(aide).innerHTML = est ? (a ? `${ic("check")} Rempli par Fichéo. Vous pouvez le modifier.`
+          : k === "theme" || k === "competence" ? `Le programme officiel ne donne pas ${k === "theme" ? "de thème" : "de compétence"} pour cette leçon : écrivez-le vous-même si besoin.` : "")
         : a && a !== x[k] ? `Écrit par vous. <button type="button" class="btn btn-text btn-sm" data-auto="${k}">Reprendre celui de Fichéo</button>` : "";
     }
     view.querySelectorAll("[data-auto]").forEach((b) => (b.onclick = () => { const k = b.dataset.auto; save((y) => { y[k + "Auto"] = true; y[k] = ""; }); majAuto(); }));

@@ -54,15 +54,25 @@ function persoDe(d) {
   if (!matieres.length) return null;
   return { matieres, max: Object.fromEntries(matieres.map((id) => [id, Number.isInteger(max[id]) && max[id] >= 1 && max[id] <= 200 ? max[id] : 20])), sur: p.sur === 10 ? 10 : 20 };
 }
-const paysBf = () => typeof state !== "undefined" && ["BF", "BJ", "GA"].includes(state.user?.pays); // Burkina Faso, Bénin et Gabon : notes et moyennes d'abord
+const paysBf = () => typeof state !== "undefined" && !!PAYS_INFO[state.user?.pays]; // hors Côte d'Ivoire : notes et moyennes d'abord
 // Ce qui change d'un pays à l'autre (Bénin ajouté le 28/12/2026) : nom, en-tête des fiches, circonscription, région
 const PAYS_INFO = {
   BF: { nom: "Burkina Faso", au: "Au Burkina Faso", ent: "BURKINA FASO", devise: "La Patrie ou la Mort, nous Vaincrons", circ: "CEB", circLong: "CEB (circonscription d’éducation de base)", region: "Région", tel: "70 12 34 56", circMot: "CEB", circPh: "Nom de votre CEB", votreCirc: "Votre CEB" },
   BJ: { nom: "Bénin", au: "Au Bénin", ent: "RÉPUBLIQUE DU BÉNIN", devise: "Fraternité – Justice – Travail", circ: "CS", circLong: "Circonscription scolaire (CS)", region: "Département", tel: "01 97 12 34 56", circMot: "Circonscription scolaire", circPh: "Nom de votre circonscription scolaire", votreCirc: "Votre circonscription scolaire (CS)" },
   // Gabon (29/12/2026) : devise de la République ; le primaire est organisé en circonscriptions (inspection pédagogique) dans les provinces.
   // En-tête à faire vérifier par des enseignants gabonais (aucun modèle reçu).
+  // Mali, Sénégal, Cameroun, Togo, Niger (29/12/2026) : nom officiel et devise de chaque République ; circonscription du primaire
+  // (Mali : CAP ; Sénégal : IEF ; Cameroun : inspection d'arrondissement ; Togo : IEPP ; Niger : inspection). À faire vérifier par des enseignants de chaque pays.
+  ML: { nom: "Mali", au: "Au Mali", ent: "RÉPUBLIQUE DU MALI", devise: "Un Peuple – Un But – Une Foi", circ: "CAP", circLong: "CAP (centre d’animation pédagogique)", region: "Académie d’enseignement", tel: "76 12 34 56", circMot: "CAP", circPh: "Nom de votre CAP", votreCirc: "Votre CAP (centre d’animation pédagogique)" },
+  SN: { nom: "Sénégal", au: "Au Sénégal", ent: "RÉPUBLIQUE DU SÉNÉGAL", devise: "Un Peuple – Un But – Une Foi", circ: "IEF", circLong: "IEF (inspection de l’éducation et de la formation)", region: "Inspection d’académie", tel: "77 123 45 67", circMot: "IEF", circPh: "Nom de votre IEF", votreCirc: "Votre IEF (inspection de l’éducation et de la formation)" },
+  CM: { nom: "Cameroun", au: "Au Cameroun", ent: "RÉPUBLIQUE DU CAMEROUN", devise: "Paix – Travail – Patrie", circ: "IAEB", circLong: "Inspection d’arrondissement de l’éducation de base", region: "Région", tel: "6 77 12 34 56", circMot: "Inspection d’arrondissement", circPh: "Nom de votre arrondissement", votreCirc: "Votre inspection d’arrondissement" },
+  TG: { nom: "Togo", au: "Au Togo", ent: "RÉPUBLIQUE TOGOLAISE", devise: "Travail – Liberté – Patrie", circ: "IEPP", circLong: "Inspection (IEPP)", region: "Direction régionale", tel: "90 12 34 56", circMot: "Inspection", circPh: "Nom de votre inspection", votreCirc: "Votre inspection (IEPP)" },
+  NE: { nom: "Niger", au: "Au Niger", ent: "RÉPUBLIQUE DU NIGER", devise: "Fraternité – Travail – Progrès", circ: "INSPECTION", circLong: "Inspection pédagogique", region: "Région", tel: "96 12 34 56", circMot: "Inspection", circPh: "Nom de votre inspection", votreCirc: "Votre inspection" },
   GA: { nom: "Gabon", au: "Au Gabon", ent: "RÉPUBLIQUE GABONAISE", devise: "Union – Travail – Justice", circ: "CIRCONSCRIPTION", circLong: "Circonscription (inspection pédagogique)", region: "Province", tel: "077 12 34 56", circMot: "Circonscription", circPh: "Nom de votre circonscription", votreCirc: "Votre circonscription" },
 };
+// Choix du pays à l'inscription, avec le drapeau (demande du propriétaire, 29/12/2026)
+const PAYS_CHOIX = [["CI", "Côte d’Ivoire", "🇨🇮"], ["BF", "Burkina Faso", "🇧🇫"], ["BJ", "Bénin", "🇧🇯"], ["GA", "Gabon", "🇬🇦"], ["ML", "Mali", "🇲🇱"],
+  ["SN", "Sénégal", "🇸🇳"], ["CM", "Cameroun", "🇨🇲"], ["TG", "Togo", "🇹🇬"], ["NE", "Niger", "🇳🇪"]];
 const infoPays = (p = typeof state !== "undefined" ? state.user?.pays : null) => PAYS_INFO[p] || PAYS_INFO.BF;
 const libelleCompo = (niv, c, court = false) => niv === "CM2" && c >= 3 && !paysBf()
   ? (court ? `Ex. blanc ${c - 2}` : `Examen blanc ${c - 2}`) : (court ? `Éval. ${c}` : `Évaluation ${c}`);
@@ -508,7 +518,7 @@ function renderNotesBilan(id) {
       <label class="check" style="margin-top:10px"><input type="radio" name="formule" value="officielle" ${r.formule === "officielle" ? "checked" : ""}><span>(Moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3</span></label>
       <label class="check"><input type="radio" name="formule" value="iepp" ${r.formule === "iepp" ? "checked" : ""}><span>(E1 + E2 + E3 + E4 × 2) ÷ 5</span></label>
       ${r.b.libre || r.formule === "moyenne" ? `<label class="check"><input type="radio" name="formule" value="moyenne" ${r.formule === "moyenne" ? "checked" : ""}><span>Moyenne simple des évaluations faites</span></label>` : ""}
-      <p class="muted small" style="margin-top:6px">${paysBf() ? `Suivez la consigne de votre ${infoPays().circMot === "CEB" ? "CEB" : infoPays().circMot.toLowerCase()}.` : "Suivez la consigne de votre IEPP. L’évaluation 4 est celle du passage."}</p></section>
+      <p class="muted small" style="margin-top:6px">${paysBf() ? `Suivez la consigne de votre ${/^[A-Z]+$/.test(infoPays().circMot) ? infoPays().circMot : infoPays().circMot.toLowerCase()}.` : "Suivez la consigne de votre IEPP. L’évaluation 4 est celle du passage."}</p></section>
     <section class="card"><div class="stats">
         <div class="stat"><b>${nombreFr(s.moyenne)}</b><span>moyenne annuelle de la classe</span></div>
         <div class="stat"><b>${s.admis}/${s.classes}</b><span>admis</span></div>
@@ -587,7 +597,7 @@ function enTeteDivo(d, titre) {
   if (state.user?.pays === "BJ" && typeof bjEntete === "function")
     return `${bjEntete(d, `<p>Cours : <b>${esc(d.classe || niveauClasse(d))}</b></p>`)}<div class="dv-titre" style="margin-top:6mm">${titre}</div>`;
   return `<div class="dv-head">
-      <div class="dv-gauche">${paysBf() ? `${d.drena ? `<p><u>${infoPays().region.toUpperCase()}</u> : ${esc(d.drena)}</p>` : ""}<p><u class="dv-esp">${infoPays().circ}</u> : ${esc(String(d.iepp || "").replace(/^\s*(CS|CEB|CIRCONSCRIPTION)\b\.?\s*/i, "")) || pts(30)}</p><p><u>ÉCOLE</u> : ${esc(d.ecole) || pts(36)}</p>`
+      <div class="dv-gauche">${paysBf() ? `${d.drena ? `<p><u>${infoPays().region.toUpperCase()}</u> : ${esc(d.drena)}</p>` : ""}<p><u class="dv-esp">${infoPays().circ}</u> : ${esc(String(d.iepp || "").replace(/^\s*(CS|CEB|CAP|IEF|IAEB|IEPP|INSPECTION|CIRCONSCRIPTION)\b\.?\s*/i, "")) || pts(30)}</p><p><u>ÉCOLE</u> : ${esc(d.ecole) || pts(36)}</p>`
         : `<p><u class="dv-esp">DRENA</u> : ${esc(d.drena) || pts(30)}</p><p><u class="dv-esp">IEPP</u> : ${esc(d.iepp) || pts(30)}</p><p><u>EPP</u> : ${esc(sansEpp(d.ecole)) || pts(36)}</p>`}</div>
       <div class="dv-droite"><p><u>ANNEE SCOLAIRE</u> : ${esc(d.annee) || pts(20)}</p><p class="dv-cours"><u>COURS</u> : ${esc(d.classe || niveauClasse(d))}</p></div>
     </div><div class="dv-titre">${titre}</div>`;

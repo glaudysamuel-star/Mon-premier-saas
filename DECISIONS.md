@@ -877,3 +877,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Fiche APC : compétence et thème « remplis par Fichéo » (comme la séance et le matériel), modifiables, avec « Reprendre celui de Fichéo ». Les anciennes fiches gardent ce que l'enseignant a écrit.
 - Fiche PNAPAS : Fiche N° = numéro suivant dans la discipline.
 - Durée : le programme ne donne que le volume horaire de la semaine (ex. sciences CM1 : 1 h 45), pas la durée d'une séance ; elle reste reprise de la fiche précédente en attendant les durées officielles de l'emploi du temps.
+
+## 29/12/2026 — Mali, Sénégal, Cameroun, Togo, Niger ; drapeaux à l'inscription
+- Demande du propriétaire : un espace pour ces cinq pays, comme au Bénin et au Gabon (notes, moyennes, rangs, bulletins ; enseignant seulement), et le drapeau à côté du nom de chaque pays à l'inscription (émoji drapeau : affiché sur Android ; sur un vieil ordinateur Windows, deux lettres à la place).
+- Numéros (plans de numérotation UIT et régulateurs ; préfixes mobiles pris larges pour ne refuser aucun vrai numéro) : Mali +223 (8 chiffres, 5 à 9), Niger +227 (8 chiffres, 7 à 9), Togo +228 (8 chiffres, 7 ou 9), Sénégal +221 (9 chiffres, 70 à 78), Cameroun +237 (9 chiffres, 6).
+- En-têtes : nom officiel et devise de chaque République ; circonscription : CAP (Mali), IEF (Sénégal), inspection d'arrondissement IAEB (Cameroun), IEPP (Togo), inspection (Niger) ; niveau au-dessus facultatif (académie d'enseignement, inspection d'académie, région, direction régionale). Aucun modèle officiel reçu : à faire vérifier par des enseignants de chaque pays.
+- Liens d'inscription : `…/app/?pays=ml`, `sn`, `cm`, `tg`, `ne`.
+- Fiche de leçon : si le programme ne donne ni thème ni compétence (ex. l'EPS n'a pas de thème dans le programme officiel), un message le dit sous la case.

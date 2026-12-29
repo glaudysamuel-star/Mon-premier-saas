@@ -212,3 +212,6 @@ Depuis le 29/12/2026, comme au Bénin : « Gabon » à l'inscription (lien `…/
 
 ## Ambassadeurs
 Depuis le 29/12/2026 : le super-administrateur nomme un ambassadeur (admin → Ambassadeurs). L'ambassadeur reçoit 20 % des abonnements payés par ses filleuls pendant 24 mois ; Fichéo calcule sa part, le propriétaire envoie l'argent et note le versement. Page de l'ambassadeur : `#/ambassadeur`. Code : `src/ambassadeurs.js`, `public/app/ambassadeur.js`, `public/admin/ambassadeurs.js`. Test : `tests/56-ambassadeurs.js`.
+
+## Mali, Sénégal, Cameroun, Togo, Niger
+Depuis le 29/12/2026, comme au Bénin et au Gabon : chaque pays a son bouton (avec son drapeau) à l'inscription, son lien (`?pays=ml`, `sn`, `cm`, `tg`, `ne`), ses numéros WhatsApp et l'en-tête de sa République sur les fiches. Test : `tests/57-pays.js`.
