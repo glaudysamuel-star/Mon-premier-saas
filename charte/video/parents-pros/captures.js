@@ -60,6 +60,7 @@ const NOMS = ["KOFFI", "BAMBA", "KOUASSI", "TRAORÉ", "N'GUESSAN", "OUATTARA", "
     // 3. « Mes enfants » : compris dans l'abonnement
     await p.goto(B + "/app/?noel=0#/"); await p.waitForSelector(`a[href="#/classe/${CL2}"]`); await p.waitForTimeout(800); await p.click("#userBtn"); await p.click("#menuEnfants");
     try { await p.waitForSelector(`#enfants a[href^="#/enfant/"]`, { timeout: 8000 }); } catch (e) { await p.screenshot({ path: path.join(ICI, "erreur.png") }); throw new Error("enfants : " + (await p.textContent("#enfants"))); } await p.waitForTimeout(800); await cap("cap-enfants");
+    await p.waitForSelector("#inviterMaitre:not([hidden])"); await haut("#enfants .btn-accent", 70); await cap("cap-inviter"); await p.evaluate(() => scrollTo(0, 0));
     // 4. L'enfant : présences et notes
     await p.click(`#enfants a[href^="#/enfant/"]`); await p.waitForSelector("#enfant h1"); await p.waitForTimeout(1200); await cap("cap-enfant");
     await haut("#enfant h2:nth-of-type(1)", 120);
