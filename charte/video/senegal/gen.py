@@ -1,8 +1,8 @@
 # Fabrique video.html (vidéo « Fichéo arrive au Sénégal ») : paragraphes de la voix off, sous-titres et scènes au même endroit.
 # Même modèle que ../parents-pros/. DEBUTS = début et fin de chaque paragraphe (../aligner.py puis silencedetect), puis python3 gen.py.
 import json
-# Voix pas encore reçue : temps estimés (remplacer DEBUTS après ../aligner.py)
-DEBUTS = []
+# Débuts et fins relevés sur la voix reçue le 29/12/2026 (aligner.py puis pauses)
+DEBUTS = [(0.0, 3.22), (3.55, 9.17), (9.61, 13.46), (13.85, 19.86), (20.35, 25.27), (25.76, 32.14), (32.51, 40.76)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
