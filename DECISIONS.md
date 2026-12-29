@@ -844,3 +844,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Un enseignant signale que les étapes des fiches ne sont pas respectées et envoie une fiche d'EPS de CE2 (document non versé dans Git).
 - La fiche d'EPS a maintenant ses étapes : Présentation (prise en main, exploitation de la situation, mise en train), Développement (mise en place, pratique dirigée, objectivation), Retour au calme ; la situation s'appelle « Exemple de situation ». Les mêmes étapes sont données à l'IA (`src/ia.js`, `APC_DISC`). Test : `tests/53-eps.js`.
 - À confirmer : la fiche reçue numérote « IV/ Retour au calme » sans montrer de III. Les fiches PNAPAS de lecture et de mathématiques au CE2, signalées aussi, attendent les modèles de l'enseignant.
+
+## 29/12/2026 — Anciens navigateurs et connexions lentes
+- Journaux : des pages blanches « Unexpected token '.' » (navigateurs qui ne comprennent pas « ?. ») et « page blanche sans erreur » (scripts encore en téléchargement après 12 s, en 3G lente).
+- Mise en ligne : `wrangler.jsonc` lance `node outils/compat.mjs` (esbuild, dépendance figée en 0.28.2) qui copie `public/` dans `.compat/public/` (non versé) et réécrit le JavaScript de l'application et de l'admin pour Chrome 61 et plus. Les fichiers servis sont ceux de `.compat/public/` ; on continue d'écrire le code dans `public/`.
+- `public/app/secours.js` (ES5) : ajoute Object.fromEntries, flat, flatMap et at s'ils manquent ; tant que les scripts se téléchargent, affiche « Chargement de Fichéo… » (jusqu'à 90 s) ; le message « navigateur trop ancien » seulement s'il y a une erreur ; sinon « connexion trop lente » avec « Réessayer ». Test : `tests/54-compat.js`.

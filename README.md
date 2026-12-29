@@ -203,3 +203,6 @@ Du 15 décembre 2026 au 6 janvier 2027 inclus, l'année scolaire coûte 2 000 F 
 
 ## Espace Parents
 Profil « Parent d’élève » : le parent tape le code de son enfant (préparé par l’enseignant dans la classe, page « Parents d’élèves »), l’enseignant accepte, puis le parent voit les absences et les notes publiées de son enfant seulement. Essai gratuit, puis formule « Suivi parent » payée par le parent. **Depuis le 28/12/2026**, un enseignant, directeur, conseiller ou inspecteur abonné suit aussi ses propres enfants (menu du compte → « Mes enfants ») : c'est **compris dans son abonnement** ; seuls les parents qui ne sont pas des professionnels inscrits sur Fichéo paient « Suivi parent ». Serveur : `src/parents.js` ; écrans : `public/app/parents.js` ; test : `tests/43-parents.js`.
+
+## Anciens navigateurs
+Avant chaque mise en ligne (et avant `wrangler dev`), `outils/compat.mjs` copie `public/` dans `.compat/public/` et réécrit le JavaScript pour les anciens navigateurs (Chrome 61 et plus) : c'est ce dossier qui est servi. On écrit toujours le code dans `public/`. Il faut `npm install` (esbuild).

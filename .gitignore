@@ -6,3 +6,4 @@ tests/resultats-*.log
 charte/video/**/*.wav
 charte/video/**/image.mp4
 charte/video/**/apercu-*.png
+.compat/

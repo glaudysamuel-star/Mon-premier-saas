@@ -3,8 +3,10 @@
   "name": "ficheo",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
+  // Avant chaque mise en ligne : copie de public/ dans .compat/public/, JavaScript réécrit pour les anciens navigateurs (outils/compat.mjs)
+  "build": { "command": "node outils/compat.mjs", "watch_dir": "public" },
   "assets": {
-    "directory": "./public",
+    "directory": "./.compat/public",
     "binding": "ASSETS",
     // Page 404 aux couleurs de Fichéo pour les adresses inconnues
     "not_found_handling": "404-page",
