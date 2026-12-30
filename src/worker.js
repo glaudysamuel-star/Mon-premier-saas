@@ -789,7 +789,7 @@ async function handleApi(req, env, ctx) {
     return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}` });
   }
 
-  // ---------- Aide par l'IA : fiche de leçon APC (CP1 à CM2), abonnés seulement, 5 propositions par jour ----------
+  // ---------- Aide par l'IA : fiche de leçon APC (CP1 à CM2) et fiche de préparation du préscolaire (modele « presco »), abonnés seulement, 5 propositions par jour (en tout) ----------
   if (path === "/api/ia/lecon" && method === "GET") return json(await etatIA(env, user));
   if (path === "/api/ia/lecon" && method === "POST") {
     const etat = await etatIA(env, user);
@@ -804,7 +804,7 @@ async function handleApi(req, env, ctx) {
     try {
       const { fiche, usage } = await genererLecon(env, cle, demande);
       await env.DB.prepare(`INSERT INTO ia_generations (user_id, jour, discipline, jetons_entree, jetons_sortie, cree_le) VALUES (?, ?, ?, ?, ?, ?)`)
-        .bind(user.id, jourIA(), demande.discipline, usage.entree, usage.sortie, Date.now()).run();
+        .bind(user.id, jourIA(), demande.modele === "presco" ? "ps-" + demande.discipline : demande.discipline, usage.entree, usage.sortie, Date.now()).run();
       return json({ fiche, restantes: etat.restantes - 1, parJour: IA_PAR_JOUR });
     } catch (e) {
       const raison = e instanceof ErreurIA ? e.raison : "panne";

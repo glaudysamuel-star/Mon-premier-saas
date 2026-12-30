@@ -16,6 +16,12 @@ export const IA_CE_SEUL = ["ecriture"]; // écriture : discipline à part au CE 
 // Deux modèles au choix de l'enseignant (deux cartes dans Ma classe) : « apc » (du CP1 au CM2, toutes les matières) et
 // « pnapas » (fiche pratique PNAPAS : du CP1 au CE2, français et mathématiques seulement).
 export const estPnapas = (d) => d.modele === "pnapas";
+// Préscolaire (30/12/2026) : fiche de préparation au modèle des guides d'exécution du préscolaire (public/app/presco.js).
+// Les habiletés, contenus et situation du programme sont envoyés par l'application ; l'IA les reprend et rédige surtout le déroulement.
+export const IA_PRESCO_NIVEAUX = ["PS", "MS", "GS"];
+export const IA_PRESCO_DISC = { aec: "AEC (arts plastiques, musique, expression par le corps)", aem: "AEM (activités d'éveil au milieu)",
+  edhc: "EDHC (éducation aux droits de l'homme et à la citoyenneté)", eps: "EPS", fr: "Français", math: "Mathématiques" };
+const PRESCO_SECTION = { PS: "petite section (enfants de 3 à 4 ans)", MS: "moyenne section (enfants de 4 à 5 ans)", GS: "grande section (enfants de 5 à 6 ans)" };
 // Mêmes disciplines et mêmes limites que l'application (public/app/repartition.js et lecons.js)
 export const IA_DISCIPLINES = {
   poesie: "Poésie", lecture: "Lecture", eo: "Expression orale", ee: "Expression écrite", et1: "Exploitation de texte 1",
@@ -32,6 +38,7 @@ const texte = (v, max) => String(v ?? "").replace(/\r\n?/g, "\n").replace(/[\u00
 // Vérifie la demande de l'application. Renvoie { erreur } ou { demande }.
 export function lireDemande(b) {
   b = b && typeof b === "object" ? b : {};
+  if (b.modele === "presco") return lireDemandePresco(b);
   const niveau = String(b.niveau || "");
   if (!IA_NIVEAUX.includes(niveau)) return { erreur: "Les fiches de leçon APC sont pour les classes du CP1 au CM2." };
   const discipline = String(b.discipline || "");
@@ -53,6 +60,36 @@ export function lireDemande(b) {
   d.semaine = Number.isInteger(s) && s >= 1 && s <= 32 ? s : null;
   return { demande: d };
 }
+
+function lireDemandePresco(b) {
+  const niveau = String(b.niveau || "");
+  if (!IA_PRESCO_NIVEAUX.includes(niveau)) return { erreur: "Cette aide est pour les classes du préscolaire (petite, moyenne et grande section)." };
+  const discipline = String(b.discipline || "");
+  if (!Object.prototype.hasOwnProperty.call(IA_PRESCO_DISC, discipline)) return { erreur: "Choisissez la discipline." };
+  const d = { niveau, discipline, modele: "presco" };
+  for (const k of ["theme", "lecon", "seance", "materiel", "documentation", "duree"]) d[k] = ligne(b[k], LIM[k]);
+  if (d.lecon.length < 3) return { erreur: "Choisissez ou écrivez d'abord la leçon." };
+  d.habiletes = (Array.isArray(b.habiletes) ? b.habiletes : []).slice(0, 10).map((x) => ligne(x, LIM.h + LIM.c + 3)).filter(Boolean);
+  d.situation = ligne(b.situation, LIM.situation);
+  return { demande: d };
+}
+
+const SYSTEME_PRESCO = `Tu aides des enseignants du préscolaire de Côte d'Ivoire (petite, moyenne et grande section de la maternelle : enfants de 3 à 6 ans) à préparer leurs fiches de leçon d'après les programmes éducatifs et guides d'exécution du préscolaire. La fiche suit le modèle des exemples de fiches des guides : thème, leçon, séance, matériel, documentation, durée, tableau des habiletés et des contenus, situation, puis le déroulement en quatre colonnes (étapes, activités de l'enseignant, stratégies pédagogiques, activités des élèves).
+
+À partir de l'en-tête de la fiche, rédige en français simple et correct :
+1. Les habiletés et les contenus : si l'en-tête les donne (ils viennent du programme officiel), reprends-les exactement, dans le même ordre. Sinon, propose 2 à 4 lignes : un verbe à l'infinitif avec une majuscule (Identifier, Nommer, Reproduire, Réaliser…) et le contenu précis.
+2. La situation : si l'en-tête la donne (exemple de situation du programme), reprends-la exactement. Sinon, écris 2 à 4 phrases sur ce modèle : les élèves de la section de la maternelle d'une localité de Côte d'Ivoire vivent une circonstance proche de leur vie (fête, visite, jeu, marché, saison…), elle leur donne envie d'agir, et la dernière phrase dit ce qu'ils vont faire.
+3. Le matériel (champ « materiel ») : si l'en-tête en donne, reprends-le ; sinon une liste courte de matériel simple, facile à trouver à l'école ou au village (objets familiers, images, pâte d'argile, graines, cailloux, craies, ardoises, cerceaux, instruments de musique locaux…).
+4. Le déroulement : 5 à 9 lignes, une par étape, dans l'ordre des phases Présentation, Développement et Évaluation. Le champ « phase » donne la phase puis l'étape, par exemple « Présentation – Rappel des prérequis », « Présentation – Découverte de la situation », « Développement – Exploitation de la situation », « Développement – Démonstration », « Développement – Réalisation par groupes », « Évaluation – Réalisation individuelle ». Pour chaque étape : les activités de l'enseignant (consignes très courtes, entre guillemets quand il parle aux enfants, et questions simples), la stratégie pédagogique en toutes lettres (« Travail collectif », « Travail de groupes », « Travail individuel », « Observation » ou « Questionnement ») et les activités des élèves (actions concrètes au pluriel : « Ils écoutent », « Ils imitent la maîtresse », « Ils réalisent des boules »).
+
+Règles :
+- Les enfants ne savent pas encore lire : ils apprennent en jouant, en manipulant, en observant, en chantant, en bougeant et en parlant. Pas d'écrit long, pas de leçon magistrale.
+- Phrases très courtes, adaptées à l'âge de la section. Respecte la durée indiquée (en général 15 à 30 minutes) : peu d'étapes, une activité principale.
+- Termine si possible par un moment de rangement, d'hygiène (se laver les mains) ou d'appréciation des productions, comme dans les guides.
+- N'invente aucune référence : pas de manuel, de page ou de document officiel qui n'est pas dans l'en-tête. Si une comptine, un chant ou un poème est nécessaire et n'est pas donné, écris « la comptine apprise » ou « le chant de la leçon » sans en inventer les paroles.
+- Pas de nom de personne réelle ; pour un exemple, utilise des prénoms courants en Côte d'Ivoire.
+- L'enseignant relira et corrigera ta proposition avant de l'imprimer.`;
+const PRESCO_EPS = `Pour l'EPS au préscolaire, le déroulement suit les fiches de séance du guide : « Présentation – Découverte de la situation » (l'enseignant dit la situation), « Présentation – Prise en main » (chaussures fermées, objets gênants rangés, mise en rang, formation des groupes avec des brassards ou des foulards), « Présentation – Mise en train » (échauffement léger : courir autour de l'aire de jeu, marcher, sautiller), « Développement – Exploitation de la situation » (explication du jeu avec le terrain matérialisé, rôles des enfants, signal de départ), « Développement – Pratique du jeu » (les enfants jouent, l'enseignant observe et corrige), « Évaluation – Retour au calme » (respiration, questions simples sur le jeu, rangement du matériel, lavage des mains). Stratégie surtout « Travail collectif » et « Travail par groupes ».`;
 
 const SYSTEME = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CM2) à préparer leurs fiches de leçon selon l'approche par les compétences (APC) des programmes éducatifs et guides d'exécution de la DPFC. Du CP1 au CM2, toutes les matières peuvent être préparées sur ce modèle APC (au CP et au CE, l'enseignant peut aussi choisir, pour le français et les mathématiques, la fiche pratique PNAPAS, qui a son propre modèle). Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
 
@@ -138,7 +175,24 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
+// Préscolaire : même forme, avec le matériel proposé
+const SCHEMA_PRESCO = { ...SCHEMA, properties: { ...SCHEMA.properties, materiel: { type: "string" } }, required: [...SCHEMA.required, "materiel"] };
+
 export function message(d) {
+  if (d.modele === "presco") return [
+    "Modèle : fiche de préparation du préscolaire (guides d'exécution)",
+    `Section : ${PRESCO_SECTION[d.niveau]}`,
+    `Discipline : ${IA_PRESCO_DISC[d.discipline]}`,
+    d.theme ? `Thème : ${d.theme}` : null,
+    `Leçon : ${d.lecon}`,
+    d.seance ? `Séance : ${d.seance}` : "Séance : non précisée",
+    d.materiel ? `Matériel : ${d.materiel}` : "Matériel : non précisé (à proposer)",
+    d.documentation ? `Documentation : ${d.documentation}` : null,
+    d.duree ? `Durée : ${d.duree}` : "Durée : non précisée",
+    d.habiletes.length ? `Habiletés et contenus du programme (à reprendre) :\n${d.habiletes.map((h) => "- " + h).join("\n")}` : "Habiletés et contenus : non donnés (à proposer)",
+    d.situation ? `Situation du programme (à reprendre) : ${d.situation}` : "Situation : non donnée (à proposer)",
+    d.discipline === "eps" ? `\nRepères pour cette discipline (ils remplacent les étapes générales) :\n${PRESCO_EPS}` : null,
+  ].filter(Boolean).join("\n");
   const pn = estPnapas(d);
   return [
     pn ? `Modèle : fiche pratique PNAPAS de ${IA_DISCIPLINES[d.discipline].toLowerCase()}` : "Modèle : fiche de leçon APC",
@@ -159,15 +213,17 @@ export function message(d) {
 }
 
 // Remet la réponse de l'IA dans la forme de la fiche (mêmes clés et limites que l'application)
-export function nettoyerFiche(o) {
+export function nettoyerFiche(o, presco = false) {
   o = o && typeof o === "object" ? o : {};
+  const strat = presco ? 60 : LIM.strat;
   const habiletes = (Array.isArray(o.habiletes) ? o.habiletes : []).slice(0, HAB_MAX)
     .map((x) => ({ h: ligne(x?.habilete, LIM.h), c: texte(x?.contenu, LIM.c) })).filter((x) => x.h || x.c);
   const deroulement = (Array.isArray(o.deroulement) ? o.deroulement : []).slice(0, DER_MAX)
-    .map((x) => ({ phase: ligne(x?.phase, LIM.phase), ens: texte(x?.activites_enseignant, LIM.ens), strat: ligne(x?.strategie, LIM.strat), elev: texte(x?.activites_eleves, LIM.elev) }))
+    .map((x) => ({ phase: ligne(x?.phase, LIM.phase), ens: texte(x?.activites_enseignant, LIM.ens), strat: ligne(x?.strategie, strat), elev: texte(x?.activites_eleves, LIM.elev) }))
     .filter((x) => x.phase || x.ens || x.elev);
   const situation = texte(o.situation, LIM.situation);
   if (!habiletes.length || !deroulement.length || !situation) return null;
+  if (presco) return { habiletes, situation, deroulement, materiel: texte(o.materiel, LIM.materiel) };
   return { habiletes, situation, deroulement };
 }
 
@@ -186,8 +242,8 @@ export async function genererLecon(env, cle, d) {
       model: IA_MODELE,
       max_tokens: 16000,
       thinking: { type: "adaptive" },
-      output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
-      system: estPnapas(d) ? SYSTEME_PNAPAS : SYSTEME,
+      output_config: { effort: "medium", format: { type: "json_schema", schema: d.modele === "presco" ? SCHEMA_PRESCO : SCHEMA } },
+      system: d.modele === "presco" ? SYSTEME_PRESCO : estPnapas(d) ? SYSTEME_PNAPAS : SYSTEME,
       messages: [{ role: "user", content: message(d) }],
     });
   } catch (e) {
@@ -203,7 +259,7 @@ export async function genererLecon(env, cle, d) {
   // stop_reason vérifié d'abord, puis lecture du JSON nous-mêmes (rien n'est pris sans contrôle)
   let brut = null;
   try { brut = JSON.parse((r.content || []).filter((b) => b.type === "text").map((b) => b.text).join("")); } catch { brut = null; }
-  const fiche = nettoyerFiche(brut);
+  const fiche = nettoyerFiche(brut, d.modele === "presco");
   if (!fiche) throw new ErreurIA("panne", "réponse incomplète");
   return { fiche, usage };
 }

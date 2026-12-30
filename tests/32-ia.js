@@ -122,6 +122,26 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     const enr = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === id);
     ok(enr && enr.data.lecons[0].deroulement.length === 3 && enr.data.lecons[0].lecon === "Le corps humain", "fiche enregistrée (synchronisée), en-tête inchangé");
     ok(p.erreurs.length === 0, "aucune erreur JavaScript" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
+    section("Préscolaire : fiche de préparation (même route, mêmes 5 par jour)");
+    ok(/préscolaire/.test(lireDemande({ modele: "presco", niveau: "CM1", discipline: "aec", lecon: "MODELAGE" }).erreur || ""), "modèle préscolaire en CM1 : refusé");
+    ok(/discipline/.test(lireDemande({ modele: "presco", niveau: "GS", discipline: "sciences", lecon: "MODELAGE" }).erreur || ""), "discipline hors programme du préscolaire : refusée");
+    const idp = "iaPs" + Date.now().toString(36), fp = "pr" + Date.now().toString(36);
+    const prepa = { id: fp, creeLe: Date.now(), date: "2026-12-30", discipline: "aec", theme: "ARTS PLASTIQUES", lecon: "MODELAGE", seance: "Séance 1/3 : les boules",
+      materiel: "", documentation: "", duree: "20 min", habiletes: [["Identifier", "la pâte à modeler"], ["Réaliser", "des boules"]], situation: "Les élèves de la GS préparent la fête.", etapes: [{ etape: "", maitre: "", strategie: "", enfants: "" }] };
+    await appel(S, `/api/classes/${idp}`, "PUT", { data: { classe: "GS A", niveau: "GS", annee: "2026-2027", ecole: "EPP Les Flamboyants", eleves: [], presco: { prepas: [prepa] } }, updatedAt: Date.now() });
+    await p.goto(`${B}/app/#/classe/${idp}`); await p.goto(`${B}/app/#/classe/${idp}/prepa/${fp}`); await p.waitForSelector("#prIABtn", { timeout: 10000 }).catch(() => {});
+    ok(await p.isVisible("#prIABtn") && /Encore 4 propositions/.test(await p.textContent("#prIAInfo")), "préscolaire : bouton de l'IA, même compteur (encore 4)");
+    await p.click("#prIABtn");
+    await p.waitForSelector("#prIAMsg", { timeout: 15000 }).catch(() => {});
+    ok(/relisez-la/.test(await p.textContent("#prIAMsg").catch(() => "")) && /Encore 3/.test(await p.textContent("#prIAInfo").catch(() => "")), "après : « relisez et corrigez », encore 3");
+    const ep = (await (await fetch(M + "/__anthropic")).json()).at(-1);
+    ok(/préscolaire/.test(ep.msg) && /grande section/.test(ep.msg) && /Identifier : la pâte à modeler/.test(ep.msg) && /Situation du programme/.test(ep.msg), "envoi : section, habiletés et situation du programme");
+    await sleep(1800);
+    const ps = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === idp)?.data.presco.prepas[0] || {};
+    ok(ps.etapes?.length === 3 && ps.etapes[0].etape === "Présentation – Rappel" && ps.habiletes[0][1] === "la pâte à modeler" && /fête/.test(ps.situation),
+      "déroulement rempli ; habiletés et situation du programme gardées");
+    ok(sql(`SELECT discipline FROM ia_generations WHERE discipline = 'ps-aec'`).length === 1, "proposition notée (préscolaire, AEC)");
+    ok(p.erreurs.length === 0, "aucune erreur JavaScript" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
     sql("UPDATE users SET abonne_jusqua = NULL WHERE id = 'dev:2'");
     await p.goto(`${B}/app/#/classe/${id}`); await p.goto(`${B}/app/#/classe/${id}/lecon/${lid}`);
     await p.waitForSelector("#lcIA:not([hidden])", { timeout: 10000 }).catch(() => {});

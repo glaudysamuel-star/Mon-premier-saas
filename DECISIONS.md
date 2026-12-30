@@ -900,3 +900,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Écran : trimestre, discipline, compétence (Français · communication orale par défaut), puis A / EC / NA pour chaque enfant. Livret : une page A4 par enfant (discipline en colonne fusionnée, compétences, trois colonnes, légende, appréciation, signatures enseignant / directeur / parents) ; un test vérifie qu'il tient sur une page.
 - Les évaluations faites avant par domaine restent dans les données : le livret d'un enfant qui n'a que celles-là s'imprime avec l'ancien tableau ; le tableau de bord du directeur ne compte plus que les compétences officielles.
 - Livret (demande du propriétaire, 30/12/2026) : en bas, trois grandes cases de 44 mm de haut pour les signatures et cachets (enseignant(e), directeur « signature et cachet », parents) ; tableau resserré (9 pt) pour que tout tienne sur une page A4.
+
+## Aide par l'IA au préscolaire (30/12/2026)
+- Demande du propriétaire : bouton « Remplir avec l'aide de l'IA » sur la fiche de préparation du préscolaire. Même route (`/api/ia/lecon`, `modele: "presco"`), même interrupteur, mêmes droits (abonnés) et mêmes 5 propositions par jour au total que les fiches du primaire.
+- L'application envoie les habiletés, contenus et situation du programme officiel : l'IA les reprend et rédige surtout le déroulement en 4 colonnes (et le matériel s'il manque). Ce que l'enseignant a déjà rempli (habiletés, situation, matériel) est gardé ; seul le déroulement est remplacé, après confirmation.
+- Consignes propres à l'âge (3 à 6 ans : jeu, manipulation, phrases très courtes, pas de paroles de comptine inventées) et repères EPS d'après les fiches de séance du guide.

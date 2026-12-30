@@ -216,3 +216,5 @@ Depuis le 29/12/2026 : le super-administrateur nomme un ambassadeur (admin → A
 
 ## Mali, Sénégal, Cameroun, Togo, Niger
 Depuis le 29/12/2026, comme au Bénin et au Gabon : chaque pays a son bouton (avec son drapeau) à l'inscription, son lien (`?pays=ml`, `sn`, `cm`, `tg`, `ne`), ses numéros WhatsApp et l'en-tête de sa République sur les fiches. Test : `tests/57-pays.js`.
+
+- Préscolaire : la fiche de préparation a aussi le bouton « Remplir avec l'aide de l'IA » (abonnés, mêmes 5 propositions par jour).

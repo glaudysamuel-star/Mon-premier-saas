@@ -266,3 +266,5 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 4. Sur un 2ᵉ compte Google dont l'essai est fini : aperçu avec filigrane, pas de bouton Imprimer.
 5. Dans l'admin, sur le téléphone : Vue d'ensemble, Utilisateurs, Paiements s'affichent en cartes lisibles.
 6. Quand l'occasion se présente : un vrai paiement Orange Money ou MTN, puis vérifier « payée » dans Paiements.
+
+- `32-ia.js` : aussi le préscolaire (modèle refusé hors PS/MS/GS, bouton sur la fiche de préparation, habiletés et situation du programme envoyées et gardées, déroulement rempli, compteur commun).

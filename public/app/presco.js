@@ -16,7 +16,7 @@ const PR_DOMAINES = [
 ];
 const PR_NIVEAUX = [["A", "Acquis"], ["EC", "En cours"], ["NA", "Non acquis"]];
 const PR_ETAPES = ["Mise en situation", "Activité principale", "Évaluation"];
-const PR_MAX = 150, PR_ETAPES_MAX = 6;
+const PR_MAX = 150, PR_ETAPES_MAX = 10;
 const PR_LIM = { activite: 150, theme: 120, objectif: 400, materiel: 300, duree: 30, etape: 80, maitre: 1200, enfants: 1200, appr: 400 };
 const TRIMESTRES = [1, 2, 3];
 
@@ -217,10 +217,12 @@ function renderPrepa(id, fid) {
     <h2 class="part">Situation</h2>
     <section class="card">${champ("situation", "Situation d’apprentissage", "Les élèves de la classe…", 5)}</section>
     <h2 class="part">Déroulement</h2>
+    <section class="card" id="prIA" hidden></section>
     <div id="prEtapes">${etapes()}</div>
     <button class="btn btn-ghost btn-block" id="prAjout" type="button">${ic("plus")} Ajouter une étape</button>
     <div class="row-actions" style="margin-top:16px"><a class="btn btn-accent" href="#/classe/${id}/prepa/${fid}/fiche">${ic("print")} Fiche à imprimer</a>
       <button class="btn btn-text" id="prSuppr" type="button">Supprimer la fiche</button></div>`);
+  if (!(typeof estBf === "function" && estBf())) prIA(id, fid, d, fiche, save);
   const lierChamps = () => view.querySelectorAll("[data-k]").forEach((el) => el.oninput = () => save((x) => { x[el.dataset.k] = el.value.slice(0, PR_LIM[el.dataset.k] || 20); }));
   lierChamps();
   const remplirLecons = () => {
@@ -269,6 +271,56 @@ function renderPrepa(id, fid) {
   };
   $("#prSuppr").onclick = () => { if (!confirm("Supprimer cette fiche de préparation ?")) return;
     update(id, (dd) => { dd.presco.prepas = prepasDe(dd).filter((x) => x.id !== fid); }); location.hash = `#/classe/${id}/prepas`; };
+}
+
+// ---------- Aide par l'IA (même route, même interrupteur et mêmes 5 propositions par jour que les fiches de leçon du primaire) ----------
+// Le serveur décide de tout (en service, abonné, propositions restantes). Les habiletés et la situation du programme sont envoyées :
+// l'IA les reprend et rédige le déroulement (et le matériel si la fiche n'en a pas). Rien n'est gardé sans que l'enseignant le voie.
+let prIAMsg = "";
+async function prIA(id, fid, d, fiche, save) {
+  const zone = $("#prIA"); if (!zone || !navigator.onLine) return;
+  let etat; try { etat = await api("/api/ia/lecon"); } catch { return; }
+  if (!etat.actif || !document.body.contains(zone)) return;
+  zone.hidden = false;
+  if (!etat.abonne) {
+    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : Fichéo peut écrire le déroulement de cette fiche d’après la leçon du programme. ${etat.formuleLecons ? `Compris dans la formule « Fiches de leçon + IA ». <a href="#/abonnement/lecons">Voir la formule</a>` : `Réservé aux abonnés. <a href="#/abonnement">Voir les formules</a>`}</p>`;
+    return;
+  }
+  const dessiner = (reste, msg = "", ok = false) => {
+    zone.innerHTML = `<button type="button" class="btn btn-primary btn-block" id="prIABtn"${reste > 0 ? "" : " disabled"}>${ic("bulb")} Remplir avec l’aide de l’IA</button>
+      <p class="small muted" style="margin-top:8px" id="prIAInfo">${reste > 0 ? `D’après la leçon, les habiletés du programme, la séance et la durée. Encore ${reste} proposition${reste > 1 ? "s" : ""} aujourd’hui.` : "Vous avez utilisé vos propositions d’aujourd’hui. Revenez demain."}</p>
+      ${msg ? `<div class="alert ${ok ? "alert-info" : "alert-error"}" id="prIAMsg" style="margin-top:8px">${msg}</div>` : ""}`;
+    const b = $("#prIABtn"); if (b) b.onclick = () => lancer(reste);
+  };
+  const lancer = async (reste) => {
+    const x = fiche();
+    if (!x.lecon || x.lecon.trim().length < 3) { toast("Choisissez d’abord la leçon du programme."); ($("#prLecon:not([hidden])") || view.querySelector('[data-k="lecon"]')).focus(); return; }
+    if (!navigator.onLine) { toast("Pas de connexion internet. Réessayez quand vous êtes connecté."); return; }
+    if ((x.etapes || []).some((e) => (e.maitre || "").trim() || (e.enfants || "").trim()) && !confirm("L’IA va remplacer le déroulement déjà écrit. Continuer ?")) return;
+    const b = $("#prIABtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
+    $("#prIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
+    const habs = (x.habiletes || []).filter((h) => h[0] || h[1]).map((h) => `${h[0]} : ${String(h[1] || "").replace(/\n/g, " ; ")}`);
+    try {
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ modele: "presco", niveau: d.niveau, discipline: x.discipline, theme: x.theme || "", lecon: x.lecon,
+        seance: x.seance || "", materiel: x.materiel || "", documentation: x.documentation || PR_DOC, duree: x.duree || "", habiletes: habs, situation: x.situation || "" }) });
+      if (!document.body.contains(zone)) return;
+      save((y) => {
+        if (!(y.habiletes || []).some((h) => h[0] || h[1])) y.habiletes = r.fiche.habiletes.map((h) => [h.h, h.c]);
+        if (!(y.situation || "").trim()) y.situation = r.fiche.situation;
+        if (!(y.materiel || "").trim() && r.fiche.materiel) y.materiel = r.fiche.materiel;
+        y.etapes = r.fiche.deroulement.slice(0, PR_ETAPES_MAX).map((e) => ({ etape: e.phase, maitre: e.ens, strategie: e.strat, enfants: e.elev }));
+      });
+      prIAMsg = `${r.restantes}|Proposition de l’IA : relisez-la et corrigez-la avant d’imprimer. Vous restez l’auteur de votre fiche.`;
+      renderPrepa(id, fid);
+    } catch (e) {
+      if (!document.body.contains(zone)) return;
+      const dd = e.data || {};
+      dessiner(typeof dd.restantes === "number" ? dd.restantes : reste, esc(e.status ? e.message : "Pas de connexion internet. Réessayez quand vous êtes connecté.")
+        + (e.status >= 500 ? ` <a href="${waLien("Bonjour Fichéo, l’aide par l’IA ne marche pas sur ma fiche de préparation du préscolaire.")}" target="_blank" rel="noopener">Écrire sur WhatsApp</a>` : ""));
+    }
+  };
+  if (prIAMsg) { const [n, m] = prIAMsg.split("|"); prIAMsg = ""; dessiner(Number(n), m, true); $("#prIAMsg").scrollIntoView({ block: "center" }); }
+  else dessiner(etat.restantes);
 }
 
 // Ancien modèle (fiches créées avant le 30/12/2026, avec un « domaine ») : toujours modifiable et imprimable.
