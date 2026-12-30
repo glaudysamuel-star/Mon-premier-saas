@@ -352,13 +352,15 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
   try { etat = await api("/api/ia/lecon"); } catch { return; }
   if (!etat.actif || !document.body.contains(zone)) return;
   zone.hidden = false;
-  if (!etat.abonne) {
+  const essai = !etat.abonne && etat.essai;
+  if (!etat.abonne && !(essai && etat.essaiRestantes > 0)) {
+    if (essai) { zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : vous avez utilisé vos ${etat.essaiTotal} essais gratuits. Abonnez-vous pour continuer à remplir vos fiches avec l’IA. <a href="#/abonnement${etat.formuleLecons ? "/lecons" : ""}">Voir les formules</a></p>`; return; }
     zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : Fichéo peut proposer les habiletés, la situation et le déroulement de cette fiche. ${etat.formuleLecons ? `Compris dans la formule « Fiches de leçon + IA ». <a href="#/abonnement/lecons">Voir la formule</a>` : `Réservé aux abonnés. <a href="#/abonnement">Voir les formules</a>`}</p>`;
     return;
   }
   const dessiner = (reste, msg = "", ok = false) => {
     zone.innerHTML = `<button type="button" class="btn btn-primary btn-block" id="lcIABtn"${reste > 0 ? "" : " disabled"}>${ic("bulb")} Remplir avec l’aide de l’IA</button>
-      <p class="small muted" style="margin-top:8px" id="lcIAInfo">${reste > 0 ? `${modele === "pnapas" ? "D’après la séquence et la durée." : "D’après la leçon, la séance et la durée."} Encore ${reste} proposition${reste > 1 ? "s" : ""} aujourd’hui.` : "Vous avez utilisé vos propositions d’aujourd’hui. Revenez demain."}</p>
+      <p class="small muted" style="margin-top:8px" id="lcIAInfo">${reste > 0 ? `${modele === "pnapas" ? "D’après la séquence et la durée." : "D’après la leçon, la séance et la durée."} ${essai ? `Essai gratuit : il vous reste ${reste} essai${reste > 1 ? "s" : ""} de l’IA.` : `Encore ${reste} proposition${reste > 1 ? "s" : ""} aujourd’hui.`}` : essai ? "Vous avez utilisé vos essais gratuits de l’IA. Abonnez-vous pour continuer." : "Vous avez utilisé vos propositions d’aujourd’hui. Revenez demain."}</p>
       ${msg ? `<div class="alert ${ok ? "alert-info" : "alert-error"}" id="lcIAMsg" style="margin-top:8px">${msg}</div>` : ""}`;
     const b = $("#lcIABtn"); if (b) b.onclick = () => lancer(reste);
   };

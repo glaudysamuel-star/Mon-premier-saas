@@ -905,3 +905,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Demande du propriétaire : bouton « Remplir avec l'aide de l'IA » sur la fiche de préparation du préscolaire. Même route (`/api/ia/lecon`, `modele: "presco"`), même interrupteur, mêmes droits (abonnés) et mêmes 5 propositions par jour au total que les fiches du primaire.
 - L'application envoie les habiletés, contenus et situation du programme officiel : l'IA les reprend et rédige surtout le déroulement en 4 colonnes (et le matériel s'il manque). Ce que l'enseignant a déjà rempli (habiletés, situation, matériel) est gardé ; seul le déroulement est remplacé, après confirmation.
 - Consignes propres à l'âge (3 à 6 ans : jeu, manipulation, phrases très courtes, pas de paroles de comptine inventées) et repères EPS d'après les fiches de séance du guide.
+
+## Aide par l'IA pendant l'essai gratuit (30/12/2026)
+- Le propriétaire veut que les enseignants en essai goûtent l'IA avant de s'abonner, et m'a laissé choisir : **3 propositions pour tout l'essai de 14 jours** (`IA_ESSAI`, `src/ia.js`), fiches du primaire et du préscolaire confondues, comptées par le serveur sur toutes les propositions du compte (pas par jour). Assez pour voir le gain de temps, pas assez pour s'en passer ; une par jour en aurait donné jusqu'à 14.
+- Le bouton affiche « Essai gratuit : il vous reste N essais de l'IA » ; une fois les 3 utilisés, il est grisé puis remplacé par « Abonnez-vous pour continuer » avec le lien vers les formules. Essai terminé : réservé aux abonnés, comme avant.

@@ -8,6 +8,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 export const IA_MODELE = "claude-haiku-5-5";
 export const IA_PAR_JOUR = 5; // fiches générées au plus par enseignant et par jour (choix du propriétaire)
+export const IA_ESSAI = 3; // propositions pour tout l'essai gratuit de 14 jours (choix du propriétaire, 30/12/2026 : goûter l'IA avant de s'abonner)
 export const IA_NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
 // Au CP et au CE, le français et les mathématiques suivent le PNAPAS : l'IA y rédige une « fiche pratique » PNAPAS
 // (étapes « Je fais / Nous faisons / Tu fais », séances types de chaque discipline), d'après les fiches fournies par le propriétaire.

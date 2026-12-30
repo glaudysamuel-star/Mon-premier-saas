@@ -168,3 +168,4 @@
 - [ ] Phase 2 : bulletin du parent, interrupteur du directeur pour toute l’école, message WhatsApp au parent quand une évaluation est publiée
 
 - [x] Préscolaire : aide par l'IA sur la fiche de préparation (30/12/2026).
+- [x] Essai gratuit : 3 propositions de l'aide IA pour tout l'essai (30/12/2026).

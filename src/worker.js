@@ -17,7 +17,7 @@ import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPo
 import { PROFILS, TYPES_ECOLE, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
-import { IA_PAR_JOUR, IA_MODELE, lireDemande, genererLecon, ErreurIA, LISTE_PAR_JOUR, lireImage, lireListePhoto } from "./ia.js";
+import { IA_PAR_JOUR, IA_ESSAI, IA_MODELE, lireDemande, genererLecon, ErreurIA, LISTE_PAR_JOUR, lireImage, lireListePhoto } from "./ia.js";
 import { schemaPhotos, routePhotos, opsSuppressionPhotos, opSuppressionPhotosClasse, nettoyerPhotos, photosPourExport } from "./photos.js";
 import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR, numerosWaExclus, empreinteWa } from "./wa-bot.js";
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
@@ -794,7 +794,8 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/ia/lecon" && method === "POST") {
     const etat = await etatIA(env, user);
     if (!etat.actif) return json({ error: "L'aide par l'IA n'est pas disponible pour le moment. Remplissez la fiche vous-même ou réessayez plus tard.", ...etat }, 503);
-    if (!etat.abonne) return json({ error: etat.formuleLecons ? "L'aide par l'IA fait partie de la formule « Fiches de leçon + IA »." : "L'aide par l'IA est réservée aux abonnés (année scolaire).", ...etat }, 403);
+    if (!etat.abonne && etat.essai && etat.essaiRestantes <= 0) return json({ error: `Vous avez utilisé vos ${IA_ESSAI} essais gratuits de l'aide par l'IA. Abonnez-vous pour continuer.`, ...etat }, 403);
+    if (!etat.abonne && !etat.essai) return json({ error: etat.formuleLecons ? "L'aide par l'IA fait partie de la formule « Fiches de leçon + IA »." : "L'aide par l'IA est réservée aux abonnés (année scolaire).", ...etat }, 403);
     if (etat.restantes <= 0) return json({ error: `Vous avez utilisé vos ${IA_PAR_JOUR} propositions d'aujourd'hui. Revenez demain.`, ...etat }, 429);
     if (!(await limite(env, "ia:" + user.id, 10, 3600_000))) return tropDeTentatives();
     const { erreur, demande } = lireDemande(await req.json().catch(() => ({})));
@@ -1338,7 +1339,13 @@ async function etatIA(env, user) {
   const abonne = await droitIA(env, user, vueAcces(user, now), now);
   const formuleLecons = now >= (await basculeLecons(env));
   const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND jour = ? AND discipline <> 'liste'`).bind(user.id, jourIA()).first()).n;
-  return { actif, abonne, formuleLecons, restantes: Math.max(0, IA_PAR_JOUR - n), parJour: IA_PAR_JOUR };
+  const restantes = Math.max(0, IA_PAR_JOUR - n);
+  // Essai gratuit (choix du propriétaire, 30/12/2026) : IA_ESSAI propositions pour tout l'essai, comptées par le serveur
+  const essai = !abonne && !user.suspendu && vueAcces(user, now).statut === "essai";
+  if (!essai) return { actif, abonne, formuleLecons, restantes, parJour: IA_PAR_JOUR };
+  const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND discipline <> 'liste'`).bind(user.id).first()).n;
+  const essaiRestantes = Math.max(0, IA_ESSAI - total);
+  return { actif, abonne, formuleLecons, essai: true, essaiRestantes, essaiTotal: IA_ESSAI, restantes: Math.min(restantes, essaiRestantes), parJour: IA_PAR_JOUR };
 }
 
 // Assistant de support : en service (même interrupteur et même clé que l'aide pour les fiches de leçon), questions restantes aujourd'hui

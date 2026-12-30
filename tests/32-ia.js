@@ -16,6 +16,7 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     remiseAZero();
     sql("DELETE FROM ia_generations"); sql("DELETE FROM reglages WHERE cle LIKE 'ia.%'");
     const A = await session(1), S = await session(2);
+    remiseAZero(); // (base neuve : les comptes viennent d'être créés, on leur donne un profil et un essai)
 
     section("Hors service tant que la clé n'est pas enregistrée");
     let r = await appel(S, "/api/ia/lecon");
@@ -38,10 +39,17 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     ok(sql("SELECT detail FROM journal_admin WHERE action = 'ia:reglages' ORDER BY id DESC LIMIT 1").every((x) => !x.detail.includes(CLE)), "journal de l'admin sans la clé");
 
     section("Abonnés seulement");
+    sql(`UPDATE users SET essai_fin = ${Date.now() + 3 * J} WHERE id = 'dev:2'`); // (base neuve : le compte vient d'être créé)
     r = await appel(S, "/api/ia/lecon");
-    ok(r.j.actif === true && r.j.abonne === false, "essai gratuit : pas abonné");
+    ok(r.j.actif === true && r.j.abonne === false && r.j.essai === true && r.j.essaiRestantes === 3 && r.j.restantes === 3, "essai gratuit : 3 essais de l'IA pour tout l'essai");
+    const jours = ["2026-01-01", "2026-01-02", "2026-01-03"]; // 3 propositions déjà faites, d'autres jours
+    for (const j of jours) sql(`INSERT INTO ia_generations (user_id, jour, discipline, jetons_entree, jetons_sortie, cree_le) VALUES ('dev:2', '${j}', 'sciences', 1, 1, 1)`);
     r = await appel(S, "/api/ia/lecon", "POST", demande());
-    ok(r.s === 403 && /abonnés/.test(r.j.error), "essai gratuit : refusé, réservé aux abonnés");
+    ok(r.s === 403 && /3 essais gratuits/.test(r.j.error) && r.j.essaiRestantes === 0, "essai gratuit : après 3 essais (même d'autres jours), refusé avec « abonnez-vous »");
+    sql("DELETE FROM ia_generations");
+    sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:2'`);
+    r = await appel(S, "/api/ia/lecon", "POST", demande());
+    ok(r.s === 403 && /abonnés/.test(r.j.error) && !r.j.essai, "essai terminé : refusé, réservé aux abonnés");
     sql(`UPDATE users SET abonne_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:2'`);
 
     section("Demande vérifiée par le serveur");
@@ -129,7 +137,8 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     const prepa = { id: fp, creeLe: Date.now(), date: "2026-12-30", discipline: "aec", theme: "ARTS PLASTIQUES", lecon: "MODELAGE", seance: "Séance 1/3 : les boules",
       materiel: "", documentation: "", duree: "20 min", habiletes: [["Identifier", "la pâte à modeler"], ["Réaliser", "des boules"]], situation: "Les élèves de la GS préparent la fête.", etapes: [{ etape: "", maitre: "", strategie: "", enfants: "" }] };
     await appel(S, `/api/classes/${idp}`, "PUT", { data: { classe: "GS A", niveau: "GS", annee: "2026-2027", ecole: "EPP Les Flamboyants", eleves: [], presco: { prepas: [prepa] } }, updatedAt: Date.now() });
-    await p.goto(`${B}/app/#/classe/${idp}`); await p.goto(`${B}/app/#/classe/${idp}/prepa/${fp}`); await p.waitForSelector("#prIABtn", { timeout: 10000 }).catch(() => {});
+    await p.goto(`${B}/app/#/`); await p.reload(); await p.waitForSelector(`a[href="#/classe/${idp}"]`, { timeout: 10000 }).catch(() => {});
+    await p.goto(`${B}/app/#/classe/${idp}/prepa/${fp}`); await p.waitForSelector("#prIABtn", { timeout: 10000 }).catch(() => {});
     ok(await p.isVisible("#prIABtn") && /Encore 4 propositions/.test(await p.textContent("#prIAInfo")), "préscolaire : bouton de l'IA, même compteur (encore 4)");
     await p.click("#prIABtn");
     await p.waitForSelector("#prIAMsg", { timeout: 15000 }).catch(() => {});
@@ -143,6 +152,15 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     ok(sql(`SELECT discipline FROM ia_generations WHERE discipline = 'ps-aec'`).length === 1, "proposition notée (préscolaire, AEC)");
     ok(p.erreurs.length === 0, "aucune erreur JavaScript" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
     sql("UPDATE users SET abonne_jusqua = NULL WHERE id = 'dev:2'");
+    sql(`UPDATE users SET essai_fin = ${Date.now() + 3 * J} WHERE id = 'dev:2'`); // essai : 2 propositions déjà faites, il reste 1 essai
+    await p.goto(`${B}/app/#/classe/${id}`); await p.goto(`${B}/app/#/classe/${id}/lecon/${lid}`); await p.waitForSelector("#lcIABtn", { timeout: 10000 }).catch(() => {});
+    ok(await p.isVisible("#lcIABtn") && /il vous reste 1 essai de l’IA/.test(await p.textContent("#lcIAInfo")), "essai gratuit : bouton, « il vous reste 1 essai »");
+    p.once("dialog", (dl) => dl.accept());
+    await p.click("#lcIABtn"); await p.waitForSelector("#lcIAMsg", { timeout: 15000 }).catch(() => {});
+    ok(/Abonnez-vous/.test(await p.textContent("#lcIAInfo")) && await p.isDisabled("#lcIABtn"), "dernier essai utilisé : bouton grisé, « abonnez-vous »");
+    await p.goto(`${B}/app/#/classe/${idp}`); await p.goto(`${B}/app/#/classe/${idp}/prepa/${fp}`); await p.waitForSelector("#prIA:not([hidden])", { timeout: 10000 }).catch(() => {});
+    ok(!(await p.$("#prIABtn")) && /3 essais gratuits/.test(await p.textContent("#prIA")) && await p.$('#prIA a[href^="#/abonnement"]'), "préscolaire, essais épuisés : lien vers les formules");
+    sql(`UPDATE users SET essai_fin = ${Date.now() - J} WHERE id = 'dev:2'`);
     await p.goto(`${B}/app/#/classe/${id}`); await p.goto(`${B}/app/#/classe/${id}/lecon/${lid}`);
     await p.waitForSelector("#lcIA:not([hidden])", { timeout: 10000 }).catch(() => {});
     ok(!(await p.$("#lcIABtn")) && await p.$('#lcIA a[href="#/abonnement"]'), "non abonné : pas de bouton, lien vers les formules");
@@ -155,7 +173,7 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     await pa.goto(`${B}/admin/#/reglages`); await pa.waitForSelector("#fIA", { timeout: 10000 }).catch(() => {});
     ok(/sk-ant-••••WXYZ/.test(await pa.getAttribute('#fIA [name="cle"]', "placeholder") || "") && !(await pa.content()).includes(CLE), "carte « Aide par l'IA » : clé masquée");
   } finally {
-    sql("DELETE FROM ia_generations"); sql("DELETE FROM reglages WHERE cle LIKE 'ia.%'"); sql("UPDATE users SET abonne_jusqua = NULL, suspendu = 0 WHERE id = 'dev:2'");
+    sql("DELETE FROM ia_generations"); sql("DELETE FROM reglages WHERE cle LIKE 'ia.%'"); sql(`UPDATE users SET abonne_jusqua = NULL, suspendu = 0, essai_fin = ${Date.now() + 3 * J} WHERE id = 'dev:2'`);
     await nav.close();
     fin();
   }

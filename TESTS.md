@@ -268,3 +268,4 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 6. Quand l'occasion se présente : un vrai paiement Orange Money ou MTN, puis vérifier « payée » dans Paiements.
 
 - `32-ia.js` : aussi le préscolaire (modèle refusé hors PS/MS/GS, bouton sur la fiche de préparation, habiletés et situation du programme envoyées et gardées, déroulement rempli, compteur commun).
+- `32-ia.js` : essai gratuit (3 essais pour tout l'essai, refus après 3 même d'autres jours, bouton « il vous reste 1 essai », lien vers les formules ensuite) ; remise à zéro refaite après la création des comptes (base neuve).
