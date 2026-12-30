@@ -24,6 +24,7 @@ import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.j
 import { schemaParents, routesParents } from "./parents.js";
 import { schemaFacebook, routesFacebook } from "./facebook.js";
 import { schemaDemos, routesDemos } from "./demos.js";
+import { schemaInstallation, routeAppareil, routesInstallation } from "./installation.js";
 import { schemaAmbassadeurs, routesAmbassadeurs, estAmbassadeur } from "./ambassadeurs.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
@@ -48,6 +49,7 @@ async function ensureSchema(db) {
     ...schemaParents(db),
     ...schemaFacebook(db),
     ...schemaDemos(db),
+    ...schemaInstallation(db),
     ...schemaAmbassadeurs(db),
     db.prepare(`CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS impressions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, pendant TEXT NOT NULL, cree_le INTEGER NOT NULL)`),
@@ -706,6 +708,9 @@ async function handleApi(req, env, ctx) {
       groupeExiste: !!r["general.communaute"], abonne, jusqua: abonne ? fin : null });
   }
 
+  // Application installée ou ouverte dans le navigateur (src/installation.js)
+  if (path === "/api/me/appareil" && method === "POST") return routeAppareil({ req, env, user, json, limite, tropDeTentatives });
+
   // Mon compte : modifier son nom et son numéro WhatsApp
   if (path === "/api/me/profil" && method === "POST") {
     if (!(await limite(env, "profil:" + user.id, 20, 600_000))) return tropDeTentatives();
@@ -1219,6 +1224,8 @@ async function handleApi(req, env, ctx) {
 
     const dm = await routesDemos({ env, user, path, method, json, journal, estSuperAdmin });
     if (dm) return dm;
+    const ri = await routesInstallation({ env, path, method, json, lireReglages });
+    if (ri) return ri;
     const r = await routesAdmin({ req, env, user, path, method, url, json, journal, vueAcces, estSuperAdmin, normaliserWhatsapp });
     if (r) return r;
     return json({ error: "Introuvable." }, 404);

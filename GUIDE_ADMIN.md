@@ -261,3 +261,10 @@ Onglet **« Comptes démo »** (super-administrateur seulement) : un compte d'es
 Les comptes démo ont l'accès complet, aucun numéro WhatsApp (aucun message ne part) et ne comptent pas dans les statistiques. Ce que vous y créez (classes, élèves) reste pour la prochaine fois.
 
 Statistiques : la carte **« Par pays »** donne, pour les 9 pays, les inscrits, abonnés, comptes en essai, nouveaux de la semaine et venus en 24 h.
+
+## Installation (onglet « Installation »)
+Depuis le 30/12/2026, Fichéo note chaque jour si l'enseignant l'ouvre comme application installée ou dans le navigateur de son téléphone.
+L'onglet montre combien ont installé Fichéo, et la liste de ceux qui ne l'ont pas encore fait, avec un bouton **WhatsApp** qui ouvre un message tutoriel (Android ou iPhone) à son prénom. Les messages sont aussi prêts à copier en haut de la page.
+
+## Bandeau d'alerte
+Un bandeau rouge s'affiche en haut de l'admin quand l'aide par l'IA est coupée, quand la clé Anthropic manque, ou quand l'IA a échoué au moins 3 fois en 24 heures. Le lien **Corriger** mène au bon réglage.

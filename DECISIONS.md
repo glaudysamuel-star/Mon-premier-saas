@@ -932,3 +932,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Une classe sans matières reçoit d'office celles de Côte d'Ivoire pour son niveau (mêmes notes maximales, moyenne sur 10 du CP au CE, sur 20 au CM). Les compositions s'ouvrent tout de suite ; « Mes matières » permet de renommer, de retirer, d'ajouter une matière et de changer une note maximale.
 - Pas de liste propre à chaque pays : aucune liste officielle et à jour des matières du primaire n'a été trouvée (Sénégal, Mali, Burkina…). À faire dès qu'un enseignant envoie la photo d'un bulletin ou d'une fiche de composition de son pays.
 - Carte « Écrivez à Fichéo » (30/12/2026, demande du propriétaire) : hors Côte d'Ivoire, en bas de Notes et moyennes, un bouton WhatsApp invite à envoyer la photo d'une fiche, le nom de ses matières ou toute idée.
+
+## Installation sur le téléphone et alertes de l'admin (30/12/2026)
+- Demande du propriétaire : certains enseignants n'ont pas réussi à installer Fichéo et ne retrouvent plus comment faire. Avant, rien n'était mesuré.
+- L'application (public/app/installation.js) signale une fois par jour et par appareil « installée » ou « navigateur » et le système (android, ios, ordinateur) : table `appareils`, route `POST /api/me/appareil`. Rien d'autre (ni modèle, ni adresse IP). « Installé » reste acquis une fois vu.
+- Admin → « Installation » : chiffres (installés, pas installés sur téléphone, ordinateur seulement, pas encore vus), liste des enseignants qui ouvrent Fichéo dans le navigateur de leur téléphone, message tutoriel Android et iPhone prêt à copier, et bouton WhatsApp par enseignant (message avec son prénom et les gestes de son téléphone). Comptes démo et parents exclus.
+- Bandeau d'alerte en haut de chaque page de l'admin (`GET /api/admin/alertes`) : aide par l'IA coupée, clé Anthropic absente, ou au moins 3 erreurs de l'IA en 24 heures. Demande du propriétaire après qu'une enseignante a été renvoyée vers WhatsApp par le bouton « Aide ».
