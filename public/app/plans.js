@@ -182,11 +182,12 @@ function renderPlan(id, pid) {
     toast("Plan supprimé."); location.hash = `#/classe/${id}/plans`;
   };
   const pc = () => plansDe(c.data).find((x) => x.id === pid);
-  iaCarte("plan:" + pid, { quoi: "proposer les 8 séances de la semaine d’après l’objectif de la semaine", info: "D’après le niveau, l’objectif du mois et l’objectif de la semaine.",
-    demande: () => { const x = pc(); return (x.objSemaine || "").trim().length < 3 ? { erreur: "Écrivez d’abord l’objectif de la semaine." } : { modele: "plan", niveau: niveauPlan(x.niveau), objMensuel: x.objMensuel || "", objSemaine: x.objSemaine }; },
+  iaCarte("plan:" + pid, { quoi: "remplir tout votre plan de la semaine (objectifs et 8 séances)", info: "D’après le niveau et vos objectifs ; s’ils sont vides, l’IA les propose aussi.",
+    demande: () => { const x = pc(); return { modele: "plan", niveau: niveauPlan(x.niveau), semaine: x.semaine || "", mois: moisDe(x.du), objMensuel: x.objMensuel || "", objSemaine: x.objSemaine || "" }; },
     rempli: () => PLAN.jours.some((j) => (pc().jours[j.k] || []).some((s) => s.obj || s.act || s.strat || s.mat)),
     avertir: "L’IA va remplacer les séances déjà écrites (les commentaires sont gardés). Continuer ?",
-    appliquer: (f) => save((x) => { for (const j of PLAN.jours) x.jours[j.k] = f.jours[j.k].map((s, si) => ({ ...s, com: (x.jours[j.k][si] || {}).com || "" })); }),
+    appliquer: (f) => save((x) => { for (const j of PLAN.jours) x.jours[j.k] = f.jours[j.k].map((s, si) => ({ ...s, com: (x.jours[j.k][si] || {}).com || "" }));
+      if (!(x.objMensuel || "").trim() && f.objMensuel) x.objMensuel = f.objMensuel; if (!(x.objSemaine || "").trim() && f.objSemaine) x.objSemaine = f.objSemaine; }),
     redessiner: () => renderPlan(id, pid), wa: "Bonjour Fichéo, l’aide par l’IA ne marche pas sur mon plan de session." });
 }
 
@@ -242,31 +243,40 @@ function renderPlanFiche(id, pid) {
   if (!p) { location.hash = "#/"; return; }
   if (p.modele === "groupes") return renderPlanGroupesFiche(id, pid, c, p);
   document.body.classList.add("print-mode");
-  const cell = (t) => esc(t).replace(/\n/g, "<br>");
-  const lignes = PLAN.jours.map((j) => p.jours[j.k].map((s, si) => `<tr class="ps-row">${si === 0 ? `<td class="pj" rowspan="${PLAN.seances}">${j.label}</td>` : ""}${PLAN.champs.map((f) => `<td>${cell(s[f.k])}</td>`).join("")}</tr>`).join("")).join("");
+  document.head.insertAdjacentHTML("beforeend", `<style id="page-paysage">@page { size: A4 landscape; }</style>`);
+  // Demande du propriétaire (30/12/2026) : même présentation officielle en couleur que les plans par groupes de niveau
+  const cell = (t) => esc(t).replace(/\n/g, "<br>"), d = c.data, idt = identiteFiche(d);
+  const jourLignes = (j, k) => p.jours[j.k].map((s, si) => `<tr class="pg-l${k % 2 ? "" : " pg-teinte"}">
+      ${si === 0 ? `<td class="pg-j" rowspan="${PLAN.seances}"><b>${j.label.toUpperCase()}</b><br>${p.du ? dateFr(ajouterJours(p.du, j.n)) : "…../…../……."}</td>` : ""}
+      ${["obj", "act", "strat", "mat"].map((f) => `<td>${cell(s[f])}</td>`).join("")}<td class="pg-du">${esc(s.duree)}</td><td>${cell(s.com)}</td></tr>`).join("");
+  const entetes = `<colgroup><col style="width:8.5%"><col style="width:16%"><col style="width:22%"><col style="width:13%"><col style="width:13%"><col style="width:8%"><col style="width:19.5%"></colgroup>
+    <tr class="pg-cols"><th>DATE</th><th>OBJECTIFS</th><th>ACTIVITÉS</th><th>STRATÉGIE PÉDAGOGIQUE</th><th>MATÉRIEL</th><th>DURÉE</th><th>COMMENTAIRES / OBSERVATIONS</th></tr>`;
   setView(`<div class="no-print">
       <a href="#/classe/${id}/plan/${pid}" class="btn btn-text back">${ic("back")} Semaine ${esc(p.semaine || "?")}</a>
-      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">Plan de session hebdomadaire, A4 vertical.</p></div></div>
+      <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">Plan de session hebdomadaire, A4 paysage, 2 pages.</p></div></div>
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
-      <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>. Format A4, orientation portrait.</p>
+      <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>. Format A4, orientation paysage.</p>
     </div>
-    <div class="fiche-wrap"><div class="fiche plan-fiche" id="fiche">
-      <h1 class="ps-title">PLAN DE SESSION HEBDOMADAIRE</h1>
-      <table class="ps">
-        <colgroup><col style="width:13%"><col style="width:13%"><col style="width:12%"><col style="width:17%"><col style="width:12%"><col style="width:8%"><col style="width:25%"></colgroup>
-        <tr><td colspan="7" class="ps-head">
-          <div class="ps-sec">En-tête</div>
-          <p><b>Semaine :</b> n° ${esc(p.semaine)} du ${dateFr(p.du)} <span class="ps-au">au ${dateFr(p.au)}</span></p>
-          <p><b>Niveau :</b> ${esc(niveauPlan(p.niveau) || p.niveau)}</p>
-          <p><b>Objectif mensuel :</b> ${cell(p.objMensuel)}</p>
-          <p><b>Objectif de la semaine :</b> ${cell(p.objSemaine)}</p>
-        </td></tr>
-        <tr><td colspan="7" class="ps-sec">Déroulement</td></tr>
-        <tr class="ps-cols"><th>Date</th>${PLAN.champs.map((f) => `<th>${f.label}</th>`).join("")}</tr>
-        ${lignes}
-      </table>
+    <div class="fiche-wrap"><div class="fiche plan-g" id="fiche">
+      <div class="pg-page">
+        <div class="pg-haut">
+          <div class="pg-rep"><b>RÉPUBLIQUE DE CÔTE D’IVOIRE</b><i>Union – Discipline – Travail</i><span>MINISTÈRE DE L’ÉDUCATION NATIONALE,<br>DE L’ALPHABÉTISATION ET DE L’ENSEIGNEMENT TECHNIQUE</span></div>
+          <div class="pg-annee">ANNÉE SCOLAIRE<br><b>${esc(d.annee || "………-………")}</b></div>
+        </div>
+        <h1 class="pg-titre">PLAN DE SESSION HEBDOMADAIRE</h1>
+        <div class="pg-tete">
+          <div class="pg-infos"><p><b>MOIS :</b> ${esc(moisDe(p.du))}</p><p><b>SEMAINE ${esc(p.semaine || "…")} :</b> Du ${dateFr(p.du) || "……………"} Au ${dateFr(p.au) || "……………"}</p><p><b>NIVEAU :</b> ${esc(niveauPlan(p.niveau) || p.niveau || "")}</p><p><b>DRENA :</b> ${esc(idt.drena)}</p><p><b>IEP :</b> ${esc(idt.iepp)}</p><p><b>ÉCOLE :</b> ${esc(idt.ecole)}</p></div>
+          <table class="pg-obj"><tr><th>OBJECTIF DU MOIS</th><th>OBJECTIF DE LA SEMAINE</th></tr><tr><td>${cell(p.objMensuel)}</td><td>${cell(p.objSemaine)}</td></tr></table>
+        </div>
+        <table class="pg">${entetes}${PLAN.jours.slice(0, 2).map(jourLignes).join("")}</table>
+      </div>
+      <div class="pg-page">
+        <p class="pg-rappel">OBJECTIF DU MOIS : ${esc(p.objMensuel)} ; OBJECTIF DE LA SEMAINE : ${esc(p.objSemaine)}</p>
+        <table class="pg">${entetes}${PLAN.jours.slice(2).map(jourLignes).join("")}</table>
+      </div>
     </div></div>`);
   porteImpression("plan", `${id}:plan:${pid}`);
+  exigerIdentite(id);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }
@@ -335,11 +345,12 @@ function renderPlanGroupes(id, pid, c, p) {
     toast("Plan supprimé."); location.hash = `#/classe/${id}/plans`;
   };
   const pc = () => plansDe(c.data).find((x) => x.id === pid);
-  iaCarte("plan:" + pid, { quoi: "proposer les activités de la semaine pour chaque groupe de niveau", info: "D’après les noms et les objectifs des deux groupes de niveau.",
-    demande: () => { const x = pc(); return x.groupes.some((g) => (g.objSem || "").trim().length >= 3) ? { modele: "planG", discipline: x.discipline, niveau: niveauPlan(niveauClasse(c.data)), groupes: x.groupes } : { erreur: "Écrivez d’abord l’objectif de la semaine d’au moins un groupe." }; },
+  iaCarte("plan:" + pid, { quoi: "remplir tout votre plan par groupes de niveau (objectifs et activités)", info: "D’après les deux groupes de niveau ; si les objectifs sont vides, l’IA les propose aussi.",
+    demande: () => { const x = pc(); return { modele: "planG", discipline: x.discipline, niveau: niveauPlan(niveauClasse(c.data)), mois: x.mois || moisDe(x.du), groupes: x.groupes }; },
     rempli: () => PLAN_G.jours.some((j) => (pc().jours[j.k] || []).some((s) => s.obj || s.act || s.strat || s.mat)),
     avertir: "L’IA va remplacer les activités déjà écrites (les durées sont gardées). Continuer ?",
-    appliquer: (f) => save((x) => { for (const j of PLAN_G.jours) x.jours[j.k] = f.jours[j.k].map((s, si) => ({ ...s, duree: (x.jours[j.k][si] || {}).duree || (si ? "30 min" : "15 min") })); }),
+    appliquer: (f) => save((x) => { for (const j of PLAN_G.jours) x.jours[j.k] = f.jours[j.k].map((s, si) => ({ ...s, duree: (x.jours[j.k][si] || {}).duree || (si ? "30 min" : "15 min") }));
+      (f.groupes || []).forEach((g, i) => { const xg = x.groupes[i]; if (!xg) return; if (!(xg.objMois || "").trim() && g.objMois) xg.objMois = g.objMois; if (!(xg.objSem || "").trim() && g.objSem) xg.objSem = g.objSem; }); }),
     redessiner: () => renderPlan(id, pid), wa: "Bonjour Fichéo, l’aide par l’IA ne marche pas sur mon plan de session par groupes." });
 }
 
@@ -376,7 +387,7 @@ function renderPlanGroupesFiche(id, pid, c, p) {
         </div>
         <h1 class="pg-titre">PLAN DE SESSION EN ${def.titre}</h1>
         <div class="pg-tete">
-          <div class="pg-infos"><p><b>MOIS :</b> ${esc(p.mois)}</p><p><b>SEMAINE ${esc(p.semaine || "…")} :</b> Du ${dateFr(p.du) || "……………"} Au ${dateFr(p.au) || "……………"}</p><p><b>IEP :</b> ${esc(d.iepp || "")}</p><p><b>ÉCOLE :</b> ${esc(d.ecole || "")}</p></div>
+          <div class="pg-infos"><p><b>MOIS :</b> ${esc(p.mois)}</p><p><b>SEMAINE ${esc(p.semaine || "…")} :</b> Du ${dateFr(p.du) || "……………"} Au ${dateFr(p.au) || "……………"}</p><p><b>DRENA :</b> ${esc(identiteFiche(d).drena)}</p><p><b>IEP :</b> ${esc(identiteFiche(d).iepp)}</p><p><b>ÉCOLE :</b> ${esc(identiteFiche(d).ecole)}</p></div>
           <table class="pg-obj"><tr><th>GROUPE DE NIVEAU</th><th>OBJECTIFS DU MOIS</th><th>OBJECTIF DE LA SEMAINE</th></tr>
             ${p.groupes.map((g) => `<tr><td class="pg-gr">${esc(g.nom)}</td><td>${cell(g.objMois)}</td><td>${cell(g.objSem)}</td></tr>`).join("")}</table>
         </div>
@@ -388,6 +399,7 @@ function renderPlanGroupesFiche(id, pid, c, p) {
       </div>
     </div></div>`);
   porteImpression("plan", `${id}:plan:${pid}`);
+  exigerIdentite(id);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }

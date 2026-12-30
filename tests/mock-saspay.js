@@ -118,12 +118,12 @@ http.createServer(async (req, res) => {
     // Plan de session et fiche de réflexion (même route) : la forme dépend du modèle annoncé dans la demande
     const rendre = (o) => send(res, 200, { ...base, content: [{ type: "text", text: JSON.stringify(o) }], stop_reason: "end_turn" });
     if (/^Modèle : plan de session hebdomadaire/.test(msg))
-      return rendre({ jours: [1, 2, 3, 4].map((j) => ({ seances: [1, 2].map((si) => ({ objectif: `Compter jusqu'à 20 (jour ${j}, séance ${si})`, activites: "Comptage avec des bâtonnets.\nÉchanges.", strategie: "Travail en groupes", materiel: "Bâtonnets", duree: "30 min" })) })) });
+      return rendre({ objectif_mois: "Objectif du mois proposé", objectif_semaine: "Objectif de la semaine proposé", jours: [1, 2, 3, 4].map((j) => ({ seances: [1, 2].map((si) => ({ objectif: `Compter jusqu'à 20 (jour ${j}, séance ${si})`, activites: "Comptage avec des bâtonnets.\nÉchanges.", strategie: "Travail en groupes", materiel: "Bâtonnets", duree: "30 min" })) })) });
     if (/^Modèle : plan de session par groupes/.test(msg))
-      return rendre({ jours: [1, 2, 3].map((j) => ({ lignes: [0, 1, 2].map((li) => ({ objectif: `Lire des syllabes (jour ${j}, ligne ${li})`, activites: "Lecture de cartes-syllabes.", strategie: "En petits groupes", materiel: "Cartes" })) })) }); // 3 jours sur 4 : le serveur complète
+      return rendre({ groupes: [{ objectif_mois: "Mois proposé 1", objectif_semaine: "Semaine proposée 1" }, { objectif_mois: "Mois proposé 2", objectif_semaine: "Semaine proposée 2" }], jours: [1, 2, 3].map((j) => ({ lignes: [0, 1, 2].map((li) => ({ objectif: `Lire des syllabes (jour ${j}, ligne ${li})`, activites: "Lecture de cartes-syllabes.", strategie: "En petits groupes", materiel: "Cartes" })) })) }); // 3 jours sur 4 : le serveur complète
     if (/^Modèle : fiche de réflexion/.test(msg)) {
       const cles = [...msg.matchAll(/clé ([A-Za-z0-9_-]+)/g)].map((m) => m[1]);
-      return rendre({ rubriques: [...cles.map((cle) => ({ cle, aspects_positifs: "Inventé par l'IA", aspects_a_ameliorer: "Les élèves ont manqué de temps pour la recherche.", suggestions: "Donner un temps de recherche plus long et passer dans les rangs." })),
+      return rendre({ rubriques: [...cles.map((cle) => ({ cle, aspects_positifs: "Proposé par l'IA", aspects_a_ameliorer: "Les élèves ont manqué de temps pour la recherche.", suggestions: "Donner un temps de recherche plus long et passer dans les rangs." })),
         { cle: "inconnue", aspects_positifs: "x", aspects_a_ameliorer: "x", suggestions: "x" }] });
     }
     const fiche = {

@@ -94,7 +94,9 @@ const COMMUN_PLAN = `Règles :
 
 const SYSTEME_PLAN = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CE2 surtout) à remplir leur plan de session hebdomadaire du PNAPAS (Programme national d'amélioration des apprentissages scolaires). Le plan couvre une semaine : 4 jours (lundi, mardi, jeudi, vendredi), 2 séances par jour. Pour chaque séance : l'objectif (ce que les élèves sauront faire, un verbe à l'infinitif), les activités (ce que font l'enseignant et les élèves, en quelques consignes), la stratégie pédagogique (travail collectif, en groupes, individuel), le matériel et la durée (par exemple « 30 min »).
 
-À partir de l'objectif du mois et de l'objectif de la semaine donnés, propose une progression sur la semaine : on commence par découvrir et faire ensemble, on s'entraîne, puis on vérifie ce qui est acquis le vendredi (évaluation et remédiation). Adapte au niveau de la classe.
+Si l'objectif du mois ou l'objectif de la semaine n'est pas donné, propose-le toi-même (une phrase, adaptée au niveau et au mois de l'année ; en lecture et écriture au CP et au CE si rien d'autre n'est indiqué) et renvoie-le dans objectif_mois et objectif_semaine. S'il est donné, renvoie-le tel quel.
+
+À partir de ces objectifs, propose une progression complète sur la semaine (les 8 séances, aucune case vide) : on commence par découvrir et faire ensemble, on s'entraîne, puis on vérifie ce qui est acquis le vendredi (évaluation et remédiation). Adapte au niveau de la classe.
 
 ${COMMUN_PLAN}`;
 const SYSTEME_PLAN_G = `Tu aides des enseignants du primaire de Côte d'Ivoire à remplir leur plan de session hebdomadaire par groupes de niveau du PNAPAS (enseignement au bon niveau : les élèves sont regroupés d'après le test ASER, pas d'après leur classe). Le plan couvre 4 jours (lundi, mardi, jeudi, vendredi). Chaque jour a 3 lignes : 1) « Les 2 groupes de niveaux » : une activité commune courte (environ 15 min) avec toute la classe, par exemple chant, routine, jeu de lecture ou de calcul ; 2) le premier groupe de niveau ; 3) le second groupe de niveau (environ 30 min chacun). Pour chaque ligne : l'objectif (un verbe à l'infinitif), les activités menées (consignes courtes), les stratégies (travail collectif, en petits groupes, individuel) et le matériel.
@@ -104,31 +106,32 @@ En lecture, les groupes vont de « Débutant, lettre, mot » (reconnaître et li
 ${COMMUN_PLAN}`;
 const SYSTEME_REFLEXION = `Tu aides des enseignants du primaire de Côte d'Ivoire à rédiger leur fiche de réflexion hebdomadaire du PNAPAS : pour chaque rubrique (moment de la leçon ou pratique enseignante), trois colonnes : aspects positifs, aspects à améliorer, suggestions.
 
-L'enseignant a écrit ses notes, parfois en quelques mots. Pour chaque rubrique de la demande :
-1. Aspects positifs et aspects à améliorer : reformule ses notes en une ou deux phrases claires et correctes, à la première personne ou de façon neutre (« Les élèves ont bien participé à la manipulation. »). Garde exactement son sens : n'ajoute aucun fait, aucun chiffre, aucun élève, aucun événement qu'il n'a pas écrit. Si une colonne est vide dans la demande, laisse-la vide.
-2. Suggestions : si l'enseignant en a écrit, reformule-les ; sinon, et seulement si un aspect à améliorer est noté, propose une ou deux suggestions concrètes et réalistes pour la semaine suivante, en lien direct avec cet aspect (par exemple : faire manipuler chaque élève, poser la question « comment as-tu fait ? », lire individuellement à voix haute, corriger sur l'ardoise). Sinon, laisse vide.
+Remplis TOUTES les rubriques de la demande, les trois colonnes, sans laisser de case vide :
+1. Si l'enseignant a écrit des notes dans une case, reformule-les en une ou deux phrases claires et correctes, en gardant exactement leur sens.
+2. Si une case est vide, propose une observation courte, prudente et réaliste pour ce moment de la leçon, au niveau et dans la matière donnés, en t'appuyant sur le plan de la semaine s'il est donné (objectifs, activités). Formule-la de façon générale (« La plupart des élèves ont participé à la manipulation. », « Quelques élèves ont encore du mal à… ») : aucun nom d'élève, aucun chiffre, aucun événement précis.
+3. Suggestions : une ou deux actions concrètes pour la semaine suivante, en lien direct avec l'aspect à améliorer (faire manipuler chaque élève, poser la question « comment as-tu fait ? », lire à voix haute chacun son tour, travailler en petits groupes…).
 
-Règles : français simple ; phrases courtes ; tu n'inventes jamais ce qui s'est passé en classe. L'enseignant relira et corrigera ta proposition avant de l'imprimer.`;
+Règles : français simple ; phrases courtes ; l'enseignant relira, corrigera ce qui ne correspond pas à sa classe, puis imprimera.`;
 
 const L = { obj: 400, act: 900, strat: 120, mat: 300, duree: 30, rf: 700 };
 const AUTRES = {
   plan: {
     lire(b) {
-      const d = { modele: "plan", niveau: nivPlan(b.niveau), objMensuel: ligne(b.objMensuel, 400), objSemaine: ligne(b.objSemaine, 400) };
-      if (d.objSemaine.length < 3) return { erreur: "Écrivez d'abord l'objectif de la semaine." };
-      return { demande: d };
+      return { demande: { modele: "plan", niveau: nivPlan(b.niveau), semaine: ligne(b.semaine, 4), mois: ligne(b.mois, 12), objMensuel: ligne(b.objMensuel, 400), objSemaine: ligne(b.objSemaine, 400) } };
     },
     systeme: SYSTEME_PLAN,
-    schema: { type: "object", properties: { jours: tableau({ type: "object", properties: { seances: tableau(objet(["objectif", "activites", "strategie", "materiel", "duree"])) }, required: ["seances"], additionalProperties: false }) }, required: ["jours"], additionalProperties: false },
+    schema: { type: "object", properties: { objectif_mois: CHAMP, objectif_semaine: CHAMP, jours: tableau({ type: "object", properties: { seances: tableau(objet(["objectif", "activites", "strategie", "materiel", "duree"])) }, required: ["seances"], additionalProperties: false }) }, required: ["objectif_mois", "objectif_semaine", "jours"], additionalProperties: false },
     message: (d) => ["Modèle : plan de session hebdomadaire (4 jours, 2 séances par jour)", `Niveau : ${d.niveau || "non précisé"}`,
-      d.objMensuel ? `Objectif du mois : ${d.objMensuel}` : null, `Objectif de la semaine : ${d.objSemaine}`].filter(Boolean).join("\n"),
-    nettoyer(o) {
+      d.semaine ? `Semaine n° ${d.semaine}` : null, d.mois ? `Mois : ${d.mois}` : null,
+      `Objectif du mois : ${d.objMensuel || "(à proposer)"}`, `Objectif de la semaine : ${d.objSemaine || "(à proposer)"}`].filter(Boolean).join("\n"),
+    nettoyer(o, d) {
       const js = Array.isArray(o?.jours) ? o.jours : [];
       const jours = Object.fromEntries(JOURS_PLAN.map((k, i) => [k, [0, 1].map((si) => {
         const x = (Array.isArray(js[i]?.seances) ? js[i].seances : [])[si] || {};
         return { obj: texte(x.objectif, L.obj), act: texte(x.activites, L.act), strat: ligne(x.strategie, L.strat), mat: texte(x.materiel, L.mat), duree: ligne(x.duree, L.duree) };
       })]));
-      return Object.values(jours).flat().some((x) => x.obj || x.act) ? { jours } : null;
+      // Objectifs écrits par l'enseignant : gardés tels quels ; sinon ceux proposés par l'IA
+      return Object.values(jours).flat().some((x) => x.obj || x.act) ? { jours, objMensuel: d.objMensuel || ligne(o?.objectif_mois, 400), objSemaine: d.objSemaine || ligne(o?.objectif_semaine, 400) } : null;
     },
   },
   planG: {
@@ -136,41 +139,45 @@ const AUTRES = {
       const discipline = b.discipline === "maths" ? "maths" : "lecture";
       const groupes = (Array.isArray(b.groupes) ? b.groupes : []).slice(0, 2).map((g) => ({ nom: ligne(g?.nom, 80), objMois: ligne(g?.objMois, 400), objSem: ligne(g?.objSem, 400) }));
       if (groupes.length !== 2) return { erreur: "Il faut les deux groupes de niveau." };
-      if (!groupes.some((g) => g.objSem.length >= 3)) return { erreur: "Écrivez d'abord l'objectif de la semaine d'au moins un groupe." };
-      return { demande: { modele: "planG", discipline, niveau: nivPlan(b.niveau), groupes } };
+      return { demande: { modele: "planG", discipline, niveau: nivPlan(b.niveau), mois: ligne(b.mois, 12), groupes } };
     },
     systeme: SYSTEME_PLAN_G,
-    schema: { type: "object", properties: { jours: tableau({ type: "object", properties: { lignes: tableau(objet(["objectif", "activites", "strategie", "materiel"])) }, required: ["lignes"], additionalProperties: false }) }, required: ["jours"], additionalProperties: false },
+    schema: { type: "object", properties: { groupes: tableau(objet(["objectif_mois", "objectif_semaine"])), jours: tableau({ type: "object", properties: { lignes: tableau(objet(["objectif", "activites", "strategie", "materiel"])) }, required: ["lignes"], additionalProperties: false }) }, required: ["groupes", "jours"], additionalProperties: false },
     message: (d) => [`Modèle : plan de session par groupes de niveau, en ${d.discipline === "maths" ? "mathématiques" : "lecture"}`, `Classe : ${d.niveau || "non précisée"}`,
-      ...d.groupes.map((g, i) => `Groupe ${i + 1} : ${g.nom || "sans nom"} ; objectif du mois : ${g.objMois || "non précisé"} ; objectif de la semaine : ${g.objSem || "non précisé"}`)].join("\n"),
-    nettoyer(o) {
+      d.mois ? `Mois : ${d.mois}` : null,
+      ...d.groupes.map((g, i) => `Groupe ${i + 1} : ${g.nom || "sans nom"} ; objectif du mois : ${g.objMois || "(à proposer)"} ; objectif de la semaine : ${g.objSem || "(à proposer)"}`),
+      "Renvoie dans groupes, pour les 2 groupes dans l'ordre, l'objectif du mois et l'objectif de la semaine : ceux donnés tels quels, sinon ta proposition. Remplis toutes les lignes, sans case vide."].filter(Boolean).join("\n"),
+    nettoyer(o, d) {
       const js = Array.isArray(o?.jours) ? o.jours : [];
       const jours = Object.fromEntries(JOURS_PLAN.map((k, i) => [k, [0, 1, 2].map((si) => {
         const x = (Array.isArray(js[i]?.lignes) ? js[i].lignes : [])[si] || {};
         return { obj: texte(x.objectif, L.obj), act: texte(x.activites, L.act), strat: ligne(x.strategie, L.strat), mat: texte(x.materiel, L.mat) };
       })]));
-      return Object.values(jours).flat().some((x) => x.obj || x.act) ? { jours } : null;
+      const gs = Array.isArray(o?.groupes) ? o.groupes : [];
+      const groupes = d.groupes.map((g, i) => ({ objMois: g.objMois || ligne(gs[i]?.objectif_mois, 400), objSem: g.objSem || ligne(gs[i]?.objectif_semaine, 400) }));
+      return Object.values(jours).flat().some((x) => x.obj || x.act) ? { jours, groupes } : null;
     },
   },
   reflexion: {
     lire(b) {
       const rubriques = (Array.isArray(b.rubriques) ? b.rubriques : []).slice(0, 30)
         .map((r) => ({ k: String(r?.k || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64), label: ligne(r?.label, 160), pos: ligne(r?.pos, L.rf), ame: ligne(r?.ame, L.rf), sug: ligne(r?.sug, L.rf) }))
-        .filter((r) => r.k && (r.pos || r.ame || r.sug));
-      if (!rubriques.length) return { erreur: "Écrivez d'abord quelques mots dans au moins une rubrique : l'IA les met au propre et propose des suggestions." };
-      return { demande: { modele: "reflexion", niveau: nivPlan(b.niveau), matiere: ligne(b.matiere, 80), rubriques } };
+        .filter((r) => r.k && (r.label || r.pos || r.ame || r.sug));
+      if (!rubriques.length) return { erreur: "La fiche n'a aucune rubrique." };
+      return { demande: { modele: "reflexion", niveau: nivPlan(b.niveau), matiere: ligne(b.matiere, 80), semaine: ligne(b.semaine, 4), plan: texte(b.plan, 2000), rubriques } };
     },
     systeme: SYSTEME_REFLEXION,
     schema: { type: "object", properties: { rubriques: tableau(objet(["cle", "aspects_positifs", "aspects_a_ameliorer", "suggestions"])) }, required: ["rubriques"], additionalProperties: false },
     message: (d) => ["Modèle : fiche de réflexion hebdomadaire", `Niveau : ${d.niveau || "non précisé"}`, d.matiere ? `Matière : ${d.matiere}` : null,
+      d.semaine ? `Semaine n° ${d.semaine}` : null, d.plan ? `Plan de la semaine (écrit par l'enseignant) :\n${d.plan}` : null,
       "Rubriques (reprends la clé de chacune) :", ...d.rubriques.map((r) => `- clé ${r.k} — ${r.label || "rubrique"}\n  aspects positifs : ${r.pos || "(vide)"}\n  aspects à améliorer : ${r.ame || "(vide)"}\n  suggestions : ${r.sug || "(vide)"}`)].filter(Boolean).join("\n"),
     nettoyer(o, d) {
       const demandees = new Map(d.rubriques.map((r) => [r.k, r]));
       const rep = {};
       for (const x of Array.isArray(o?.rubriques) ? o.rubriques : []) {
         const r = demandees.get(String(x?.cle || "")); if (!r || rep[r.k]) continue;
-        // Une colonne vide chez l'enseignant reste vide (sauf les suggestions) : l'IA n'invente pas ce qui s'est passé
-        rep[r.k] = { pos: r.pos ? texte(x.aspects_positifs, L.rf) || r.pos : "", ame: r.ame ? texte(x.aspects_a_ameliorer, L.rf) || r.ame : "", sug: texte(x.suggestions, L.rf) || r.sug };
+        // Demande du propriétaire (30/12/2026) : toutes les cases remplies ; l'enseignant relit avant d'imprimer
+        rep[r.k] = { pos: texte(x.aspects_positifs, L.rf) || r.pos, ame: texte(x.aspects_a_ameliorer, L.rf) || r.ame, sug: texte(x.suggestions, L.rf) || r.sug };
       }
       return Object.keys(rep).length ? { rep } : null;
     },

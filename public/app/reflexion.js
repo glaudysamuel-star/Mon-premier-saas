@@ -223,12 +223,16 @@ function renderReflexion(id, rid) {
   };
   // Aide par l'IA : elle ne sait pas ce qui s'est passé en classe. Elle met au propre ce que le maître a écrit
   // et propose des suggestions là où il a noté un aspect à améliorer ; les rubriques vides restent vides.
-  iaCarte("reflexion:" + rid, { quoi: "mettre au propre vos notes et proposer des suggestions", info: "Écrivez d’abord quelques mots dans les rubriques : l’IA les met au propre et propose des suggestions.",
+  // Demande du propriétaire (30/12/2026) : l'IA remplit toute la fiche ; elle s'appuie sur les notes du maître et sur son plan de la semaine
+  iaCarte("reflexion:" + rid, { quoi: "remplir toute votre fiche de réflexion", info: "Toutes les rubriques, d’après vos notes et votre plan de session de la semaine. Relisez et corrigez ce qui ne correspond pas à votre classe.",
     demande: () => {
-      const x = fiche(), rubriques = lignesFiche(c.data, x).map((l) => ({ k: l.k, label: l.label, ...(x.rep[l.k] || {}) })).filter((l) => ligneRemplie(l));
-      return rubriques.length ? { modele: "reflexion", niveau: x.niveau || "", matiere: x.matiere || "", rubriques } : { erreur: "Écrivez d’abord quelques mots dans au moins une rubrique." };
+      const x = fiche(), rubriques = lignesFiche(c.data, x).map((l) => ({ k: l.k, label: l.label + (l.details ? ` (${l.details.join(", ")})` : ""), ...(x.rep[l.k] || {}) }));
+      const pl = plansDe(c.data).filter((p) => (x.du && p.du === x.du) || (x.semaine && p.semaine === x.semaine));
+      const plan = pl.map((p) => [p.objSemaine && `Objectif de la semaine : ${p.objSemaine}`, ...(p.groupes || []).map((g) => g.objSem && `${g.nom} : ${g.objSem}`),
+        ...Object.values(p.jours || {}).flat().map((s) => [s.obj, s.act].filter(Boolean).join(" : ")).filter(Boolean)].filter(Boolean).join("\n")).join("\n").slice(0, 2000);
+      return { modele: "reflexion", niveau: x.niveau || "", matiere: x.matiere || "", semaine: x.semaine || "", plan, rubriques };
     },
-    rempli: () => true, avertir: "L’IA va réécrire vos notes au propre et ajouter des suggestions. Continuer ?",
+    rempli: () => lignesFiche(c.data, fiche()).some((l) => ligneRemplie(fiche().rep[l.k])), avertir: "L’IA va remplir toute la fiche et mettre vos notes au propre. Continuer ?",
     appliquer: (f) => save((x) => { for (const [k, v] of Object.entries(f.rep || {})) x.rep[k] = { ...(x.rep[k] || {}), ...v }; }),
     redessiner: () => renderReflexion(id, rid), wa: "Bonjour Fichéo, l’aide par l’IA ne marche pas sur ma fiche de réflexion." });
 }

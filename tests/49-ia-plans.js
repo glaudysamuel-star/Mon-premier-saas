@@ -17,10 +17,8 @@ const vide = (n, duree) => Object.fromEntries(JOURS.map((j) => [j, Array.from({ 
     await appel(A, "/api/admin/ia", "POST", { cle: CLE, actif: true });
 
     section("Demandes vérifiées par le serveur");
-    let r = await appel(S, "/api/ia/lecon", "POST", { modele: "plan", niveau: "CE1", objSemaine: " " });
-    ok(r.s === 400 && /objectif de la semaine/.test(r.j.error), "plan sans objectif de la semaine : refusé");
-    r = await appel(S, "/api/ia/lecon", "POST", { modele: "reflexion", rubriques: [{ k: "routine", label: "Routine" }] });
-    ok(r.s === 400 && /quelques mots/.test(r.j.error), "fiche de réflexion sans notes : refusée (l'IA n'invente pas ce qui s'est passé)");
+    let r = await appel(S, "/api/ia/lecon", "POST", { modele: "reflexion", rubriques: [{ k: "", label: "" }] });
+    ok(r.s === 400, "fiche de réflexion sans rubrique : refusée");
     r = await appel(S, "/api/ia/lecon", "POST", { modele: "planG", discipline: "lecture", groupes: [{ nom: "A" }] });
     ok(r.s === 400, "plan par groupes sans les deux groupes : refusé");
     ok(sql("SELECT COUNT(*) AS n FROM ia_generations")[0].n === 0, "demandes refusées : aucun essai compté");
@@ -44,7 +42,12 @@ const vide = (n, duree) => Object.fromEntries(JOURS.map((j) => [j, Array.from({ 
     let x = cl.plans.find((y) => y.id === "pl1");
     ok(JOURS.every((j) => x.jours[j].length === 2 && x.jours[j].every((s) => /Compter/.test(s.obj) && s.duree === "30 min")) && /vendredi, séance 2|jour 4, séance 2/.test(x.jours.vendredi[1].obj),
       "8 séances remplies (4 jours × 2), dans l'ordre");
-    ok(x.jours.lundi[0].com === "Bien suivi" && x.objSemaine === "Compter jusqu'à 20", "commentaires et en-tête gardés");
+    ok(x.jours.lundi[0].com === "Bien suivi" && x.objSemaine === "Compter jusqu'à 20" && x.objMensuel === "Les nombres jusqu'à 100", "commentaires et objectifs écrits gardés");
+
+    section("Plan hebdomadaire imprimé : modèle officiel en couleur");
+    await p.goto(`${B}/app/#/classe/${id}/plan/pl1/fiche`); await p.waitForSelector("#fiche");
+    ok(!!(await p.$(".pg-haut")) && !!(await p.$(".pg-titre")) && /RÉPUBLIQUE DE CÔTE D’IVOIRE/.test(await p.textContent("#fiche")) && /COMMENTAIRES/.test(await p.textContent("#fiche")) && (await p.$$(".pg-teinte")).length > 0,
+      "en-tête officiel, titre encadré, lignes en couleur, colonne commentaires");
 
     section("Plan de session par groupes de niveau");
     await p.goto(`${B}/app/#/classe/${id}/plans`); await p.goto(`${B}/app/#/classe/${id}/plan/pg1`); await p.waitForSelector("#iaBtn", { timeout: 15000 }).catch(() => {});
@@ -55,6 +58,7 @@ const vide = (n, duree) => Object.fromEntries(JOURS.map((j) => [j, Array.from({ 
     ok(["lundi", "mardi", "jeudi"].every((j) => x.jours[j].length === 3 && x.jours[j].every((s) => /syllabes/.test(s.obj))) && x.jours.vendredi.every((s) => s.obj === ""),
       "3 lignes par jour remplies ; jour manquant dans la réponse : laissé vide");
     ok(x.jours.lundi[0].duree === "15 min" && x.jours.lundi[1].duree === "30 min", "durées gardées");
+    ok(x.groupes[0].objSem === "Lire des syllabes" && x.groupes[0].objMois === "Mois proposé 1" && x.groupes[1].objMois === "Mois proposé 2", "objectifs vides proposés par l'IA, objectifs écrits gardés");
     const envoi = (await (await fetch(require("./outils").M + "/__anthropic")).json()).at(-1);
     ok(/Débutant-Lettre-Mot/.test(envoi.msg) && /Lire un paragraphe/.test(envoi.msg) && /lecture/.test(envoi.msg), "envoi : noms et objectifs des deux groupes");
 
@@ -62,8 +66,6 @@ const vide = (n, duree) => Object.fromEntries(JOURS.map((j) => [j, Array.from({ 
     await p.goto(`${B}/app/#/classe/${id}/reflexions`); await p.waitForSelector("#newRef"); await p.click("#newRef");
     await p.waitForSelector("#iaBtn", { timeout: 15000 }).catch(() => {});
     ok(await p.isVisible("#iaBtn") && /il vous reste 1 essai de l’IA/.test(await p.textContent("#iaInfo")), "bouton, il reste 1 essai");
-    await p.click("#iaBtn"); await sleep(400);
-    ok(!(await p.$("#iaMsg")) && sql("SELECT COUNT(*) AS n FROM ia_generations")[0].n === 2, "fiche vide : message « écrivez d'abord », aucun essai utilisé");
     await p.fill("textarea[data-c=ame] >> nth=0", "eleves lents a la recherche"); await sleep(1500);
     p.once("dialog", (dl) => dl.accept());
     await p.click("#iaBtn"); await p.waitForSelector("#iaMsg", { timeout: 15000 }).catch(() => {});
@@ -71,9 +73,10 @@ const vide = (n, duree) => Object.fromEntries(JOURS.map((j) => [j, Array.from({ 
     await sleep(1800);
     cl = (await appel(S, "/api/classes")).j.classes.find((y) => y.id === id).data;
     const rf = cl.reflexions[0], lignes = Object.entries(rf.rep || {}).filter(([, v]) => v.pos || v.ame || v.sug);
-    ok(lignes.length === 1 && rf.rep.routine?.ame === "Les élèves ont manqué de temps pour la recherche." && /temps de recherche/.test(rf.rep.routine.sug),
-      "seule la rubrique écrite est remplie : notes mises au propre, suggestion ajoutée");
-    ok(rf.rep.routine.pos === "", "colonne laissée vide par le maître : reste vide (rien d'inventé)");
+    ok(lignes.length >= 10 && lignes.every(([, v]) => v.pos && v.ame && v.sug) && rf.rep.routine?.ame === "Les élèves ont manqué de temps pour la recherche.",
+      `toute la fiche remplie (${lignes.length} rubriques, 3 colonnes chacune)`);
+    const envoiRf = (await (await fetch(require("./outils").M + "/__anthropic")).json()).at(-1);
+    ok(/eleves lents/.test(envoiRf.msg) && /Plan de la semaine/.test(envoiRf.msg) && /Compter jusqu'à 20/.test(envoiRf.msg), "envoi : notes du maître et plan de la même semaine");
     ok(JSON.stringify(sql("SELECT discipline FROM ia_generations ORDER BY id").map((y) => y.discipline)) === JSON.stringify(["plan", "plan-lecture", "reflexion"]), "3 essais notés : plan, plan-lecture, reflexion");
     r = await appel(S, "/api/ia/lecon", "POST", { modele: "plan", niveau: "CE1", objSemaine: "Compter" });
     ok(r.s === 403 && /3 essais gratuits/.test(r.j.error), "4e demande pendant l'essai : refusée, « abonnez-vous »");
