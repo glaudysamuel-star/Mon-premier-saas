@@ -39,6 +39,7 @@ const { ok, section, fin } = suite("50-demos");
     ok(e.status === 302 && e.headers.get("location") === "/app/" && cookie.startsWith("ficheo_session="), "le lien ouvre une session et renvoie vers l'application");
     const moi = await appel(cookie, "/api/me");
     ok(moi.s === 200 && moi.j.user && moi.j.user.pays === "SN", "la session est celle du compte démo Sénégal");
+    ok(moi.j.user.onboarded === true, "le compte démo arrive sur l'accueil, pas sur l'inscription");
     ok((await appel(cookie, "/api/admin/demos")).s === 403, "le compte démo n'a pas accès à l'admin");
     e = await fetch(B + r.j.lien, { redirect: "manual" });
     ok(e.status === 302 && !e.headers.get("set-cookie"), "le lien ne sert qu'une fois");

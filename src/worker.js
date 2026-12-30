@@ -278,7 +278,8 @@ async function currentUser(req, env) {
 // Ce que le navigateur reçoit du compte (jamais de champ interne)
 const vueUser = (u) => ({
   id: u.id, email: u.email, name: u.nom || u.name, picture: u.picture, whatsapp: u.whatsapp || null, waOk: u.wa_optin === 1,
-  drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", pays: paysDe(u), onboarded: !!(u.whatsapp && u.cgu_at), role: u.role || "user",
+  drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", pays: paysDe(u), onboarded: !!((u.whatsapp || /^demo:[A-Z]{2}$/.test(u.id)) && u.cgu_at), // compte démo (src/demos.js) : inscrit sans numéro WhatsApp
+  role: u.role || "user",
   profil: PROFILS.includes(u.profil) ? u.profil : "enseignant",
   nomFiches: u.nom_fiches || null, classesMax: classesMax(u),
   // Directeur : tient-il aussi une classe ? (inconnu pour les comptes d'avant la case : oui, rien ne change pour eux)
