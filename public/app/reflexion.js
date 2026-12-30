@@ -48,14 +48,15 @@ const REFLEXION = {
 const titreReflexion = (m, r) => [m.titre, r.niveau, (r.matiere || "").toUpperCase()].filter(Boolean).join(" ");
 const sousTitreReflexion = (r) => [r.niveau, r.matiere].filter(Boolean).join(" · ") || "Niveau et matière à choisir";
 
-// En-tête : informations de la classe (renseignées une fois dans « Ma classe »)
+// En-tête : informations de la classe (renseignées une fois dans « Ma classe ») ; IEPP et DRENA :
 const enteteReflexion = (d, r) => [
   ["Nom du maître", d.enseignant],
   ["Classe tenue", d.classe],
   ["Matière", r.matiere],
   ["Semaine", r.semaine ? `n° ${r.semaine}${r.du ? ` du ${dateFr(r.du)} au ${dateFr(r.au)}` : ""}` : ""],
-  ["Inspection (IEPP)", d.iepp],
-  ["DRENAET", d.drena],
+  // Sinon, celles du profil enregistrées à l'inscription (demande du propriétaire, 30/12/2026)
+  ["Inspection (IEPP)", d.iepp || (state.user || {}).iepp || ""],
+  ["DRENAET", d.drena || (state.user || {}).drena || ""],
 ];
 const reflexionsDe = (d) => (d.reflexions = d.reflexions || []);
 const ligneRemplie = (r) => r && (r.pos || r.ame || r.sug);
