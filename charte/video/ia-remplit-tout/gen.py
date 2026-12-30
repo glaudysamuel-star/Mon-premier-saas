@@ -3,8 +3,12 @@
 # (python3 ../aligner.py voix-off.mp3 VOIX.md), puis python3 gen.py.
 import json, os
 FB = os.environ.get("FB") == "1"  # FB=1 python3 gen.py → video-facebook.html (sans « lien dans la bio »)
-DEBUTS = []
+# Débuts et fins relevés sur la voix reçue le 30/12/2026 (aligner.py puis pauses)
+DEBUTS = [(0.0, 4.65), (5.15, 12.31), (12.87, 18.74), (19.25, 23.52), (24.08, 28.46), (28.98, 34.58), (35.09, 44.68)]
 FIXES = {}
+if FB:  # voix de Facebook (voix-off-facebook.mp3) : « Pour faire l'essai… dans la bio » coupé (38,2 à 43,6 s)
+    DEBUTS = DEBUTS[:-1] + [(35.09, 39.28)]
+    FIXES = {6: [(35.09, 37.95), (38.34, 39.28)]}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Enseignants, l'IA de Fichéo remplit maintenant vos fiches de fond en comble !",
@@ -35,7 +39,7 @@ SCENES = {
  "titre": '<div class="abs grand-q" style="top:520px;--d:0.2s">L’IA remplit<br><span>tout</span></div>'
     + chip(120, 860, "Plan de session", 1.4, fs=40) + chip(560, 860, "Plan par groupes", 1.8, fs=40)
     + chip(120, 1000, "Fiche de réflexion", 2.2, fs=40) + chip(560, 1000, "Fiche de leçon", 2.6, fs=40) + PERSO(420, 1180, 220, 0.6),
- "plan": deux("cap-plan-vide.png", "cap-plan-objectifs.png", 3.6) + tel("cap-plan-lundi.png", 566, 640, 6.4) + chip(170, 1490, "Objectifs + 8 séances ✓", 6.6, fs=40) + FICTIF,
+ "plan": deux("cap-plan-vide.png", "cap-plan-objectifs.png", 4.4) + tel("cap-plan-lundi.png", 566, 640, 6.3) + chip(170, 1490, "Objectifs + 8 séances ✓", 6.5, fs=40) + FICTIF,
  "a4": feuille("cap-plan-a4.png", 40, 560, 1000, 0.15).replace("--d:", "height:auto;--d:") + chip(150, 1160, "🎨 Modèle officiel en couleur", 1.0, fs=40) + chip(150, 1300, "DRENA · IEP · École ✓", 3.2, fs=40),
  "groupes": deux("cap-pg-vide.png", "cap-pg-lundi.png", 2.2) + chip(140, 1490, "Chaque groupe, chaque jour ✓", 2.6, fs=38) + FICTIF,
  "reflexion": deux("cap-ref-vide.png", "cap-ref-rempli.png", 1.8) + chip(170, 1490, "Toutes les rubriques ✓", 2.4, fs=40) + FICTIF,
@@ -45,7 +49,7 @@ SCENES = {
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
     <div class="sous-fin in" style="--d:1.6s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit de 14 jours :<br><b>''' + ("lien sous la vidéo" if FB else "lien dans la bio") + '''</b></div>
-    <div class="abonne pop" style="--d:''' + ("3.3" if FB else "7.9") + '''s">🔔 Abonnez-vous !</div>
+    <div class="abonne pop" style="--d:''' + ("3.5" if FB else "8.9") + '''s">🔔 Abonnez-vous !</div>
   </div>''',
 }
 
