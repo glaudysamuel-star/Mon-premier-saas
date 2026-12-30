@@ -938,3 +938,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - L'application (public/app/installation.js) signale une fois par jour et par appareil « installée » ou « navigateur » et le système (android, ios, ordinateur) : table `appareils`, route `POST /api/me/appareil`. Rien d'autre (ni modèle, ni adresse IP). « Installé » reste acquis une fois vu.
 - Admin → « Installation » : chiffres (installés, pas installés sur téléphone, ordinateur seulement, pas encore vus), liste des enseignants qui ouvrent Fichéo dans le navigateur de leur téléphone, message tutoriel Android et iPhone prêt à copier, et bouton WhatsApp par enseignant (message avec son prénom et les gestes de son téléphone). Comptes démo et parents exclus.
 - Bandeau d'alerte en haut de chaque page de l'admin (`GET /api/admin/alertes`) : aide par l'IA coupée, clé Anthropic absente, ou au moins 3 erreurs de l'IA en 24 heures. Demande du propriétaire après qu'une enseignante a été renvoyée vers WhatsApp par le bouton « Aide ».
+
+## DRENA, IEPP et école obligatoires sur les fiches de préparation (30/12/2026)
+- Demande du propriétaire (anti-fraude) : une fiche de leçon imprimée avec DRENA, IEPP et école vides pouvait être complétée à la main et servir à un autre enseignant.
+- Fiches de leçon APC et PNAPAS, fiche de réflexion, fiches du préscolaire : la DRENA et l'IEPP imprimées sont celles du profil de l'enseignant (gardées par le serveur), sinon celles de la classe ; l'école est celle de la classe (`identiteFiche`, public/app/lecons.js).
+- Si l'une manque, le bouton Imprimer est remplacé par un petit formulaire qui demande seulement ce qui manque ; DRENA et IEPP vont dans le profil (`POST /api/me/profil`), l'école dans la classe. Une seule fois.
+- Les plans de session gardent leur modèle officiel (sans ces lignes).

@@ -394,6 +394,44 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
 // PNAPAS : la situation d'apprentissage est devenue la « mise en situation » (document de formation du propriétaire, 23/12/2026)
 const lcSitLabel = (pn, disc) => (pn ? "Mise en situation" : disc === "eps" ? "Exemple de situation" : "Situation d’apprentissage");
 
+// ---------- Identité imprimée sur les fiches de préparation (anti-fraude) ----------
+// Demande du propriétaire (30/12/2026) : la DRENA et l'IEPP de l'enseignant (celles de son profil, gardées par le serveur)
+// et son école s'impriment toujours sur ses fiches de préparation, pour qu'une fiche ne puisse pas servir à un autre enseignant.
+// Sans ces informations, l'impression est bloquée et un petit formulaire les demande (une seule fois).
+function identiteFiche(d) {
+  const u = (typeof state !== "undefined" && state.user) || {}, net = (x) => String(x || "").trim();
+  return { drena: net(u.drena) || net(d.drena), iepp: net(u.iepp) || net(d.iepp), ecole: net(d.ecole) };
+}
+function exigerIdentite(id) {
+  const c = state.store.classes[id], idt = identiteFiche(c.data), manque = ["drena", "iepp", "ecole"].filter((k) => !idt[k]);
+  const btn = $("#print");
+  if (!manque.length || !btn) return false;
+  const lib = { drena: ["DRENA (direction régionale)", "Ex. Divo"], iepp: ["Inspection (IEPP)", "Ex. Divo 3"], ecole: ["École", "Ex. EPP Les Palmiers"] };
+  const rang = btn.closest(".row-actions"); rang.hidden = true; if (rang.nextElementSibling) rang.nextElementSibling.hidden = true;
+  rang.insertAdjacentHTML("beforebegin", `<form class="card" id="identiteFiche" novalidate style="margin-bottom:16px">
+    <b class="card-t">Avant d’imprimer : votre DRENA, votre IEPP et votre école</b>
+    <p class="muted small" style="margin:6px 0 10px">Elles s’impriment en haut de chacune de vos fiches de préparation : une fiche à votre nom ne peut pas servir à quelqu’un d’autre. À remplir une seule fois.</p>
+    ${manque.map((k) => `<label class="field"><span>${lib[k][0]}</span><input class="input" name="${k}" maxlength="${k === "ecole" ? 80 : 60}" placeholder="${lib[k][1]}" required></label>`).join("")}
+    <button class="btn btn-accent btn-block" type="submit">Enregistrer et imprimer</button></form>`);
+  $("#identiteFiche").onsubmit = async (e) => {
+    e.preventDefault();
+    const v = Object.fromEntries(manque.map((k) => [k, String($(`#identiteFiche [name=${k}]`).value || "").replace(/\s+/g, " ").trim()]));
+    if (manque.some((k) => v[k].length < 2)) return toast("Remplissez chaque case.");
+    const b = e.submitter || $("#identiteFiche button"); b.disabled = true;
+    try {
+      if (v.drena || v.iepp) {
+        const u = state.user || {};
+        const r = await api("/api/me/profil", { method: "POST", body: JSON.stringify({ nom: u.name || "", whatsapp: u.whatsapp || "", drena: v.drena || u.drena || "", iepp: v.iepp || u.iepp || "" }) });
+        state.user = r.user;
+      }
+      update(id, (dd) => { if (v.ecole) dd.ecole = v.ecole; const i = identiteFiche(dd); dd.drena = dd.drena || i.drena; dd.iepp = dd.iepp || i.iepp; });
+      toast("C’est enregistré : vos fiches porteront ces informations.");
+      render();
+    } catch (err) { b.disabled = false; toast(err.status === 400 ? "Vérifiez vos informations dans Mon compte, puis réessayez." : "Pas de connexion. Réessayez dans un instant."); }
+  };
+  return true;
+}
+
 // ---------- Fiche à imprimer (A4 portrait) ----------
 function ficheLecon(d, f) {
   const niv = niveauClasse(d), s = lcSemaine(d, f);
@@ -405,10 +443,10 @@ function ficheLecon(d, f) {
   const l = (a, b) => `<th>${a}</th><td>${b}</td>`, pn = lcEstPn(d, f);
   // Identité imprimée sur chaque fiche, dans l'ordre hiérarchique (DRENA, IEPP, école, enseignant), pour qu'une fiche
   // ne serve pas à un autre enseignant (demande du propriétaire, 23/12/2026). Le nom est celui fixé pour les fiches du compte.
-  const u = state.user || {}, nomEns = (typeof nomFichesActuel === "function" && nomFichesActuel()) || d.enseignant || u.name || "";
+  const u = state.user || {}, nomEns = (typeof nomFichesActuel === "function" && nomFichesActuel()) || d.enseignant || u.name || "", idt = identiteFiche(d);
   const ident = `<table class="lc-head lc-ident"><colgroup><col style="width:13%"><col style="width:37%"><col style="width:16%"><col style="width:34%"></colgroup>
-      <tr><th>DRENA</th><td>${esc(d.drena || u.drena || "")}</td><th>IEPP</th><td>${esc(d.iepp || u.iepp || "")}</td></tr>
-      <tr><th>École</th><td>${esc(d.ecole || "")}</td><th>Enseignant(e)</th><td>${esc(nomEns)}</td></tr></table>`;
+      <tr><th>DRENA</th><td>${esc(idt.drena)}</td><th>IEPP</th><td>${esc(idt.iepp)}</td></tr>
+      <tr><th>École</th><td>${esc(idt.ecole)}</td><th>Enseignant(e)</th><td>${esc(nomEns)}</td></tr></table>`;
   const titre = ident + `<div class="lc-cadre"><div class="lc-t1">${pn ? "FICHE PRATIQUE PNAPAS" : "FICHE DE LEÇON"}</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}${lcVolet(f) ? " – " + esc(lcNomVolet(f).toUpperCase()) : ""}</div></div>`;
   const sem = s ? String(s).padStart(2, "0") : "";
   // PNAPAS : en-tête des fiches pratiques (Thème, Séquence, Support, Matériel, Documents | Classe, Semaine, Durée, Date, Fiche N°) et contenus en liste.
@@ -456,6 +494,7 @@ function renderLeconFiche(id, lid) {
     </div>
     <div class="fiche-wrap"><div class="fiche lc-fiche" id="fiche">${ficheLecon(c.data, f)}</div></div>`);
   porteImpression("lecon", `${id}:lecon:${lid}`);
+  exigerIdentite(id);
   const fit = () => { const w = $(".fiche-wrap"), fi = $("#fiche"); if (!w || !fi) return; const s = Math.min(1, w.clientWidth / fi.offsetWidth); fi.style.transform = `scale(${s})`; w.style.height = fi.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }

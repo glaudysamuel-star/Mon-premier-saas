@@ -55,8 +55,8 @@ const enteteReflexion = (d, r) => [
   ["Matière", r.matiere],
   ["Semaine", r.semaine ? `n° ${r.semaine}${r.du ? ` du ${dateFr(r.du)} au ${dateFr(r.au)}` : ""}` : ""],
   // Sinon, celles du profil enregistrées à l'inscription (demande du propriétaire, 30/12/2026)
-  ["Inspection (IEPP)", d.iepp || (state.user || {}).iepp || ""],
-  ["DRENAET", d.drena || (state.user || {}).drena || ""],
+  ["Inspection (IEPP)", identiteFiche(d).iepp],
+  ["DRENAET", identiteFiche(d).drena],
 ];
 const reflexionsDe = (d) => (d.reflexions = d.reflexions || []);
 const ligneRemplie = (r) => r && (r.pos || r.ame || r.sug);
@@ -264,6 +264,7 @@ function renderReflexionFiche(id, rid) {
         <tbody>${p2}</tbody></table>
     </div></div>`);
   porteImpression("reflexion", `${id}:reflexion:${rid}`);
+  exigerIdentite(id);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }

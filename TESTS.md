@@ -273,3 +273,4 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 - `50-demos.js` : comptes démo par pays (réservés au super-administrateur, lien à usage unique et limité à 10 minutes, compte sans WhatsApp et sans admin), statistiques par pays sans les démos, changement de pays parmi les 9.
 
 - `51-installation.js` : signalement de l'appareil, page « Installation » de l'admin (chiffres, liste, messages Android et iPhone), bandeau d'alerte de l'aide par l'IA.
+- `52-identite-fiches.js` : DRENA, IEPP et école imprimées sur la fiche de leçon ; impression bloquée et formulaire tant qu'elles manquent.

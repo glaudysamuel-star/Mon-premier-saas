@@ -78,8 +78,8 @@ function prStyles() {
 
 // En-tête des fiches : DRENA, IEPP, école à gauche ; année, section, enseignant à droite
 function prEntete(d) {
-  const L = typeof lieux === "function" ? lieux(d) : d, u = state.user || {};
-  return `<div class="pr-head"><div><p><u>DRENA</u> : ${esc(L.drena || "")}</p><p><u>IEPP</u> : ${esc(L.iepp || "")}</p><p><u>ÉCOLE</u> : ${esc(d.ecole || "")}</p></div>
+  const L = identiteFiche(d), u = state.user || {};
+  return `<div class="pr-head"><div><p><u>DRENA</u> : ${esc(L.drena)}</p><p><u>IEPP</u> : ${esc(L.iepp)}</p><p><u>ÉCOLE</u> : ${esc(L.ecole)}</p></div>
     <div><p><u>ANNÉE SCOLAIRE</u> : ${esc(d.annee || "")}</p><p><u>SECTION</u> : ${esc(prSection(d))}${d.classe ? ` (${esc(d.classe)})` : ""}</p><p><u>ENSEIGNANT(E)</u> : ${esc(d.enseignant || u.nom || "")}</p></div></div>`;
 }
 
@@ -94,6 +94,7 @@ function prPageFiche(retour, libRetour, sous, html, type, ficheId) {
     </div>
     <div class="fiche-wrap"><div class="fiche pr-fiche" id="fiche">${html}</div></div>`);
   porteImpression(type, ficheId);
+  exigerIdentite(String(ficheId).split(":")[0]);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }
