@@ -231,6 +231,9 @@ function renderNotesHome(id) {
     ${(d.eleves || []).length ? "" : `<div class="alert alert-info">Ajoutez d’abord vos élèves dans <a href="#/classe/${id}">Ma classe</a>.</div>`}
     ${parDefaut ? `<div class="alert alert-info" id="matDefaut">Vos matières sont déjà prêtes : vous pouvez saisir vos notes tout de suite. Pour renommer une matière, changer une note maximale ou en ajouter une, touchez la carte « Mes matières », en bas de la page.</div>` : ""}
     ${cartes}
+    ${paysBf() ? `<section class="card" id="ecrireFicheo"><div class="card-head"><span class="badge mango">${ic("phone")}</span><h2>Écrivez à Fichéo</h2></div>
+      <p class="muted small" style="margin:-6px 0 12px">Fichéo se construit avec les enseignants ${infoPays().au.replace(/^Au/, "du")}. Envoyez-nous la photo d’une fiche que vous utilisez, le nom de vos matières ou toute autre idée : nous l’ajouterons.</p>
+      <a class="btn btn-accent btn-block" target="_blank" rel="noopener" href="${waLien(`Bonjour Fichéo, je suis enseignant ${infoPays().au.replace(/^Au/, "au")}. Voici ce que je voudrais :`)}">Écrire sur WhatsApp</a></section>` : ""}
     ${b1.sansBilan ? `<p class="muted small" style="margin:4px 4px 16px">Au CM2, pas de bilan annuel : les examens blancs préparent le CEPE.</p>`
       : `<a class="card class-card" href="#/classe/${id}/notes/bilan"><span class="badge orange">${ic("chart")}</span>
         <span class="grow"><h2>Bilan annuel</h2><span class="muted">Moyenne annuelle, rang et décision : admis ou refusé.</span></span>${ic("chev", "ic chev")}</a>`}

@@ -931,3 +931,4 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Demande du propriétaire : dans les 8 autres pays, devoir écrire ses matières avant toute note décourageait ; aucun abonné de ces pays n'avait encore imprimé de fiche.
 - Une classe sans matières reçoit d'office celles de Côte d'Ivoire pour son niveau (mêmes notes maximales, moyenne sur 10 du CP au CE, sur 20 au CM). Les compositions s'ouvrent tout de suite ; « Mes matières » permet de renommer, de retirer, d'ajouter une matière et de changer une note maximale.
 - Pas de liste propre à chaque pays : aucune liste officielle et à jour des matières du primaire n'a été trouvée (Sénégal, Mali, Burkina…). À faire dès qu'un enseignant envoie la photo d'un bulletin ou d'une fiche de composition de son pays.
+- Carte « Écrivez à Fichéo » (30/12/2026, demande du propriétaire) : hors Côte d'Ivoire, en bas de Notes et moyennes, un bouton WhatsApp invite à envoyer la photo d'une fiche, le nom de ses matières ou toute idée.
