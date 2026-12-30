@@ -351,7 +351,7 @@ function renderHome() {
     return;
   }
   setView(`${bandeauPaiement()}${banniereAcces()}${carteEspaceProfil()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
-    ${carteEtape(list)}${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches.</p></div>`}
+    ${carteEtape(list)}${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">${estBf() ? "C’est là que tout commence : ajoutez vos élèves une seule fois, ils serviront pour les notes, la fiche des résultats et les bulletins." : "Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches."}</p></div>`}
     <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>
     ${carteInstaller()}`);
   $("#newClass").onclick = newClass;
@@ -380,7 +380,7 @@ function carteEtape(list) {
   const c = avecEleves;
   return `<div class="card etape" id="carteEtape">${barre(3)}<p class="small muted">Prochaine étape · 3 sur 3</p>
     <h2>${bf ? "Saisissez vos notes" : "Imprimez votre première fiche"}</h2>
-    <p>${bf ? "Écrivez vos matières, puis les notes d’une composition : Fichéo calcule les moyennes et les rangs, et prépare les bulletins." : "Vos élèves sont enregistrés. Ouvrez votre classe et choisissez une fiche : notes, test ASER, bulletins… Fichéo la remplit pour vous."}</p>
+    <p>${bf ? "Vos matières sont déjà prêtes : saisissez les notes de votre première évaluation. Fichéo calcule les moyennes et les rangs, et prépare la fiche des résultats et les bulletins." : "Vos élèves sont enregistrés. Ouvrez votre classe et choisissez une fiche : notes, test ASER, bulletins… Fichéo la remplit pour vous."}</p>
     <a class="btn btn-accent btn-block" id="etapeFiche" href="#/classe/${esc(c.id)}${bf ? "/notes" : ""}">${ic(bf ? "edit" : "print")} ${bf ? "Saisir mes notes" : "Ouvrir ma classe"}</a></div>`;
 }
 
@@ -1285,7 +1285,7 @@ function renderClass(id) {
         <label class="field"><span>Classe</span><input class="input" data-k="classe" list="niveaux" placeholder="Ex. CE2 B" value="${esc(d.classe)}"></label>
         <label class="field"><span>Niveau</span><select class="input" id="niveau"><option value="">Choisir…</option><optgroup label="Primaire">${NIVEAUX.map((n) => `<option value="${n}" ${!estPresco(d) && niveauClasse(d) === n ? "selected" : ""}>${n}</option>`).join("")}</optgroup><optgroup label="Préscolaire">${Object.entries(PRESCO).map(([k, nom]) => `<option value="${k}" ${d.niveau === k ? "selected" : ""}>${nom}</option>`).join("")}</optgroup></select><small>${estPresco(d) ? "Préscolaire : appel, liste de classe et effectifs." : "Fixe les matières et le barème des moyennes."}</small></label>
         <label class="field"><span>École</span><input class="input" data-k="ecole" placeholder="${estBf() ? "Nom de l’école" : "Ex. EPP Yopougon 3"}" value="${esc(d.ecole)}"></label>
-${estBf() ? `<label class="field"><span>${infoPays().circMot}</span><input class="input" data-k="iepp" value="${esc(d.iepp)}"><small>${infoPays().circ === "CS" ? "Circonscription scolaire (CS)." : "Circonscription d’éducation de base."}</small></label>
+${estBf() ? `<label class="field"><span>${infoPays().circMot}</span><input class="input" data-k="iepp" value="${esc(d.iepp)}"><small>${infoPays().circLong}.</small></label>
         <label class="field"><span>${infoPays().region}</span><input class="input" data-k="drena" value="${esc(d.drena)}"><small>Facultatif.</small></label>` : `
         <label class="field"><span>Inspection (IEPP)</span><input class="input" data-k="iepp" placeholder="Ex. Yopougon Nord" value="${esc(d.iepp)}"></label>
         <label class="field"><span>Secteur pédagogique</span><input class="input" data-k="secteur" placeholder="Ex. Boudoukou" value="${esc(d.secteur)}"><small>Pour la fiche officielle du CM2.</small></label>
