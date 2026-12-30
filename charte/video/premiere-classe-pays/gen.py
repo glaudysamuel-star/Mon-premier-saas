@@ -5,8 +5,12 @@
 # à coller » puis « Photographier la liste », noms lus, Ajouter ; Notes et moyennes (matières prêtes), évaluation 1, fiche des résultats.
 import json, os
 FB = os.environ.get("FB") == "1"
-DEBUTS = []
-FIXES = {}
+# Débuts et fins relevés sur la voix reçue le 30/12/2026 (aligner.py puis pauses)
+DEBUTS = [(0.0, 7.99), (8.55, 16.67), (17.19, 26.24), (26.73, 35.39), (35.91, 43.22), (43.77, 51.33), (51.84, 59.65), (60.23, 70.04)]
+FIXES = {7: [(60.23, 63.39), (64.33, 66.4), (66.4, 68.74), (69.35, 70.04)]}
+if FB:  # voix-off-facebook.mp3 : la phrase « Pour faire l'essai… dans la bio » (63,60 à 69,20 s) est coupée
+    DEBUTS = DEBUTS[:-1] + [(60.23, 64.44)]
+    FIXES[7] = [(60.23, 63.39), (63.75, 64.44)]
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Enseignants du Mali, du Sénégal, du Burkina et d'ailleurs : votre première classe, c'est là que tout commence !",
@@ -70,7 +74,7 @@ SCENES = {
  "fiche": tel("cap-fiche-bouton.png", 40, 560, 0.15) + feuille("cap-fiche-feuille.png", 470, 640, 570, 2.6) + chip(60, 1420, "🖨️ Imprimer", 1.4, fs=36) + chip(300, 1540, "Rangs · Moyennes · Statistiques", 4.2, False, fs=28),
  "fin": '<div class="abs final"><img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">'
    + '<div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>' + FIN_ESSAI
-   + f'<div class="abonne pop" style="--d:{3.0 if FB else 7.9}s">🔔 Abonnez-vous !</div></div>',
+   + f'<div class="abonne pop" style="--d:{3.6 if FB else 9.3}s">🔔 Abonnez-vous !</div></div>',
 }
 
 # Temps de chaque paragraphe
