@@ -33,6 +33,27 @@ async function envoyer(cookie, champs) {
     ok(r.s === 200 && r.j.pageNom === "Fichéo (imitation)" && !JSON.stringify(r.j).includes(JETON), "Page reliée, jeton masqué dans la réponse");
     const stocke = sql("SELECT valeur FROM reglages WHERE cle = 'fb.jeton'")[0].valeur;
     ok(stocke && !stocke.includes("EAA"), "jeton chiffré dans la base");
+
+    section("Prolongement automatique du jeton (doc Meta « Get Long-Lived Tokens »)");
+    sql("DELETE FROM reglages WHERE cle = 'wa.app_secret'");
+    const COURT = "EAAuser" + "c".repeat(40);
+    r = await appel(A, "/api/admin/facebook/reglages", "POST", { pageId: "12345678", jeton: COURT });
+    ok(r.s === 200 && r.j.sansSecret && r.j.prolonge === false && r.j.jetonFin > 0, "sans la clé secrète : jeton de l'Explorateur changé en jeton de Page court, et le dit");
+    r = await appel(A, "/api/admin/whatsapp", "POST", { appSecret: "0123456789abcdef0123456789abcdef" });
+    ok(r.s === 200, "clé secrète de l'app enregistrée (onglet WhatsApp)");
+    let avantP = (await appelsFb()).length;
+    r = await appel(A, "/api/admin/facebook/reglages", "POST", { pageId: "12345678", jeton: COURT });
+    const ap = (await appelsFb()).slice(avantP);
+    ok(r.s === 200 && r.j.prolonge === true && r.j.jetonFin === 0 && !JSON.stringify(r.j).includes("EAA"), "jeton de l'Explorateur prolongé puis changé en jeton de Page permanent, rien renvoyé au navigateur");
+    ok(ap.some((a) => /oauth\/access_token$/.test(a.p) && a.query.grant_type === "fb_exchange_token") && ap.some((a) => a.query.fields === "access_token"), "échange fb_exchange_token puis {page}?fields=access_token");
+    r = await appel(A, "/api/admin/facebook");
+    ok(r.j.jetonFin === 0 && r.j.secretApp === true, "l'admin affiche « jeton permanent »");
+    ok(sql("SELECT COUNT(*) AS n FROM journal_admin WHERE detail LIKE '%0123456789abcdef%' OR detail GLOB '*EAA*'")[0].n === 0, "ni la clé secrète ni les jetons dans les journaux");
+    r = await appel(A, "/api/admin/facebook/reglages", "POST", { pageId: "12348888", jeton: COURT });
+    ok(r.s === 400 && /n'ouvre pas/.test(r.j.error), "jeton qui n'ouvre pas la Page : refusé");
+    sql("DELETE FROM reglages WHERE cle = 'wa.app_secret'");
+    r = await appel(A, "/api/admin/facebook/reglages", "POST", { pageId: "12345678", jeton: JETON });
+    ok(r.s === 200 && r.j.jetonFin === 0, "un jeton de Page déjà permanent est gardé tel quel");
     r = await appel(A, "/api/admin/facebook");
     ok(r.s === 200 && r.j.jeton && !r.j.jeton.includes("imitation") && r.j.pageId === "12345678", "la page n'affiche que le jeton masqué");
 
@@ -60,7 +81,7 @@ async function envoyer(cookie, champs) {
     ok(r.s === 200 && r.j.etat === "programmee" && fin2.params.video_state === "SCHEDULED" && fin2.params.scheduled_publish_time === String(quand), "vidéo programmée (SCHEDULED + heure)");
     r = await envoyer(A, { video: mp4(), description: "REFUS" });
     ok(r.s === 502 && /code 1363040/.test(r.j.error) && sql("SELECT COUNT(*) AS n FROM publications_fb WHERE etat = 'erreur'")[0].n === 1, "refus de Facebook : message clair, publication notée en échec");
-    ok(sql("SELECT COUNT(*) AS n FROM journal_admin WHERE action LIKE 'facebook:%' AND detail LIKE '%EAA%'")[0].n === 0, "jeton absent des journaux");
+    ok(sql("SELECT COUNT(*) AS n FROM journal_admin WHERE action LIKE 'facebook:%' AND detail GLOB '*EAA*'")[0].n === 0, "jeton absent des journaux");
 
     section("Écran de l'admin");
     const p = await page(nav, "telephone", A);

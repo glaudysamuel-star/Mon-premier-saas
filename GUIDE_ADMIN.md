@@ -232,11 +232,11 @@ Fichéo garde seulement une empreinte chiffrée de chaque numéro, jamais le num
 ## Publier sur Facebook (onglet « Facebook »)
 Publier une vidéo verticale (Reel) sur la Page Facebook de Fichéo, tout de suite ou à une heure choisie (15 minutes à 29 jours plus tard). Réservé au super-administrateur.
 
-**Relier la Page (une seule fois)**
-1. Identifiant de la Page : Facebook → la Page Fichéo → « À propos » → « Transparence de la Page » (une suite de chiffres).
-2. Jeton d'accès de la Page : sur developers.facebook.com, outil « Graph API Explorer », choisir l'application Meta de Fichéo (celle de WhatsApp), demander un jeton d'utilisateur avec les permissions `pages_show_list`, `pages_read_engagement` et `pages_manage_posts`, puis choisir la Page Fichéo pour obtenir le jeton de la Page.
-3. Pour un jeton qui ne s'arrête pas au bout d'une heure : dans l'outil « Débogueur de jeton d'accès », « Prolonger le jeton d'accès » (jeton d'utilisateur de 60 jours), puis reprendre le jeton de la Page à partir de ce jeton prolongé (selon la doc Meta, il n'a alors pas de date de fin).
-4. Coller l'identifiant et le jeton dans l'onglet « Facebook », puis « Enregistrer ». Fichéo l'essaie tout de suite auprès de Facebook, le chiffre et ne le réaffiche jamais.
+**Relier la Page (une seule fois)** — depuis le 30/12/2026, Fichéo prolonge le jeton tout seul
+1. Vérifiez que la « Clé secrète de l'app » Meta est enregistrée dans **Réglages**, partie « Réponse automatique sur WhatsApp » (c'est la même app Meta que la Page). Sans elle, le jeton s'arrête au bout d'une heure environ.
+2. Identifiant de la Page : dans l'Explorateur, la requête `me/accounts` le donne (ligne `"id"` sous `"name": "Fichéo"`).
+3. Jeton : sur https://developers.facebook.com/tools/explorer/ , application Fichéo, autorisations `pages_show_list`, `pages_read_engagement` et `pages_manage_posts`, « Generate Access Token », puis l'icône 📋 à côté de « Token d'accès ». Ce jeton suffit : pas besoin du débogueur.
+4. Coller l'identifiant et le jeton dans l'onglet « Facebook », puis « Enregistrer ». Fichéo le prolonge auprès de Facebook (depuis le serveur), en tire le jeton permanent de la Page, le chiffre et ne le réaffiche jamais. L'onglet indique « jeton permanent ✓ », ou la date où il s'arrête.
 
 **Ne jamais** envoyer ce jeton par WhatsApp, par e-mail, dans la discussion avec Claude, ni en capture d'écran. S'il a été montré, le révoquer (changer le mot de passe Facebook ou retirer l'application dans les paramètres de la Page) et en créer un nouveau.
 

@@ -959,3 +959,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## Avis : drapeau du pays à côté du nom (30/12/2026)
 - Demande du propriétaire : sur la page d'accueil, chaque avis publié montre le drapeau du pays de son auteur à côté du nom affiché.
 - Le pays vient du compte (`users.pays`, un des 9 pays ; inconnu = Côte d'Ivoire), lu par le serveur dans `/api/avis/publics` : le navigateur n'envoie rien. Aucune autre donnée du compte n'est rendue publique.
+
+## Facebook : prolongement automatique du jeton (30/12/2026)
+- Demande du propriétaire, après un long parcours sur téléphone (débogueur, copier-coller du jeton) : l'admin prolonge le jeton tout seul.
+- Doc Meta lue le 30/12/2026 (« Get Long-Lived Tokens ») : `GET oauth/access_token` avec `grant_type=fb_exchange_token`, `client_id`, `client_secret`, `fb_exchange_token` → jeton utilisateur d'environ 60 jours. Appel fait **depuis le serveur seulement** (la clé secrète y figure). Un jeton de Page obtenu avec ce jeton prolongé n'a pas de date de fin.
+- `src/facebook.js` : `debug_token` donne le type du jeton collé, l'app et la date de fin. Jeton utilisateur → échange (clé secrète de l'app déjà enregistrée pour WhatsApp, `wa.app_secret`, même app Meta) → `GET {page}?fields=access_token` → jeton de la Page, essayé puis chiffré. Jeton de Page collé directement : gardé tel quel. Sans clé secrète : jeton de Page court, et l'admin le dit.
+- La date de fin (`fb.jeton_fin`, 0 = jamais) est affichée dans l'onglet Facebook. Rien de tout cela n'est écrit dans les journaux, et aucun jeton n'est renvoyé au navigateur.

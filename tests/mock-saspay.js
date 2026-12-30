@@ -42,6 +42,19 @@ http.createServer(async (req, res) => {
     fb.push({ m: req.method, p, auth: auth.split(" ")[0], params: Object.fromEntries(q), query: Object.fromEntries(url.searchParams), entetes: { offset: req.headers.offset, file_size: req.headers.file_size, longueur: req.headers["content-length"] } });
     if (!jeton.startsWith("EAA")) return send(res, 400, { error: { message: "Invalid OAuth access token.", type: "OAuthException", code: 190 } });
     if (jeton.startsWith("EAAperime")) return send(res, 400, { error: { message: "Error validating access token: Session has expired", type: "OAuthException", code: 190 } });
+    // Prolongement du jeton (doc Meta « Get Long-Lived Tokens ») : « EAAuser… » = jeton utilisateur court, « EAAlong… » = prolongé (60 jours),
+    // « EAApage… » = jeton de Page (permanent s'il vient d'un jeton prolongé : « EAApageperm… »).
+    if (p === "/graph/v27.0/debug_token" && req.method === "GET") {
+      const t = url.searchParams.get("input_token") || "";
+      const type = /^EAA(user|long)/.test(t) ? "USER" : "PAGE", fin = /^EAA(pageperm|imitation)/.test(t) ? 0 : Math.floor(Date.now() / 1000) + (t.startsWith("EAAlong") ? 5184000 : 3600);
+      return send(res, 200, { data: { app_id: "2962468298381804", type, application: "Fichéo", expires_at: fin, is_valid: true, scopes: ["pages_show_list", "pages_manage_posts"] } });
+    }
+    if (p === "/graph/v27.0/oauth/access_token" && req.method === "GET") {
+      const s = url.searchParams;
+      if (s.get("grant_type") !== "fb_exchange_token" || s.get("client_id") !== "2962468298381804" || s.get("client_secret") !== "0123456789abcdef0123456789abcdef" || !/^EAAuser/.test(s.get("fb_exchange_token") || ""))
+        return send(res, 400, { error: { message: "imitation : échange refusé", type: "OAuthException", code: 101 } });
+      return send(res, 200, { access_token: "EAAlong" + "y".repeat(40), token_type: "bearer", expires_in: 5183944 });
+    }
     const mr = p.match(/^\/graph\/v27\.0\/(\d+)\/video_reels$/), mu = p.match(/^\/rupload\/video-upload\/v27\.0\/(\d+)$/), mv = p.match(/^\/graph\/v27\.0\/(\d+)$/);
     if (mr && req.method === "POST") {
       if (mr[1].endsWith("9999")) return send(res, 403, { error: { message: "(#200) Requires pages_manage_posts permission", type: "OAuthException", code: 200 } });
@@ -59,6 +72,10 @@ http.createServer(async (req, res) => {
       v.etape = "envoyee"; return send(res, 200, { success: true });
     }
     if (mv && req.method === "GET") {
+      if (url.searchParams.get("fields") === "access_token") {
+        if (!/^EAA(user|long)/.test(jeton) || mv[1].endsWith("8888")) return send(res, 400, { error: { message: "imitation", type: "OAuthException", code: 100 } });
+        return send(res, 200, { access_token: (jeton.startsWith("EAAlong") ? "EAApageperm" : "EAApagecourt") + "z".repeat(40), id: mv[1] });
+      }
       if (url.searchParams.get("fields") === "name") return mv[1].endsWith("8888") ? send(res, 400, { error: { message: "Unsupported get request.", type: "GraphMethodException", code: 100 } }) : send(res, 200, { name: "Fichéo (imitation)", id: mv[1] });
       const v = fbReels[mv[1]]; if (!v) return send(res, 404, { error: { message: "imitation", code: 100 } });
       const fini = v.etape === "PUBLISHED";

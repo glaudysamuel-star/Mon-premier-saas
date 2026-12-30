@@ -48,10 +48,39 @@ async function graph(env, jeton, chemin, { methode = "GET", params = null } = {}
   return { ok: true, j };
 }
 
+// Prolongement automatique du jeton (demande du propriétaire, 30/12/2026). Doc Meta lue le 30/12/2026 :
+// « Get Long-Lived Tokens » (developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived) :
+//   GET oauth/access_token ?grant_type=fb_exchange_token&client_id={app-id}&client_secret={app-secret}&fb_exchange_token={jeton}
+//   → jeton utilisateur d'environ 60 jours ; « Make this call from your server, not a client » (la clé secrète y figure).
+//   Un jeton de Page obtenu avec ce jeton prolongé n'a pas de date de fin.
+// - Type du jeton et identifiant de l'app : GET debug_token?input_token={jeton} (champs type, app_id, expires_at ; 0 = jamais).
+// - Jeton de la Page : GET {page-id}?fields=access_token avec le jeton utilisateur.
+// La clé secrète est celle de l'app Meta de Fichéo, déjà enregistrée (chiffrée) pour WhatsApp (wa.app_secret).
+// Rien n'est écrit dans les journaux ; le jeton reçu et les jetons obtenus ne sont jamais renvoyés au navigateur.
+async function infoJeton(env, jeton) {
+  const d = await graph(env, jeton, "debug_token", { params: { input_token: jeton } });
+  const x = d.ok ? d.j.data || {} : {};
+  return d.ok && x.is_valid !== false ? { type: String(x.type || "").toUpperCase(), appId: String(x.app_id || ""), fin: Number.isFinite(Number(x.expires_at)) ? Number(x.expires_at) : null } : null;
+}
+async function jetonDePage(env, r, jeton, pageId) {
+  const info = await infoJeton(env, jeton);
+  if (!info || info.type !== "USER") return { jeton, prolonge: false };
+  let utilisateur = jeton, prolonge = false;
+  const secret = await lireSecret(env, r, "wa.app_secret");
+  if (secret && /^\d{5,25}$/.test(info.appId)) {
+    const e = await graph(env, jeton, "oauth/access_token", { params: { grant_type: "fb_exchange_token", client_id: info.appId, client_secret: secret, fb_exchange_token: jeton } });
+    if (e.ok && typeof e.j.access_token === "string" && /^[A-Za-z0-9_-]{30,600}$/.test(e.j.access_token)) { utilisateur = e.j.access_token; prolonge = true; }
+  }
+  const p = await graph(env, utilisateur, pageId, { params: { fields: "access_token" } });
+  if (!p.ok || typeof p.j.access_token !== "string" || !/^[A-Za-z0-9_-]{30,600}$/.test(p.j.access_token)) return { jeton, prolonge: false, erreur: true };
+  return { jeton: p.j.access_token, prolonge, sansSecret: !secret };
+}
+
 async function config(env) {
   const r = await lireReglages(env);
   const jeton = await lireSecret(env, r, "fb.jeton");
-  return { r, jeton, pageId: r["fb.page_id"] || "", pageNom: r["fb.page_nom"] || "", illisible: !!(r["fb.jeton"] && !jeton) };
+  const fin = r["fb.jeton_fin"] != null && r["fb.jeton_fin"] !== "" ? Number(r["fb.jeton_fin"]) : null;
+  return { r, jeton, pageId: r["fb.page_id"] || "", pageNom: r["fb.page_nom"] || "", illisible: !!(r["fb.jeton"] && !jeton), fin, secretApp: !!r["wa.app_secret"] };
 }
 
 const etatLisible = (s) => {
@@ -71,18 +100,23 @@ export async function routesFacebook({ req, env, user, path, method, json, journ
     const c = await config(env);
     const { results } = await db.prepare(`SELECT id, video_id, description, titre, etat, quand, taille, erreur, cree_le FROM publications_fb ORDER BY cree_le DESC LIMIT 20`).all();
     const jour = await db.prepare(`SELECT COUNT(*) AS n FROM publications_fb WHERE cree_le >= ? AND etat != 'erreur'`).bind(Date.now() - 86400_000).first();
-    return json({ pageId: c.pageId, pageNom: c.pageNom, jeton: masquer(c.jeton), illisible: c.illisible, masterKey: masterKeyPresente(env),
+    return json({ pageId: c.pageId, pageNom: c.pageNom, jeton: masquer(c.jeton), illisible: c.illisible, masterKey: masterKeyPresente(env), jetonFin: c.fin, secretApp: c.secretApp,
       parJour: PAR_JOUR, aujourdhui: jour.n, maxOctets: MAX_OCTETS, descriptionMax: DESCRIPTION_MAX, publications: results });
   }
 
   if (path === "/api/admin/facebook/reglages" && method === "POST") {
     const b = await req.json().catch(() => ({}));
-    const pageId = String(b.pageId || "").trim(), jeton = String(b.jeton || "").trim();
+    const pageId = String(b.pageId || "").trim(); let jeton = String(b.jeton || "").trim();
     const erreurs = {};
     if (!/^\d{5,25}$/.test(pageId)) erreurs.pageId = "L'identifiant de la Page ne contient que des chiffres.";
     if (!/^[A-Za-z0-9_-]{30,600}$/.test(jeton)) erreurs.jeton = "Collez le jeton d'accès de la Page (une longue suite de lettres et de chiffres).";
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     if (!masterKeyPresente(env)) return json({ error: "Ajoutez d'abord MASTER_KEY dans Cloudflare (page « Première installation »)." }, 400);
+    // Jeton utilisateur de l'Explorateur : prolongé puis changé en jeton permanent de la Page (voir jetonDePage)
+    const cfg = await lireReglages(env);
+    const conv = await jetonDePage(env, cfg, jeton, pageId);
+    if (conv.erreur) return json({ error: "Ce jeton n'ouvre pas cette Page. Vérifiez l'identifiant de la Page et les autorisations pages_… du jeton.", erreurs: { jeton: "Jeton refusé par Facebook." } }, 400);
+    jeton = conv.jeton;
     // Le jeton est essayé tout de suite : il doit ouvrir la Page indiquée
     const t = await graph(env, jeton, pageId, { params: { fields: "name" } });
     if (!t.ok) return json({ error: t.code === 190 ? "Ce jeton n'est pas valable." : "Ce jeton n'ouvre pas cette Page. Vérifiez l'identifiant et le jeton.", erreurs: { jeton: "Jeton refusé par Facebook." } }, 400);
@@ -90,8 +124,11 @@ export async function routesFacebook({ req, env, user, path, method, json, journ
     await ecrireReglage(env, "fb.page_id", pageId, user.id);
     await ecrireReglage(env, "fb.page_nom", nom, user.id);
     await ecrireReglage(env, "fb.jeton", jeton, user.id);
-    await journal(env, user, "facebook:reglages", { pageId, page: nom });
-    return json({ ok: true, pageId, pageNom: nom, jeton: masquer(jeton) });
+    const info = await infoJeton(env, jeton);
+    const fin = info && info.fin != null ? info.fin : "";
+    await ecrireReglage(env, "fb.jeton_fin", String(fin), user.id);
+    await journal(env, user, "facebook:reglages", { pageId, page: nom, prolonge: conv.prolonge, permanent: fin === 0 });
+    return json({ ok: true, pageId, pageNom: nom, jeton: masquer(jeton), prolonge: conv.prolonge, jetonFin: fin === "" ? null : fin, sansSecret: !!conv.sansSecret });
   }
 
   if (path === "/api/admin/facebook/reels" && method === "POST") {
