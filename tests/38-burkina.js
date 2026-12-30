@@ -46,10 +46,11 @@ const { ok, section, fin } = suite("38-burkina");
     ok(/photo de votre modèle/.test(await p.textContent("#noteBf")), "invitation à envoyer ses modèles de fiches sur WhatsApp");
 
     section("Mes matières");
-    await p.click(`a[href="#/classe/${id}/notes"]`); await p.waitForSelector("#bfDabord");
-    ok(!(await p.$(`a[href="#/classe/${id}/notes/1"]`)), "pas de composition tant que les matières ne sont pas écrites");
-    await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/notes/1`); await sleep(400);
-    ok(await p.evaluate(() => location.hash.endsWith("/notes")), "une page de composition ramène aux matières");
+    await p.click(`a[href="#/classe/${id}/notes"]`); await p.waitForSelector("#matDefaut");
+    const defaut = await p.evaluate((cid) => { const b = bareme(state.store.classes[cid].data, 1); return [b.matieres.map((m) => m.nom + "/" + m.max).join(", "), b.sur]; }, id);
+    ok(defaut[0] === "Exploitation de texte/50, Éveil au milieu/50, Dictée/20, Mathématiques/50, EPS/10" && defaut[1] === 20, `CM2 : matières de Côte d'Ivoire par défaut (${defaut[0]})`);
+    ok(await p.isVisible(`a[href="#/classe/${id}/notes/1"]`), "les compositions sont ouvertes tout de suite");
+    await p.click('[data-lsup="4"]'); await p.click('[data-lsup="3"]');
     await p.fill('[data-ln="0"]', "Calcul"); await p.selectOption('[data-lx="0"]', "20");
     await p.fill('[data-ln="1"]', "Dictée"); await p.selectOption('[data-lx="1"]', "10");
     await p.fill('[data-ln="2"]', "Histoire-Géo"); await p.selectOption('[data-lx="2"]', "10");

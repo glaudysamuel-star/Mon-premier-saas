@@ -926,3 +926,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Correction (30/12/2026, vue en tournant le tutoriel) : un compte démo arrivait sur l'écran d'inscription, car « inscription terminée » demandait un numéro WhatsApp. Pour les comptes `demo:<PAYS>` seulement, l'inscription est terminée sans numéro (`vueUser`, src/worker.js).
 - Correction (30/12/2026, signalée par le propriétaire) : « Mon compte » et l'inscription demandaient encore un numéro WhatsApp au compte démo. Pour `demo:<PAYS>`, le serveur ne demande plus de numéro, n'en garde jamais (même tapé) et refuse l'accord pour les messages ; l'écran « Mes coordonnées » cache le champ WhatsApp et la case des messages.
 - Choix : un lien plutôt qu'un bouton qui change de compte dans la même fenêtre, pour pouvoir l'ouvrir dans une fenêtre de navigation privée sans perdre la connexion à l'admin.
+
+## Matières de Côte d'Ivoire par défaut hors Côte d'Ivoire (30/12/2026)
+- Demande du propriétaire : dans les 8 autres pays, devoir écrire ses matières avant toute note décourageait ; aucun abonné de ces pays n'avait encore imprimé de fiche.
+- Une classe sans matières reçoit d'office celles de Côte d'Ivoire pour son niveau (mêmes notes maximales, moyenne sur 10 du CP au CE, sur 20 au CM). Les compositions s'ouvrent tout de suite ; « Mes matières » permet de renommer, de retirer, d'ajouter une matière et de changer une note maximale.
+- Pas de liste propre à chaque pays : aucune liste officielle et à jour des matières du primaire n'a été trouvée (Sénégal, Mali, Burkina…). À faire dès qu'un enseignant envoie la photo d'un bulletin ou d'une fiche de composition de son pays.

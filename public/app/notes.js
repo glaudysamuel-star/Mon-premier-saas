@@ -215,14 +215,8 @@ function renderNotesHome(id) {
     view.querySelectorAll("[data-niv]").forEach((bt) => (bt.onclick = () => { update(id, (dd) => { dd.niveau = bt.dataset.niv; }); renderNotesHome(id); }));
     return;
   }
-  const b1 = bareme(d, 1);
-  if (paysBf() && !b1.libre) {
-    setView(`${enTeteNotes(id, "Notes et moyennes", `#/classe/${id}`, esc(d.classe || niv))}
-      <div class="alert alert-info" id="bfDabord">Écrivez d’abord les matières de vos compositions et la note maximale de chacune. Fichéo calculera ensuite les totaux, les moyennes et les rangs.</div>
-      <section class="card" id="carteBareme"></section>`);
-    carteBareme(id);
-    return;
-  }
+  if (matieresParDefaut(id)) return renderNotesHome(id);
+  const b1 = bareme(d, 1), parDefaut = paysBf() && b1.libre && d.notes.perso.defaut === true;
   const cartes = COMPOS.map((k) => {
     const r = resultatsCompo(d, k), total = r.lignes.length * r.b.matieres.length, saisies = r.lignes.reduce((s, l) => s + (l.absent ? r.b.matieres.length : l.saisies), 0);
     const fini = total && saisies === total;
@@ -235,6 +229,7 @@ function renderNotesHome(id) {
   }).join("");
   setView(`${enTeteNotes(id, "Notes et moyennes", `#/classe/${id}`, `${esc(d.classe || niv)} · notes sur ${b1.sur} · admis à partir de ${b1.seuil}${b1.perso ? " · mon barème" : ""}`)}
     ${(d.eleves || []).length ? "" : `<div class="alert alert-info">Ajoutez d’abord vos élèves dans <a href="#/classe/${id}">Ma classe</a>.</div>`}
+    ${parDefaut ? `<div class="alert alert-info" id="matDefaut">Vos matières sont déjà prêtes : vous pouvez saisir vos notes tout de suite. Pour renommer une matière, changer une note maximale ou en ajouter une, touchez la carte « Mes matières », en bas de la page.</div>` : ""}
     ${cartes}
     ${b1.sansBilan ? `<p class="muted small" style="margin:4px 4px 16px">Au CM2, pas de bilan annuel : les examens blancs préparent le CEPE.</p>`
       : `<a class="card class-card" href="#/classe/${id}/notes/bilan"><span class="badge orange">${ic("chart")}</span>
@@ -744,12 +739,19 @@ async function exporterNotes(id, quoi) {
   journalImpression("notes-export", pendant, `${id}:notes:${quoi === "bilan" ? "bilan" : quoi}`);
 }
 
-// Burkina Faso : sans matières écrites, toutes les pages de notes ramènent à la carte « Mes matières »
-function bfSansMatieres(id) {
+// Hors Côte d'Ivoire (demande du propriétaire, 30/12/2026) : une classe sans matières reçoit d'office les matières de Côte d'Ivoire
+// de son niveau, avec leur note maximale et la moyenne sur 10 ou sur 20. L'enseignant saisit ses notes tout de suite ;
+// « Mes matières » permet ensuite de les renommer, d'en retirer ou d'en ajouter. Marquées « defaut » tant qu'il ne les a pas enregistrées.
+function matieresParDefaut(id) {
   const c = state.store.classes[id];
-  if (!paysBf() || !c || c.deleted || !BAREMES[niveauClasse(c.data)] || bareme(c.data, 1).libre) return false;
-  location.hash = `#/classe/${id}/notes`; return true;
+  if (!paysBf() || !c || c.deleted) return false;
+  const niv = niveauClasse(c.data), b = BAREMES[niv];
+  if (!b || bareme(c.data, 1).libre) return false;
+  const libres = b.matieres(4).map((m, i) => ({ id: "l" + (i + 1), nom: MATIERES[m][0], max: b.max[m] || b.sur }));
+  update(id, (dd) => { const nn = notesDe(dd); nn.bareme = "perso"; nn.perso = { libres, sur: b.sur, defaut: true }; });
+  return true;
 }
+function bfSansMatieres(id) { matieresParDefaut(id); return false; }
 function routeNotes(hash) {
   const bf = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/(?:notes\/.+|bulletins.*)$/);
   if (bf && bfSansMatieres(bf[1])) return true;

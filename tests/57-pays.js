@@ -54,9 +54,9 @@ const PAYS = {
       await p.goto(B + "/app/"); await p.waitForSelector(`a[href="#/classe/${id}"]`);
       await p.click(`a[href="#/classe/${id}"]`); await p.waitForSelector("#noteBf");
       ok((await p.textContent("#noteBf")).includes(x.au) && !(await p.$(`a[href="#/classe/${id}/plans"]`)), `${k} : page classe réduite aux notes`);
-      await p.click(`a[href="#/classe/${id}/notes"]`); await p.waitForSelector("#bfDabord");
-      await p.fill('[data-ln="0"]', "Mathématiques"); await p.selectOption('[data-lx="0"]', "20");
-      await p.click("#libEnreg"); await p.waitForSelector(`a[href="#/classe/${id}/notes/1"]`);
+      await p.click(`a[href="#/classe/${id}/notes"]`); await p.waitForSelector("#matDefaut");
+      const noms = await p.evaluate((cid) => bareme(state.store.classes[cid].data, 1).matieres.map((m) => m.nom).join(", "), id);
+      ok(noms === "Exploitation de texte, Éveil au milieu, Dictée, Mathématiques" && await p.isVisible(`a[href="#/classe/${id}/notes/1"]`), `${k} : matières de Côte d'Ivoire par défaut (${noms})`);
       await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/bulletins/1`); await p.waitForSelector(".cs-head");
       const t = await texteImprime(p);
       ok(t.includes(x.ent) && t.includes(x.devise) && t.includes(x.tete) && !/COTE D’IVOIRE|IEPP DIVO|BURKINA/.test(t), `${k} : bulletin avec ${x.ent}, sa devise et « ${x.tete} »`);
