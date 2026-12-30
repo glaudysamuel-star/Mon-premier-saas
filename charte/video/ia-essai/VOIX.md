@@ -1,6 +1,6 @@
 # Texte de la voix off (environ 65 secondes)
 
-Lire calmement, avec un sourire. Un paragraphe par scène : marquer une petite pause entre les paragraphes.
+Ton : calme, avec un sourire. Un paragraphe par scène, avec une petite pause entre les paragraphes.
 
 Enseignants, essayez l'aide par l'IA de Fichéo, gratuitement !
 

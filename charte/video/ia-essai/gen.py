@@ -2,7 +2,8 @@
 # Même modèle que ../mali/. Sans voix : temps estimés. Avec la voix : DEBUTS = début et fin de chaque paragraphe
 # (python3 ../aligner.py voix-off.mp3 VOIX.md), puis python3 gen.py.
 import json
-DEBUTS = []
+# Débuts et fins relevés sur la voix reçue le 30/12/2026 (aligner.py puis pauses)
+DEBUTS = [(0.0, 4.04), (4.47, 10.41), (10.74, 19.49), (19.98, 25.76), (26.3, 31.11), (31.61, 37.96), (38.41, 43.14), (43.58, 54.35), (54.79, 62.68)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
@@ -39,14 +40,14 @@ SCENES = {
     + chip(120, 820, "Fiche de leçon", 1.6, fs=40) + chip(560, 820, "Préscolaire", 2.0, fs=40)
     + chip(120, 960, "Plan de session", 2.4, fs=40) + chip(560, 960, "Fiche de réflexion", 2.8, fs=40)
     + chip(250, 1140, "🎁 Pendant l’essai gratuit", 3.4, False, fs=36) + PERSO(420, 1260, 200, 0.6),
- "lecon": deux("cap-lecon-bouton.png", "cap-lecon-deroulement.png", 3.0) + chip(330, 1490, "⏱ 1 minute", 3.6, fs=40) + FICTIF,
- "presco": deux("cap-presco-bouton.png", "cap-presco-rempli.png", 2.6) + chip(260, 1490, "📘 Programme officiel", 1.2, fs=38) + FICTIF,
- "plan": deux("cap-plan-bouton.png", "cap-plan-lundi.png", 2.4) + chip(300, 1490, "8 séances ✓", 3.2, fs=40) + FICTIF,
- "reflexion": deux("cap-ref-notes.png", "cap-ref-propre.png", 2.6) + chip(160, 1490, "Vos mots → au propre ✓", 2.8, fs=38) + FICTIF,
+ "lecon": deux("cap-lecon-bouton.png", "cap-lecon-deroulement.png", 5.0) + chip(330, 1490, "⏱ 1 minute", 5.2, fs=40) + FICTIF,
+ "presco": deux("cap-presco-bouton.png", "cap-presco-rempli.png", 4.1) + chip(260, 1490, "📘 Programme officiel", 1.2, fs=38) + FICTIF,
+ "plan": deux("cap-plan-bouton.png", "cap-plan-lundi.png", 2.8) + chip(300, 1490, "8 séances ✓", 3.6, fs=40) + FICTIF,
+ "reflexion": deux("cap-ref-notes.png", "cap-ref-propre.png", 3.5) + chip(160, 1490, "Vos mots → au propre ✓", 3.7, fs=38) + FICTIF,
  "auteur": feuille("cap-plan-a4.png", 215, 520, 650, 0.15).replace("--d:", "height:auto;--d:") + chip(110, 1490, "Relire ✓", 0.6, fs=40) + chip(400, 1490, "Corriger ✓", 1.2, fs=40) + chip(720, 1490, "Imprimer ✓", 1.8, fs=40),
  "offre": '<div class="abs grand-q" style="top:540px;--d:0.15s">Avant le<br><span>7 janvier</span></div>'
-    + chip(170, 880, "📅 Abonnement année scolaire", 1.0, fs=40) + chip(170, 1030, "💡 IA comprise jusqu’au 31 août ✓", 2.6, fs=40)
-    + chip(170, 1230, "Après le 7 janvier : formule à part", 5.6, False, fs=36) + PERSO(450, 1320, 150, 0.6),
+    + chip(170, 880, "📅 Abonnement année scolaire", 1.0, fs=40) + chip(170, 1030, "💡 IA comprise jusqu’au 31 août ✓", 3.3, fs=40)
+    + chip(170, 1230, "Après le 7 janvier : formule à part", 7.8, False, fs=36) + PERSO(450, 1320, 150, 0.6),
  "fin": '''
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
