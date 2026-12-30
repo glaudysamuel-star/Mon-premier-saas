@@ -278,7 +278,7 @@ async function currentUser(req, env) {
 // Ce que le navigateur reçoit du compte (jamais de champ interne)
 const vueUser = (u) => ({
   id: u.id, email: u.email, name: u.nom || u.name, picture: u.picture, whatsapp: u.whatsapp || null, waOk: u.wa_optin === 1,
-  drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", pays: paysDe(u), onboarded: !!((u.whatsapp || /^demo:[A-Z]{2}$/.test(u.id)) && u.cgu_at), // compte démo (src/demos.js) : inscrit sans numéro WhatsApp
+  drena: u.drena || "", iepp: u.iepp || "", secteur: u.secteur || "", pays: paysDe(u), onboarded: !!((u.whatsapp || estDemo(u)) && u.cgu_at), demo: estDemo(u), // compte démo (src/demos.js) : inscrit sans numéro WhatsApp
   role: u.role || "user",
   profil: PROFILS.includes(u.profil) ? u.profil : "enseignant",
   nomFiches: u.nom_fiches || null, classesMax: classesMax(u),
@@ -414,7 +414,9 @@ function normaliserWhatsapp(v, pays = "CI") {
   if (d.length === 13 && d.startsWith("225")) d = d.slice(3);
   return /^0[157]\d{8}$/.test(d) ? "+225" + d : null;
 }
-function validerProfil(b, pays = "CI", profilActuel = null) {
+// Compte de démonstration (src/demos.js) : jamais de numéro WhatsApp, donc aucun message ne part
+const estDemo = (u) => !!u && /^demo:[A-Z]{2}$/.test(u.id);
+function validerProfil(b, pays = "CI", profilActuel = null, demo = false) {
   const nom = String(b.nom || "").replace(/\s+/g, " ").trim();
   const erreurs = {};
   if (nom.length < 2 || nom.length > 80 || /[<>{}]/.test(nom)) erreurs.nom = "Indiquez votre nom tel qu'il doit apparaître sur vos fiches.";
@@ -448,7 +450,8 @@ function validerProfil(b, pays = "CI", profilActuel = null) {
   if (PAYS_REDUITS.includes(pays) && profil && profil !== "enseignant") erreurs.profil = `${pays === "BJ" ? "Au Bénin" : pays === "GA" ? "Au Gabon" : PAYS_SIMPLES[pays]?.au || "Au Burkina Faso"}, Fichéo s’ouvre d’abord aux enseignants.`;
   // Parent d'élève : seulement le nom et le numéro WhatsApp
   if ((profil || profilActuel) === "parent") for (const k of ["drena", "iepp", "secteur", "typeEcole"]) delete erreurs[k];
-  return { nom, whatsapp, drena, iepp, secteur: PAYS_REDUITS.includes(pays) ? "" : secteur, profil, tientClasse, typeEcole, erreurs };
+  if (demo) delete erreurs.whatsapp;
+  return { nom, whatsapp: demo ? null : whatsapp, drena, iepp, secteur: PAYS_REDUITS.includes(pays) ? "" : secteur, profil, tientClasse, typeEcole, erreurs };
 }
 // Source de la visite (publicité, lien) : seulement des champs connus, courts
 function nettoyerSource(src) {
@@ -632,7 +635,7 @@ async function handleApi(req, env, ctx) {
     const b = await req.json().catch(() => ({}));
     // Pays : choisi à la première inscription seulement, ensuite il ne change plus
     const pays = !user.cgu_at && PAYS.includes(b.pays) ? b.pays : paysDe(user);
-    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, pays, user.profil);
+    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, pays, user.profil, estDemo(user));
     if (exerceEnEcole(profil || user.profil || "enseignant") && !typeEcole && !TYPES_ECOLE.includes(user.type_ecole) && !erreurs.typeEcole)
       erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
     if (b.cgu !== true) erreurs.cgu = "Cochez la case pour accepter les conditions d'utilisation.";
@@ -653,8 +656,8 @@ async function handleApi(req, env, ctx) {
     if (tientClasse !== null) await env.DB.prepare(`UPDATE users SET tient_classe = ? WHERE id = ?`).bind(tientClasse, user.id).run();
     if (typeEcole) await env.DB.prepare(`UPDATE users SET type_ecole = ? WHERE id = ?`).bind(typeEcole, user.id).run();
     // Accord pour les messages WhatsApp de Fichéo (case à cocher) ; message de bienvenue à la première inscription seulement
-    if (typeof b.waOk === "boolean") await env.DB.prepare(`UPDATE users SET wa_optin = ? WHERE id = ?`).bind(b.waOk ? 1 : 0, user.id).run();
-    if (!user.cgu_at && b.waOk === true && profil !== "parent") { const t = messageAuto(env, user.id, "inscription"); if (ctx && ctx.waitUntil) ctx.waitUntil(t); else await t; }
+    if (typeof b.waOk === "boolean") await env.DB.prepare(`UPDATE users SET wa_optin = ? WHERE id = ?`).bind(b.waOk && !estDemo(user) ? 1 : 0, user.id).run();
+    if (!user.cgu_at && b.waOk === true && profil !== "parent" && !estDemo(user)) { const t = messageAuto(env, user.id, "inscription"); if (ctx && ctx.waitUntil) ctx.waitUntil(t); else await t; }
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u, now) });
   }
@@ -707,7 +710,7 @@ async function handleApi(req, env, ctx) {
   if (path === "/api/me/profil" && method === "POST") {
     if (!(await limite(env, "profil:" + user.id, 20, 600_000))) return tropDeTentatives();
     const b = await req.json().catch(() => ({}));
-    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, paysDe(user), user.profil);
+    const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, paysDe(user), user.profil, estDemo(user));
     // Passer à un profil qui exerce dans une école : le type d'école est demandé s'il manque
     if (profil && profil !== user.profil && exerceEnEcole(profil) && !typeEcole && !TYPES_ECOLE.includes(user.type_ecole) && !erreurs.typeEcole)
       erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
@@ -720,7 +723,7 @@ async function handleApi(req, env, ctx) {
     const garde = (k, v) => (erreurs[k] === undefined && v.length >= 2 ? v : null);
     await env.DB.batch([...opsProfil, env.DB.prepare(`UPDATE users SET nom = ?, whatsapp = ?, drena = COALESCE(?, drena), iepp = COALESCE(?, iepp), secteur = COALESCE(?, secteur), profil = COALESCE(?, profil), tient_classe = COALESCE(?, tient_classe), type_ecole = COALESCE(?, type_ecole) WHERE id = ?`)
       .bind(nom, whatsapp, garde("drena", drena), garde("iepp", iepp), garde("secteur", secteur), profil, tientClasse, typeEcole, user.id)]);
-    if (typeof b.waOk === "boolean") await env.DB.prepare(`UPDATE users SET wa_optin = ? WHERE id = ?`).bind(b.waOk ? 1 : 0, user.id).run();
+    if (typeof b.waOk === "boolean") await env.DB.prepare(`UPDATE users SET wa_optin = ? WHERE id = ?`).bind(b.waOk && !estDemo(user) ? 1 : 0, user.id).run();
     const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
     return json({ user: vueUser(u), acces: await accesComplet(env, u) });
   }
