@@ -6,7 +6,8 @@
 //  - ou une fiche de leçon à l'unité (offre « lecon_unite », réserve users.lecons_credits, src/carnet.js UNITES_LECON) ;
 //  - l'année scolaire et le carnet ne couvrent plus les fiches de leçon ni l'IA ;
 //  - premiers abonnés : une année scolaire payée avant le 7 janvier garde les fiches de leçon et l'IA jusqu'à sa fin (31 août) ;
-//  - l'essai gratuit permet d'imprimer une fiche de leçon par matière (pour essayer, avant comme après le 7 janvier), pas l'IA.
+//  - l'essai gratuit permet d'imprimer une fiche de leçon par matière (pour essayer, avant comme après le 7 janvier) et donne
+//    3 propositions de l'IA pour tout l'essai (IA_ESSAI, src/ia.js ; décidé dans src/worker.js, etatIA).
 // Tout est décidé ici, côté serveur ; le téléphone reçoit les dates pour le mode hors ligne.
 
 export const BASCULE_LECONS = Date.UTC(2027, 0, 7);

@@ -20,6 +20,8 @@ P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
   ["*Fiche de réflexion :*", "notez *quelques mots,*", "l'IA les *met au propre*", "et propose *des suggestions.*"], "reflexion"),
  ("Relisez, corrigez, imprimez : vous restez l'auteur de vos fiches.",
   ["*Relisez, corrigez, imprimez :*", "vous restez *l'auteur de vos fiches.*"], "auteur"),
+ ("Abonnez-vous à l'année scolaire avant le 7 janvier : l'aide par l'IA est comprise jusqu'au 31 août. Après le 7 janvier, elle sera dans une formule à part.",
+  ["Abonnez-vous à *l'année scolaire*", "*avant le 7 janvier :*", "l'aide par l'IA est comprise", "*jusqu'au 31 août.*", "Après le 7 janvier,", "elle sera dans *une formule à part.*"], "offre"),
  ("Fichéo, toute l'école dans un seul outil. Pour faire l'essai gratuit de quatorze jours, il suffit de cliquer sur le lien dans la bio. Et abonnez-vous !",
   ["Fichéo, toute l’école dans un *seul outil.*", "*Essai gratuit de 14 jours* :", "cliquez sur *le lien dans la bio.*", "Et *abonnez-vous !*"], "fin"),
 ]
@@ -42,6 +44,9 @@ SCENES = {
  "plan": deux("cap-plan-bouton.png", "cap-plan-lundi.png", 2.4) + chip(300, 1490, "8 séances ✓", 3.2, fs=40) + FICTIF,
  "reflexion": deux("cap-ref-notes.png", "cap-ref-propre.png", 2.6) + chip(160, 1490, "Vos mots → au propre ✓", 2.8, fs=38) + FICTIF,
  "auteur": feuille("cap-plan-a4.png", 215, 520, 650, 0.15).replace("--d:", "height:auto;--d:") + chip(110, 1490, "Relire ✓", 0.6, fs=40) + chip(400, 1490, "Corriger ✓", 1.2, fs=40) + chip(720, 1490, "Imprimer ✓", 1.8, fs=40),
+ "offre": '<div class="abs grand-q" style="top:540px;--d:0.15s">Avant le<br><span>7 janvier</span></div>'
+    + chip(170, 880, "📅 Abonnement année scolaire", 1.0, fs=40) + chip(170, 1030, "💡 IA comprise jusqu’au 31 août ✓", 2.6, fs=40)
+    + chip(170, 1230, "Après le 7 janvier : formule à part", 5.6, False, fs=36) + PERSO(450, 1320, 150, 0.6),
  "fin": '''
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
