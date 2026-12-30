@@ -17,7 +17,7 @@ import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPo
 import { PROFILS, TYPES_ECOLE, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
-import { IA_PAR_JOUR, IA_ESSAI, IA_MODELE, lireDemande, genererLecon, ErreurIA, LISTE_PAR_JOUR, lireImage, lireListePhoto } from "./ia.js";
+import { IA_PAR_JOUR, IA_ESSAI, IA_MODELE, nomGeneration, lireDemande, genererLecon, ErreurIA, LISTE_PAR_JOUR, lireImage, lireListePhoto } from "./ia.js";
 import { schemaPhotos, routePhotos, opsSuppressionPhotos, opSuppressionPhotosClasse, nettoyerPhotos, photosPourExport } from "./photos.js";
 import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR, numerosWaExclus, empreinteWa } from "./wa-bot.js";
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
@@ -805,7 +805,7 @@ async function handleApi(req, env, ctx) {
     try {
       const { fiche, usage } = await genererLecon(env, cle, demande);
       await env.DB.prepare(`INSERT INTO ia_generations (user_id, jour, discipline, jetons_entree, jetons_sortie, cree_le) VALUES (?, ?, ?, ?, ?, ?)`)
-        .bind(user.id, jourIA(), demande.modele === "presco" ? "ps-" + demande.discipline : demande.discipline, usage.entree, usage.sortie, Date.now()).run();
+        .bind(user.id, jourIA(), nomGeneration(demande), usage.entree, usage.sortie, Date.now()).run();
       return json({ fiche, restantes: etat.restantes - 1, parJour: IA_PAR_JOUR });
     } catch (e) {
       const raison = e instanceof ErreurIA ? e.raison : "panne";

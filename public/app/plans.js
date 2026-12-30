@@ -154,6 +154,7 @@ function renderPlan(id, pid) {
       <label class="field"><span>Objectif mensuel</span><textarea class="input short" rows="2" data-h="objMensuel">${esc(p.objMensuel)}</textarea></label>
       <label class="field"><span>Objectif de la semaine</span><textarea class="input short" rows="2" data-h="objSemaine">${esc(p.objSemaine)}</textarea></label>
     </section>
+    <section class="card" id="iaZ" hidden></section>
     ${PLAN.jours.map(jour).join("")}
     <div class="pass-nav">
       <a class="btn btn-accent" href="#/classe/${id}/plan/${pid}/fiche">${ic("print")} Fiche à imprimer</a>
@@ -180,6 +181,58 @@ function renderPlan(id, pid) {
     update(id, (d) => { d.plans = plansDe(d).filter((x) => x.id !== pid); });
     toast("Plan supprimé."); location.hash = `#/classe/${id}/plans`;
   };
+  const pc = () => plansDe(c.data).find((x) => x.id === pid);
+  iaCarte("plan:" + pid, { quoi: "proposer les 8 séances de la semaine d’après l’objectif de la semaine", info: "D’après le niveau, l’objectif du mois et l’objectif de la semaine.",
+    demande: () => { const x = pc(); return (x.objSemaine || "").trim().length < 3 ? { erreur: "Écrivez d’abord l’objectif de la semaine." } : { modele: "plan", niveau: niveauPlan(x.niveau), objMensuel: x.objMensuel || "", objSemaine: x.objSemaine }; },
+    rempli: () => PLAN.jours.some((j) => (pc().jours[j.k] || []).some((s) => s.obj || s.act || s.strat || s.mat)),
+    avertir: "L’IA va remplacer les séances déjà écrites (les commentaires sont gardés). Continuer ?",
+    appliquer: (f) => save((x) => { for (const j of PLAN.jours) x.jours[j.k] = f.jours[j.k].map((s, si) => ({ ...s, com: (x.jours[j.k][si] || {}).com || "" })); }),
+    redessiner: () => renderPlan(id, pid), wa: "Bonjour Fichéo, l’aide par l’IA ne marche pas sur mon plan de session." });
+}
+
+// ---------- Aide par l'IA (plan de session et fiche de réflexion, 30/12/2026) ----------
+// Même route, même interrupteur, mêmes droits que les fiches de leçon : 5 propositions par jour pour les abonnés,
+// 3 essais pour tout l'essai gratuit. Le serveur décide de tout ; sans réseau ou hors service, la carte reste cachée.
+// o = { quoi, info, demande() → corps ou { erreur }, rempli() → bool, avertir, appliquer(fiche), redessiner(), wa }
+const iaMsgs = {};
+async function iaCarte(cle, o) {
+  const zone = $("#iaZ"); if (!zone || !navigator.onLine || (typeof estBf === "function" && estBf())) return;
+  let etat; try { etat = await api("/api/ia/lecon"); } catch { return; }
+  if (!etat.actif || !document.body.contains(zone)) return;
+  zone.hidden = false;
+  const essai = !etat.abonne && etat.essai;
+  if (!etat.abonne && !(essai && etat.essaiRestantes > 0) && !iaMsgs[cle]) { // (juste après le dernier essai : on montre d'abord « relisez »)
+    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : ${essai ? `vous avez utilisé vos ${etat.essaiTotal} essais gratuits. Abonnez-vous pour continuer avec l’IA.` : `Fichéo peut ${o.quoi}. ${etat.formuleLecons ? "Compris dans la formule « Fiches de leçon + IA »." : "Réservé aux abonnés."}`} <a href="#/abonnement${etat.formuleLecons ? "/lecons" : ""}">Voir les formules</a></p>`;
+    return;
+  }
+  const dessiner = (reste, msg = "", ok = false) => {
+    zone.innerHTML = `<button type="button" class="btn btn-primary btn-block" id="iaBtn"${reste > 0 ? "" : " disabled"}>${ic("bulb")} Remplir avec l’aide de l’IA</button>
+      <p class="small muted" style="margin-top:8px" id="iaInfo">${reste > 0 ? `${o.info} ${essai ? `Essai gratuit : il vous reste ${reste} essai${reste > 1 ? "s" : ""} de l’IA.` : `Encore ${reste} proposition${reste > 1 ? "s" : ""} aujourd’hui.`}` : essai ? "Vous avez utilisé vos essais gratuits de l’IA. Abonnez-vous pour continuer." : "Vous avez utilisé vos propositions d’aujourd’hui. Revenez demain."}</p>
+      ${msg ? `<div class="alert ${ok ? "alert-info" : "alert-error"}" id="iaMsg" style="margin-top:8px">${msg}</div>` : ""}`;
+    const b = $("#iaBtn"); if (b) b.onclick = () => lancer(reste);
+  };
+  const lancer = async (reste) => {
+    const corps = o.demande();
+    if (corps.erreur) { toast(corps.erreur); return; }
+    if (!navigator.onLine) { toast("Pas de connexion internet. Réessayez quand vous êtes connecté."); return; }
+    if (o.rempli() && !confirm(o.avertir)) return;
+    const b = $("#iaBtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
+    $("#iaInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
+    try {
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify(corps) });
+      if (!document.body.contains(zone)) return;
+      o.appliquer(r.fiche);
+      iaMsgs[cle] = [r.restantes, "Proposition de l’IA : relisez-la et corrigez-la avant d’imprimer. Vous restez l’auteur de votre fiche."];
+      o.redessiner();
+    } catch (e) {
+      if (!document.body.contains(zone)) return;
+      const d = e.data || {};
+      dessiner(typeof d.restantes === "number" ? d.restantes : reste, esc(e.status ? e.message : "Pas de connexion internet. Réessayez quand vous êtes connecté.")
+        + (e.status >= 500 ? ` <a href="${waLien(o.wa)}" target="_blank" rel="noopener">Écrire sur WhatsApp</a>` : ""));
+    }
+  };
+  if (iaMsgs[cle]) { const [n, m] = iaMsgs[cle]; delete iaMsgs[cle]; dessiner(n, m, true); $("#iaMsg").scrollIntoView({ block: "center" }); }
+  else dessiner(etat.restantes);
 }
 
 // ---------- Fiche officielle (A4 vertical, une page) ----------
@@ -252,6 +305,7 @@ function renderPlanGroupes(id, pid, c, p) {
       <label class="field"><span>Objectif du mois</span><textarea class="input short" rows="2" data-g="${gi}" data-gf="objMois">${esc(g.objMois)}</textarea></label>
       <label class="field"><span>Objectif de la semaine</span><textarea class="input short" rows="2" data-g="${gi}" data-gf="objSem">${esc(g.objSem)}</textarea></label>
     </section>`).join("")}
+    <section class="card" id="iaZ" hidden></section>
     ${PLAN_G.jours.map(jour).join("")}
     <div class="pass-nav"><a class="btn btn-accent" href="#/classe/${id}/plan/${pid}/fiche">${ic("print")} Fiche à imprimer</a></div>
     <button id="delPlan" class="btn btn-text danger">${ic("trash")} Supprimer ce plan</button>`);
@@ -280,6 +334,13 @@ function renderPlanGroupes(id, pid, c, p) {
     update(id, (d) => { d.plans = plansDe(d).filter((x) => x.id !== pid); });
     toast("Plan supprimé."); location.hash = `#/classe/${id}/plans`;
   };
+  const pc = () => plansDe(c.data).find((x) => x.id === pid);
+  iaCarte("plan:" + pid, { quoi: "proposer les activités de la semaine pour chaque groupe de niveau", info: "D’après les noms et les objectifs des deux groupes de niveau.",
+    demande: () => { const x = pc(); return x.groupes.some((g) => (g.objSem || "").trim().length >= 3) ? { modele: "planG", discipline: x.discipline, niveau: niveauPlan(niveauClasse(c.data)), groupes: x.groupes } : { erreur: "Écrivez d’abord l’objectif de la semaine d’au moins un groupe." }; },
+    rempli: () => PLAN_G.jours.some((j) => (pc().jours[j.k] || []).some((s) => s.obj || s.act || s.strat || s.mat)),
+    avertir: "L’IA va remplacer les activités déjà écrites (les durées sont gardées). Continuer ?",
+    appliquer: (f) => save((x) => { for (const j of PLAN_G.jours) x.jours[j.k] = f.jours[j.k].map((s, si) => ({ ...s, duree: (x.jours[j.k][si] || {}).duree || (si ? "30 min" : "15 min") })); }),
+    redessiner: () => renderPlan(id, pid), wa: "Bonjour Fichéo, l’aide par l’IA ne marche pas sur mon plan de session par groupes." });
 }
 
 // ---------- Modèle par groupes de niveau : fiche A4 paysage, 2 pages (lundi-mardi, jeudi-vendredi) ----------

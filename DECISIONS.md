@@ -911,3 +911,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Le bouton affiche « Essai gratuit : il vous reste N essais de l'IA » ; une fois les 3 utilisés, il est grisé puis remplacé par « Abonnez-vous pour continuer » avec le lien vers les formules. Essai terminé : réservé aux abonnés, comme avant.
 - Préscolaire, aide IA : si la documentation est vide, le bouton remet « Programme éducatif et guide d'exécution » (mention des fiches exemples des guides), 30/12/2026.
 - Fiche de réflexion : IEPP et DRENAET prises du profil (inscription) quand la classe ne les a pas, comme les fiches de leçon (30/12/2026).
+
+## Aide par l'IA sur le plan de session et la fiche de réflexion (30/12/2026)
+- Demande du propriétaire : l'IA aussi sur le plan de session et la fiche de réflexion, avec les 3 essais de l'essai gratuit. Même route (`/api/ia/lecon`, modèles `plan`, `planG`, `reflexion`), même interrupteur, mêmes droits ; les **3 essais sont communs** à toutes les fiches (leçon, préscolaire, plan, réflexion), et les abonnés gardent 5 propositions par jour au total.
+- Plan hebdomadaire : d'après le niveau, l'objectif du mois et l'objectif de la semaine (obligatoire), l'IA propose les 8 séances (objectif, activités, stratégie, matériel, durée) ; les commentaires du maître sont gardés.
+- Plan par groupes de niveau : d'après les noms et objectifs des deux groupes, 3 lignes par jour (activité commune, puis chaque groupe à son niveau) ; les durées sont gardées.
+- Fiche de réflexion : l'IA ne sait pas ce qui s'est passé en classe. Elle ne travaille que sur les rubriques où le maître a écrit quelque chose : elle met ses notes au propre sans rien ajouter, et propose des suggestions là où un aspect à améliorer est noté. Une colonne vide chez le maître reste vide (contrôlé par le serveur). Sans aucune note, la demande est refusée sans compter d'essai.
+- Fiche de réflexion : IEPP et DRENAET reprises du profil quand la classe ne les a pas.

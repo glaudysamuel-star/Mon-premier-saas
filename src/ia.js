@@ -40,6 +40,7 @@ const texte = (v, max) => String(v ?? "").replace(/\r\n?/g, "\n").replace(/[\u00
 export function lireDemande(b) {
   b = b && typeof b === "object" ? b : {};
   if (b.modele === "presco") return lireDemandePresco(b);
+  if (Object.prototype.hasOwnProperty.call(AUTRES, b.modele)) return AUTRES[b.modele].lire(b);
   const niveau = String(b.niveau || "");
   if (!IA_NIVEAUX.includes(niveau)) return { erreur: "Les fiches de leçon APC sont pour les classes du CP1 au CM2." };
   const discipline = String(b.discipline || "");
@@ -74,6 +75,109 @@ function lireDemandePresco(b) {
   d.situation = ligne(b.situation, LIM.situation);
   return { demande: d };
 }
+
+// ---------- Plan de session et fiche de réflexion (30/12/2026, demande du propriétaire) ----------
+// Même route, même interrupteur, mêmes droits et mêmes compteurs que les fiches de leçon. Chaque modèle a sa demande vérifiée,
+// ses consignes, son format de réponse imposé et son nettoyage (rien de ce que renvoie l'IA n'est pris tel quel).
+const JOURS_PLAN = ["lundi", "mardi", "jeudi", "vendredi"];
+const NIV_PLAN = ["", "CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
+const nivPlan = (v) => (NIV_PLAN.includes(String(v || "")) ? String(v || "") : "");
+const CHAMP = { type: "string" };
+const objet = (props) => ({ type: "object", properties: Object.fromEntries(props.map((k) => [k, CHAMP])), required: props, additionalProperties: false });
+const tableau = (items) => ({ type: "array", items });
+const COMMUN_PLAN = `Règles :
+- Français simple et correct, phrases courtes : l'enseignant recopie ou imprime ce plan.
+- Pas de classe le mercredi en Côte d'Ivoire : les jours sont lundi, mardi, jeudi et vendredi, dans cet ordre.
+- N'invente aucune référence : pas de manuel, de page, de numéro d'exercice ou de document officiel qui n'est pas dans la demande.
+- Matériel simple, facile à trouver à l'école (ardoises, craies, cartes-lettres, cartes-mots, bâtonnets, capsules, graines, livre de lecture, tableau…).
+- L'enseignant relira et corrigera ta proposition avant de l'imprimer.`;
+
+const SYSTEME_PLAN = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CE2 surtout) à remplir leur plan de session hebdomadaire du PNAPAS (Programme national d'amélioration des apprentissages scolaires). Le plan couvre une semaine : 4 jours (lundi, mardi, jeudi, vendredi), 2 séances par jour. Pour chaque séance : l'objectif (ce que les élèves sauront faire, un verbe à l'infinitif), les activités (ce que font l'enseignant et les élèves, en quelques consignes), la stratégie pédagogique (travail collectif, en groupes, individuel), le matériel et la durée (par exemple « 30 min »).
+
+À partir de l'objectif du mois et de l'objectif de la semaine donnés, propose une progression sur la semaine : on commence par découvrir et faire ensemble, on s'entraîne, puis on vérifie ce qui est acquis le vendredi (évaluation et remédiation). Adapte au niveau de la classe.
+
+${COMMUN_PLAN}`;
+const SYSTEME_PLAN_G = `Tu aides des enseignants du primaire de Côte d'Ivoire à remplir leur plan de session hebdomadaire par groupes de niveau du PNAPAS (enseignement au bon niveau : les élèves sont regroupés d'après le test ASER, pas d'après leur classe). Le plan couvre 4 jours (lundi, mardi, jeudi, vendredi). Chaque jour a 3 lignes : 1) « Les 2 groupes de niveaux » : une activité commune courte (environ 15 min) avec toute la classe, par exemple chant, routine, jeu de lecture ou de calcul ; 2) le premier groupe de niveau ; 3) le second groupe de niveau (environ 30 min chacun). Pour chaque ligne : l'objectif (un verbe à l'infinitif), les activités menées (consignes courtes), les stratégies (travail collectif, en petits groupes, individuel) et le matériel.
+
+En lecture, les groupes vont de « Débutant, lettre, mot » (reconnaître et lire des lettres, des syllabes, des mots) à « Paragraphe, histoire, compréhension » (lire un paragraphe, une histoire, répondre à des questions). En mathématiques, de « Débutant, nombres à 1 et 2 chiffres » (reconnaître, compter, comparer des nombres) aux opérations (addition, soustraction, multiplication, division). Tiens compte du nom et des objectifs de chaque groupe donnés dans la demande : les activités d'un groupe correspondent à son niveau, pas à celui de l'autre. Progression sur la semaine : découvrir, s'entraîner, vérifier le vendredi.
+
+${COMMUN_PLAN}`;
+const SYSTEME_REFLEXION = `Tu aides des enseignants du primaire de Côte d'Ivoire à rédiger leur fiche de réflexion hebdomadaire du PNAPAS : pour chaque rubrique (moment de la leçon ou pratique enseignante), trois colonnes : aspects positifs, aspects à améliorer, suggestions.
+
+L'enseignant a écrit ses notes, parfois en quelques mots. Pour chaque rubrique de la demande :
+1. Aspects positifs et aspects à améliorer : reformule ses notes en une ou deux phrases claires et correctes, à la première personne ou de façon neutre (« Les élèves ont bien participé à la manipulation. »). Garde exactement son sens : n'ajoute aucun fait, aucun chiffre, aucun élève, aucun événement qu'il n'a pas écrit. Si une colonne est vide dans la demande, laisse-la vide.
+2. Suggestions : si l'enseignant en a écrit, reformule-les ; sinon, et seulement si un aspect à améliorer est noté, propose une ou deux suggestions concrètes et réalistes pour la semaine suivante, en lien direct avec cet aspect (par exemple : faire manipuler chaque élève, poser la question « comment as-tu fait ? », lire individuellement à voix haute, corriger sur l'ardoise). Sinon, laisse vide.
+
+Règles : français simple ; phrases courtes ; tu n'inventes jamais ce qui s'est passé en classe. L'enseignant relira et corrigera ta proposition avant de l'imprimer.`;
+
+const L = { obj: 400, act: 900, strat: 120, mat: 300, duree: 30, rf: 700 };
+const AUTRES = {
+  plan: {
+    lire(b) {
+      const d = { modele: "plan", niveau: nivPlan(b.niveau), objMensuel: ligne(b.objMensuel, 400), objSemaine: ligne(b.objSemaine, 400) };
+      if (d.objSemaine.length < 3) return { erreur: "Écrivez d'abord l'objectif de la semaine." };
+      return { demande: d };
+    },
+    systeme: SYSTEME_PLAN,
+    schema: { type: "object", properties: { jours: tableau({ type: "object", properties: { seances: tableau(objet(["objectif", "activites", "strategie", "materiel", "duree"])) }, required: ["seances"], additionalProperties: false }) }, required: ["jours"], additionalProperties: false },
+    message: (d) => ["Modèle : plan de session hebdomadaire (4 jours, 2 séances par jour)", `Niveau : ${d.niveau || "non précisé"}`,
+      d.objMensuel ? `Objectif du mois : ${d.objMensuel}` : null, `Objectif de la semaine : ${d.objSemaine}`].filter(Boolean).join("\n"),
+    nettoyer(o) {
+      const js = Array.isArray(o?.jours) ? o.jours : [];
+      const jours = Object.fromEntries(JOURS_PLAN.map((k, i) => [k, [0, 1].map((si) => {
+        const x = (Array.isArray(js[i]?.seances) ? js[i].seances : [])[si] || {};
+        return { obj: texte(x.objectif, L.obj), act: texte(x.activites, L.act), strat: ligne(x.strategie, L.strat), mat: texte(x.materiel, L.mat), duree: ligne(x.duree, L.duree) };
+      })]));
+      return Object.values(jours).flat().some((x) => x.obj || x.act) ? { jours } : null;
+    },
+  },
+  planG: {
+    lire(b) {
+      const discipline = b.discipline === "maths" ? "maths" : "lecture";
+      const groupes = (Array.isArray(b.groupes) ? b.groupes : []).slice(0, 2).map((g) => ({ nom: ligne(g?.nom, 80), objMois: ligne(g?.objMois, 400), objSem: ligne(g?.objSem, 400) }));
+      if (groupes.length !== 2) return { erreur: "Il faut les deux groupes de niveau." };
+      if (!groupes.some((g) => g.objSem.length >= 3)) return { erreur: "Écrivez d'abord l'objectif de la semaine d'au moins un groupe." };
+      return { demande: { modele: "planG", discipline, niveau: nivPlan(b.niveau), groupes } };
+    },
+    systeme: SYSTEME_PLAN_G,
+    schema: { type: "object", properties: { jours: tableau({ type: "object", properties: { lignes: tableau(objet(["objectif", "activites", "strategie", "materiel"])) }, required: ["lignes"], additionalProperties: false }) }, required: ["jours"], additionalProperties: false },
+    message: (d) => [`Modèle : plan de session par groupes de niveau, en ${d.discipline === "maths" ? "mathématiques" : "lecture"}`, `Classe : ${d.niveau || "non précisée"}`,
+      ...d.groupes.map((g, i) => `Groupe ${i + 1} : ${g.nom || "sans nom"} ; objectif du mois : ${g.objMois || "non précisé"} ; objectif de la semaine : ${g.objSem || "non précisé"}`)].join("\n"),
+    nettoyer(o) {
+      const js = Array.isArray(o?.jours) ? o.jours : [];
+      const jours = Object.fromEntries(JOURS_PLAN.map((k, i) => [k, [0, 1, 2].map((si) => {
+        const x = (Array.isArray(js[i]?.lignes) ? js[i].lignes : [])[si] || {};
+        return { obj: texte(x.objectif, L.obj), act: texte(x.activites, L.act), strat: ligne(x.strategie, L.strat), mat: texte(x.materiel, L.mat) };
+      })]));
+      return Object.values(jours).flat().some((x) => x.obj || x.act) ? { jours } : null;
+    },
+  },
+  reflexion: {
+    lire(b) {
+      const rubriques = (Array.isArray(b.rubriques) ? b.rubriques : []).slice(0, 30)
+        .map((r) => ({ k: String(r?.k || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64), label: ligne(r?.label, 160), pos: ligne(r?.pos, L.rf), ame: ligne(r?.ame, L.rf), sug: ligne(r?.sug, L.rf) }))
+        .filter((r) => r.k && (r.pos || r.ame || r.sug));
+      if (!rubriques.length) return { erreur: "Écrivez d'abord quelques mots dans au moins une rubrique : l'IA les met au propre et propose des suggestions." };
+      return { demande: { modele: "reflexion", niveau: nivPlan(b.niveau), matiere: ligne(b.matiere, 80), rubriques } };
+    },
+    systeme: SYSTEME_REFLEXION,
+    schema: { type: "object", properties: { rubriques: tableau(objet(["cle", "aspects_positifs", "aspects_a_ameliorer", "suggestions"])) }, required: ["rubriques"], additionalProperties: false },
+    message: (d) => ["Modèle : fiche de réflexion hebdomadaire", `Niveau : ${d.niveau || "non précisé"}`, d.matiere ? `Matière : ${d.matiere}` : null,
+      "Rubriques (reprends la clé de chacune) :", ...d.rubriques.map((r) => `- clé ${r.k} — ${r.label || "rubrique"}\n  aspects positifs : ${r.pos || "(vide)"}\n  aspects à améliorer : ${r.ame || "(vide)"}\n  suggestions : ${r.sug || "(vide)"}`)].filter(Boolean).join("\n"),
+    nettoyer(o, d) {
+      const demandees = new Map(d.rubriques.map((r) => [r.k, r]));
+      const rep = {};
+      for (const x of Array.isArray(o?.rubriques) ? o.rubriques : []) {
+        const r = demandees.get(String(x?.cle || "")); if (!r || rep[r.k]) continue;
+        // Une colonne vide chez l'enseignant reste vide (sauf les suggestions) : l'IA n'invente pas ce qui s'est passé
+        rep[r.k] = { pos: r.pos ? texte(x.aspects_positifs, L.rf) || r.pos : "", ame: r.ame ? texte(x.aspects_a_ameliorer, L.rf) || r.ame : "", sug: texte(x.suggestions, L.rf) || r.sug };
+      }
+      return Object.keys(rep).length ? { rep } : null;
+    },
+  },
+};
+export const IA_AUTRES = Object.keys(AUTRES);
+export const nomGeneration = (d) => (d.modele === "presco" ? "ps-" + d.discipline : d.modele === "planG" ? "plan-" + d.discipline : AUTRES[d.modele] ? d.modele : d.discipline);
 
 const SYSTEME_PRESCO = `Tu aides des enseignants du préscolaire de Côte d'Ivoire (petite, moyenne et grande section de la maternelle : enfants de 3 à 6 ans) à préparer leurs fiches de leçon d'après les programmes éducatifs et guides d'exécution du préscolaire. La fiche suit le modèle des exemples de fiches des guides : thème, leçon, séance, matériel, documentation, durée, tableau des habiletés et des contenus, situation, puis le déroulement en quatre colonnes (étapes, activités de l'enseignant, stratégies pédagogiques, activités des élèves).
 
@@ -180,6 +284,7 @@ const SCHEMA = {
 const SCHEMA_PRESCO = { ...SCHEMA, properties: { ...SCHEMA.properties, materiel: { type: "string" } }, required: [...SCHEMA.required, "materiel"] };
 
 export function message(d) {
+  if (AUTRES[d.modele]) return AUTRES[d.modele].message(d);
   if (d.modele === "presco") return [
     "Modèle : fiche de préparation du préscolaire (guides d'exécution)",
     `Section : ${PRESCO_SECTION[d.niveau]}`,
@@ -243,8 +348,8 @@ export async function genererLecon(env, cle, d) {
       model: IA_MODELE,
       max_tokens: 16000,
       thinking: { type: "adaptive" },
-      output_config: { effort: "medium", format: { type: "json_schema", schema: d.modele === "presco" ? SCHEMA_PRESCO : SCHEMA } },
-      system: d.modele === "presco" ? SYSTEME_PRESCO : estPnapas(d) ? SYSTEME_PNAPAS : SYSTEME,
+      output_config: { effort: "medium", format: { type: "json_schema", schema: AUTRES[d.modele]?.schema || (d.modele === "presco" ? SCHEMA_PRESCO : SCHEMA) } },
+      system: AUTRES[d.modele]?.systeme || (d.modele === "presco" ? SYSTEME_PRESCO : estPnapas(d) ? SYSTEME_PNAPAS : SYSTEME),
       messages: [{ role: "user", content: message(d) }],
     });
   } catch (e) {
@@ -260,7 +365,7 @@ export async function genererLecon(env, cle, d) {
   // stop_reason vérifié d'abord, puis lecture du JSON nous-mêmes (rien n'est pris sans contrôle)
   let brut = null;
   try { brut = JSON.parse((r.content || []).filter((b) => b.type === "text").map((b) => b.text).join("")); } catch { brut = null; }
-  const fiche = nettoyerFiche(brut, d.modele === "presco");
+  const fiche = AUTRES[d.modele] ? AUTRES[d.modele].nettoyer(brut, d) : nettoyerFiche(brut, d.modele === "presco");
   if (!fiche) throw new ErreurIA("panne", "réponse incomplète");
   return { fiche, usage };
 }

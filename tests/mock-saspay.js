@@ -115,6 +115,17 @@ http.createServer(async (req, res) => {
       const essai = (sys.match(/Accès : ([^\n]*)/) || [])[1] || "";
       return send(res, 200, { ...base, content: [{ type: "text", text: `**Bonjour** ! Réponse d'imitation à : ${q.slice(0, 60)}. Échanges : ${b.messages.length}. ${essai}` }], stop_reason: "end_turn" });
     }
+    // Plan de session et fiche de réflexion (même route) : la forme dépend du modèle annoncé dans la demande
+    const rendre = (o) => send(res, 200, { ...base, content: [{ type: "text", text: JSON.stringify(o) }], stop_reason: "end_turn" });
+    if (/^Modèle : plan de session hebdomadaire/.test(msg))
+      return rendre({ jours: [1, 2, 3, 4].map((j) => ({ seances: [1, 2].map((si) => ({ objectif: `Compter jusqu'à 20 (jour ${j}, séance ${si})`, activites: "Comptage avec des bâtonnets.\nÉchanges.", strategie: "Travail en groupes", materiel: "Bâtonnets", duree: "30 min" })) })) });
+    if (/^Modèle : plan de session par groupes/.test(msg))
+      return rendre({ jours: [1, 2, 3].map((j) => ({ lignes: [0, 1, 2].map((li) => ({ objectif: `Lire des syllabes (jour ${j}, ligne ${li})`, activites: "Lecture de cartes-syllabes.", strategie: "En petits groupes", materiel: "Cartes" })) })) }); // 3 jours sur 4 : le serveur complète
+    if (/^Modèle : fiche de réflexion/.test(msg)) {
+      const cles = [...msg.matchAll(/clé ([A-Za-z0-9_-]+)/g)].map((m) => m[1]);
+      return rendre({ rubriques: [...cles.map((cle) => ({ cle, aspects_positifs: "Inventé par l'IA", aspects_a_ameliorer: "Les élèves ont manqué de temps pour la recherche.", suggestions: "Donner un temps de recherche plus long et passer dans les rangs." })),
+        { cle: "inconnue", aspects_positifs: "x", aspects_a_ameliorer: "x", suggestions: "x" }] });
+    }
     const fiche = {
       habiletes: [{ habilete: "Identifier", contenu: "les parties du corps humain" }, { habilete: "Nommer", contenu: "la tête, le tronc et les membres" }, { habilete: "", contenu: "" }],
       situation: "Pendant la récréation, Awa se blesse au genou. Ses camarades veulent savoir comment s'appelle chaque partie du corps. " + "x".repeat(2000),

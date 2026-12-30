@@ -170,3 +170,4 @@
 - [x] Préscolaire : aide par l'IA sur la fiche de préparation (30/12/2026).
 - [x] Essai gratuit : 3 propositions de l'aide IA pour tout l'essai (30/12/2026).
 - [x] Messages de relance (admin) : « élèves sans fiche » et « essai qui finit dans 7 jours » annoncent les 3 essais gratuits de l'aide IA (30/12/2026). Les relances automatiques de fin d'essai sont des modèles WhatsApp approuvés par Meta : texte à changer dans Meta, pas dans le code.
+- [x] Aide IA sur le plan de session (hebdomadaire et par groupes) et la fiche de réflexion, 3 essais communs pendant l'essai (30/12/2026).

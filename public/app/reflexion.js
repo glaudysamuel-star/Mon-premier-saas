@@ -150,6 +150,7 @@ function renderReflexion(id, rid) {
     <h2 class="part">2. Mes pratiques enseignantes</h2>
     <div id="p2blocs"></div>
     <details class="card p2-edit" id="p2edit"><summary>${ic("edit")}<span class="grow"><b>Modifier les domaines et rubriques</b><span class="muted small">Ils changent selon le niveau et la matière.</span></span>${ic("chev", "ic chev day-chev")}</summary><div id="p2form"></div></details>
+    <section class="card" id="iaZ" hidden></section>
     <div class="pass-nav"><a class="btn btn-accent" href="#/classe/${id}/reflexion/${rid}/fiche">${ic("print")} Fiche à imprimer</a></div>
     <button id="delRef" class="btn btn-text danger">${ic("trash")} Supprimer cette fiche</button></div>`);
   const rfv = $("#rfv"); // écouteurs posés sur ce bloc (recréé à chaque affichage), pas sur #view
@@ -220,6 +221,16 @@ function renderReflexion(id, rid) {
     update(id, (d) => { d.reflexions = reflexionsDe(d).filter((x) => x.id !== rid); });
     toast("Fiche supprimée."); location.hash = `#/classe/${id}/reflexions`;
   };
+  // Aide par l'IA : elle ne sait pas ce qui s'est passé en classe. Elle met au propre ce que le maître a écrit
+  // et propose des suggestions là où il a noté un aspect à améliorer ; les rubriques vides restent vides.
+  iaCarte("reflexion:" + rid, { quoi: "mettre au propre vos notes et proposer des suggestions", info: "Écrivez d’abord quelques mots dans les rubriques : l’IA les met au propre et propose des suggestions.",
+    demande: () => {
+      const x = fiche(), rubriques = lignesFiche(c.data, x).map((l) => ({ k: l.k, label: l.label, ...(x.rep[l.k] || {}) })).filter((l) => ligneRemplie(l));
+      return rubriques.length ? { modele: "reflexion", niveau: x.niveau || "", matiere: x.matiere || "", rubriques } : { erreur: "Écrivez d’abord quelques mots dans au moins une rubrique." };
+    },
+    rempli: () => true, avertir: "L’IA va réécrire vos notes au propre et ajouter des suggestions. Continuer ?",
+    appliquer: (f) => save((x) => { for (const [k, v] of Object.entries(f.rep || {})) x.rep[k] = { ...(x.rep[k] || {}), ...v }; }),
+    redessiner: () => renderReflexion(id, rid), wa: "Bonjour Fichéo, l’aide par l’IA ne marche pas sur ma fiche de réflexion." });
 }
 
 // ---------- Fiche officielle (A4 vertical) ----------

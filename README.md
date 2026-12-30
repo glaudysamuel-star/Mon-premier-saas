@@ -219,3 +219,4 @@ Depuis le 29/12/2026, comme au Bénin et au Gabon : chaque pays a son bouton (av
 
 - Préscolaire : la fiche de préparation a aussi le bouton « Remplir avec l'aide de l'IA » (abonnés, mêmes 5 propositions par jour).
 - Essai gratuit : 3 propositions de l'aide par l'IA pour tout l'essai, puis « Abonnez-vous pour continuer ».
+- Aide par l'IA aussi sur le plan de session (hebdomadaire et par groupes de niveau) et sur la fiche de réflexion (mise au propre des notes du maître et suggestions).
