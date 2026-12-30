@@ -1,10 +1,14 @@
 # Fabrique video.html (vidéo « L'aide par l'IA : 3 essais gratuits ») : paragraphes de la voix off, sous-titres et scènes au même endroit.
 # Même modèle que ../mali/. Sans voix : temps estimés. Avec la voix : DEBUTS = début et fin de chaque paragraphe
 # (python3 ../aligner.py voix-off.mp3 VOIX.md), puis python3 gen.py.
-import json
+import json, os
+FB = os.environ.get("FB") == "1"  # FB=1 python3 gen.py → video-facebook.html (sans « lien dans la bio », voir LISEZMOI.md)
 # Débuts et fins relevés sur la voix reçue le 30/12/2026 (aligner.py puis pauses)
 DEBUTS = [(0.0, 4.04), (4.47, 10.41), (10.74, 19.49), (19.98, 25.76), (26.3, 31.11), (31.61, 37.96), (38.41, 43.14), (43.58, 54.35), (54.79, 62.68)]
 FIXES = {}
+if FB:  # la voix de Facebook (voix-off-facebook.mp3) n'a plus la phrase « Pour faire l'essai… dans la bio » (57,87 à 61,90 s, coupée)
+    DEBUTS = DEBUTS[:-1] + [(54.79, 58.65)]
+    FIXES = {8: [(54.79, 57.5), (57.87, 58.65)]}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Enseignants, essayez l'aide par l'IA de Fichéo, gratuitement !",
@@ -26,6 +30,8 @@ P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Fichéo, toute l'école dans un seul outil. Pour faire l'essai gratuit de quatorze jours, il suffit de cliquer sur le lien dans la bio. Et abonnez-vous !",
   ["Fichéo, toute l’école dans un *seul outil.*", "*Essai gratuit de 14 jours* :", "cliquez sur *le lien dans la bio.*", "Et *abonnez-vous !*"], "fin"),
 ]
+if FB:
+    P[-1] = ("Fichéo, toute l'école dans un seul outil. Et abonnez-vous !", ["Fichéo, toute l’école dans un *seul outil.*", "Et *abonnez-vous !*"], "fin")
 
 def tel(img, x, y, d, anim="in"): return f'<div class="abs tel {anim}" style="left:{x}px;top:{y}px;--d:{d}s"><div class="ecran"><img src="{img}" alt=""></div></div>'
 def deux(a, b, d2): return tel(a, 50, 600, 0.15) + tel(b, 566, 640, d2)  # deux téléphones : avant, puis après l'aide de l'IA
@@ -52,8 +58,8 @@ SCENES = {
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
-    <div class="sous-fin in" style="--d:1.6s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit de 14 jours :<br><b>lien dans la bio</b></div>
-    <div class="abonne pop" style="--d:7.9s">🔔 Abonnez-vous !</div>
+    <div class="sous-fin in" style="--d:1.6s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit de 14 jours :<br><b>''' + ("lien sous la vidéo" if FB else "lien dans la bio") + '''</b></div>
+    <div class="abonne pop" style="--d:''' + ("3.3" if FB else "7.9") + '''s">🔔 Abonnez-vous !</div>
   </div>''',
 }
 
@@ -89,5 +95,5 @@ script = modele[modele.index("<script>"):]
 script = script[:script.index("const SOUS")] + "const SOUS = " + json.dumps(sous, ensure_ascii=False) + f";\nconst FIN = {FIN};\n" + script[script.index("const racine"):]
 # Sous-titres : pas de chevauchement entre deux morceaux qui se suivent (l'un s'efface avant que l'autre apparaisse)
 script = script.replace("fadeIn .2s ${t - 0.15}s both, fadeOut .2s ${f - 0.05}s both", "fadeIn .15s ${t - 0.02}s both, fadeOut .15s ${f - 0.17}s both")
-open("video.html", "w", encoding="utf-8").write(haut + scenes + "\n\n" + script)
+open("video-facebook.html" if FB else "video.html", "w", encoding="utf-8").write(haut + scenes + "\n\n" + script)
 print("ok video.html", FIN, "s ; scènes :", bornes[:-1])

@@ -13,3 +13,9 @@
 3. Avec la voix (`voix-off.mp3`) : `python3 ../aligner.py voix-off.mp3 VOIX.md`, recopier DEBUTS dans `gen.py`, refaire 1 et 2, régler `DUREE` dans `mixer.py`, puis `python3 mixer.py` → `ficheo-ia-essai.mp4`.
 
 **À ne plus publier à partir du 7 janvier 2027** : la scène « avant le 7 janvier » ne sera plus vraie. Après cette date, retirer le paragraphe « offre » de `gen.py` et refaire la vidéo.
+
+## Version Facebook (30/12/2026)
+- Sur Facebook, il n'y a pas de « lien dans la bio » : l'écran de fin dit « Essai gratuit de 14 jours : lien sous la vidéo » (le lien d'inscription va dans le texte de la publication ou le premier commentaire), et la phrase « Pour faire l'essai… lien dans la bio » est coupée de la voix (`voix-off-facebook.mp3` : 57,87 à 61,90 s retirés). 60,3 s.
+- `ficheo-ia-essai-facebook-reels.mp4` : 1080 × 1920, pour les Reels et les stories. `ficheo-ia-essai-facebook-4x5.mp4` : 1080 × 1350, pour le fil d'actualité (même vidéo réduite, bandes de la couleur du fond).
+- Refaire : `FB=1 python3 gen.py` → `video-facebook.html` ; `PAGE=video-facebook.html node rendu.js 60.25 image-fb.mp4` ; `DUREE=60.25 python3 sons.py` ; mélange comme `mixer.py` avec `voix-off-facebook.mp3`, puis pour le 4:5 : `ffmpeg -i ficheo-ia-essai-facebook-reels.mp4 -vf "scale=760:1350,pad=1080:1350:160:0:color=0xF7F8FC" -c:a copy ficheo-ia-essai-facebook-4x5.mp4`.
+- Même date limite : ne plus diffuser à partir du 7 janvier 2027.
