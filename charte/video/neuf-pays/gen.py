@@ -5,8 +5,12 @@
 # rangs et bulletins avec l'en-tête du pays et le nom de l'inspection du pays ; tout Fichéo (PNAPAS, plans, IA) en Côte d'Ivoire.
 import json, os
 FB = os.environ.get("FB") == "1"
-DEBUTS = []
-FIXES = {}
+# Débuts et fins relevés sur la voix reçue le 30/12/2026 (aligner.py puis pauses)
+DEBUTS = [(0.1, 10.2), (10.61, 18.4), (18.68, 25.77), (26.22, 31.62), (32.11, 34.84), (35.32, 41.83), (42.28, 47.24), (47.73, 55.9)]
+FIXES = {0: [(0.1, 1.0), (1.86, 3.12), (3.96, 5.5), (5.5, 7.09), (7.6, 10.2)]}
+if FB:  # voix-off-facebook.mp3 : la phrase « Pour faire l'essai… dans la bio » (50,52 à 55,04 s) est coupée
+    DEBUTS = DEBUTS[:-1] + [(47.73, 51.38)]
+    FIXES[7] = [(47.73, 50.06), (50.52, 51.38)]
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Neuf pays. Un seul outil pour l'école. D'Abidjan à Dakar, de Bamako à Niamey, Fichéo est maintenant ouvert chez vous !",
@@ -27,8 +31,7 @@ P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
   ["Fichéo, toute l’école dans un *seul outil.*", "*Essai gratuit de 14 jours* :", "cliquez sur *le lien dans la bio.*", "Et *abonnez-vous !*"], "fin"),
 ]
 if FB:
-    P[-1] = ("Fichéo, toute l'école dans un seul outil. Pour faire l'essai gratuit de quatorze jours, cliquez sur le lien sous la vidéo. Et abonnez-vous !",
-             ["Fichéo, toute l’école dans un *seul outil.*", "*Essai gratuit de 14 jours* :", "cliquez sur *le lien sous la vidéo.*", "Et *abonnez-vous !*"], "fin")
+    P[-1] = ("Fichéo, toute l'école dans un seul outil. Et abonnez-vous !", ["Fichéo, toute l’école dans un *seul outil.*", "Et *abonnez-vous !*"], "fin")
 
 # Drapeaux dessinés ici (viewBox 3 × 2), couleurs officielles
 def etoile(cx, cy, r, c):
@@ -66,9 +69,9 @@ def carte(img, x, y, w, d, rot): return f'<div class="abs feuille in" style="lef
 def PERSO(x, y, w, d): return f'<div class="abs perso" style="left:{x}px;top:{y}px;width:{w}px;height:{round(w * 1.9)}px;--d:{d}s"><svg><use href="#perso"/></svg></div>'
 SCENES = {
  "titre": '<div class="abs grand-q" style="top:520px;--d:0.15s;font-size:150px"><span>9</span> pays</div>'
-    + '<div class="abs grand-q" style="top:720px;--d:0.9s;font-size:72px">un seul outil<br>pour l’école</div>'
-    + grille(1010, 210, 250, 175, 1.8, 0.12, False),
- "drapeaux": grille(560, 250, 300, 300, 0.2, 0.58),
+    + '<div class="abs grand-q" style="top:720px;--d:1.8s;font-size:72px">un seul outil<br>pour l’école</div>'
+    + grille(1010, 210, 250, 175, 3.9, 0.12, False),
+ "drapeaux": grille(560, 250, 300, 300, 0.3, 0.85),
  "inscription": tel("../mali/cap-pays.png", 50, 600, 0.15)
     + chip(590, 640, "🇨🇮 IEPP", 1.4, fs=36) + chip(590, 760, "🇧🇫 CEB", 1.8, fs=36) + chip(590, 880, "🇲🇱 CAP", 2.2, fs=36)
     + chip(590, 1000, "🇸🇳 IEF", 2.6, fs=36) + chip(590, 1120, "🇧🇯 Circonscription", 3.0, fs=32)
@@ -87,7 +90,7 @@ SCENES = {
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
     <div class="sous-fin in" style="--d:1.6s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit de 14 jours :<br><b>{"lien sous la vidéo" if FB else "lien dans la bio"}</b></div>
-    <div class="abonne pop" style="--d:7.9s">🔔 Abonnez-vous !</div>
+    <div class="abonne pop" style="--d:{"3.4" if FB else "7.5"}s">🔔 Abonnez-vous !</div>
   </div>''',
 }
 
