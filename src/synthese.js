@@ -133,8 +133,10 @@ function additionnerFin(liste) {
 
 // ---------- ASER (copie de statsPeriode dans public/app/aser.js) ----------
 export const ASER_PERIODES = ["debut", "mi", "fin"];
-// Préscolaire (public/app/presco.js) : par trimestre et par domaine, nombre d'enfants Acquis / En cours / Non acquis. Aucun nom d'enfant.
-export const PS_DOMAINES = ["langage", "prelecture", "graphisme", "premath", "eveil", "motricite", "comptine", "arts", "vivre"];
+// Préscolaire (public/app/presco.js) : par trimestre et par compétence du programme officiel (PR_COMP, depuis le 30/12/2026),
+// nombre d'enfants Acquis / En cours / Non acquis. Aucun nom d'enfant. Les anciennes clés « domaine » ne sont plus comptées.
+export const PS_DOMAINES = ["aec1", "aec2", "aec3", "aem1", "aem2", "aem3", "aem4", "aem5", "aem6", "aem7", "edhc1", "edhc2", "edhc3", "edhc4", "edhc5",
+  "eps1", "eps2", "fr1", "fr2", "fr3", "fr4", "math1", "math2", "math3"];
 const PS_VALEURS = ["A", "EC", "NA"];
 function prescoClasse(d) {
   const ids = new Set(eleves(d).map((e) => e.id)), ev = objet(objet(d.presco).eval), out = {};

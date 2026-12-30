@@ -135,7 +135,7 @@
 
 ## Bloqué / à faire de votre côté
 - [x] **Préscolaire** : fiche de préparation au modèle officiel, leçons, habiletés et situations du programme éducatif PS, MS, GS (30/12/2026).
-- [ ] **Préscolaire** : faire vérifier une fiche imprimée par un enseignant du préscolaire ; évaluation et livret : passer des neuf domaines Fichéo aux disciplines officielles quand le propriétaire aura un modèle de livret ; titres des séances (progression des guides) ; cahier journal du préscolaire (modèle à envoyer).
+- [ ] **Préscolaire** : faire vérifier une fiche imprimée par un enseignant du préscolaire ; évaluation et livret par compétence officielle faits le 30/12/2026 (modèle de livret officiel à recevoir pour ajuster la mise en page) ; titres des séances (progression des guides) ; cahier journal du préscolaire (modèle à envoyer).
 - [x] SasPay : frais « Déduits » réglés (sandbox et réel), vérifié par le paiement réel du 14/12/2026. Ancienne note : Sinon SasPay ignore DEDUCTED et ajoute ses frais au prix (test du 13/12/2026 : 1 000 F + 53 F de frais = 1 053 F débités).
 - [ ] Ajouter `CONTACT_EMAIL` (Text) dans Cloudflare pour afficher l'email de contact sur les pages
 - [ ] Informations légales (passages surlignés dans mentions légales, CGV, confidentialité ; déclaration ARTCI)

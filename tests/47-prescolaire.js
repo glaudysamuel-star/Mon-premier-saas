@@ -45,21 +45,30 @@ const { ok, section, fin } = suite("47-prescolaire");
     const noms = await p.$$eval(".pr-liste li b", (b) => b.map((x) => x.textContent));
     ok(JSON.stringify(noms) === JSON.stringify(["BAMBA Issa", "KONAN Aya", "KONE Ali"]), "enfants par ordre alphabétique");
     await p.click('li[data-e="pe0"] [data-v="A"]'); await p.click('li[data-e="pe1"] [data-v="EC"]');
-    ok(await p.$eval('li[data-e="pe0"] [data-v="A"]', (b) => b.classList.contains("on")) && /2\/3/.test(await p.textContent('[data-dom="langage"]')), "A / EC choisis ; compteur du domaine 2/3");
+    ok(await p.$eval('li[data-e="pe0"] [data-v="A"]', (b) => b.classList.contains("on")) && /2\/3/.test(await p.textContent('[data-comp="fr1"]')) && /communication orale/.test(await p.textContent(".card h2 + p")),
+      "Français · Communication orale (compétence officielle) : A / EC choisis ; compteur 2/3");
     await p.click('li[data-e="pe1"] [data-v="EC"]');
     ok(!(await p.$eval('li[data-e="pe1"] [data-v="EC"]', (b) => b.classList.contains("on"))), "toucher encore : efface");
-    await p.click('[data-dom="premath"]'); await p.waitForSelector('[data-dom="premath"][aria-selected="true"]'); await p.click('li[data-e="pe0"] [data-v="NA"]');
+    ok(await p.$$eval("[data-disc]", (b) => b.map((x) => x.textContent).join(",")) === "AEC,AEM,EDHC,EPS,Français,Mathématiques", "six disciplines du programme");
+    await p.click('[data-disc="math"]'); await p.waitForSelector('[data-comp="math1"][aria-selected="true"]');
+    ok((await p.$$("[data-comp]")).length === 3, "mathématiques : trois compétences");
+    await p.click('[data-comp="math2"]'); await p.waitForSelector('[data-comp="math2"][aria-selected="true"]'); await p.click('li[data-e="pe0"] [data-v="NA"]');
+    await p.click('[data-disc="aem"]'); await p.waitForSelector('[data-comp="aem1"][aria-selected="true"]');
+    ok((await p.$$("[data-comp]")).length === 7, "AEM de la grande section : sept compétences (objets techniques compris)");
     await p.click("#allerLivret"); await p.waitForSelector('[data-appr="pe0"]');
     await p.fill('[data-appr="pe0"]', "Enfant attentif."); await sleep(300);
     await p.click("#livretFiche"); await p.waitForSelector("#fiche .fiche-page");
     const pages = await p.$$eval("#fiche .fiche-page", (x) => x.map((y) => y.textContent));
     const aya = pages.find((x) => /KONAN Aya/.test(x)) || "";
-    ok(pages.length === 3 && /LIVRET DE L’ENFANT · 1ER TRIMESTRE/.test(aya) && /Enfant attentif/.test(aya) && (aya.match(/✓/g) || []).length === 2 && /Les parents/.test(aya),
-      "livrets : une page par enfant, cases cochées (langage acquis, pré-maths non acquis), appréciation, signatures");
+    ok(pages.length === 3 && /LIVRET DE L’ENFANT · 1ER TRIMESTRE/.test(aya) && /Enfant attentif/.test(aya) && (aya.match(/✓/g) || []).length === 2 && /Les parents/.test(aya)
+      && /Disciplines/.test(aya) && /Compétences/.test(aya) && /Communication orale/.test(aya) && /Nombres, dénombrement et grandeurs/.test(aya) && /Objets techniques simples/i.test(aya),
+      "livrets : une page par enfant, compétences par discipline, cases cochées (communication orale acquise, nombres non acquis), appréciation, signatures");
+    const tient = await p.$$eval("#fiche .fiche-page", (x) => x.every((y) => y.scrollHeight <= y.offsetWidth * 297 / 210));
+    ok(tient, "chaque livret tient sur une page A4");
     ok(p.erreurs.length === 0, "aucune erreur dans la page" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
     await p.evaluate(() => sync()).catch(() => {}); await sleep(1500);
     const srv = (await appel(E, "/api/classes")).j.classes.find((c) => c.id === id);
-    ok(srv && srv.data.presco && srv.data.presco.prepas.length === 1 && srv.data.presco.eval[1].pe0.langage === "A", "enregistré sur le serveur");
+    ok(srv && srv.data.presco && srv.data.presco.prepas.length === 1 && srv.data.presco.eval[1].pe0.fr1 === "A" && srv.data.presco.eval[1].pe0.math2 === "NA", "enregistré sur le serveur");
   } finally {
     await nav.close();
     await appel(E, `/api/classes/${id}`, "DELETE", { updatedAt: Date.now() });

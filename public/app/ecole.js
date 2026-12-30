@@ -490,16 +490,22 @@ function dessinerTableau(t) {
   if (box) box.innerHTML = /^ps[1-3]$/.test(vue || "") ? vuePresco(t, vue.slice(2)) : vue === "aser" ? vueAser(t) : vue === "fin" ? vueFin(t) : vue === "bilan" ? vueResultats(t, "bilan") : vueResultats(t, Number(vue));
   view.querySelectorAll("[data-periode]").forEach((b) => b.onclick = () => { choixTableau.periode = b.dataset.periode; dessinerTableau(t); });
 }
-// Préscolaire (28/12/2026) : par domaine, part des enfants Acquis / En cours / Non acquis, pour l'école puis pour chaque classe. Aucun nom d'enfant.
-const PS_NOMS = { langage: "Langage oral", prelecture: "Pré-lecture", graphisme: "Graphisme et pré-écriture", premath: "Pré-mathématiques", eveil: "Éveil et découverte du monde",
-  motricite: "Motricité et éducation physique", comptine: "Comptines, chants et poésie", arts: "Arts plastiques", vivre: "Vivre ensemble" };
+// Préscolaire : par compétence du programme officiel (depuis le 30/12/2026), groupées par discipline ; part des enfants Acquis / En cours / Non acquis,
+// pour l'école puis pour chaque classe. Aucun nom d'enfant. Mêmes clés que PR_COMP (presco.js) et PS_DOMAINES (src/synthese.js).
+const PS_NOMS = [["AEC", { aec1: "Arts plastiques", aec2: "Musique", aec3: "Expression par le corps" }],
+  ["AEM", { aem1: "Repérage dans l’environnement", aem2: "Le temps", aem3: "Les plantes", aem4: "Les animaux", aem5: "Le corps humain et les aliments", aem6: "Les états de la matière", aem7: "Les objets techniques simples" }],
+  ["EDHC", { edhc1: "Symboles de la République", edhc2: "Droits de l’enfant", edhc3: "Vie communautaire et biens publics", edhc4: "Santé et cadre de vie", edhc5: "Activités productives" }],
+  ["EPS", { eps1: "Coordination motrice", eps2: "Intégration dans un groupe" }],
+  ["Français", { fr1: "Communication orale", fr2: "Graphisme", fr3: "Lecture", fr4: "Comptines et poèmes" }],
+  ["Mathématiques", { math1: "Propriétés des objets", math2: "Nombres, dénombrement et grandeurs", math3: "Formes géométriques et repérage" }]];
 function vuePresco(t, p) {
   const ligne = (nom, c) => { const n = c.A + c.EC + c.NA; if (!n) return "";
     const w = (x) => Math.round((x / n) * 100);
     return `<div class="tb-classe" style="display:block"><div class="small"><b>${esc(nom)}</b> <span class="muted">· ${n} enfant${n > 1 ? "s" : ""} évalué${n > 1 ? "s" : ""}</span></div>
       <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 4px;background:var(--color-border)" aria-hidden="true"><i style="width:${w(c.A)}%;background:#1F9D55"></i><i style="width:${w(c.EC)}%;background:#F4A621"></i><i style="width:${w(c.NA)}%;background:#B3261E"></i></div>
       <div class="muted small">Acquis ${c.A} (${w(c.A)} %) · En cours ${c.EC} · Non acquis ${c.NA}</div></div>`; };
-  const doms = (x) => Object.entries(PS_NOMS).map(([k, nom]) => ligne(nom, x[k] || { A: 0, EC: 0, NA: 0 })).join("");
+  const doms = (x) => PS_NOMS.map(([disc, cs]) => { const l = Object.entries(cs).map(([k, nom]) => ligne(nom, x[k] || { A: 0, EC: 0, NA: 0 })).join("");
+    return l ? `<div class="small" style="margin:10px 0 2px;font-weight:700">${esc(disc)}</div>${l}` : ""; }).join("");
   let html = `<div class="card tb-ecole"><b class="card-t">Toute l’école · ${p}${p === "1" ? "er" : "e"} trimestre</b>${doms(t.ecole.presco[p])}</div>`;
   for (const c of t.classes.filter((c) => c.presco && c.presco[p]))
     html += `<div class="card tb-niveau"><div class="tb-niv-tete"><h2>${esc(c.classe)}</h2><span class="muted small">${esc(c.enseignant)}</span></div>${doms(c.presco[p])}</div>`;

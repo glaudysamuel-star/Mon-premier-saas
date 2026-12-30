@@ -1,7 +1,7 @@
 // Fichéo — préscolaire (petite, moyenne et grande section) : fiches de préparation, évaluation par domaine et livret de l'enfant.
 // Demande du propriétaire (28/12/2026) : « les enseignants du préscolaire réclament tout ».
-// Fiche de préparation : modèle et programme officiels depuis le 30/12/2026 (presco-prog.js). Évaluation et livret :
-// PROPOSITION SIMPLE (domaines Fichéo), à faire vérifier par des enseignants du préscolaire (voir DECISIONS).
+// Fiche de préparation, évaluation et livret : programme officiel depuis le 30/12/2026 (presco-prog.js, compétences PR_COMP).
+// Le programme ne donne ni échelle ni modèle de livret : A / EC / NA et la mise en page du livret restent des choix Fichéo (voir DECISIONS).
 //   - Fiche de préparation d'une activité (#/classe/:id/prepas, /prepa/:fid, /prepa/:fid/fiche) : A4, impression type « prepa ».
 //   - Évaluation (#/classe/:id/presco-eval/:t, t = trimestre 1 à 3) : par domaine, chaque enfant Acquis / En cours / Non acquis.
 //   - Livret de l'enfant (#/classe/:id/livret/:t) : une page A4 par enfant, appréciation de l'enseignant, signatures ; impression « livret ».
@@ -63,6 +63,10 @@ function prStyles() {
 .pr-cols p { margin: 0 0 1mm; } .pr-cols > div:first-child { flex: 1; } .pr-cols > div:last-child { width: 32%; }
 .pr-sous { text-align: center; font-weight: 700; margin: 3mm 0 2mm; }
 .pr-habtab { margin-bottom: 3mm; }
+.pr-livtab { font-size: 9.5pt; line-height: 1.2; } .pr-livtab td, .pr-livtab th { padding: 0.6mm 2mm; } .pr-livtab td.c { width: auto; }
+.pr-livtab td.pr-disc { background: #F2F2F2; font-weight: 700; vertical-align: middle; }
+.pr-enfant { display: flex; justify-content: space-between; border: 1px solid #000; padding: 1.5mm 2mm; margin: 0 0 3mm; }
+.pr-livtab + .pr-legende + div .pr-appr { min-height: 16mm; }
 .pr-situation { margin: 2mm 0 0; text-align: justify; white-space: pre-line; }
 </style>`);
 }
@@ -97,7 +101,7 @@ function cartesPresco(id) {
       ${ic("chev", "ic chev")}</a>
     <a class="card class-card" href="#/classe/${id}/presco-eval/1" id="cartePrEval">
       <span class="badge">${ic("check")}</span>
-      <span class="grow"><h2>Évaluation et livrets</h2><span class="muted">Pour chaque enfant : acquis, en cours ou non acquis, par domaine. Fichéo remplit le livret à remettre aux parents.</span></span>
+      <span class="grow"><h2>Évaluation et livrets</h2><span class="muted">Pour chaque enfant : acquis, en cours ou non acquis, par compétence du programme. Fichéo remplit le livret à remettre aux parents.</span></span>
       ${ic("chev", "ic chev")}</a>`;
 }
 
@@ -341,32 +345,67 @@ function renderPrepaFiche(id, fid) {
 }
 
 // ---------- Évaluation ----------
+// Depuis le 30/12/2026 : par compétence du programme éducatif officiel (disciplines AEC, AEM, EDHC, EPS, Français, Mathématiques).
+// Le programme ne fixe ni échelle ni modèle de livret : Fichéo garde Acquis / En cours / Non acquis (voir DECISIONS).
+// Clés : aec1…math3 (numérotées à la suite dans chaque discipline ; le programme d'AEM recommence à 1 au 2e bloc).
+// Les évaluations faites avant par « domaine » restent enregistrées et s'impriment encore sur le livret d'un enfant qui n'a que celles-là.
+const PR_COMP = [
+  ["aec1", "aec", "Arts plastiques", "Traiter une situation de vie courante en utilisant des techniques d’arts plastiques (découpage, collage, assemblage…)."],
+  ["aec2", "aec", "Musique", "Traiter une situation de vie courante en utilisant des éléments musicaux : jeux musicaux, sons, rythmes et instruments de musique."],
+  ["aec3", "aec", "Expression par le corps", "Traiter des situations de communication de vie courante en utilisant des éléments d’expression corporelle : mimes, imitations et danses."],
+  ["aem1", "aem", "Repérage dans l’environnement", "Traiter une situation relative au repérage dans l’environnement."],
+  ["aem2", "aem", "Le temps", "Traiter une situation relative au temps."],
+  ["aem3", "aem", "Les plantes", "Traiter une situation relative à la vie des plantes dans leur milieu."],
+  ["aem4", "aem", "Les animaux", "Traiter une situation relative à la vie des animaux dans leur milieu."],
+  ["aem5", "aem", "Le corps humain et les aliments", "Traiter une situation relative au corps humain et aux aliments."],
+  ["aem6", "aem", "Les états de la matière", "Traiter une situation relative aux états de la matière."],
+  ["aem7", "aem", "Les objets techniques simples", "Traiter une situation relative aux objets techniques simples.", ["MS", "GS"]],
+  ["edhc1", "edhc", "Symboles de la République et principes démocratiques", "Traiter une situation mobilisant des ressources relatives aux symboles de la République et aux principes démocratiques."],
+  ["edhc2", "edhc", "Droits de l’enfant et droits de l’homme", "Traiter une situation mobilisant des ressources relatives aux droits de l’enfant et aux droits de l’homme."],
+  ["edhc3", "edhc", "Règles de vie communautaire et biens publics", "Traiter une situation mobilisant des ressources relatives aux règles de vie communautaire et au respect des biens publics (valeurs sociales, éducation routière, secourisme)."],
+  ["edhc4", "edhc", "Santé et entretien du cadre de vie", "Traiter une situation mobilisant des ressources relatives aux règles de protection de la santé et de l’entretien du cadre de vie."],
+  ["edhc5", "edhc", "Activités productives", "Traiter une situation mobilisant des ressources relatives aux activités productives.", ["MS", "GS"]],
+  ["eps1", "eps", "Coordination motrice", "Traiter une situation de coordination motrice générale par la pratique des jeux de marches, de sauts, de courses, de mouvements gymniques et de manipulations d’objets."],
+  ["eps2", "eps", "Intégration dans un groupe", "Traiter une situation relative à son intégration dans un groupe par la pratique des jeux d’opposition et / ou de coopération."],
+  ["fr1", "fr", "Communication orale", "Traiter une situation relative à la communication orale."],
+  ["fr2", "fr", "Graphisme", "Traiter une situation relative au graphisme."],
+  ["fr3", "fr", "Lecture", "Traiter une situation relative à la lecture."],
+  ["fr4", "fr", "Comptines et poèmes", "Traiter une situation relative aux comptines et aux poèmes."],
+  ["math1", "math", "Propriétés des objets", "Traiter une situation relative aux propriétés des objets."],
+  ["math2", "math", "Nombres, dénombrement et grandeurs", "Traiter une situation relative à la suite des nombres, au dénombrement et aux grandeurs (en grande section : et au partage)."],
+  ["math3", "math", "Formes géométriques et repérage", "Traiter une situation relative aux formes géométriques et au repérage."],
+];
+const prComps = (d, disc) => PR_COMP.filter((c) => (!c[4] || c[4].includes(d.niveau)) && (!disc || c[1] === disc));
 const prEval = (d, t) => { const p = prDe(d); p.eval = p.eval || {}; return (p.eval[t] = p.eval[t] || {}); };
 const prAppr = (d, t) => { const p = prDe(d); p.appr = p.appr || {}; return (p.appr[t] = p.appr[t] || {}); };
-const CLE_DOM = "ficheo:presco:domaine";
+const CLE_COMP = "ficheo:presco:competence";
 
 function renderPrEval(id, t) {
   const c = prClasse(id); if (!c) { location.hash = "#/"; return; }
   prStyles(); document.body.classList.remove("print-mode");
-  const d = c.data, enfants = prEnfants(d);
-  let dom = sessionStorage.getItem(CLE_DOM); if (!PR_DOMAINES.some(([k]) => k === dom)) dom = PR_DOMAINES[0][0];
+  const d = c.data, enfants = prEnfants(d), comps = prComps(d);
+  let cle = sessionStorage.getItem(CLE_COMP); if (!comps.some((x) => x[0] === cle)) cle = "fr1"; // Français · communication orale par défaut
+  const comp = comps.find((x) => x[0] === cle), disc = comp[1];
   const evDe = () => (d.presco && d.presco.eval && d.presco.eval[t]) || {}, ev = evDe();
   const fait = (k) => { const x = evDe(); return enfants.filter((e) => x[e.id] && x[e.id][k]).length; };
   setView(`${prRetour(id, d)}
-    <div class="page-head"><div><h1>Évaluation</h1><p class="muted">${esc(prSection(d))} · choisissez le trimestre et le domaine, puis touchez A, EC ou NA pour chaque enfant.</p></div></div>
+    <div class="page-head"><div><h1>Évaluation</h1><p class="muted">${esc(prSection(d))} · choisissez le trimestre, la discipline et la compétence du programme, puis touchez A, EC ou NA pour chaque enfant.</p></div></div>
     <div class="seg" style="grid-template-columns:repeat(3,1fr)">${TRIMESTRES.map((x) => `<a href="#/classe/${id}/presco-eval/${x}" aria-current="${x === t}">${x}${x === 1 ? "er" : "e"} trimestre</a>`).join("")}</div>
-    ${enfants.length ? `<div class="mat-choix">${PR_DOMAINES.map(([k, n]) => `<button class="chip" role="tab" aria-selected="${k === dom}" data-dom="${k}" type="button">${n} <span class="small">${fait(k)}/${enfants.length}</span></button>`).join("")}</div>
-    <section class="card"><h2>${esc(prNomDom(dom))}</h2><p class="muted small">A = acquis · EC = en cours · NA = non acquis. Touchez encore pour effacer.</p>
+    ${enfants.length ? `<div class="mat-choix">${PR_DISC.map(([k]) => `<button class="chip" role="tab" aria-selected="${k === disc}" data-disc="${k}" type="button">${PR_DISC_COURT[k]}</button>`).join("")}</div>
+    <div class="mat-choix">${prComps(d, disc).map(([k, , n]) => `<button class="chip" role="tab" aria-selected="${k === cle}" data-comp="${k}" type="button">${esc(n)} <span class="small">${fait(k)}/${enfants.length}</span></button>`).join("")}</div>
+    <section class="card"><h2>${esc(PR_DISC_COURT[disc])} · ${esc(comp[2])}</h2><p class="muted small" style="margin-top:4px">Compétence du programme : ${esc(comp[3])}</p>
+      <p class="muted small">A = acquis · EC = en cours · NA = non acquis. Touchez encore pour effacer.</p>
       <ul class="pr-liste">${enfants.map((e) => `<li data-e="${esc(e.id)}"><span class="grow"><b>${esc(e.nom)}</b></span><span class="pr-choix">${PR_NIVEAUX.map(([v, n]) =>
-        `<button type="button" data-v="${v}" class="${ev[e.id] && ev[e.id][dom] === v ? "on" : ""}" aria-label="${n}">${v}</button>`).join("")}</span></li>`).join("")}</ul></section>
+        `<button type="button" data-v="${v}" class="${ev[e.id] && ev[e.id][cle] === v ? "on" : ""}" aria-label="${n}">${v}</button>`).join("")}</span></li>`).join("")}</ul></section>
     <div class="row-actions" style="margin-top:16px"><a class="btn btn-accent" href="#/classe/${id}/livret/${t}" id="allerLivret">${ic("print")} Livrets du ${t}${t === 1 ? "er" : "e"} trimestre</a></div>`
       : `<div class="alert alert-info">Ajoutez d’abord les enfants dans <a href="#/classe/${id}">Ma classe</a>.</div>`}`);
-  view.querySelectorAll("[data-dom]").forEach((b) => b.onclick = () => { sessionStorage.setItem(CLE_DOM, b.dataset.dom); renderPrEval(id, t); });
+  view.querySelectorAll("[data-disc]").forEach((b) => b.onclick = () => { sessionStorage.setItem(CLE_COMP, prComps(d, b.dataset.disc)[0][0]); renderPrEval(id, t); });
+  view.querySelectorAll("[data-comp]").forEach((b) => b.onclick = () => { sessionStorage.setItem(CLE_COMP, b.dataset.comp); renderPrEval(id, t); });
   view.querySelectorAll(".pr-liste li").forEach((li) => li.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => {
     const e = li.dataset.e, v = b.classList.contains("on") ? "" : b.dataset.v;
-    update(id, (dd) => { const x = prEval(dd, t); x[e] = x[e] || {}; if (v) x[e][dom] = v; else delete x[e][dom]; });
+    update(id, (dd) => { const x = prEval(dd, t); x[e] = x[e] || {}; if (v) x[e][cle] = v; else delete x[e][cle]; });
     li.querySelectorAll("[data-v]").forEach((y) => y.classList.toggle("on", y.dataset.v === v));
-    const chip = view.querySelector(`[data-dom="${dom}"] .small`); if (chip) chip.textContent = `${fait(dom)}/${enfants.length}`;
+    const chip = view.querySelector(`[data-comp="${cle}"] .small`); if (chip) chip.textContent = `${fait(cle)}/${enfants.length}`;
   }));
 }
 
@@ -376,9 +415,9 @@ function renderLivret(id, t) {
   prStyles(); document.body.classList.remove("print-mode");
   const d = c.data, enfants = prEnfants(d), ap = (d.presco && d.presco.appr && d.presco.appr[t]) || {};
   setView(`<a href="#/classe/${id}/presco-eval/${t}" class="btn btn-text back">${ic("back")} Évaluation</a>
-    <div class="page-head"><div><h1>Livrets du ${t}${t === 1 ? "er" : "e"} trimestre</h1><p class="muted">Écrivez si vous voulez une appréciation pour chaque enfant, puis imprimez : une page par enfant.</p></div></div>
+    <div class="page-head"><div><h1>Livrets du ${t}${t === 1 ? "er" : "e"} trimestre</h1><p class="muted">Écrivez si vous voulez une appréciation pour chaque enfant, puis imprimez : une page par enfant, compétences du programme par discipline.</p></div></div>
     ${enfants.length ? `<section class="card"><ul class="pr-liste">${enfants.map((e) => `<li style="display:block"><b>${esc(e.nom)}</b>
-      <textarea class="input" data-appr="${esc(e.id)}" rows="2" maxlength="${PR_LIM.appr}" placeholder="Ex. Enfant attentif, participe bien en langage." style="margin-top:6px">${esc(ap[e.id] || "")}</textarea></li>`).join("")}</ul></section>
+      <textarea class="input" data-appr="${esc(e.id)}" rows="2" maxlength="${PR_LIM.appr}" placeholder="Ex. Enfant attentif, participe bien en communication orale." style="margin-top:6px">${esc(ap[e.id] || "")}</textarea></li>`).join("")}</ul></section>
     <a class="btn btn-accent btn-block" href="#/classe/${id}/livret/${t}/fiche" id="livretFiche">${ic("print")} Imprimer les livrets</a>`
       : `<div class="alert alert-info">Ajoutez d’abord les enfants dans <a href="#/classe/${id}">Ma classe</a>.</div>`}`);
   view.querySelectorAll("[data-appr]").forEach((el) => el.oninput = () => update(id, (dd) => { const x = prAppr(dd, t); if (el.value.trim()) x[el.dataset.appr] = el.value.slice(0, PR_LIM.appr); else delete x[el.dataset.appr]; }));
@@ -386,13 +425,22 @@ function renderLivret(id, t) {
 
 function ficheLivret(d, t) {
   const ev = (d.presco && d.presco.eval && d.presco.eval[t]) || {}, ap = (d.presco && d.presco.appr && d.presco.appr[t]) || {};
-  return prEnfants(d).map((e) => `<div class="fiche-page">${prEntete(d)}<div class="pr-titre">LIVRET DE L’ENFANT · ${t}${t === 1 ? "ER" : "E"} TRIMESTRE</div>
-    <table class="pr-info"><tbody><tr><th>Nom et prénoms</th><td><b>${esc(e.nom)}</b></td></tr><tr><th>Sexe</th><td>${e.sexe === "F" ? "Fille" : e.sexe === "G" ? "Garçon" : ""}</td></tr></tbody></table>
-    <table class="pr-tab"><thead><tr><th>Domaines</th>${PR_NIVEAUX.map(([, n]) => `<th>${n}</th>`).join("")}</tr></thead>
-      <tbody>${PR_DOMAINES.map(([k, n]) => `<tr><td>${esc(n)}</td>${PR_NIVEAUX.map(([v]) => `<td class="c">${ev[e.id] && ev[e.id][k] === v ? "✓" : ""}</td>`).join("")}</tr>`).join("")}</tbody></table>
+  const comps = prComps(d), coche = (x, k, v) => `<td class="c">${x && x[k] === v ? "✓" : ""}</td>`;
+  return prEnfants(d).map((e) => {
+    const x = ev[e.id] || {}, ancien = !comps.some((c) => x[c[0]]) && PR_DOMAINES.some(([k]) => x[k]);
+    const corps = ancien
+      ? `<table class="pr-tab"><thead><tr><th>Domaines</th>${PR_NIVEAUX.map(([, n]) => `<th>${n}</th>`).join("")}</tr></thead>
+      <tbody>${PR_DOMAINES.map(([k, n]) => `<tr><td>${esc(n)}</td>${PR_NIVEAUX.map(([v]) => coche(x, k, v)).join("")}</tr>`).join("")}</tbody></table>`
+      : `<table class="pr-tab pr-livtab"><thead><tr><th style="width:17%">Disciplines</th><th>Compétences</th>${PR_NIVEAUX.map(([, n]) => `<th style="width:12%">${n}</th>`).join("")}</tr></thead>
+      <tbody>${PR_DISC.map(([k]) => prComps(d, k).map((c, i, l) =>
+        `<tr>${i ? "" : `<td rowspan="${l.length}" class="pr-disc">${esc(PR_DISC_COURT[k])}</td>`}<td>${esc(c[2])}</td>${PR_NIVEAUX.map(([v]) => coche(x, c[0], v)).join("")}</tr>`).join("")).join("")}</tbody></table>`;
+    return `<div class="fiche-page">${prEntete(d)}<div class="pr-titre">LIVRET DE L’ENFANT · ${t}${t === 1 ? "ER" : "E"} TRIMESTRE</div>
+    <p class="pr-enfant"><span><b>Nom et prénoms :</b> ${esc(e.nom)}</span><span><b>Sexe :</b> ${e.sexe === "F" ? "Fille" : e.sexe === "G" ? "Garçon" : ""}</span></p>
+    ${corps}
     <p class="pr-legende">Acquis : l’enfant sait faire seul. En cours : il y arrive avec de l’aide. Non acquis : pas encore.</p>
     <div><b>Appréciation de l’enseignant(e)</b><div class="pr-appr">${esc(ap[e.id] || "")}</div></div>
-    <div class="pr-sign"><span>L’enseignant(e)</span><span>Le Directeur</span><span>Les parents</span></div></div>`).join("");
+    <div class="pr-sign"><span>L’enseignant(e)</span><span>Le Directeur</span><span>Les parents</span></div></div>`;
+  }).join("");
 }
 
 function renderLivretFiche(id, t) {
