@@ -3,8 +3,12 @@
 # (python3 ../aligner.py voix-off.mp3 VOIX.md), puis python3 gen.py.
 import json, os
 FB = os.environ.get("FB") == "1"  # FB=1 python3 gen.py → video-facebook.html (sans « lien dans la bio »)
-DEBUTS = []
+# Débuts et fins relevés sur la voix reçue le 30/12/2026 (aligner.py puis pauses)
+DEBUTS = [(0.0, 7.93), (8.43, 16.07), (16.47, 22.0), (22.51, 26.82), (27.24, 34.44), (34.97, 40.88), (41.42, 50.27)]
 FIXES = {}
+if FB:  # voix de Facebook (voix-off-facebook.mp3) : « Pour faire l'essai… dans la bio » coupé (44,4 à 49,55 s)
+    DEBUTS = DEBUTS[:-1] + [(41.42, 45.12)]
+    FIXES = {6: [(41.42, 44.17), (44.61, 45.12)]}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Enseignants du Sénégal, du Mali, du Burkina Faso, du Bénin, du Cameroun, du Togo, du Niger et du Gabon : invitez vos collègues sur Fichéo !",
@@ -35,21 +39,21 @@ PAYS = [('🇸🇳', 'Sénégal'), ('🇲🇱', 'Mali'), ('🇧🇫', 'Burkina F
 def drapeaux(y, d0, pas=0.45, fs=36): return "".join(chip(120 + (i % 2) * 440, y + (i // 2) * 120, f"{e} {n}", d0 + i * pas, i % 3 == 0, fs=fs) for i, (e, n) in enumerate(PAYS))
 SCENES = {
  "titre": '<div class="abs grand-q" style="top:470px;--d:0.2s">Invitez vos<br><span>collègues</span></div>' + drapeaux(780, 0.8, 0.5) + PERSO(440, 1300, 170, 0.6),
- "inviter": deux("cap-compte.png", "cap-inviter.png", 2.2) + chip(220, 1490, "🔗 Lien + message prêts", 3.0, fs=40),
- "gains": tel("cap-invitee.png", 50, 600, 0.15) + feuille("cap-carte-plein.png", 560, 700, 470, 3.2).replace("--d:", "height:auto;--d:")
-    + chip(80, 1490, "🎁 Collègue : essai plus long", 0.9, fs=34) + chip(560, 1490, "Vous : mois gratuits ✓", 3.6, fs=34) + FICTIF,
+ "inviter": deux("cap-compte.png", "cap-inviter.png", 3.4) + chip(220, 1490, "🔗 Lien + message prêts", 4.0, fs=40),
+ "gains": tel("cap-invitee.png", 50, 600, 0.15) + feuille("cap-carte-plein.png", 560, 700, 470, 2.9).replace("--d:", "height:auto;--d:")
+    + chip(80, 1490, "🎁 Collègue : essai plus long", 0.9, fs=34) + chip(560, 1490, "Vous : mois gratuits ✓", 3.4, fs=34) + FICTIF,
  "ambassadeur": '<div class="abs grand-q" style="top:470px;--d:0.15s">Fichéo recherche<br><span>un ambassadeur</span></div>' + chip(260, 760, "dans chacun de vos pays", 1.4, False, fs=40) + drapeaux(900, 1.9, 0.3, 34),
  "concours": '<div class="abs grand-q" style="top:500px;--d:0.15s">Jusqu’au 2 janvier<br><span>à minuit</span></div>'
-    + chip(110, 880, "🏆 Le plus de parrainages dans son pays", 2.4, fs=38) + chip(300, 1030, "= l’ambassadeur ✓", 4.6, fs=44) + PERSO(450, 1190, 180, 0.6),
+    + chip(110, 880, "🏆 Le plus de parrainages dans son pays", 3.0, fs=38) + chip(300, 1030, "= l’ambassadeur ✓", 5.3, fs=44) + PERSO(450, 1190, 180, 0.6),
  "remuneration": '<div class="abs grand-q" style="top:480px;--d:0.15s">Ambassadeur<br><span>rémunéré</span></div>'
-    + chip(110, 830, "💰 Sur chaque abonné avec son lien", 1.2, fs=40) + chip(110, 980, "📅 Pendant 24 mois", 3.4, fs=40)
-    + chip(110, 1130, "Condition : être abonné à l’année", 5.2, False, fs=36) + PERSO(450, 1260, 170, 0.6),
+    + chip(110, 830, "💰 Sur chaque abonné avec son lien", 1.2, fs=40) + chip(110, 980, "📅 Pendant 24 mois", 3.5, fs=40)
+    + chip(110, 1130, "Condition : être abonné à l’année", 4.9, False, fs=36) + PERSO(450, 1260, 170, 0.6),
  "fin": '''
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
     <div class="sous-fin in" style="--d:1.6s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit de 14 jours :<br><b>''' + ("lien sous la vidéo" if FB else "lien dans la bio") + '''</b></div>
-    <div class="abonne pop" style="--d:''' + ("3.5" if FB else "8.9") + '''s">🔔 Abonnez-vous !</div>
+    <div class="abonne pop" style="--d:''' + ("3.5" if FB else "8.6") + '''s">🔔 Abonnez-vous !</div>
   </div>''',
 }
 

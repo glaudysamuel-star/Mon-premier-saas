@@ -96,6 +96,8 @@ if (partager) {
 // Les cartes sont répétées une fois (copie cachée aux lecteurs d'écran) pour une boucle sans saut. Toucher une carte arrête la bande
 // et ouvre l'avis en entier ; toucher ailleurs relance. Sans animation (réglage du téléphone) : bande à faire glisser au doigt.
 const avisListe = document.getElementById("avisListe");
+const DRAPEAUX = { CI: ["🇨🇮", "Côte d’Ivoire"], BF: ["🇧🇫", "Burkina Faso"], BJ: ["🇧🇯", "Bénin"], GA: ["🇬🇦", "Gabon"], ML: ["🇲🇱", "Mali"],
+  SN: ["🇸🇳", "Sénégal"], CM: ["🇨🇲", "Cameroun"], TG: ["🇹🇬", "Togo"], NE: ["🇳🇪", "Niger"] };
 if (avisListe) fetch("/api/avis/publics").then((r) => (r.ok ? r.json() : { avis: [] })).then(({ avis }) => {
   if (!avis || !avis.length) return;
   const carteDe = (a) => {
@@ -103,7 +105,11 @@ if (avisListe) fetch("/api/avis/publics").then((r) => (r.ok ? r.json() : { avis:
     const et = document.createElement("div"); et.className = "avis-etoiles"; et.setAttribute("aria-label", a.note + " étoiles sur 5");
     et.textContent = "★".repeat(a.note) + "☆".repeat(5 - a.note);
     const q = document.createElement("blockquote"); q.textContent = "« " + a.texte + " »";
-    const c = document.createElement("figcaption"); const b = document.createElement("b"); b.textContent = a.nom; c.appendChild(b);
+    const c = document.createElement("figcaption"); const b = document.createElement("b");
+    // Drapeau du pays de l'auteur à côté de son nom (demande du propriétaire, 30/12/2026)
+    const d = DRAPEAUX[a.pays] || DRAPEAUX.CI, f = document.createElement("span");
+    f.className = "avis-drapeau"; f.textContent = d[0]; f.setAttribute("role", "img"); f.setAttribute("aria-label", d[1]); f.title = d[1];
+    b.append(f, " " + a.nom); c.appendChild(b);
     if (a.lieu) { const l = document.createElement("span"); l.textContent = a.lieu; c.appendChild(l); }
     carte.append(et, q, c); return carte;
   };

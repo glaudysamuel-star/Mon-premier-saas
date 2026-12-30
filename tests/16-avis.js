@@ -124,7 +124,8 @@ const { ok, section, fin } = suite("16-avis");
 
     section("Page d'accueil");
     r = await appel(null, "/api/avis/publics");
-    ok(r.j.avis.length === 1 && JSON.stringify(Object.keys(r.j.avis[0]).sort()) === JSON.stringify(["lieu", "nom", "note", "texte"]), "avis publics : seulement la note, le texte, le nom et le lieu choisis par l'auteur (ni compte, ni numéro)");
+    ok(r.j.avis.length === 1 && JSON.stringify(Object.keys(r.j.avis[0]).sort()) === JSON.stringify(["lieu", "nom", "note", "pays", "texte"]), "avis publics : seulement la note, le texte, le nom et le lieu choisis par l'auteur, et son pays pour le drapeau");
+    ok(r.j.avis[0].pays === "CI", "avis publics : pays de l'auteur (Côte d'Ivoire par défaut)");
     const ph = await page(nav, "telephone");
     await ph.goto(`${B}/`); await ph.waitForSelector("#avis:not([hidden]) .avis-carte", { timeout: 8000 }).catch(() => {});
     ok(await ph.isVisible("#avis .avis-carte") && /Koffi Y\./.test(await ph.textContent("#avis")) && /IEPP Divo 3/.test(await ph.textContent("#avis")), "la section « Ils utilisent Fichéo » apparaît avec l'avis publié");

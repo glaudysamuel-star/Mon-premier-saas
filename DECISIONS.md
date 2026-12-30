@@ -955,3 +955,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - `public/app/identite.js` (chargé après app.js) enveloppe `porteImpression`, par où passe chaque écran « Fiche à imprimer » d'une classe. Il imprime en haut de chaque page (marge, hors du tableau officiel) : « Fiche de NOM · ÉCOLE · IEPP … · DRENA … · Secteur … ». Les fiches d'école (directeur, inspection, type « ecole ») ne sont pas concernées.
 - DRENA, IEPP et secteur viennent du profil (gardé par le serveur), sinon de la classe ; l'école de la classe ; le nom est celui fixé pour les fiches du compte. Si l'un manque, le bouton Imprimer est remplacé par un formulaire qui le demande une seule fois. Hors Côte d'Ivoire : seulement l'inspection (CEB…) et l'école.
 - En-têtes visibles des fiches PNAPAS : secteur ajouté sur la fiche de leçon et la fiche pratique, sur les deux plans de session ; école et secteur sur la fiche de réflexion.
+
+## Avis : drapeau du pays à côté du nom (30/12/2026)
+- Demande du propriétaire : sur la page d'accueil, chaque avis publié montre le drapeau du pays de son auteur à côté du nom affiché.
+- Le pays vient du compte (`users.pays`, un des 9 pays ; inconnu = Côte d'Ivoire), lu par le serveur dans `/api/avis/publics` : le navigateur n'envoie rien. Aucune autre donnée du compte n'est rendue publique.

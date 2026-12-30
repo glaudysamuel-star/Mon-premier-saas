@@ -54,11 +54,14 @@ function suggestion(user) {
   return { nom: nomAfficheParDefaut(user.nom || user.name), lieu: [libelleProfil(user.profil), user.iepp ? `IEPP ${user.iepp}` : ""].filter(Boolean).join(", ").slice(0, MAX_LIEU) };
 }
 
+const PAYS_AVIS = ["CI", "BF", "BJ", "GA", "ML", "SN", "CM", "TG", "NE"];
+const paysAvis = (p) => (PAYS_AVIS.includes(p) ? p : "CI");
 // Avis publiés : visibles sur la page d'accueil (aucune donnée personnelle autre que le nom choisi par l'auteur)
 export async function avisPublics(env) {
-  const { results } = await env.DB.prepare(`SELECT note, texte, nom, lieu, modere_le FROM avis WHERE statut = 'publie' AND publication = 1
-    ORDER BY ordre DESC, modere_le DESC LIMIT ?`).bind(MAX_PUBLICS).all();
-  return results.map((a) => ({ note: a.note, texte: a.texte, nom: a.nom, lieu: a.lieu }));
+  // Pays du compte (pour le drapeau à côté du nom, demande du propriétaire du 30/12/2026) ; pays inconnu : Côte d'Ivoire
+  const { results } = await env.DB.prepare(`SELECT a.note, a.texte, a.nom, a.lieu, a.modere_le, u.pays FROM avis a LEFT JOIN users u ON u.id = a.user_id
+    WHERE a.statut = 'publie' AND a.publication = 1 ORDER BY a.ordre DESC, a.modere_le DESC LIMIT ?`).bind(MAX_PUBLICS).all();
+  return results.map((a) => ({ note: a.note, texte: a.texte, nom: a.nom, lieu: a.lieu, pays: paysAvis(a.pays) }));
 }
 
 export function routesAvisPublics({ path, method, env, json, limite, ipDe, req, tropDeTentatives }) {
@@ -110,13 +113,13 @@ export async function routesAvisAdmin({ req, env, user, path, method, url, json,
     const statut = url.searchParams.get("statut");
     const filtre = STATUTS_AVIS.includes(statut) ? statut : null;
     const { results } = await env.DB.prepare(`SELECT a.id, a.note, a.texte, a.nom, a.lieu, a.publication, a.statut, a.ordre, a.cree_le, a.modifie_le, a.modere_le,
-        u.id AS user_id, u.nom AS user_nom, u.profil, u.iepp, m.email AS modere_par
+        u.id AS user_id, u.nom AS user_nom, u.profil, u.iepp, u.pays, m.email AS modere_par
       FROM avis a LEFT JOIN users u ON u.id = a.user_id LEFT JOIN users m ON m.id = a.modere_par
       ${filtre ? "WHERE a.statut = ?" : ""} ORDER BY CASE a.statut WHEN 'nouveau' THEN 0 ELSE 1 END, a.modifie_le DESC LIMIT 300`)
       .bind(...(filtre ? [filtre] : [])).all();
     const stats = await env.DB.prepare(`SELECT COUNT(*) AS n, AVG(note) AS moyenne, SUM(statut = 'nouveau') AS nouveaux, SUM(statut = 'publie') AS publies,
       SUM(note = 5) AS n5, SUM(note = 4) AS n4, SUM(note = 3) AS n3, SUM(note = 2) AS n2, SUM(note = 1) AS n1 FROM avis`).first();
-    return json({ avis: results.map((a) => ({ ...a, publication: !!a.publication })), stats });
+    return json({ avis: results.map((a) => ({ ...a, pays: paysAvis(a.pays), publication: !!a.publication })), stats });
   }
   const m = path.match(/^\/api\/admin\/avis\/(av_[a-f0-9]{20})$/);
   if (m && method === "POST") {
