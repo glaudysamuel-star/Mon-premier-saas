@@ -240,7 +240,7 @@ Publier une vidéo verticale (Reel) sur la Page Facebook de Fichéo, tout de sui
 
 **Ne jamais** envoyer ce jeton par WhatsApp, par e-mail, dans la discussion avec Claude, ni en capture d'écran. S'il a été montré, le révoquer (changer le mot de passe Facebook ou retirer l'application dans les paramètres de la Page) et en créer un nouveau.
 
-**Envoyer une vidéo** : mp4 vertical 9:16, 3 à 90 secondes, 60 Mo au plus ; titre facultatif ; description avec les #hashtags ; « Tout de suite » ou « À une heure choisie ». Facebook accepte 30 vidéos par jour au plus. Le bouton « Actualiser » de la liste demande à Facebook où en est la vidéo.
+**Envoyer une vidéo** : prenez le fichier qui finit par `-facebook-reels.mp4` (mp4 vertical 9:16, 3 à 90 secondes, 60 Mo au plus). Dès le choix, l’admin affiche le format, la durée et un aperçu : ✓ version Facebook, ✗ version 4:5 (refusée), ⚠ version TikTok possible (écoutez la fin : « lien dans la bio ») ; titre facultatif ; description avec les #hashtags ; « Tout de suite » ou « À une heure choisie ». Facebook accepte 30 vidéos par jour au plus. Le bouton « Actualiser » de la liste demande à Facebook où en est la vidéo.
 
 TikTok n'est pas relié : ses règles interdisent les outils qui publient sur ses propres comptes et les logos dans les vidéos envoyées par l'API. Les vidéos TikTok se publient toujours à la main.
 

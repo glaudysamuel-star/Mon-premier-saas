@@ -29,7 +29,7 @@ async function vueFacebook() {
       <p class="small muted" style="margin-bottom:10px">mp4 vertical (9:16), 3 à 90 secondes, ${Math.round(d.maxOctets / 1048576)} Mo au plus. Aujourd'hui : ${d.aujourdhui} vidéo(s) sur ${d.parJour} permises par Facebook.</p>
       <div class="field" data-champ="video"><span>La vidéo</span>
         <label class="btn btn-ghost" style="align-self:flex-start;cursor:pointer">🎬 Choisir la vidéo<input name="video" type="file" accept="video/mp4" style="position:absolute;width:1px;height:1px;opacity:0"></label>
-        <small id="fbFichier" class="muted">Aucune vidéo choisie.</small><small class="err" hidden></small></div>
+        <small id="fbFichier" class="muted">Aucune vidéo choisie.</small><div id="fbFormat" hidden style="margin-top:8px"></div><small class="err" hidden></small></div>
       <label class="field" data-champ="titre"><span>Titre (facultatif)</span><input class="input" name="titre" maxlength="100"><small class="err" hidden></small></label>
       <label class="field" data-champ="description"><span>Description</span><textarea class="input" name="description" rows="6" maxlength="${d.descriptionMax}"></textarea>
         <small>Le texte sous la vidéo, avec les #hashtags.</small><small class="err" hidden></small></label>
@@ -58,12 +58,65 @@ async function vueFacebook() {
 
   const fr = $("#fbReel");
   if (fr) {
-    fr.video.onchange = () => { const f = fr.video.files[0]; $("#fbFichier").textContent = f ? `${f.name} (${(f.size / 1048576).toFixed(1).replace(".", ",")} Mo)` : "Aucune vidéo choisie."; };
+    // Reconnaître la bonne version (demande du propriétaire, 30/12/2026) : dans la galerie du téléphone, les versions TikTok,
+    // Facebook Reels (9:16) et Facebook 4:5 se ressemblent. Le format et la durée sont lus ici, et la vidéo s'affiche pour vérifier la fin.
+    // Largeur, hauteur et durée lues dans l'en-tête mp4 (boîtes « mvhd » et « tkhd »), sans dépendre du lecteur du téléphone.
+    // La boîte « moov » est au début ou à la fin du fichier : on lit les 4 premiers et les 4 derniers Mo.
+    const lireMp4 = async (f) => {
+      const T = 4 * 1048576, morceaux = [await f.slice(0, Math.min(T, f.size)).arrayBuffer()];
+      if (f.size > T) morceaux.push(await f.slice(Math.max(T, f.size - T)).arrayBuffer());
+      let l = 0, h = 0, duree = 0;
+      for (const m of morceaux) {
+        const o = new Uint8Array(m), dv = new DataView(m);
+        for (let i = 4; i + 4 < o.length; i++) {
+          if (o[i] === 0x6d && o[i + 1] === 0x76 && o[i + 2] === 0x68 && o[i + 3] === 0x64 && !duree) { // mvhd
+            const v = o[i + 4], b = i + 8;
+            if (v === 1 && b + 28 <= o.length) { const ech = dv.getUint32(b + 16); duree = ech ? Number(dv.getBigUint64(b + 20)) / ech : 0; }
+            else if (b + 16 <= o.length) { const ech = dv.getUint32(b + 8); duree = ech ? dv.getUint32(b + 12) / ech : 0; }
+          }
+          if (o[i] === 0x74 && o[i + 1] === 0x6b && o[i + 2] === 0x68 && o[i + 3] === 0x64) { // tkhd : largeur et hauteur à la fin (16.16)
+            const taille = dv.getUint32(i - 4), fin = i - 4 + taille;
+            if (taille > 80 && fin <= o.length) { const lw = dv.getUint32(fin - 8) / 65536, lh = dv.getUint32(fin - 4) / 65536; if (lw && lh) { l = Math.round(lw); h = Math.round(lh); } }
+          }
+        }
+        if (l && duree) break;
+      }
+      return l && h && duree ? { l, h, duree } : null;
+    };
+    let analyse = null, apercuUrl = null;
+    const boite = $("#fbFormat");
+    const ligne = (ok, texte) => `<p class="small" style="margin:4px 0;color:${ok ? "#1E7B34" : "#B3261E"}"><b>${ok ? "✓" : "✗"}</b> ${texte}</p>`;
+    fr.video.onchange = () => {
+      const f = fr.video.files[0]; analyse = null;
+      $("#fbFichier").textContent = f ? `${f.name} (${(f.size / 1048576).toFixed(1).replace(".", ",")} Mo)` : "Aucune vidéo choisie.";
+      if (apercuUrl) { URL.revokeObjectURL(apercuUrl); apercuUrl = null; }
+      if (!f) { boite.hidden = true; boite.innerHTML = ""; return; }
+      apercuUrl = URL.createObjectURL(f);
+      boite.hidden = false;
+      boite.innerHTML = `<p class="small muted">Lecture de la vidéo…</p><video id="fbApercu" src="${apercuUrl}" controls playsinline preload="metadata" style="width:150px;max-height:270px;border-radius:8px;background:#000;margin-top:6px"></video>`;
+      lireMp4(f).then((m) => {
+        if (fr.video.files[0] !== f) return;
+        if (!m) { analyse = { ok: true, inconnu: true }; boite.querySelector("p").outerHTML = `<p class="small muted">Format non reconnu : vérifiez vous-même qu'elle est verticale et sans « lien dans la bio ».</p>`; return; }
+        const { l, h, duree } = m, r = l / h;
+        const vertical = Math.abs(r - 9 / 16) < 0.02, quatreCinq = Math.abs(r - 4 / 5) < 0.02;
+        const dureeOk = duree >= 3 && duree <= 90, nom = f.name.toLowerCase();
+        const fb = /facebook|fb/.test(nom), tiktok = !fb && /ficheo-/.test(nom);
+        analyse = { ok: vertical && dureeOk, vertical, quatreCinq, dureeOk };
+        const s = Math.round(duree);
+        boite.querySelector("p").outerHTML = (vertical ? ligne(true, `Format Reels : vertical 9:16 (${l} × ${h})`)
+            : quatreCinq ? ligne(false, `Format 4:5 (${l} × ${h}) : c'est la version pour le fil d'actualité, pas un Reel. Choisissez le fichier qui finit par <b>-facebook-reels</b>.`)
+            : ligne(false, `Format ${l} × ${h} : les Reels demandent une vidéo verticale 9:16.`))
+          + ligne(dureeOk, `Durée : ${s} s${dureeOk ? "" : " (les Reels vont de 3 à 90 secondes)"}`)
+          + (vertical ? (fb ? ligne(true, "Version Facebook (le nom du fichier contient « facebook »)")
+            : `<p class="small" style="margin:4px 0;color:#8A5A00"><b>⚠</b> ${tiktok ? "Ce nom ressemble à la version <b>TikTok</b>" : "Version inconnue"} : écoutez la fin. La version TikTok dit « lien dans la bio », la version Facebook ne le dit pas.</p>`) : "");
+      }).catch(() => { analyse = { ok: true, inconnu: true }; });
+    };
     fr.querySelectorAll("[name=moment]").forEach((x) => (x.onchange = () => { $("#fbQuand").hidden = fr.moment.value !== "plus_tard"; }));
     fr.onsubmit = async (ev) => {
       ev.preventDefault(); effacer(fr);
       const fichier = fr.video.files[0];
       if (!fichier) { erreursChamps(fr, { erreurs: { video: "Choisissez la vidéo (fichier mp4)." } }); return; }
+      if (analyse && !analyse.ok) { erreursChamps(fr, { erreurs: { video: analyse.quatreCinq ? "Version 4:5 choisie : prenez la version « facebook-reels » (verticale)." : analyse.vertical ? "Durée hors limites (3 à 90 secondes)." : "Les Reels demandent une vidéo verticale 9:16." } }); return; }
       if (fichier.size > d.maxOctets) { erreursChamps(fr, { erreurs: { video: `Vidéo trop lourde (${Math.round(d.maxOctets / 1048576)} Mo au plus).` } }); return; }
       const fd = new FormData();
       fd.append("video", fichier); fd.append("titre", fr.titre.value.trim()); fd.append("description", fr.description.value.trim());

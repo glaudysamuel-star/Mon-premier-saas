@@ -965,3 +965,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Doc Meta lue le 30/12/2026 (« Get Long-Lived Tokens ») : `GET oauth/access_token` avec `grant_type=fb_exchange_token`, `client_id`, `client_secret`, `fb_exchange_token` → jeton utilisateur d'environ 60 jours. Appel fait **depuis le serveur seulement** (la clé secrète y figure). Un jeton de Page obtenu avec ce jeton prolongé n'a pas de date de fin.
 - `src/facebook.js` : `debug_token` donne le type du jeton collé, l'app et la date de fin. Jeton utilisateur → échange (clé secrète de l'app déjà enregistrée pour WhatsApp, `wa.app_secret`, même app Meta) → `GET {page}?fields=access_token` → jeton de la Page, essayé puis chiffré. Jeton de Page collé directement : gardé tel quel. Sans clé secrète : jeton de Page court, et l'admin le dit.
 - La date de fin (`fb.jeton_fin`, 0 = jamais) est affichée dans l'onglet Facebook. Rien de tout cela n'est écrit dans les journaux, et aucun jeton n'est renvoyé au navigateur.
+
+## Facebook : reconnaître la bonne version de la vidéo (30/12/2026)
+- Constat du propriétaire : dans la galerie du téléphone, les versions TikTok, Facebook Reels (9:16) et Facebook 4:5 se ressemblent.
+- Onglet Facebook de l'admin : dès qu'une vidéo est choisie, le format et la durée sont lus dans l'en-tête mp4 (boîtes `mvhd` et `tkhd`, sans dépendre du lecteur du téléphone), avec un aperçu pour regarder la fin.
+  - 9:16 : ✓ « Format Reels » ; 4:5 : ✗, l'envoi est bloqué (« choisissez le fichier -facebook-reels ») ; durée hors 3 à 90 s : bloqué.
+  - Le nom du fichier contient « facebook » : ✓ version Facebook ; sinon ⚠ « écoutez la fin : la version TikTok dit « lien dans la bio » ».
+- La version 4:5 (fil d'actualité) ne passe pas par l'API des Reels. La publier depuis l'admin demanderait un autre envoi documenté par Meta (`/{page-id}/videos` avec l'API d'envoi « Resumable Upload ») : pas fait pour l'instant.
