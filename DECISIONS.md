@@ -909,3 +909,4 @@ Les choix faits et pourquoi. Les plus récents en bas.
 ## Aide par l'IA pendant l'essai gratuit (30/12/2026)
 - Le propriétaire veut que les enseignants en essai goûtent l'IA avant de s'abonner, et m'a laissé choisir : **3 propositions pour tout l'essai de 14 jours** (`IA_ESSAI`, `src/ia.js`), fiches du primaire et du préscolaire confondues, comptées par le serveur sur toutes les propositions du compte (pas par jour). Assez pour voir le gain de temps, pas assez pour s'en passer ; une par jour en aurait donné jusqu'à 14.
 - Le bouton affiche « Essai gratuit : il vous reste N essais de l'IA » ; une fois les 3 utilisés, il est grisé puis remplacé par « Abonnez-vous pour continuer » avec le lien vers les formules. Essai terminé : réservé aux abonnés, comme avant.
+- Préscolaire, aide IA : si la documentation est vide, le bouton remet « Programme éducatif et guide d'exécution » (mention des fiches exemples des guides), 30/12/2026.

@@ -310,6 +310,7 @@ async function prIA(id, fid, d, fiche, save) {
         if (!(y.habiletes || []).some((h) => h[0] || h[1])) y.habiletes = r.fiche.habiletes.map((h) => [h.h, h.c]);
         if (!(y.situation || "").trim()) y.situation = r.fiche.situation;
         if (!(y.materiel || "").trim() && r.fiche.materiel) y.materiel = r.fiche.materiel;
+        if (!(y.documentation || "").trim()) y.documentation = PR_DOC; // mention des fiches exemples des guides du préscolaire
         y.etapes = r.fiche.deroulement.slice(0, PR_ETAPES_MAX).map((e) => ({ etape: e.phase, maitre: e.ens, strategie: e.strat, enfants: e.elev }));
       });
       prIAMsg = `${r.restantes}|Proposition de l’IA : relisez-la et corrigez-la avant d’imprimer. Vous restez l’auteur de votre fiche.`;

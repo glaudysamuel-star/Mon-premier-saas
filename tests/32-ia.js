@@ -147,8 +147,8 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     ok(/préscolaire/.test(ep.msg) && /grande section/.test(ep.msg) && /Identifier : la pâte à modeler/.test(ep.msg) && /Situation du programme/.test(ep.msg), "envoi : section, habiletés et situation du programme");
     await sleep(1800);
     const ps = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === idp)?.data.presco.prepas[0] || {};
-    ok(ps.etapes?.length === 3 && ps.etapes[0].etape === "Présentation – Rappel" && ps.habiletes[0][1] === "la pâte à modeler" && /fête/.test(ps.situation),
-      "déroulement rempli ; habiletés et situation du programme gardées");
+    ok(ps.etapes?.length === 3 && ps.etapes[0].etape === "Présentation – Rappel" && ps.habiletes[0][1] === "la pâte à modeler" && /fête/.test(ps.situation) && ps.documentation === "Programme éducatif et guide d’exécution",
+      "déroulement rempli ; habiletés et situation du programme gardées ; documentation remise");
     ok(sql(`SELECT discipline FROM ia_generations WHERE discipline = 'ps-aec'`).length === 1, "proposition notée (préscolaire, AEC)");
     ok(p.erreurs.length === 0, "aucune erreur JavaScript" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
     sql("UPDATE users SET abonne_jusqua = NULL WHERE id = 'dev:2'");
