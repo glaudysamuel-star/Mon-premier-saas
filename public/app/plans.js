@@ -265,7 +265,7 @@ function renderPlanFiche(id, pid) {
         </div>
         <h1 class="pg-titre">PLAN DE SESSION HEBDOMADAIRE</h1>
         <div class="pg-tete">
-          <div class="pg-infos"><p><b>MOIS :</b> ${esc(moisDe(p.du))}</p><p><b>SEMAINE ${esc(p.semaine || "…")} :</b> Du ${dateFr(p.du) || "……………"} Au ${dateFr(p.au) || "……………"}</p><p><b>NIVEAU :</b> ${esc(niveauPlan(p.niveau) || p.niveau || "")}</p><p><b>DRENA :</b> ${esc(idt.drena)}</p><p><b>IEP :</b> ${esc(idt.iepp)}</p><p><b>ÉCOLE :</b> ${esc(idt.ecole)}</p></div>
+          <div class="pg-infos"><p><b>MOIS :</b> ${esc(moisDe(p.du))}</p><p><b>SEMAINE ${esc(p.semaine || "…")} :</b> Du ${dateFr(p.du) || "……………"} Au ${dateFr(p.au) || "……………"}</p><p><b>NIVEAU :</b> ${esc(niveauPlan(p.niveau) || p.niveau || "")}</p><p><b>DRENA :</b> ${esc(idt.drena)}</p><p><b>IEP :</b> ${esc(idt.iepp)}</p><p><b>SECTEUR :</b> ${esc(idt.secteur)}</p><p><b>ÉCOLE :</b> ${esc(idt.ecole)}</p></div>
           <table class="pg-obj"><tr><th>OBJECTIF DU MOIS</th><th>OBJECTIF DE LA SEMAINE</th></tr><tr><td>${cell(p.objMensuel)}</td><td>${cell(p.objSemaine)}</td></tr></table>
         </div>
         <table class="pg">${entetes}${PLAN.jours.slice(0, 2).map(jourLignes).join("")}</table>
@@ -276,7 +276,6 @@ function renderPlanFiche(id, pid) {
       </div>
     </div></div>`);
   porteImpression("plan", `${id}:plan:${pid}`);
-  exigerIdentite(id);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }
@@ -387,7 +386,7 @@ function renderPlanGroupesFiche(id, pid, c, p) {
         </div>
         <h1 class="pg-titre">PLAN DE SESSION EN ${def.titre}</h1>
         <div class="pg-tete">
-          <div class="pg-infos"><p><b>MOIS :</b> ${esc(p.mois)}</p><p><b>SEMAINE ${esc(p.semaine || "…")} :</b> Du ${dateFr(p.du) || "……………"} Au ${dateFr(p.au) || "……………"}</p><p><b>DRENA :</b> ${esc(identiteFiche(d).drena)}</p><p><b>IEP :</b> ${esc(identiteFiche(d).iepp)}</p><p><b>ÉCOLE :</b> ${esc(identiteFiche(d).ecole)}</p></div>
+          <div class="pg-infos"><p><b>MOIS :</b> ${esc(p.mois)}</p><p><b>SEMAINE ${esc(p.semaine || "…")} :</b> Du ${dateFr(p.du) || "……………"} Au ${dateFr(p.au) || "……………"}</p><p><b>DRENA :</b> ${esc(identiteFiche(d).drena)}</p><p><b>IEP :</b> ${esc(identiteFiche(d).iepp)}</p><p><b>SECTEUR :</b> ${esc(identiteFiche(d).secteur)}</p><p><b>ÉCOLE :</b> ${esc(identiteFiche(d).ecole)}</p></div>
           <table class="pg-obj"><tr><th>GROUPE DE NIVEAU</th><th>OBJECTIFS DU MOIS</th><th>OBJECTIF DE LA SEMAINE</th></tr>
             ${p.groupes.map((g) => `<tr><td class="pg-gr">${esc(g.nom)}</td><td>${cell(g.objMois)}</td><td>${cell(g.objSem)}</td></tr>`).join("")}</table>
         </div>
@@ -399,7 +398,6 @@ function renderPlanGroupesFiche(id, pid, c, p) {
       </div>
     </div></div>`);
   porteImpression("plan", `${id}:plan:${pid}`);
-  exigerIdentite(id);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }

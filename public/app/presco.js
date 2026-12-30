@@ -94,7 +94,6 @@ function prPageFiche(retour, libRetour, sous, html, type, ficheId) {
     </div>
     <div class="fiche-wrap"><div class="fiche pr-fiche" id="fiche">${html}</div></div>`);
   porteImpression(type, ficheId);
-  exigerIdentite(String(ficheId).split(":")[0]);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }

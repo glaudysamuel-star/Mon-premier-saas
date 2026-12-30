@@ -50,13 +50,15 @@ const sousTitreReflexion = (r) => [r.niveau, r.matiere].filter(Boolean).join(" �
 
 // En-tête : informations de la classe (renseignées une fois dans « Ma classe ») ; IEPP et DRENA :
 const enteteReflexion = (d, r) => [
-  ["Nom du maître", d.enseignant],
+  ["Nom du maître", identiteFiche(d).nom],
   ["Classe tenue", d.classe],
   ["Matière", r.matiere],
   ["Semaine", r.semaine ? `n° ${r.semaine}${r.du ? ` du ${dateFr(r.du)} au ${dateFr(r.au)}` : ""}` : ""],
   // Sinon, celles du profil enregistrées à l'inscription (demande du propriétaire, 30/12/2026)
   ["Inspection (IEPP)", identiteFiche(d).iepp],
   ["DRENAET", identiteFiche(d).drena],
+  ["École", identiteFiche(d).ecole],
+  ["Secteur pédagogique", identiteFiche(d).secteur],
 ];
 const reflexionsDe = (d) => (d.reflexions = d.reflexions || []);
 const ligneRemplie = (r) => r && (r.pos || r.ame || r.sug);
@@ -258,7 +260,7 @@ function renderReflexionFiche(id, rid) {
     </div>
     <div class="fiche-wrap"><div class="fiche rf-fiche" id="fiche">
       <h1 class="rf-title">${esc(titreReflexion(m, r))}</h1>
-      <table class="rf-head">${(() => { const e = enteteReflexion(c.data, r); return [0, 2, 4].map((i) => `<tr><td><b>${e[i][0]} :</b> ${esc(e[i][1] || "")}</td><td><b>${e[i + 1][0]} :</b> ${esc(e[i + 1][1] || "")}</td></tr>`).join(""); })()}</table>
+      <table class="rf-head">${(() => { const e = enteteReflexion(c.data, r); return [0, 2, 4, 6].map((i) => `<tr><td><b>${e[i][0]} :</b> ${esc(e[i][1] || "")}</td><td><b>${e[i + 1][0]} :</b> ${esc(e[i + 1][1] || "")}</td></tr>`).join(""); })()}</table>
       <table class="rf"><colgroup><col style="width:16%"><col style="width:28%"><col style="width:28%"><col style="width:28%"></colgroup>
         <thead><tr><th>RUBRIQUES</th>${REFLEXION.colonnes.map((col) => `<th>${col.label.toUpperCase()}</th>`).join("")}</tr></thead>
         <tbody>${p1}</tbody></table>
@@ -268,7 +270,6 @@ function renderReflexionFiche(id, rid) {
         <tbody>${p2}</tbody></table>
     </div></div>`);
   porteImpression("reflexion", `${id}:reflexion:${rid}`);
-  exigerIdentite(id);
   const fit = () => { const w = $(".fiche-wrap"), f = $("#fiche"); if (!w || !f) return; const s = Math.min(1, w.clientWidth / f.offsetWidth); f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }

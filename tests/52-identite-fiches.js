@@ -34,9 +34,23 @@ const { ok, section, fin } = suite("52-identite-fiches");
     await p.reload(); await p.waitForSelector("#fiche"); await sleep(600);
     ok(/Divo\b/.test(await p.textContent(".lc-ident")) && !/Autre DRENA/.test(await p.textContent(".lc-ident")), "la DRENA du profil passe avant celle de la classe");
     ok(!(await p.$("#identiteFiche")) && await p.isVisible("#print"), "plus de formulaire : impression possible");
+    const marge = await p.evaluate(() => document.getElementById("identite-page")?.textContent || "");
+    ok(/Fiche de YAO Koffi/.test(marge) && /EPP Les Palmiers/.test(marge) && /IEPP Divo 3/.test(marge) && /DRENA Divo/.test(marge) && /Secteur Boudoukou/.test(marge), "en haut de chaque page : nom, école, IEPP, DRENA, secteur");
+    ok(/Secteur/.test(await p.textContent(".lc-ident")) && /Boudoukou/.test(await p.textContent(".lc-ident")), "secteur pédagogique dans l'en-tête de la fiche");
+
+    section("Toutes les fiches : la fiche de présences aussi");
+    await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}/presences/fiche/2026-12`); await p.waitForSelector("#fiche"); await sleep(600);
+    ok(/Fiche de YAO Koffi/.test(await p.evaluate(() => document.getElementById("identite-page")?.textContent || "")) && await p.isVisible("#identiteApercu"), "fiche de présences : identité en haut de chaque page, rappel à l'écran");
+    sql("UPDATE users SET secteur = NULL WHERE id = 'dev:2'");
+    await appel(S, `/api/classes/${id}b`, "PUT", { data: { niveau: "CE1", classe: "CE1 B", annee: "2026-2027", enseignant: "YAO Koffi", ecole: "EPP Les Palmiers", eleves: [{ id: "e1", nom: "KONAN Paul", sexe: "G" }] }, updatedAt: Date.now() });
+    await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${id}b"]`);
+    await p.evaluate((h) => { location.hash = h; }, `#/classe/${id}b/presences/fiche/2026-12`); await p.waitForSelector("#fiche"); await sleep(800);
+    ok(await p.isVisible("#identiteFiche") && !!(await p.$("#identiteFiche [name=secteur]")) && !(await p.isVisible("#print")), "secteur manquant : impression bloquée, le formulaire le demande");
+    await p.fill("#identiteFiche [name=secteur]", "Boudoukou"); await p.click("#identiteFiche button"); await p.waitForSelector("#print", { state: "visible", timeout: 10000 });
+    ok(sql("SELECT secteur FROM users WHERE id = 'dev:2'")[0].secteur === "Boudoukou", "secteur enregistré dans le profil");
     ok(erreurs.length === 0, "aucune erreur JavaScript" + (erreurs.length ? " : " + erreurs.join(" | ") : ""));
   } finally {
-    sql(`DELETE FROM classes WHERE id = '${id}'`); remiseAZero();
+    sql(`DELETE FROM classes WHERE id IN ('${id}', '${id}b')`); remiseAZero();
     await nav.close(); fin();
   }
 })();
