@@ -208,7 +208,10 @@ function renderLecon(id, lid) {
       <div class="p2-line"><input class="input" data-der="phase" data-i="${i}" maxlength="${LC_LIM.phase}" placeholder="Phase ou étape (ex. Présentation)" value="${esc(x.phase)}"><button class="btn btn-text danger" data-delder="${i}" aria-label="Supprimer cette étape">${ic("trash")}</button></div>
       <label class="field"><span>Activités de l’enseignant</span><textarea class="input" rows="3" data-der="ens" data-i="${i}" maxlength="${LC_LIM.ens}">${esc(x.ens)}</textarea></label>
       <label class="field"><span>Stratégie pédagogique</span><input class="input" data-der="strat" data-i="${i}" maxlength="${LC_LIM.strat}" list="lc-strat" placeholder="TC, TI, TG…" value="${esc(x.strat)}"></label>
-      <label class="field"><span>Activités des élèves</span><textarea class="input" rows="3" data-der="elev" data-i="${i}" maxlength="${LC_LIM.elev}">${esc(x.elev)}</textarea></label></div></details>`;
+      <label class="field"><span>Activités des élèves</span><textarea class="input" rows="3" data-der="elev" data-i="${i}" maxlength="${LC_LIM.elev}">${esc(x.elev)}</textarea></label>
+      <label class="field"><span>Image d’illustration (dessinée par Fichéo)</span><select class="input" data-ill="t" data-i="${i}">${ILL_TYPES.map(([k, n]) => `<option value="${k}"${(x.ill?.t || "") === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <div data-illz="${i}"${x.ill?.t ? "" : " hidden"}><label class="field"><span>Ce qu’il faut dessiner</span><input class="input" data-ill="d" data-i="${i}" maxlength="160" value="${esc(x.ill?.d || "")}" placeholder="${esc(illAide(x.ill?.t))}"><small class="muted" data-illaide="${i}">${esc(illAide(x.ill?.t))}</small></label>
+      <div class="lc-ill-ap" data-illap="${i}">${lcIllus(x.ill) || '<span class="small muted">Rien à dessiner pour l’instant : vérifiez l’exemple ci-dessus.</span>'}</div></div></div></details>`;
 
   setView(`<div id="lcv"><a href="${liste}" class="btn btn-text back">${ic("back")} ${pn ? "Fiches pratiques PNAPAS" : "Fiches de leçon APC"}</a>
     <div class="page-head"><div><h1 id="lcTitre"></h1><p class="muted" id="lcSous"></p></div></div>
@@ -321,6 +324,16 @@ function renderLecon(id, lid) {
     save((x) => { x.deroulement[+el.dataset.i][el.dataset.der] = el.value.slice(0, LC_LIM[el.dataset.der]); });
     if (el.dataset.der === "phase") el.closest("details").querySelector("summary h2").textContent = el.value || `Étape ${+el.dataset.i + 1}`;
   });
+  // Illustration d'une étape : type et données, aperçu tout de suite
+  const majIll = (el) => {
+    const i = +el.dataset.i, t = view.querySelector(`[data-ill="t"][data-i="${i}"]`).value, dEl = view.querySelector(`[data-ill="d"][data-i="${i}"]`);
+    save((x) => { const r = x.deroulement[i]; if (t) r.ill = { t, d: dEl.value.slice(0, 160) }; else delete r.ill; });
+    const ill = fiche().deroulement[i].ill;
+    view.querySelector(`[data-illz="${i}"]`).hidden = !t;
+    dEl.placeholder = illAide(t); view.querySelector(`[data-illaide="${i}"]`).textContent = illAide(t);
+    view.querySelector(`[data-illap="${i}"]`).innerHTML = lcIllus(ill) || '<span class="small muted">Rien à dessiner pour l’instant : vérifiez l’exemple ci-dessus.</span>';
+  };
+  $("#lcDer").addEventListener("input", (e) => { if (e.target.dataset.ill) majIll(e.target); });
   $("#lcHab").addEventListener("click", (e) => {
     const b = e.target.closest("[data-delhab]"); if (!b) return;
     const i = +b.dataset.delhab, x = fiche().habiletes[i];
@@ -376,7 +389,12 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
       const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), competence: lcCompetence(c0().data, x), theme: lcTheme(c0().data, x) || "", support: x.support || "", lecon, seance: modele === "pnapas" ? "" : lcSeance(c0().data, x), materiel: lcMateriel(x),
         documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
-      save((y) => { y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement; });
+      const dc = c0().data, vide = { competence: modele !== "pnapas" && !lcCompetence(dc, x), theme: !lcTheme(dc, x) };
+      save((y) => {
+        y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement;
+        // Compétence et thème : proposés par l'IA seulement si la case était vide (jamais à la place du programme ou de l'enseignant)
+        for (const k of ["competence", "theme"]) if (vide[k] && r.fiche[k]) { y[k] = r.fiche[k].slice(0, LC_LIM[k]); y[k + "Auto"] = false; }
+      });
       redessiner();
       dessiner(r.restantes, "Proposition de l’IA : relisez-la et corrigez-la avant d’imprimer. Vous restez l’auteur de votre fiche.", true);
     } catch (e) {
@@ -401,7 +419,7 @@ function ficheLecon(d, f) {
   const hab = f.habiletes.filter((x) => (x.h || "").trim() || (x.c || "").trim());
   const habs = (hab.length ? hab : [{}, {}, {}]).map((x) => `<tr><td class="lc-hab">${t(x.h)}</td><td>${t(x.c)}</td></tr>`).join("");
   const der = f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
-  const ders = (der.length ? der : lcPhases(f.discipline, lcEstPn(d, f)).map((phase) => ({ phase }))).map((x) => `<tr><td class="lc-phase">${t(x.phase)}</td><td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}</td></tr>`).join("");
+  const ders = (der.length ? der : lcPhases(f.discipline, lcEstPn(d, f)).map((phase) => ({ phase }))).map((x) => `<tr><td class="lc-phase">${t(x.phase)}</td><td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}${lcIllus(x.ill)}</td></tr>`).join("");
   const l = (a, b) => `<th>${a}</th><td>${b}</td>`, pn = lcEstPn(d, f);
   // Identité imprimée sur chaque fiche, dans l'ordre hiérarchique (DRENA, IEPP, école, enseignant), pour qu'une fiche
   // ne serve pas à un autre enseignant (demande du propriétaire, 23/12/2026). Le nom est celui fixé pour les fiches du compte.

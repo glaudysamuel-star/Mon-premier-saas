@@ -205,10 +205,18 @@ const PRESCO_EPS = `Pour l'EPS au préscolaire, le déroulement suit les fiches 
 
 const SYSTEME = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CM2) à préparer leurs fiches de leçon selon l'approche par les compétences (APC) des programmes éducatifs et guides d'exécution de la DPFC. Du CP1 au CM2, toutes les matières peuvent être préparées sur ce modèle APC (au CP et au CE, l'enseignant peut aussi choisir, pour le français et les mathématiques, la fiche pratique PNAPAS, qui a son propre modèle). Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
 
-À partir de l'en-tête de la fiche, rédige en français simple et correct :
-1. Le tableau des habiletés et des contenus : 3 à 6 lignes. Chaque habileté est un verbe à l'infinitif avec une majuscule (par exemple Identifier, Connaître, Expliquer, Utiliser, Appliquer, Produire). Le contenu dit précisément sur quoi porte l'habileté, pour cette leçon et cette séance.
-2. La situation d'apprentissage : 3 à 5 phrases, avec un contexte proche de la vie des élèves ivoiriens, une circonstance qui pose un problème, et les tâches que les élèves vont réaliser.
-3. Le déroulement : 5 à 10 lignes, une par étape, dans l'ordre des phases Présentation (rappel, motivation), Développement (présentation de la situation, analyse et échanges, recherche ou manipulation, synthèse) et Évaluation (exercice d'application). Le champ « phase » donne la phase puis l'étape, par exemple « Présentation – Rappel ». Pour chaque étape : les activités de l'enseignant (consignes et questions précises), la stratégie pédagogique (TC pour le travail collectif, TI pour le travail individuel, TG pour le travail de groupe) et les activités des élèves (réponses et productions attendues).
+À partir de l'en-tête de la fiche, rédige en français simple et correct, sur le modèle des fiches de leçon APC des enseignants de Côte d'Ivoire :
+0. La compétence et le thème (champs « competence » et « theme ») : s'ils sont donnés dans l'en-tête, recopie-les tels quels. Sinon, propose-les dans la forme des programmes éducatifs : la compétence commence par « Traiter une situation relative à… » ou « Traiter une situation de… » ; le thème est court (par exemple « Les divisions du temps »).
+1. Le tableau des habiletés et des contenus : 3 à 6 lignes. Chaque habileté est un verbe à l'infinitif avec une majuscule (par exemple Définir, Identifier, Énumérer, Situer, Expliquer, Utiliser, Produire). Le contenu dit précisément sur quoi porte l'habileté, pour cette leçon et cette séance.
+2. La situation d'apprentissage : 3 à 5 phrases adressées aux élèves (« Votre maître… », « Vous vous organisez pour… »), avec un contexte proche de leur vie (école, famille, village ou quartier), une circonstance qui pose un problème, puis les tâches à réaliser, qui reprennent dans l'ordre les habiletés du tableau (par exemple « …pour définir le jour, énumérer les moments du jour et situer les activités du jour sur une frise »).
+3. Le déroulement : 6 à 12 lignes, une par étape, dans cet ordre et avec ces noms dans le champ « phase » :
+   - « Présentation – Rappel des prérequis » : une ou deux questions sur ce que les élèves savent déjà, puis l'annonce de la leçon ;
+   - « Présentation – Situation d'apprentissage » : l'enseignant dit ou fait lire la situation, puis pose des questions de compréhension (« Qui… ? Que vous demande-t-il ? Que décidez-vous de faire ? ») ; les élèves répondent puis émettent des hypothèses ;
+   - « Développement – Installation des habiletés » : une ligne par habileté, dans l'ordre du tableau, nommée par ce qu'on fait (par exemple « Développement – Définition du jour »). Chaque ligne commence par « Consigne 1 : », « Consigne 2 : »… avec la consigne exacte entre guillemets (« À partir de l'observation de l'image…, définissez… »). Alterne le travail de groupe (TG), individuel (TI) et collectif (TC) ;
+   - « Développement – Synthèse » : les questions de bilan ; dans les activités des élèves, le résumé complet à copier dans le cahier ;
+   - « Évaluation – Exercice » : un exercice écrit précis (les phrases, les mots ou les nombres à traiter sont écrits), en TI ; dans les activités des élèves, la réponse juste ;
+   - « Évaluation – Correction » : correction collective puis individuelle, en TC.
+   Pour chaque étape : les activités de l'enseignant (ses paroles exactes entre guillemets), la stratégie pédagogique (TC, TI ou TG) et les activités des élèves : les réponses attendues elles-mêmes (« Le jour commence à minuit et se termine à minuit »), pas une description comme « Les élèves répondent ».
 
 Règles :
 - Respecte la durée indiquée et le niveau de la classe.
@@ -257,9 +265,16 @@ Stratégie : surtout le travail collectif (TC) ; pour la pratique, le travail de
 const SYSTEME_PNAPAS = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CE2) à préparer leurs fiches pratiques PNAPAS (Programme national d'amélioration des apprentissages scolaires), en français et en mathématiques. Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
 
 À partir de l'en-tête de la fiche, rédige en français simple et correct, sur le modèle des fiches pratiques PNAPAS :
+0. Le thème (champ « theme ») : s'il est donné dans l'en-tête, recopie-le ; sinon propose le domaine du programme (par exemple « Nombres et opérations », « Grandeurs et mesures », « Géométrie » en mathématiques). Laisse le champ « competence » vide.
 1. Les contenus de la séance : 2 à 5 lignes. Chaque ligne a un verbe à l'infinitif avec une majuscule (habilete, par exemple Lire, Écrire, Prononcer, Expliquer, Identifier, Utiliser, Décomposer, Comparer) et le contenu précis de la séance (par exemple « des mots et des phrases »).
 2. La mise en situation (champ « situation ») : dans le PNAPAS, la situation d'apprentissage est devenue la mise en situation, en français comme en mathématiques. C'est une étape d'entrée, brève (quelques minutes), qui place les apprenant.e.s dans un contexte concret, motivant et proche de leur vécu, éveille leur curiosité et prépare la notion de la séance. Elle prend la forme d'une image à observer, d'un court récit, d'un dialogue, d'une question-problème, d'un objet à manipuler ou d'une scène familière, suivie de quelques questions simples (par exemple « Que voyez-vous ? Qui sont les personnes ? Où se trouvent-elles ? Que font-elles ? »). Elle doit être pertinente, simple, brève, concrète, motivante et directement liée à l'objectif de la séance. Écris-la en 2 à 4 phrases (ce que fait l'enseignant.e et les questions posées), et reprends-la en une étape « Présentation – Mise en situation » du déroulement.
 3. Le déroulement : 6 à 14 lignes, une par étape, dans l'ordre des phases Présentation, Développement et Évaluation. Le champ « phase » donne la phase puis l'étape, par exemple « Développement – Lecture de mots ». Pour une étape menée en « Je fais / Nous faisons / Tu fais », écris les trois temps dans la même ligne, chacun sur sa propre ligne qui commence par « Je fais : », « Nous faisons : » ou « Tu fais : », aussi bien pour l'enseignant que pour les élèves, et mets la stratégie « TC/TI ». Une consigne particulière à toute l'étape peut finir par une ligne « NB : … ». Pour chaque étape : les activités de l'enseignant (consignes et questions précises, entre guillemets quand il parle), la stratégie pédagogique (TC pour le travail collectif, TI pour le travail individuel, TG pour le travail de groupe) et les activités des élèves (réponses et productions attendues, au pluriel : « Lisent… », « Écrivent… »).
+   Précisions (fiches d'acquisition systématique de mathématiques et de lecture des enseignants, 30/12/2026) :
+   - mets la durée de l'étape à la fin du champ « phase », entre parenthèses, par exemple « Présentation – Calculine (3 min) » ; la somme fait la durée de la séance ;
+   - les consignes de recherche sont numérotées (« Consigne 1 : « … » », « Consigne 2 : « … » ») et précisent comment travailler (individuellement, puis avec le voisin) ;
+   - écris les réponses justes elles-mêmes (« 6 745 = 6 000 + 700 + 40 + 5 », « six-mille-sept-cent-quarante-cinq »), avec les nombres, mots ou syllabes de la séance ;
+   - « Je fais le point » ou la synthèse : la règle ou le résumé écrit au tableau, en entier, avec un exemple ;
+   - l'évaluation donne l'exercice exact et sa réponse, puis une ligne de correction collective puis individuelle.
 
 Règles :
 - Respecte la durée indiquée et le niveau de la classe ; la séance doit tenir dans ce temps.
@@ -287,6 +302,27 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
+// Fiche de leçon APC et fiche pratique PNAPAS : avec la compétence et le thème proposés (repris seulement si la case est vide),
+// et une image d'illustration par étape, dessinée par l'application (public/app/illustrations.js) d'après le type et les données.
+export const ILL_TYPES = ["aucune", "bande", "numeration", "base10", "carres", "operation", "fraction", "syllabes", "etiquettes", "frise", "terrain"];
+const ITEM = SCHEMA.properties.deroulement.items;
+const SCHEMA_FICHE = { ...SCHEMA, properties: { ...SCHEMA.properties, competence: { type: "string" }, theme: { type: "string" },
+  deroulement: { type: "array", items: { ...ITEM, properties: { ...ITEM.properties, illustration: { type: "object", properties: { type: { type: "string", enum: ILL_TYPES }, donnees: { type: "string" } }, required: ["type", "donnees"], additionalProperties: false } },
+    required: [...ITEM.required, "illustration"] } } }, required: [...SCHEMA.required, "competence", "theme"] };
+const ILLUS = `
+
+Images d'illustration (champ « illustration » de chaque étape) : comme sur les fiches des enseignants, mets une image là où elle aide (en général 2 à 5 étapes par fiche ; « aucune » ailleurs). L'application la dessine d'après le type et les données ; respecte exactement ces formats :
+- « bande » : bande numérique, données « début ; bond ; nombre de cases » (ex. « 10000 ; 1000 ; 6 ») ;
+- « numeration » : tableau de numération (classes des milliers et des unités simples), données = un nombre (ex. « 6745 ») ;
+- « base10 » : matériel base 10 (cubes, plaques, barres, petits carrés), données = un nombre jusqu'à 9999 (ex. « 2483 ») ;
+- « carres » : quadrillage de petits carrés, données « colonnes x lignes » (ex. « 6x4 ») ;
+- « operation » : opération posée, données « 2345+1432 », « 524-213 » ou « 213x3 » ;
+- « fraction » : disque partagé, données « 3/4 » ;
+- « syllabes » : formation de syllabes, données « a+tion=ation ; u+tion=ution » ;
+- « etiquettes » : étiquettes de lettres, sons, mots ou nombres séparés par | (ex. « am | ien | elle | ill | tion », la bande de lecture) ;
+- « frise » : frise chronologique, étiquettes séparées par | (ex. « le matin | midi | le soir | la nuit ») ;
+- « terrain » : terrain d'EPS, données « couloirs:4 », « deux-camps », « cercle », « relais:3 » ou « parcours:5 ».
+Les nombres et les mots de l'illustration sont ceux de l'étape (la même consigne, la même réponse). Pas d'illustration pour une image du manuel : dis seulement « Observez l'image du livre ».`;
 // Préscolaire : même forme, avec le matériel proposé
 const SCHEMA_PRESCO = { ...SCHEMA, properties: { ...SCHEMA.properties, materiel: { type: "string" } }, required: [...SCHEMA.required, "materiel"] };
 
@@ -332,12 +368,18 @@ export function nettoyerFiche(o, presco = false) {
   const habiletes = (Array.isArray(o.habiletes) ? o.habiletes : []).slice(0, HAB_MAX)
     .map((x) => ({ h: ligne(x?.habilete, LIM.h), c: texte(x?.contenu, LIM.c) })).filter((x) => x.h || x.c);
   const deroulement = (Array.isArray(o.deroulement) ? o.deroulement : []).slice(0, DER_MAX)
-    .map((x) => ({ phase: ligne(x?.phase, LIM.phase), ens: texte(x?.activites_enseignant, LIM.ens), strat: ligne(x?.strategie, strat), elev: texte(x?.activites_eleves, LIM.elev) }))
+    .map((x) => {
+      const r = { phase: ligne(x?.phase, LIM.phase), ens: texte(x?.activites_enseignant, LIM.ens), strat: ligne(x?.strategie, strat), elev: texte(x?.activites_eleves, LIM.elev) };
+      // Illustration (fiches APC et PNAPAS) : type connu et données sur une ligne, clé « ill » ; l'application la dessine
+      const t = x?.illustration?.type, dn = ligne(x?.illustration?.donnees, 160);
+      if (!presco && ILL_TYPES.includes(t) && t !== "aucune" && dn) r.ill = { t, d: dn };
+      return r;
+    })
     .filter((x) => x.phase || x.ens || x.elev);
   const situation = texte(o.situation, LIM.situation);
   if (!habiletes.length || !deroulement.length || !situation) return null;
   if (presco) return { habiletes, situation, deroulement, materiel: texte(o.materiel, LIM.materiel) };
-  return { habiletes, situation, deroulement };
+  return { habiletes, situation, deroulement, competence: ligne(o.competence, LIM.competence), theme: ligne(o.theme, LIM.theme) };
 }
 
 // Erreur rendue par genererLecon : `raison` sert au serveur (message pour l'enseignant, journal), jamais de texte de l'API
@@ -355,8 +397,8 @@ export async function genererLecon(env, cle, d) {
       model: IA_MODELE,
       max_tokens: 16000,
       thinking: { type: "adaptive" },
-      output_config: { effort: "medium", format: { type: "json_schema", schema: AUTRES[d.modele]?.schema || (d.modele === "presco" ? SCHEMA_PRESCO : SCHEMA) } },
-      system: AUTRES[d.modele]?.systeme || (d.modele === "presco" ? SYSTEME_PRESCO : estPnapas(d) ? SYSTEME_PNAPAS : SYSTEME),
+      output_config: { effort: "medium", format: { type: "json_schema", schema: AUTRES[d.modele]?.schema || (d.modele === "presco" ? SCHEMA_PRESCO : SCHEMA_FICHE) } },
+      system: AUTRES[d.modele]?.systeme || (d.modele === "presco" ? SYSTEME_PRESCO : (estPnapas(d) ? SYSTEME_PNAPAS : SYSTEME) + ILLUS),
       messages: [{ role: "user", content: message(d) }],
     });
   } catch (e) {

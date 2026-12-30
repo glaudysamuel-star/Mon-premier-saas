@@ -1,0 +1,22 @@
+/* Illustrations des fiches de préparation (illustrations.js) */
+.ill { margin: 4px 0 2px; font: 9pt/1.2 'Fiche Calibri', Calibri, Carlito, sans-serif; color: #000; }
+.ill-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 2px 0; }
+.ill-b { display: inline-block; border: 1px solid #333; padding: 1px 5px; min-width: 6mm; text-align: center; background: #fff; }
+.ill-sig { font-weight: 700; padding: 0 2px; }
+.ill-num, .ill-op { border-collapse: collapse; font-size: 9pt; }
+.ill-num th, .ill-num td { border: 1px solid #333; padding: 1px 4px; text-align: center; min-width: 5mm; }
+.ill-num td { height: 5mm; }
+.ill-m { background: #F6D2B5; } .ill-u { background: #C9E3A5; }
+.ill-op td { width: 4mm; text-align: center; padding: 0; font: 11pt 'DM Mono', monospace; }
+.ill-op .ill-trait td { border-top: 1.5px solid #000; height: 5mm; }
+.ill-b10 { gap: 6px; }
+.ill-g { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 1px; max-width: 40mm; }
+.ill-g small { width: 100%; font-size: 7.5pt; }
+.ill-cube { width: 7mm; } .ill-plaque { width: 6mm; } .ill-barre { width: 1.5mm; height: 6mm; } .ill-carre { width: 1.6mm; }
+.ill-quad { max-width: 100%; }
+.ill-frac { width: 13mm; } .ill-fr { font-size: 11pt; }
+.ill-frise { position: relative; display: flex; border: 1px solid #333; border-right: 0; margin-right: 4mm; }
+.ill-frise span { flex: 1; border-right: 1px solid #333; padding: 2px 3px; text-align: center; font-size: 8.5pt; }
+.ill-frise i { position: absolute; right: -4mm; top: -1px; bottom: -1px; width: 4mm; background: #333; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.ill-terrain { width: 100%; max-width: 70mm; }
+.lc-ill-ap { margin-top: 6px; padding: 6px; border: 1px dashed #C8CEDD; border-radius: 8px; background: #fff; overflow-x: auto; }

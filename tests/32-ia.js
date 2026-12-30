@@ -73,8 +73,10 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     ok(r.s === 200 && r.j.restantes === 4, "proposition reçue ; encore 4 aujourd'hui");
     const f = r.j.fiche || {};
     ok(f.habiletes?.length === 2 && f.habiletes[0].h === "Identifier" && f.habiletes[0].c, "habiletés : lignes vides retirées, clés de la fiche (h, c)");
+    ok(f.competence === "Traiter une situation relative au corps humain" && f.theme === "Le corps humain", "compétence et thème proposés (champs de la fiche)");
     ok(f.situation?.length === 1500, "situation trop longue : coupée à 1 500 caractères");
     ok(f.deroulement?.length === 3 && f.deroulement[1].strat === "TG" && f.deroulement[1].ens.includes("\n"), "déroulement : 3 étapes, retours à la ligne gardés");
+    ok(f.deroulement[1].ill?.t === "numeration" && f.deroulement[1].ill.d === "6745" && !f.deroulement[0].ill && !JSON.stringify(f).includes("pirate"), "illustration gardée (type connu seulement)");
     const envois = await (await fetch(M + "/__anthropic")).json(), dernier = envois[envois.length - 1];
     ok(dernier.model === "claude-haiku-5-5" && dernier.format === "json_schema" && dernier.thinking === "adaptive" && dernier.version, "envoi : Claude Haiku 5.5, réponse JSON imposée, version d'API");
     ok(dernier.cle === CLE.slice(0, 12) && /Niveau : CM1/.test(dernier.msg) && /Discipline : Sciences/.test(dernier.msg) && !/\u0000/.test(dernier.msg) && !/y{201}/.test(dernier.msg),
@@ -111,7 +113,7 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     sql("DELETE FROM ia_generations"); sql("DELETE FROM rate");
     for (const c of (await appel(S, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(S, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
     const id = "iaCm" + Date.now().toString(36), lid = "lc" + Date.now().toString(36);
-    const lecon = { id: lid, creeLe: Date.now(), discipline: "sciences", date: "2026-12-08", semaine: null, semaineAuto: true, lecon: "Le corps humain", leconAuto: false,
+    const lecon = { id: lid, creeLe: Date.now(), discipline: "sciences", date: "2026-12-08", semaine: null, semaineAuto: true, lecon: "Le corps humain", leconAuto: false, competence: "", competenceAuto: false, theme: "", themeAuto: false,
       seance: "Identification (1)", materiel: "Planche", documentation: "Guide pédagogique", duree: "30 min", habiletes: [{ h: "Lire", c: "un texte" }], situation: "Ma situation", deroulement: [{ phase: "", ens: "", strat: "", elev: "" }] };
     await appel(S, `/api/classes/${id}`, "PUT", { data: { classe: "CM1 A", niveau: "CM1", annee: "2026-2027", ecole: "EPP Les Flamboyants", eleves: [], lecons: [lecon] }, updatedAt: Date.now() });
     const p = await page(nav, "telephone", S);
@@ -126,9 +128,16 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     ok(/relisez-la et corrigez-la/.test(await p.textContent("#lcIAMsg")) && /Encore 4/.test(await p.textContent("#lcIAInfo")), "après : « relisez et corrigez », encore 4");
     ok(/Awa se blesse/.test(await p.inputValue("#lcSit")) && await p.inputValue('[data-hab="h"][data-i="0"]') === "Identifier" && (await p.$$("#lcDer details")).length === 3,
       "habiletés, situation et déroulement remplis");
+    ok(!!(await p.$('[data-illap="1"] .ill-num')) && await p.inputValue('[data-ill="t"][data-i="1"]') === "numeration", "étape 2 : tableau de numération dessiné, modifiable");
+    await p.selectOption('[data-ill="t"][data-i="0"]', "base10"); await p.fill('[data-ill="d"][data-i="0"]', "2483");
+    ok((await p.$$('[data-illap="0"] .ill-b10 svg')).length === 17, "illustration choisie à la main : matériel base 10 de 2 483 (2 cubes, 4 plaques, 8 barres, 3 carrés)");
     await sleep(1800);
     const enr = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === id);
     ok(enr && enr.data.lecons[0].deroulement.length === 3 && enr.data.lecons[0].lecon === "Le corps humain", "fiche enregistrée (synchronisée), en-tête inchangé");
+    ok(enr.data.lecons[0].competence === "Traiter une situation relative au corps humain" && enr.data.lecons[0].theme === "Le corps humain", "compétence et thème vides : remplis par la proposition de l'IA");
+    await p.goto(`${B}/app/#/classe/${id}/lecon/${lid}/fiche`); await p.waitForSelector(".lc-fiche", { timeout: 10000 }).catch(() => {});
+    ok((await p.$$(".lc-fiche .ill-num")).length === 1 && (await p.$$(".lc-fiche .ill-b10")).length === 1, "fiche imprimée : les 2 illustrations dans la colonne des élèves");
+    await p.screenshot({ path: "/tmp/claude-0/s/632421285704/scratchpad/fiche-ill.png", fullPage: true });
     ok(p.erreurs.length === 0, "aucune erreur JavaScript" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
     section("Préscolaire : fiche de préparation (même route, mêmes 5 par jour)");
     ok(/préscolaire/.test(lireDemande({ modele: "presco", niveau: "CM1", discipline: "aec", lecon: "MODELAGE" }).erreur || ""), "modèle préscolaire en CM1 : refusé");
