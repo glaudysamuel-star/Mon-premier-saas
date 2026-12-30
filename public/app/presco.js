@@ -63,10 +63,15 @@ function prStyles() {
 .pr-cols p { margin: 0 0 1mm; } .pr-cols > div:first-child { flex: 1; } .pr-cols > div:last-child { width: 32%; }
 .pr-sous { text-align: center; font-weight: 700; margin: 3mm 0 2mm; }
 .pr-habtab { margin-bottom: 3mm; }
-.pr-livtab { font-size: 9.5pt; line-height: 1.2; } .pr-livtab td, .pr-livtab th { padding: 0.6mm 2mm; } .pr-livtab td.c { width: auto; }
+.pr-livtab { font-size: 9pt; line-height: 1.15; } .pr-livtab td, .pr-livtab th { padding: 0.4mm 2mm; }
+.pr-signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 4mm; font-size: 10pt; }
+.pr-signs > div { border: 1px solid #000; min-height: 44mm; padding: 1.5mm 2mm; text-align: center; }
+.pr-signs small { display: block; font-size: 8pt; margin-top: 0.5mm; }
+.pr-livret .pr-titre { margin: 3mm auto 3mm; padding: 1.5mm 6mm; font-size: 13pt; }
+.pr-livret .pr-legende { margin: 1mm 0 2mm; font-size: 8.5pt; } .pr-livtab td.c { width: auto; }
 .pr-livtab td.pr-disc { background: #F2F2F2; font-weight: 700; vertical-align: middle; }
 .pr-enfant { display: flex; justify-content: space-between; border: 1px solid #000; padding: 1.5mm 2mm; margin: 0 0 3mm; }
-.pr-livtab + .pr-legende + div .pr-appr { min-height: 16mm; }
+.pr-livret .pr-appr { min-height: 14mm; margin-top: 1.5mm; }
 .pr-situation { margin: 2mm 0 0; text-align: justify; white-space: pre-line; }
 </style>`);
 }
@@ -434,12 +439,12 @@ function ficheLivret(d, t) {
       : `<table class="pr-tab pr-livtab"><thead><tr><th style="width:17%">Disciplines</th><th>Compétences</th>${PR_NIVEAUX.map(([, n]) => `<th style="width:12%">${n}</th>`).join("")}</tr></thead>
       <tbody>${PR_DISC.map(([k]) => prComps(d, k).map((c, i, l) =>
         `<tr>${i ? "" : `<td rowspan="${l.length}" class="pr-disc">${esc(PR_DISC_COURT[k])}</td>`}<td>${esc(c[2])}</td>${PR_NIVEAUX.map(([v]) => coche(x, c[0], v)).join("")}</tr>`).join("")).join("")}</tbody></table>`;
-    return `<div class="fiche-page">${prEntete(d)}<div class="pr-titre">LIVRET DE L’ENFANT · ${t}${t === 1 ? "ER" : "E"} TRIMESTRE</div>
+    return `<div class="fiche-page pr-livret">${prEntete(d)}<div class="pr-titre">LIVRET DE L’ENFANT · ${t}${t === 1 ? "ER" : "E"} TRIMESTRE</div>
     <p class="pr-enfant"><span><b>Nom et prénoms :</b> ${esc(e.nom)}</span><span><b>Sexe :</b> ${e.sexe === "F" ? "Fille" : e.sexe === "G" ? "Garçon" : ""}</span></p>
     ${corps}
     <p class="pr-legende">Acquis : l’enfant sait faire seul. En cours : il y arrive avec de l’aide. Non acquis : pas encore.</p>
     <div><b>Appréciation de l’enseignant(e)</b><div class="pr-appr">${esc(ap[e.id] || "")}</div></div>
-    <div class="pr-sign"><span>L’enseignant(e)</span><span>Le Directeur</span><span>Les parents</span></div></div>`;
+    <div class="pr-signs"><div><u>L’enseignant(e)</u></div><div><u>Le Directeur</u><small>Signature et cachet</small></div><div><u>Les parents</u></div></div></div>`;
   }).join("");
 }
 
