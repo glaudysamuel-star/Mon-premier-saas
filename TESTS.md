@@ -275,3 +275,4 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 - `51-installation.js` : signalement de l'appareil, page « Installation » de l'admin (chiffres, liste, messages Android et iPhone), bandeau d'alerte de l'aide par l'IA.
 - `52-identite-fiches.js` : identité (nom, école, IEPP, DRENA, secteur) en haut de chaque page de toutes les fiches ; impression bloquée et formulaire tant qu'une information manque.
 - 53-concours : classement du concours ambassadeur par pays (abonnés réels seulement, mode test exclu, compte suspendu retiré, écran de l'onglet Parrainage).
+- 54-tunnel : page /essai (pays, boutons, aucun prix) et suite WhatsApp de l'essai (J+1 sans élèves, J+3 sans fiche, J+7 sans paiement, une seule fois, rien aux comptes anciens).

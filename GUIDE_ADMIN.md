@@ -269,3 +269,7 @@ L'onglet montre combien ont installé Fichéo, et la liste de ceux qui ne l'ont 
 
 ## Bandeau d'alerte
 Un bandeau rouge s'affiche en haut de l'admin quand l'aide par l'IA est coupée, quand la clé Anthropic manque, ou quand l'IA a échoué au moins 3 fois en 24 heures. Le lien **Corriger** mène au bon réglage.
+
+## Tunnel de vente (page /essai et messages de l'essai)
+- Mettez le lien de la page **/essai** dans la bio TikTok et dans les publicités. Pour un pays : **/essai?pays=SN** (ou ML, BF, BJ, TG, NE, CM, GA, CI).
+- Messages WhatsApp pendant l'essai : créez les 3 modèles dans Meta (WhatsApp Manager → Modèles de message), attendez l'approbation, puis écrivez leur nom exact dans **Réglages → WhatsApp** (« Essai, jour 1 », « jour 3 », « jour 7 »). Champ vide = pas d'envoi.

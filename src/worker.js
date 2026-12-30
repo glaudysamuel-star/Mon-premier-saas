@@ -1083,7 +1083,10 @@ async function handleApi(req, env, ctx) {
         ["modeleAbonnement", "wa.modele.abonnement", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
         ["modeleFinEssai", "wa.modele.fin_essai", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
         ["modeleEssaiTermine", "wa.modele.essai_termine", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
-        ["modeleFinParent", "wa.modele.fin_parent", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."]];
+        ["modeleFinParent", "wa.modele.fin_parent", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
+        ["modeleJ1", "wa.modele.j1_liste", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
+        ["modeleJ3", "wa.modele.j3_fiche", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."],
+        ["modeleJ7", "wa.modele.j7_milieu", /^[a-z0-9_]{1,512}$/, "Nom du modèle : lettres minuscules, chiffres et _."]];
       const aEcrire = [];
       for (const [k, cle, re, msg] of champs) if (b[k] != null && b[k] !== "") { const v = String(b[k]).trim(); if (!re.test(v)) erreurs[k] = msg; else aEcrire.push([cle, v]); }
       if (b.jeton != null && b.jeton !== "") { const v = String(b.jeton).trim(); if (!/^[A-Za-z0-9_-]{20,1000}$/.test(v)) erreurs.jeton = "Jeton d'accès invalide."; else aEcrire.push(["wa.jeton", v]); }

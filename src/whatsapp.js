@@ -10,7 +10,7 @@
 import { lireReglages, lireSecret } from "./secrets.js";
 
 export const WA_VERSION = "v23.0";
-export const TYPES_WA = ["inscription", "abonnement", "fin_essai", "essai_termine", "fin_parent"];
+export const TYPES_WA = ["inscription", "abonnement", "fin_essai", "essai_termine", "fin_parent", "j1_liste", "j3_fiche", "j7_milieu"];
 const FORMULES = { annee_scolaire: "l'année scolaire", carnet: "le carnet de fiches", lecons: "Fiches de leçon + IA (30 jours)", lecon_unite: "une fiche de leçon à l'unité",
   ecole: "la formule école", espace_directeur: "l'espace directeur", espace_conseiller: "l'espace conseiller", iepp: "la formule IEPP", parent: "le suivi parent (1 mois)", duree: "l'abonnement" };
 export const libelleFormule = (type) => FORMULES[type] || "votre formule";
@@ -24,7 +24,8 @@ export async function configWhatsapp(env, reglages = null) {
   const jeton = await lireSecret(env, r, "wa.jeton");
   return { actif: r["wa.actif"] === "1", numeroId: r["wa.numero_id"] || "", jeton, langue: r["wa.langue"] || "fr",
     modeles: { inscription: r["wa.modele.inscription"] || "", abonnement: r["wa.modele.abonnement"] || "",
-      fin_essai: r["wa.modele.fin_essai"] || "", essai_termine: r["wa.modele.essai_termine"] || "", fin_parent: r["wa.modele.fin_parent"] || "" } };
+      fin_essai: r["wa.modele.fin_essai"] || "", essai_termine: r["wa.modele.essai_termine"] || "", fin_parent: r["wa.modele.fin_parent"] || "",
+      j1_liste: r["wa.modele.j1_liste"] || "", j3_fiche: r["wa.modele.j3_fiche"] || "", j7_milieu: r["wa.modele.j7_milieu"] || "" } };
 }
 
 // Envoie un modèle. Lance une erreur { status, code } si Meta refuse. Jamais le jeton dans une erreur.
@@ -87,6 +88,29 @@ export async function relancesEssai(env, now = Date.now()) {
          AND NOT EXISTS (SELECT 1 FROM whatsapp_envois w WHERE w.user_id = u.id AND w.type = ?5 AND w.cle = CAST(u.essai_fin AS TEXT))
        ORDER BY u.essai_fin LIMIT ?6`).bind(de, a, J, now, type, 40 - n).all();
     for (const u of results || []) { await messageAuto(env, u.id, type, String(u.essai_fin)); n++; }
+  }
+  // Suite de messages pendant l'essai (tunnel de vente, 30/12/2026) : un message selon où l'enseignant s'est arrêté, une seule fois par compte.
+  // J+1 : classe sans élèves → « photographiez votre liste » ; J+3 : élèves mais aucune fiche imprimée → « imprimez votre première fiche » ;
+  // J+7 : milieu de l'essai, toujours rien payé. Fenêtre de 2 jours : un compte ancien ne reçoit rien au lancement. Tous les pays.
+  const AVEC_ELEVES = `json_array_length(COALESCE(json_extract(c.data, '$.eleves'), '[]')) > 0`;
+  const SUITE = [
+    ["j1_liste", 1, `EXISTS (SELECT 1 FROM classes c WHERE c.user_id = u.id AND c.deleted = 0) AND NOT EXISTS (SELECT 1 FROM classes c WHERE c.user_id = u.id AND c.deleted = 0 AND ${AVEC_ELEVES})`],
+    ["j3_fiche", 3, `EXISTS (SELECT 1 FROM classes c WHERE c.user_id = u.id AND c.deleted = 0 AND ${AVEC_ELEVES}) AND NOT EXISTS (SELECT 1 FROM impressions i WHERE i.user_id = u.id)`],
+    ["j7_milieu", 7, `u.essai_fin > ?4 + 2 * ?3`]];
+  for (const [type, jour, cond] of SUITE) {
+    if (!cfg.modeles[type] || n >= 40) continue;
+    const { results } = await env.DB.prepare(
+      `SELECT u.id FROM users u
+       WHERE u.wa_optin = 1 AND COALESCE(u.suspendu, 0) = 0 AND u.cgu_at IS NOT NULL AND u.whatsapp IS NOT NULL
+         AND COALESCE(u.profil, 'enseignant') = 'enseignant'
+         AND u.cgu_at <= ?1 AND u.cgu_at > ?2 AND u.essai_fin > ?4
+         AND COALESCE(u.abonne_jusqua, 0) <= ?4
+         AND NOT EXISTS (SELECT 1 FROM droits d WHERE d.user_id = u.id AND d.origine = 'paiement')
+         AND NOT EXISTS (SELECT 1 FROM commandes k WHERE k.user_id = u.id AND k.statut = 'payee')
+         AND NOT EXISTS (SELECT 1 FROM whatsapp_envois w WHERE w.user_id = u.id AND w.type = ?5)
+         AND ${cond}
+       ORDER BY u.cgu_at LIMIT ?6`).bind(now - jour * J, now - (jour + 2) * J, J, now, type, 40 - n).all();
+    for (const u of results || []) { await messageAuto(env, u.id, type); n++; }
   }
   // Parents (src/parents.js) : rappel 2 jours avant la fin du suivi (mois payé, ou essai gratuit sans paiement).
   // Une fois par date de fin (clé = la date) : un parent qui repaie un mois aura un nouveau rappel le mois suivant.
