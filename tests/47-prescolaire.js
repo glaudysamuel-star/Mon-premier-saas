@@ -20,15 +20,24 @@ const { ok, section, fin } = suite("47-prescolaire");
     ok(await p.isVisible("#cartePrEval") && await p.isVisible("#notePresco") && !(await p.$(`a[href="#/classe/${id}/notes"]`)), "classe de grande section : cartes « Fiches de préparation » et « Évaluation et livrets », pas de notes");
 
     section("Fiche de préparation");
-    await p.click("#cartePrepas"); await p.waitForSelector("#newPrepa"); await p.click("#newPrepa"); await p.waitForSelector("#prDom");
-    await p.selectOption("#prDom", "graphisme"); await p.fill('[data-k="activite"]', "Le cercle"); await p.fill('[data-k="objectif"]', "Tracer un cercle fermé.");
-    ok((await p.$$(".pr-etape")).length === 3, "trois étapes proposées (modifiables)");
-    await p.click("#prAjout"); await p.fill('.pr-etape[data-i="1"] [data-e="enfants"]', "Les enfants tracent des cercles dans le sable.");
+    await p.click("#cartePrepas"); await p.waitForSelector("#newPrepa"); await p.click("#newPrepa"); await p.waitForSelector("#prDisc");
+    await p.selectOption("#prDisc", "aec"); await p.waitForSelector("#prLecon option[value='2']", { state: "attached" });
+    ok(await p.isVisible("#prLecon") && /MODELAGE/.test(await p.textContent("#prLecon")) && await p.inputValue('[data-k="duree"]') === "20 min",
+      "programme officiel de la grande section : leçons d'AEC proposées, durée du guide");
+    const iMod = await p.$$eval("#prLecon option", (o) => o.find((x) => x.textContent === "MODELAGE").value);
+    await p.selectOption("#prLecon", iMod); await sleep(200);
+    ok(await p.inputValue('[data-k="theme"]') === "REALISATION DE TRAVAUX D’ARTS PLASTIQUES" && await p.inputValue('[data-k="lecon"]') === "MODELAGE"
+      && (await p.$$(".pr-hab")).length === 3 && /Ferké1/.test(await p.inputValue('[data-k="situation"]')), "leçon choisie : thème, leçon, 3 habiletés et situation du programme");
+    await p.selectOption("#prSeanceNum", "Séance 1/3"); await p.fill("#prSeanceTitre", "Production de divers matériaux en volume");
+    await p.fill('[data-k="materiel"]', "la pâte d’argile, une brindille de balai");
+    ok((await p.$$(".pr-etape")).length === 3, "trois étapes proposées (présentation, développement, évaluation)");
+    await p.click("#prAjout"); await p.fill('.pr-etape[data-i="1"] [data-e="enfants"]', "Ils réalisent des boules à trous.");
     ok((await p.$$(".pr-etape")).length === 4, "ajouter une étape");
     await sleep(300); await p.click('a[href$="/fiche"]'); await p.waitForSelector("#fiche .pr-titre");
     const t = await p.textContent("#fiche");
-    ok(/FICHE DE PRÉPARATION/.test(t) && /Graphisme et pré-écriture/.test(t) && /Le cercle/.test(t) && /Tracer un cercle fermé/.test(t) && /tracent des cercles/.test(t) && /Grande section/.test(t) && /EPP Les Palmiers/.test(t),
-      "fiche imprimée : en-tête, domaine, activité, objectif, déroulement");
+    ok(/FICHE DE PRÉPARATION/.test(t) && /Discipline : AEC/.test(t) && /Leçon : MODELAGE/.test(t) && /Séance 1\/3 : Production de divers matériaux/.test(t)
+      && /Produire/.test(t) && /des volumes avec divers matériaux/.test(t) && /Stratégies pédagogiques/.test(t) && /Travail collectif/.test(t)
+      && /boules à trous/.test(t) && /Grande section/.test(t) && /EPP Les Palmiers/.test(t), "fiche imprimée au modèle officiel : discipline, leçon, séance, habiletés, situation, 4 colonnes");
     ok(await p.isVisible("#print") && !(await p.$(".filigrane")), "pendant l'essai : impression possible");
 
     section("Évaluation et livret");
