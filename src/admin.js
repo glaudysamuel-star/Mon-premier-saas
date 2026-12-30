@@ -61,16 +61,16 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
   // ---------- Statistiques par profil, écoles publiques / privées, directeurs (demande du propriétaire, 24/12/2026) ----------
   // Comptes inscrits (inscription terminée) seulement. Lu à chaque appel : l'écran se met à jour tout seul toutes les 30 s.
   if (path === "/api/admin/statistiques" && method === "GET") {
-    const [profils, types, ecolesType, ecoles, secteurs, iepps, drenas, ieppsAbonnes, secteursAbonnes, sansEcoleDir, relSecteurs, relConsSans, relIepps, relInspSans, relSansEleves, relSansFiche, relFin7] = await Promise.all([
+    const [profils, types, ecolesType, ecoles, secteurs, iepps, drenas, ieppsAbonnes, secteursAbonnes, sansEcoleDir, relSecteurs, relConsSans, relIepps, relInspSans, relSansEleves, relSansFiche, relFin7, parPays] = await Promise.all([
       db.prepare(`SELECT COALESCE(profil, 'enseignant') AS profil, COUNT(*) AS inscrits,
           SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes,
           SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) <= ?1 AND acces_vie = 0 AND COALESCE(essai_fin, 0) > ?1 THEN 1 ELSE 0 END) AS essais,
           SUM(CASE WHEN cgu_at >= ?2 THEN 1 ELSE 0 END) AS nouveaux7,
           SUM(CASE WHEN COALESCE(last_login, 0) >= ?3 THEN 1 ELSE 0 END) AS actifs24,
           SUM(CASE WHEN COALESCE(pays, 'CI') = 'BF' THEN 1 ELSE 0 END) AS burkina
-        FROM users WHERE cgu_at IS NOT NULL GROUP BY 1`).bind(now, now - 7 * JOUR, now - JOUR).all(),
+        FROM users WHERE cgu_at IS NOT NULL AND id NOT LIKE 'demo:%' GROUP BY 1`).bind(now, now - 7 * JOUR, now - JOUR).all(),
       db.prepare(`SELECT COALESCE(profil, 'enseignant') AS profil, COALESCE(type_ecole, '') AS type, COUNT(*) AS n
-        FROM users WHERE cgu_at IS NOT NULL AND COALESCE(profil, 'enseignant') IN ('enseignant', 'directeur') GROUP BY 1, 2`).all(),
+        FROM users WHERE cgu_at IS NOT NULL AND id NOT LIKE 'demo:%' AND COALESCE(profil, 'enseignant') IN ('enseignant', 'directeur') GROUP BY 1, 2`).all(),
       db.prepare(`SELECT COALESCE(u.type_ecole, '') AS type, COUNT(*) AS n FROM ecoles e LEFT JOIN users u ON u.id = e.directeur_id GROUP BY 1`).all(),
       db.prepare(`SELECT e.id, e.nom, e.drena, e.iepp, COALESCE(u.type_ecole, '') AS type, COALESCE(u.nom, u.name) AS directeur, u.whatsapp, e.cree_le, COALESCE(u.suspendu, 0) AS suspendu,
           (SELECT COUNT(*) FROM membres m WHERE m.ecole_id = e.id AND m.statut = 'accepte') AS enseignants,
@@ -83,17 +83,17 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       // Toutes les DRENA (pas seulement 10) : inscrits et abonnés actifs (année scolaire ou accès à vie, compte non suspendu)
       db.prepare(`SELECT TRIM(drena) AS drena, COUNT(*) AS n,
           SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes
-        FROM users WHERE cgu_at IS NOT NULL AND TRIM(COALESCE(drena, '')) != ''
+        FROM users WHERE cgu_at IS NOT NULL AND id NOT LIKE 'demo:%' AND TRIM(COALESCE(drena, '')) != ''
         GROUP BY TRIM(drena) COLLATE NOCASE ORDER BY abonnes DESC, n DESC`).bind(now).all(),
       // Abonnés par IEPP (avec sa DRENA : deux IEPP de même nom dans deux DRENA restent séparées)
       db.prepare(`SELECT TRIM(iepp) AS iepp, TRIM(COALESCE(drena, '')) AS drena, COUNT(*) AS n,
           SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes
-        FROM users WHERE cgu_at IS NOT NULL AND TRIM(COALESCE(iepp, '')) != ''
+        FROM users WHERE cgu_at IS NOT NULL AND id NOT LIKE 'demo:%' AND TRIM(COALESCE(iepp, '')) != ''
         GROUP BY TRIM(iepp) COLLATE NOCASE, TRIM(COALESCE(drena, '')) COLLATE NOCASE ORDER BY abonnes DESC, n DESC`).bind(now).all(),
       // Abonnés par secteur pédagogique (avec son IEPP : deux secteurs de même nom dans deux IEPP restent séparés)
       db.prepare(`SELECT TRIM(secteur) AS secteur, TRIM(COALESCE(iepp, '')) AS iepp, COUNT(*) AS n,
           SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes
-        FROM users WHERE cgu_at IS NOT NULL AND TRIM(COALESCE(secteur, '')) != ''
+        FROM users WHERE cgu_at IS NOT NULL AND id NOT LIKE 'demo:%' AND TRIM(COALESCE(secteur, '')) != ''
         GROUP BY TRIM(secteur) COLLATE NOCASE, TRIM(COALESCE(iepp, '')) COLLATE NOCASE ORDER BY abonnes DESC, n DESC`).bind(now).all(),
       // Listes de relance des directeurs (27/12/2026) : directeurs inscrits qui n'ont pas encore créé leur école
       db.prepare(`SELECT u.id, COALESCE(u.nom, u.name) AS directeur, u.whatsapp, u.cgu_at FROM users u
@@ -128,13 +128,20 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
            AND COALESCE(u.abonne_jusqua, 0) <= ?1 AND COALESCE(u.acces_vie, 0) = 0
            AND NOT EXISTS (SELECT 1 FROM commandes k WHERE k.user_id = u.id AND k.statut = 'payee' AND k.mode = 'live')
            AND ${cond} LIMIT 200`).bind(...(cond.includes("?2") ? [now, now + 7 * JOUR] : [now])).all()),
+      // Par pays (30/12/2026) : les 9 pays de l'inscription ; comptes de démonstration (src/demos.js) exclus
+      db.prepare(`SELECT COALESCE(pays, 'CI') AS pays, COUNT(*) AS inscrits,
+          SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes,
+          SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) <= ?1 AND acces_vie = 0 AND COALESCE(essai_fin, 0) > ?1 THEN 1 ELSE 0 END) AS essais,
+          SUM(CASE WHEN cgu_at >= ?2 THEN 1 ELSE 0 END) AS nouveaux7,
+          SUM(CASE WHEN COALESCE(last_login, 0) >= ?3 THEN 1 ELSE 0 END) AS actifs24
+        FROM users WHERE cgu_at IS NOT NULL AND id NOT LIKE 'demo:%' GROUP BY 1`).bind(now, now - 7 * JOUR, now - JOUR).all(),
     ]);
     const liste = ecoles.results, nb = liste.map((e) => e.enseignants).sort((a, b) => a - b);
     const somme = nb.reduce((a, b) => a + b, 0);
     const tranche = (min, max) => nb.filter((n) => n >= min && n <= max).length;
     const directeursInscrits = (profils.results.find((p) => p.profil === "directeur") || {}).inscrits || 0;
     return json({
-      le: now, profils: profils.results, types: types.results, ecolesType: ecolesType.results,
+      le: now, profils: profils.results, pays: parPays.results, types: types.results, ecolesType: ecolesType.results,
       directeurs: {
         inscrits: directeursInscrits, ecoles: liste.length, sansEcole: Math.max(0, directeursInscrits - liste.length),
         enseignants: somme, moyenne: liste.length ? Math.round((somme / liste.length) * 10) / 10 : 0,
@@ -369,13 +376,13 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     }
 
     // Classes : nombre maximum (au départ 2) et nom imprimé sur les fiches (fixé par la première classe) — motif obligatoire
-    // Pays du compte (Côte d'Ivoire ou Burkina Faso) : pour un compte de démonstration ou une erreur à l'inscription.
-    // Le numéro WhatsApp n'est pas modifié ; au Burkina, l'application montre seulement les notes et moyennes.
+    // Pays du compte (un des 9 pays de l'inscription) : pour une erreur à l'inscription.
+    // Le numéro WhatsApp n'est pas modifié ; hors Côte d'Ivoire, l'application montre seulement les notes, moyennes et bulletins.
     if (mu[2] === "pays" && method === "POST") {
       const b = await lireCorps();
-      const pays = ["CI", "BF"].includes(b.pays) ? b.pays : null, motif = texteCourt(b.motif, 3, 200);
+      const pays = ["CI", "BF", "BJ", "GA", "ML", "SN", "CM", "TG", "NE"].includes(b.pays) ? b.pays : null, motif = texteCourt(b.motif, 3, 200);
       const erreurs = {};
-      if (!pays) erreurs.pays = "Choisissez Côte d'Ivoire ou Burkina Faso.";
+      if (!pays) erreurs.pays = "Choisissez un pays.";
       if (!motif) erreurs.motif = "Indiquez un motif (3 à 200 caractères).";
       if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
       await db.prepare(`UPDATE users SET pays = ? WHERE id = ?`).bind(pays, cible.id).run();

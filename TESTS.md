@@ -270,3 +270,4 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 - `32-ia.js` : aussi le préscolaire (modèle refusé hors PS/MS/GS, bouton sur la fiche de préparation, habiletés et situation du programme envoyées et gardées, déroulement rempli, compteur commun).
 - `32-ia.js` : essai gratuit (3 essais pour tout l'essai, refus après 3 même d'autres jours, bouton « il vous reste 1 essai », lien vers les formules ensuite) ; remise à zéro refaite après la création des comptes (base neuve).
 - `49-ia-plans.js` : aide IA sur le plan hebdomadaire, le plan par groupes et la fiche de réflexion (demandes refusées sans objectif ou sans notes, 3 essais communs, colonnes vides gardées vides, abonné à 5 par jour).
+- `50-demos.js` : comptes démo par pays (réservés au super-administrateur, lien à usage unique et limité à 10 minutes, compte sans WhatsApp et sans admin), statistiques par pays sans les démos, changement de pays parmi les 9.

@@ -251,3 +251,13 @@ TikTok n'est pas relié : ses règles interdisent les outils qui publient sur se
 4. Chaque mois, regardez la carte de chaque ambassadeur : « À verser » apparaît à partir de 5 000 FCFA.
 5. Envoyez l'argent par Wave ou Mobile Money, puis notez le montant, le moyen et la référence → **Noter le versement**.
 6. Seuls les paiements réels, faits après la nomination, comptent. Un remboursement est déduit tout seul.
+
+## Comptes démo (depuis le 30/12/2026)
+Onglet **« Comptes démo »** (super-administrateur seulement) : un compte d'essai pour chacun des 8 pays autres que la Côte d'Ivoire (Burkina Faso, Bénin, Gabon, Mali, Sénégal, Cameroun, Togo, Niger), pour voir Fichéo comme un enseignant de ce pays.
+1. Touchez **Ouvrir** à côté du pays.
+2. Touchez **Copier le lien**, puis collez-le dans une **fenêtre de navigation privée** (ou sur un autre téléphone). Le lien sert une seule fois, pendant 10 minutes : pour revenir plus tard, redemandez un lien.
+3. Dans la même fenêtre que l'admin, « Ouvrir ici » remplace votre connexion : il faudra vous reconnecter avec Google pour revenir à l'admin.
+
+Les comptes démo ont l'accès complet, aucun numéro WhatsApp (aucun message ne part) et ne comptent pas dans les statistiques. Ce que vous y créez (classes, élèves) reste pour la prochaine fois.
+
+Statistiques : la carte **« Par pays »** donne, pour les 9 pays, les inscrits, abonnés, comptes en essai, nouveaux de la semaine et venus en 24 h.

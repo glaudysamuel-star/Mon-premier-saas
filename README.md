@@ -211,6 +211,9 @@ Avant chaque mise en ligne (et avant `wrangler dev`), `outils/compat.mjs` copie 
 ## Gabon
 Depuis le 29/12/2026, comme au Bénin : « Gabon » à l'inscription (lien `…/app/?pays=ga`), numéro WhatsApp à 9 chiffres (062, 065, 066, 074, 077 ; rangé en +241 et 8 chiffres), circonscription et province, enseignant seulement ; notes, moyennes, rangs et bulletins avec l'en-tête « République gabonaise – Union, Travail, Justice ». Test : `tests/55-gabon.js`.
 
+## Comptes démo et statistiques par pays
+Depuis le 30/12/2026 : admin → Comptes démo (super-administrateur) ouvre, par un lien à usage unique de 10 minutes, un compte de démonstration pour chacun des 8 pays autres que la Côte d'Ivoire (`src/demos.js`). Ces comptes n'ont pas de numéro WhatsApp et ne comptent pas dans les statistiques. Admin → Statistiques : carte « Par pays » pour les 9 pays.
+
 ## Ambassadeurs
 Depuis le 29/12/2026 : le super-administrateur nomme un ambassadeur (admin → Ambassadeurs). L'ambassadeur reçoit 20 % des abonnements payés par ses filleuls pendant 24 mois ; Fichéo calcule sa part, le propriétaire envoie l'argent et note le versement. Page de l'ambassadeur : `#/ambassadeur`. Code : `src/ambassadeurs.js`, `public/app/ambassadeur.js`, `public/admin/ambassadeurs.js`. Test : `tests/56-ambassadeurs.js`.
 

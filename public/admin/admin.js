@@ -223,6 +223,17 @@ function modelesContact(u, statut, appUrl, support, chaine) {
   return m;
 }
 const emailValide = (e) => /^[^\s@?&#<>"']+@[^\s@?&#<>"']+\.[^\s@?&#<>"']+$/.test(e || "");
+// Statistiques par pays (30/12/2026) : les 9 pays de l'inscription, même ceux sans inscrit ; comptes démo exclus par le serveur
+const PAYS_NOMS = { CI: "🇨🇮 Côte d'Ivoire", BF: "🇧🇫 Burkina Faso", BJ: "🇧🇯 Bénin", GA: "🇬🇦 Gabon", ML: "🇲🇱 Mali", SN: "🇸🇳 Sénégal", CM: "🇨🇲 Cameroun", TG: "🇹🇬 Togo", NE: "🇳🇪 Niger" };
+function carteParPays(liste) {
+  const par = Object.fromEntries(liste.map((x) => [x.pays, x]));
+  const cles = Object.keys(PAYS_NOMS).sort((a, b) => (par[b]?.inscrits || 0) - (par[a]?.inscrits || 0));
+  const cols = ["inscrits", "abonnes", "essais", "nouveaux7", "actifs24"];
+  return `<div class="card"><h2>Par pays</h2><div class="defile"><table class="liste"><thead><tr><th>Pays</th><th class="num">Inscrits</th><th class="num">Abonnés</th><th class="num">En essai</th><th class="num">Nouveaux 7 j</th><th class="num">Venus en 24 h</th></tr></thead><tbody>
+    ${cles.map((k) => `<tr><td>${PAYS_NOMS[k]}</td>${cols.map((c) => `<td class="num">${(par[k]?.[c] || 0).toLocaleString("fr-FR")}</td>`).join("")}</tr>`).join("")}
+    <tr><td><b>Total</b></td>${cols.map((c) => `<td class="num"><b>${liste.reduce((a, x) => a + (x[c] || 0), 0).toLocaleString("fr-FR")}</b></td>`).join("")}</tr></tbody></table></div></div>`;
+}
+
 // Petit formulaire dans une fenêtre : renvoie les valeurs, ou null si annulé
 function demander({ titre, texte = "", champs, bouton = "Valider", danger = false }) {
   return new Promise((resolve) => {
@@ -230,8 +241,8 @@ function demander({ titre, texte = "", champs, bouton = "Valider", danger = fals
     d.className = "dlg";
     d.innerHTML = `<form method="dialog" novalidate><h2>${titre}</h2>${texte ? `<p class="small" style="margin:6px 0 12px">${texte}</p>` : ""}
       ${champs.map((c) => `<label class="field" data-champ="${c.nom}"><span>${c.label}</span>
-        <input class="input" name="${c.nom}" type="${c.type || "text"}" ${c.min != null ? `min="${c.min}"` : ""} ${c.max != null ? `max="${c.max}"` : ""}
-          ${c.inputmode ? `inputmode="${c.inputmode}"` : ""} value="${esc(c.valeur ?? "")}" placeholder="${esc(c.placeholder || "")}" autocomplete="off">
+        ${c.options ? `<select class="input" name="${c.nom}">${c.options.map(([v, t]) => `<option value="${esc(v)}" ${v === c.valeur ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>` : `<input class="input" name="${c.nom}" type="${c.type || "text"}" ${c.min != null ? `min="${c.min}"` : ""} ${c.max != null ? `max="${c.max}"` : ""}
+          ${c.inputmode ? `inputmode="${c.inputmode}"` : ""} value="${esc(c.valeur ?? "")}" placeholder="${esc(c.placeholder || "")}" autocomplete="off">`}
         <small class="err" hidden></small></label>`).join("")}
       <div class="dlg-actions"><button type="button" class="btn btn-text" value="annuler">Annuler</button>
         <button type="submit" class="btn ${danger ? "btn-danger" : "btn-accent"}">${bouton}</button></div></form>`;
@@ -394,9 +405,10 @@ async function vueStatistiques(maj) {
       ${tuile("Tous les utilisateurs", nombre(total))}
       ${Object.keys(NOMS).map((k) => tuile(NOMS[k], nombre(p[k]?.inscrits || 0), `${nombre(p[k]?.abonnes || 0)} abonné(s) · ${nombre(p[k]?.essais || 0)} en essai · +${p[k]?.nouveaux7 || 0} en 7 j`)).join("")}
     </div>
-    <div class="card"><h2>Par catégorie</h2>${lignes(`<thead><tr><th>Catégorie</th><th class="num">Inscrits</th><th class="num">Abonnés</th><th class="num">En essai</th><th class="num">Nouveaux 7 j</th><th class="num">Venus en 24 h</th><th class="num">Burkina</th></tr></thead><tbody>
-      ${Object.keys(NOMS).map((k) => { const x = p[k] || {}; return `<tr><td>${NOMS[k]}</td><td class="num">${nombre(x.inscrits || 0)}</td><td class="num">${nombre(x.abonnes || 0)}</td><td class="num">${nombre(x.essais || 0)}</td><td class="num">${nombre(x.nouveaux7 || 0)}</td><td class="num">${nombre(x.actifs24 || 0)}</td><td class="num">${nombre(x.burkina || 0)}</td></tr>`; }).join("")}
-      <tr><td><b>Total</b></td>${["inscrits", "abonnes", "essais", "nouveaux7", "actifs24", "burkina"].map((c) => `<td class="num"><b>${nombre(s.profils.reduce((a, x) => a + (x[c] || 0), 0))}</b></td>`).join("")}</tr></tbody>`)}</div>
+    <div class="card"><h2>Par catégorie</h2>${lignes(`<thead><tr><th>Catégorie</th><th class="num">Inscrits</th><th class="num">Abonnés</th><th class="num">En essai</th><th class="num">Nouveaux 7 j</th><th class="num">Venus en 24 h</th></tr></thead><tbody>
+      ${Object.keys(NOMS).map((k) => { const x = p[k] || {}; return `<tr><td>${NOMS[k]}</td><td class="num">${nombre(x.inscrits || 0)}</td><td class="num">${nombre(x.abonnes || 0)}</td><td class="num">${nombre(x.essais || 0)}</td><td class="num">${nombre(x.nouveaux7 || 0)}</td><td class="num">${nombre(x.actifs24 || 0)}</td></tr>`; }).join("")}
+      <tr><td><b>Total</b></td>${["inscrits", "abonnes", "essais", "nouveaux7", "actifs24"].map((c) => `<td class="num"><b>${nombre(s.profils.reduce((a, x) => a + (x[c] || 0), 0))}</b></td>`).join("")}</tr></tbody>`)}</div>
+    ${s.pays ? carteParPays(s.pays) : ""}
     <div class="card"><h2>Écoles publiques et privées</h2>${lignes(`<thead><tr><th></th><th class="num">Publiques</th><th class="num">Privées</th><th class="num">Non précisé</th></tr></thead><tbody>
       <tr><td>Écoles créées par un directeur</td><td class="num">${nombre(type(s.ecolesType, "public"))}</td><td class="num">${nombre(type(s.ecolesType, "prive"))}</td><td class="num">${nombre(type(s.ecolesType, ""))}</td></tr>
       <tr><td>Enseignants</td><td class="num">${nombre(type(ens, "public"))}</td><td class="num">${nombre(type(ens, "prive"))}</td><td class="num">${nombre(type(ens, ""))}</td></tr>
@@ -565,13 +577,14 @@ async function vueUtilisateur(id) {
     catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
   };
   $("#chPays").onclick = async () => {
-    const vers = u.pays === "BF" || u.pays === "BJ" || u.pays === "GA" ? "CI" : "BF", nomVers = vers === "BF" ? "Burkina Faso" : "Côte d'Ivoire";
-    const v = await demander({ titre: `Passer ce compte en ${nomVers}`,
-      texte: vers === "BF" ? "Au Burkina Faso, l'application montre seulement les notes, moyennes, rangs et bulletins (en-tête « BURKINA FASO »). Le numéro WhatsApp ne change pas." : "Le compte retrouve toutes les fiches de Côte d'Ivoire. Le numéro WhatsApp ne change pas.",
-      champs: [{ nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Compte de démonstration" }], bouton: `Passer en ${nomVers}` });
+    const actuel = u.pays || "CI";
+    const v = await demander({ titre: "Changer le pays de ce compte",
+      texte: "Hors Côte d'Ivoire, l'application montre seulement les notes, moyennes, rangs et bulletins (en-tête du pays). Le numéro WhatsApp ne change pas. Pour essayer un pays, utilisez plutôt les Comptes démo.",
+      champs: [{ nom: "pays", label: "Pays", options: Object.entries(PAYS_NOMS), valeur: actuel },
+        { nom: "motif", label: "Motif (obligatoire)", placeholder: "ex. Erreur de pays à l'inscription" }], bouton: "Changer le pays" });
     if (!v) return;
-    try { await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/pays`, { method: "POST", body: JSON.stringify({ pays: vers, motif: v.motif }) });
-      toast(`Compte passé en ${nomVers}. L'enseignant le verra à sa prochaine ouverture de Fichéo.`); await vueUtilisateur(id); }
+    try { await api(`/api/admin/utilisateurs/${encodeURIComponent(id)}/pays`, { method: "POST", body: JSON.stringify({ pays: v.pays, motif: v.motif }) });
+      toast(`Compte passé en ${PAYS_NOMS[v.pays].slice(5)}. L'enseignant le verra à sa prochaine ouverture de Fichéo.`); await vueUtilisateur(id); }
     catch (e) { toast(Object.values(e.erreurs || {})[0] || e.message); }
   };
   $("#ajJours").onclick = async () => {
@@ -1062,7 +1075,7 @@ async function afficher() {
   main.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
   window.scrollTo(0, 0);
   const vues = { vue: vueVue, statistiques: vueStatistiques, utilisateurs: () => (sous ? vueUtilisateur(sous) : vueUtilisateurs(params)), commandes: () => vueCommandes(params),
-    ecoles: () => vueEcoles(params), avis: () => vueAvis(params), offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, facebook: () => vueFacebook(), ambassadeurs: () => vueAmbassadeurs(), reglages: vueReglages, journaux: () => vueJournaux(params) };
+    ecoles: () => vueEcoles(params), avis: () => vueAvis(params), offres: vueOffres, parrainage: vueParrainage, paiement: vuePaiement, facebook: () => vueFacebook(), ambassadeurs: () => vueAmbassadeurs(), demos: () => vueDemos(), reglages: vueReglages, journaux: () => vueJournaux(params) };
   try { await (vues[tab] || vueVue)(); }
   catch (e) {
     main.innerHTML = `<div class="alert alert-error">${esc(e.message || "Erreur du serveur. Réessayez dans un instant.")}</div><button class="btn btn-accent" id="reessayer" style="margin-top:12px">Réessayer</button>`;

@@ -23,6 +23,7 @@ import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR, numerosWaExclus, empr
 import { SUPPORT_PAR_JOUR, lireConversation, repondreSupport } from "./support.js";
 import { schemaParents, routesParents } from "./parents.js";
 import { schemaFacebook, routesFacebook } from "./facebook.js";
+import { schemaDemos, routesDemos } from "./demos.js";
 import { schemaAmbassadeurs, routesAmbassadeurs, estAmbassadeur } from "./ambassadeurs.js";
 import { MODES, configPaiement, creerCommande, verifierCommande, traiterWebhook, verifierEnAttente, factureSasPay, testerConnexion, urlApp, DUREE_SESSION } from "./paiement.js";
 
@@ -46,6 +47,7 @@ async function ensureSchema(db) {
     ...schemaPhotos(db),
     ...schemaParents(db),
     ...schemaFacebook(db),
+    ...schemaDemos(db),
     ...schemaAmbassadeurs(db),
     db.prepare(`CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS impressions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, type TEXT NOT NULL, pendant TEXT NOT NULL, cree_le INTEGER NOT NULL)`),
@@ -592,6 +594,20 @@ async function handleApi(req, env, ctx) {
     const n = Math.min(8, Math.max(1, parseInt(url.searchParams.get("n"), 10) || 1)); // 8 comptes de test (directeurs, enseignants, conseiller…)
     return openSession(env, { id: `dev:${n}`, email: n === 1 ? "test@exemple.ci" : `test${n}@exemple.ci`, emailVerifie: true,
       name: n === 1 ? "Enseignant Test" : n === 2 ? "Second Enseignant" : `Compte de test ${n}`, picture: "" }, secure);
+  }
+
+  // Compte de démonstration (créé par le super-administrateur, voir /api/admin/demos) : lien à usage unique, valable 10 minutes
+  if (path === "/api/demo/entrer" && method === "GET") {
+    const c = String(url.searchParams.get("c") || "");
+    const retour = (h) => new Response(null, { status: 302, headers: { location: h, "cache-control": "no-store" } });
+    if (!/^[a-f0-9-]{73}$/.test(c)) return retour("/app/");
+    const h = await sha256(c);
+    const d = await env.DB.prepare(`SELECT user_id FROM demo_codes WHERE code_hash = ? AND expire_le > ?`).bind(h, Date.now()).first();
+    await env.DB.prepare(`DELETE FROM demo_codes WHERE code_hash = ? OR expire_le <= ?`).bind(h, Date.now()).run();
+    const u = d && /^demo:[A-Z]{2}$/.test(d.user_id) ? await env.DB.prepare(`SELECT id, name FROM users WHERE id = ?`).bind(d.user_id).first() : null;
+    if (!u) return retour("/app/");
+    const r = await openSession(env, { id: u.id, email: "", emailVerifie: false, name: u.name, picture: "" }, secure);
+    return new Response(null, { status: 302, headers: { location: "/app/", "cache-control": "no-store", "set-cookie": r.headers.get("set-cookie") } });
   }
 
   if (path === "/api/auth/logout" && method === "POST") {
@@ -1197,6 +1213,8 @@ async function handleApi(req, env, ctx) {
       } catch (e) { return json({ error: `SasPay n'a pas pu répondre (${e.status || "réseau"}).` }, 502); }
     }
 
+    const dm = await routesDemos({ env, user, path, method, json, journal, estSuperAdmin });
+    if (dm) return dm;
     const r = await routesAdmin({ req, env, user, path, method, url, json, journal, vueAcces, estSuperAdmin, normaliserWhatsapp });
     if (r) return r;
     return json({ error: "Introuvable." }, 404);
