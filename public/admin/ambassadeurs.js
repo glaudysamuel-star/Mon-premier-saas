@@ -62,3 +62,29 @@ async function vueAmbassadeurs() {
     };
   });
 }
+
+// ---------- Concours « ambassadeur » : classement des parrains par pays (affiché dans l'onglet Parrainage) ----------
+// Demande du propriétaire (30/12/2026) : tirer vite le vainqueur de chaque pays. Le serveur fait tout le calcul.
+async function blocConcours(el) {
+  let d;
+  try { d = await api("/api/admin/ambassadeurs/concours"); } catch (e) { el.innerHTML = `<p class="small muted">${esc(e.message)}</p>`; return; }
+  const ordre = ["SN", "ML", "BF", "BJ", "CM", "TG", "NE", "GA", "CI"];
+  const finTxt = new Date(d.fin - 1).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  const cartes = ordre.map((k) => {
+    const l = d.pays[k] || [];
+    const lignes = l.map((p, i) => {
+      const gagnant = i === 0 && p.abonnes > 0;
+      return `<tr${gagnant ? ' style="background:#FFF4DA"' : ""}><td><b>${i + 1}</b>${gagnant ? " 🏆" : ""}</td>
+        <td><a href="#/utilisateurs/${encodeURIComponent(p.id)}">${esc(p.nom || "—")}</a>${p.whatsapp ? `<br><span class="small muted">${esc(p.whatsapp)}</span>` : ""}</td>
+        <td><b>${p.abonnes}</b></td><td>${p.inscrits}</td>
+        <td>${p.abonnes ? (p.annuel ? '<span class="small" style="color:#1E7B34">✓ abonné à l’année</span>' : '<span class="small" style="color:#B3261E">✗ pas abonné à l’année</span>') : ""}</td></tr>`;
+    }).join("");
+    return `<div class="card" style="margin-top:12px"><h3 style="margin-bottom:8px">${esc(AMB_PAYS_ADMIN[k] || k)}${k === "CI" ? ' <small class="muted">(hors concours ?)</small>' : ""}</h3>
+      ${l.length ? `<div class="defile"><table class="liste"><thead><tr><th>Rang</th><th>Parrain</th><th>Abonnés par son lien</th><th>Inscrits</th><th>Condition</th></tr></thead><tbody>${lignes}</tbody></table></div>`
+        : `<p class="small muted">Aucun parrain pour l'instant.</p>`}</div>`;
+  }).join("");
+  el.innerHTML = `<h2 style="margin:20px 0 6px">Concours ambassadeur : classement par pays</h2>
+    <p class="small muted">${d.termine ? `<b>Concours terminé</b> (${esc(finTxt)} GMT) : classement figé.` : `Jusqu'au ${esc(finTxt)} (GMT).`}
+      Rang = collègues <b>abonnés</b> (paiement réel confirmé) par le lien du parrain, puis le nombre d'inscrits, puis le premier arrivé. 🏆 = en tête de son pays.
+      Pour être nommé ambassadeur, il doit être abonné à l'année (sinon prenez le suivant ✓).</p>${cartes}`;
+}

@@ -13,7 +13,8 @@
 
 export const TAUX_DEFAUT = 20;
 export const DUREE_JOURS = 730; // 24 mois
-export const SEUIL_XOF = 5000;  // « à verser » à partir de ce montant (évite les petits envois)
+export const SEUIL_XOF = 5000;
+export const CONCOURS_FIN = Date.UTC(2027, 0, 3, 0, 0, 0); // 2 janvier 2027 à minuit (heure d'Abidjan et de Dakar, GMT)  // « à verser » à partir de ce montant (évite les petits envois)
 const MOYENS = ["wave", "orange", "mtn", "moov", "airtel", "autre"];
 
 export function schemaAmbassadeurs(db) {
@@ -75,6 +76,29 @@ export async function routesAmbassadeurs({ req, env, user, path, method, json, j
   // (l'appelant a déjà vérifié le rôle administrateur et limité les écritures)
   const lire = async () => req.json().catch(() => ({}));
   const refuserSiPasSuper = () => (estSuperAdmin(user) ? null : json({ error: "Réservé au super-administrateur." }, 403));
+
+  // Concours « ambassadeur » (demande du propriétaire, 30/12/2026) : jusqu'au 2 janvier 2027 à minuit, l'enseignant qui a le plus
+  // de collègues abonnés par son lien dans son pays est choisi. Classement par pays, calculé ici : un collègue compte comme abonné
+  // si son paiement réel est confirmé (commande 'payee', mode 'live') avant la fin, et que le lien n'a pas été annulé (remboursement,
+  // même numéro…). Égalité : le plus d'inscrits par le lien, puis le premier arrivé à ce nombre. Le pays est celui du compte du parrain.
+  if (path === "/api/admin/ambassadeurs/concours" && method === "GET") {
+    const fin = CONCOURS_FIN, now = Date.now();
+    const { results } = await env.DB.prepare(`SELECT p.parrain_id AS id, COALESCE(u.nom, u.name) AS nom, u.whatsapp, COALESCE(u.pays, 'CI') AS pays, u.suspendu,
+        COUNT(*) AS inscrits,
+        SUM(CASE WHEN p.statut IN ('recompense', 'attente', 'plafond') AND c.statut = 'payee' AND c.mode = 'live' AND c.payee_le < ?1 THEN 1 ELSE 0 END) AS abonnes,
+        MAX(CASE WHEN p.statut IN ('recompense', 'attente', 'plafond') AND c.statut = 'payee' AND c.mode = 'live' AND c.payee_le < ?1 THEN c.payee_le END) AS dernier
+      FROM parrainages p LEFT JOIN users u ON u.id = p.parrain_id LEFT JOIN commandes c ON c.id = p.commande_id
+      WHERE p.inscrit_le < ?1 GROUP BY p.parrain_id`).bind(fin).all();
+    const annuels = new Set();
+    for (const r of results) if (r.abonnes > 0 && (await abonnementAnnuel(env, r.id))) annuels.add(r.id);
+    const pays = {};
+    for (const r of results) {
+      if (r.suspendu) continue;
+      (pays[r.pays] ||= []).push({ id: r.id, nom: r.nom, whatsapp: r.whatsapp, inscrits: r.inscrits, abonnes: r.abonnes || 0, annuel: annuels.has(r.id), dernier: r.dernier || null });
+    }
+    for (const k of Object.keys(pays)) pays[k] = pays[k].sort((a, b) => b.abonnes - a.abonnes || b.inscrits - a.inscrits || (a.dernier || Infinity) - (b.dernier || Infinity)).slice(0, 10);
+    return json({ fin, termine: now >= fin, pays });
+  }
 
   if (path === "/api/admin/ambassadeurs" && method === "GET") {
     const { results } = await env.DB.prepare(`SELECT a.*, u.nom, u.email, u.whatsapp, u.pays FROM ambassadeurs a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.cree_le`).all();

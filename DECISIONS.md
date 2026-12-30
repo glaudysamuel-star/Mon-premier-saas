@@ -973,3 +973,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
   - Le nom du fichier contient « facebook » : ✓ version Facebook ; sinon ⚠ « écoutez la fin : la version TikTok dit « lien dans la bio » ».
 - La version 4:5 (fil d'actualité) ne passe pas par l'API des Reels : elle part sur `POST https://graph-video.facebook.com/v27.0/{page-id}/videos` (doc Meta « Publish a Video » et référence « Page Videos », lues le 30/12/2026), en un seul formulaire (`source`, `description`, `title`), avec le jeton de la Page dans l'en-tête. L'admin choisit le format tout seul d'après l'en-tête mp4.
 - Pas de programmation pour la vidéo 4:5 : la doc ne dit pas clairement comment associer `scheduled_publish_time` et `published`. Elle se publie tout de suite ; pour une heure choisie, prendre la version Reels.
+
+## Concours ambassadeur : classement des parrains par pays (30/12/2026)
+- Demande du propriétaire : dans l'onglet Parrainage de l'admin, classer les parrains par pays pour tirer vite le vainqueur du concours (jusqu'au 2 janvier 2027 à minuit).
+- `GET /api/admin/ambassadeurs/concours` (`src/ambassadeurs.js`) : pour chaque pays (celui du compte du parrain), les 10 premiers. Rang = collègues **abonnés** par le lien (paiement réel confirmé : commande `payee`, mode `live`, avant la fin ; liens annulés exclus), puis le nombre d'inscrits par le lien, puis le premier arrivé à ce nombre. Seuls les collègues inscrits avant la fin comptent ; comptes suspendus retirés.
+- Fin : 3 janvier 2027 à 0 h GMT (minuit à Abidjan et à Dakar ; 1 h du matin dans les pays à GMT+1). Après, le classement est figé.
+- Chaque ligne dit si le parrain est abonné à l'année, la condition pour être nommé ambassadeur : sinon, prendre le suivant. La nomination reste un geste du super-administrateur (onglet Ambassadeurs).

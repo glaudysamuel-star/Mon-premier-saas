@@ -245,6 +245,7 @@ Publier une vidéo verticale (Reel) sur la Page Facebook de Fichéo, tout de sui
 TikTok n'est pas relié : ses règles interdisent les outils qui publient sur ses propres comptes et les logos dans les vidéos envoyées par l'API. Les vidéos TikTok se publient toujours à la main.
 
 ## Ambassadeurs
+Pour le concours (jusqu’au 2 janvier 2027 à minuit) : onglet **Parrainage** → « Concours ambassadeur : classement par pays ». 🏆 = en tête de son pays ; vérifiez « ✓ abonné à l’année », sinon prenez le suivant, puis nommez-le ici.
 1. L'ambassadeur doit d'abord être inscrit sur Fichéo et avoir payé l'abonnement annuel (sinon la nomination est refusée).
 2. Admin → **Ambassadeurs** → tapez l'adresse e-mail de son compte → **Nommer** (20 % par défaut).
 3. Il voit alors « 🌍 Ambassadeur : ma part » dans le menu de son compte, avec son lien d'invitation à partager.

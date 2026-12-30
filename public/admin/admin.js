@@ -792,6 +792,7 @@ async function vueParrainage() {
     <p class="muted" style="margin-bottom:14px">Chaque enseignant a un lien personnel dans <i>Mon compte → Inviter des collègues</i>. Le collègue invité a un essai plus long ; quand il paie pour la première fois (paiement confirmé par SasPay), le parrain reçoit des jours gratuits, tout seul. Rien n'est donné pour une simple inscription.</p>
     <div class="tuiles">${tuile("Collègues inscrits par un lien", nombre(t.inscrits))}${tuile("Devenus abonnés", nombre(t.abonnes), pct(t.abonnes, t.inscrits))}
       ${tuile("Jours offerts aux parrains", nombre(t.jours))}${tuile("Parrains actifs", nombre(t.parrains))}</div>
+    <div id="concours"><p class="small muted" style="margin-top:16px">Chargement du classement du concours…</p></div>
     <form class="card" id="fParrainage" novalidate style="margin-top:16px"><h2>Règles</h2>
       <label class="coche" data-champ="actif"><input type="checkbox" name="actif" ${c.actif ? "checked" : ""} ${lecture}> Parrainage activé (lien visible dans l'application, nouveaux filleuls acceptés)<small class="err" hidden></small></label>
       <div class="grille" style="gap:12px;margin-top:10px">
@@ -813,6 +814,7 @@ async function vueParrainage() {
         <td>${d.parrain ? `<a href="#/utilisateurs/${encodeURIComponent(d.parrain_id)}">${esc(d.parrain)}</a>` : "—"}</td>
         <td><span class="st ${CLASSE_PARRAINAGE[d.statut] || ""}">${esc(STATUTS_PARRAINAGE[d.statut] || d.statut)}</span>${d.statut === "recompense" || d.statut === "attente" ? ` <span class="small">+${d.jours} j</span>` : ""}${d.motif ? `<br><span class="muted small">${esc(d.motif)}</span>` : ""}</td></tr>`).join("")
         : `<tr><td colspan="4" class="muted">Rien pour l'instant.</td></tr>`}</tbody></table></div>`;
+  blocConcours(document.getElementById("concours"));
   $("#fParrainage").onsubmit = async (ev) => {
     ev.preventDefault(); const f = ev.target;
     f.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
