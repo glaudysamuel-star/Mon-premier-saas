@@ -5,8 +5,12 @@
 # ivoiriennes de son niveau (note maximale, moyenne sur 10 ou 20) ; « Mes matières » permet de renommer, retirer, ajouter.
 import json, os
 FB = os.environ.get("FB") == "1"
-DEBUTS = []
-FIXES = {}
+# Débuts et fins relevés sur la voix reçue le 30/12/2026 (aligner.py puis pauses)
+DEBUTS = [(0.0, 6.25), (6.66, 11.04), (11.58, 17.59), (18.12, 25.16), (25.73, 32.28), (32.83, 44.98), (45.48, 53.42)]
+FIXES = {6: [(45.48, 48.16), (48.56, 50.4), (50.4, 52.54), (52.84, 53.42)]}
+if FB:  # voix-off-facebook.mp3 : la phrase « Pour faire l'essai… dans la bio » (48,30 à 52,75 s) est coupée
+    DEBUTS = DEBUTS[:-1] + [(45.48, 48.97)]
+    FIXES[6] = [(45.48, 48.16), (48.39, 48.97)]
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Enseignants du Sénégal, du Mali, du Burkina et d'ailleurs : vos matières sont déjà prêtes !",
@@ -64,7 +68,7 @@ SCENES = {
  "pretes": tel("cap-pretes.png", 90, 640, 0.15) + chip(560, 760, "Déjà prêtes ✓", 0.8, fs=36) + chip(560, 900, "Note maximale ✓", 2.6, False, fs=30) + chip(560, 1040, "Notes tout de suite", 4.4, fs=30) + FICTIF,
  "modifier": tel("cap-modifier.png", 90, 640, 0.15) + chip(560, 780, "✏️ Renommer", 0.8, fs=36) + chip(560, 930, "➕ Ajouter", 3.2, fs=36) + chip(560, 1080, "Retirer, changer le maximum", 4.4, False, fs=26) + FICTIF,
  "bulletin": tel("cap-notes.png", 40, 540, 0.15) + feuille("cap-bulletin-feuille.png", 470, 620, 560, 3.2) + chip(80, 1430, "Totaux · Moyennes · Rangs ✓", 1.2, fs=34) + chip(300, 1535, "En-tête de votre pays", 4.4, False, fs=30),
- "ecrire": tel("cap-ecrire.png", 90, 640, 0.15) + chip(560, 760, "Écrivez à Fichéo", 1.6, fs=34) + chip(560, 900, "📄 Vos fiches", 5.0, False, fs=32) + chip(560, 1030, "📚 Vos matières", 6.6, False, fs=32) + chip(560, 1160, "💡 Vos idées", 8.2, False, fs=32) + FICTIF,
+ "ecrire": tel("cap-ecrire.png", 90, 640, 0.15) + chip(560, 760, "Écrivez à Fichéo", 1.6, fs=34) + chip(560, 900, "📄 Vos fiches", 6.2, False, fs=32) + chip(560, 1030, "📚 Vos matières", 8.4, False, fs=32) + chip(560, 1160, "💡 Vos idées", 10.2, False, fs=32) + FICTIF,
  "fin": '<div class="abs final"><img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">'
    + '<div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>' + FIN_ESSAI
    + f'<div class="abonne pop" style="--d:{3.0 if FB else 7.9}s">🔔 Abonnez-vous !</div></div>',
