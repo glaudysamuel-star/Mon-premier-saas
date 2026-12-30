@@ -26,7 +26,7 @@ async function vueFacebook() {
         <small>Le jeton de l'Explorateur suffit (icône 📋 à côté de « Token d'accès ») : Fichéo le prolonge et en tire lui-même le jeton permanent de la Page. Il est vérifié auprès de Facebook, chiffré, et n'est jamais réaffiché. Ne l'envoyez à personne, ni en photo.</small><small class="err" hidden></small></label>
       <button class="btn btn-accent btn-sm">Enregistrer</button></form>
     ${pret ? `<form class="card" id="fbReel" novalidate style="margin-top:16px"><h2>Nouvelle vidéo</h2>
-      <p class="small muted" style="margin-bottom:10px">mp4 vertical (9:16), 3 à 90 secondes, ${Math.round(d.maxOctets / 1048576)} Mo au plus. Aujourd'hui : ${d.aujourdhui} vidéo(s) sur ${d.parJour} permises par Facebook.</p>
+      <p class="small muted" style="margin-bottom:10px">Deux formats : vertical 9:16 (fichier <b>-facebook-reels</b>, publié en Reel, 3 à 90 secondes) ou 4:5 (fichier <b>-facebook-4x5</b>, publié dans le fil d'actualité). Fichéo reconnaît le format tout seul. mp4, ${Math.round(d.maxOctets / 1048576)} Mo au plus. Aujourd'hui : ${d.aujourdhui} vidéo(s) sur ${d.parJour} permises par Facebook.</p>
       <div class="field" data-champ="video"><span>La vidéo</span>
         <label class="btn btn-ghost" style="align-self:flex-start;cursor:pointer">🎬 Choisir la vidéo<input name="video" type="file" accept="video/mp4" style="position:absolute;width:1px;height:1px;opacity:0"></label>
         <small id="fbFichier" class="muted">Aucune vidéo choisie.</small><div id="fbFormat" hidden style="margin-top:8px"></div><small class="err" hidden></small></div>
@@ -101,13 +101,15 @@ async function vueFacebook() {
         const vertical = Math.abs(r - 9 / 16) < 0.02, quatreCinq = Math.abs(r - 4 / 5) < 0.02;
         const dureeOk = duree >= 3 && duree <= 90, nom = f.name.toLowerCase();
         const fb = /facebook|fb/.test(nom), tiktok = !fb && /ficheo-/.test(nom);
-        analyse = { ok: vertical && dureeOk, vertical, quatreCinq, dureeOk };
+        analyse = { ok: (vertical && dureeOk) || quatreCinq, vertical, quatreCinq, dureeOk, format: quatreCinq ? "fil" : "reel" };
+        fr.querySelectorAll("[name=moment]")[1].disabled = quatreCinq;
+        if (quatreCinq) { fr.moment.value = "maintenant"; $("#fbQuand").hidden = true; }
         const s = Math.round(duree);
         boite.querySelector("p").outerHTML = (vertical ? ligne(true, `Format Reels : vertical 9:16 (${l} × ${h})`)
-            : quatreCinq ? ligne(false, `Format 4:5 (${l} × ${h}) : c'est la version pour le fil d'actualité, pas un Reel. Choisissez le fichier qui finit par <b>-facebook-reels</b>.`)
+            : quatreCinq ? ligne(true, `Format 4:5 (${l} × ${h}) : elle sera publiée comme <b>vidéo du fil d'actualité</b> de la Page (pas comme Reel), tout de suite.`)
             : ligne(false, `Format ${l} × ${h} : les Reels demandent une vidéo verticale 9:16.`))
-          + ligne(dureeOk, `Durée : ${s} s${dureeOk ? "" : " (les Reels vont de 3 à 90 secondes)"}`)
-          + (vertical ? (fb ? ligne(true, "Version Facebook (le nom du fichier contient « facebook »)")
+          + (quatreCinq ? ligne(true, `Durée : ${s} s`) : ligne(dureeOk, `Durée : ${s} s${dureeOk ? "" : " (les Reels vont de 3 à 90 secondes)"}`))
+          + (vertical || quatreCinq ? (fb ? ligne(true, "Version Facebook (le nom du fichier contient « facebook »)")
             : `<p class="small" style="margin:4px 0;color:#8A5A00"><b>⚠</b> ${tiktok ? "Ce nom ressemble à la version <b>TikTok</b>" : "Version inconnue"} : écoutez la fin. La version TikTok dit « lien dans la bio », la version Facebook ne le dit pas.</p>`) : "");
       }).catch(() => { analyse = { ok: true, inconnu: true }; });
     };
@@ -116,10 +118,11 @@ async function vueFacebook() {
       ev.preventDefault(); effacer(fr);
       const fichier = fr.video.files[0];
       if (!fichier) { erreursChamps(fr, { erreurs: { video: "Choisissez la vidéo (fichier mp4)." } }); return; }
-      if (analyse && !analyse.ok) { erreursChamps(fr, { erreurs: { video: analyse.quatreCinq ? "Version 4:5 choisie : prenez la version « facebook-reels » (verticale)." : analyse.vertical ? "Durée hors limites (3 à 90 secondes)." : "Les Reels demandent une vidéo verticale 9:16." } }); return; }
+      if (analyse && !analyse.ok) { erreursChamps(fr, { erreurs: { video: analyse.vertical ? "Durée hors limites (3 à 90 secondes)." : "Format non accepté : vidéo verticale 9:16 (Reel) ou 4:5 (fil d'actualité)." } }); return; }
       if (fichier.size > d.maxOctets) { erreursChamps(fr, { erreurs: { video: `Vidéo trop lourde (${Math.round(d.maxOctets / 1048576)} Mo au plus).` } }); return; }
       const fd = new FormData();
       fd.append("video", fichier); fd.append("titre", fr.titre.value.trim()); fd.append("description", fr.description.value.trim());
+      fd.append("format", analyse?.format === "fil" ? "fil" : "reel");
       if (fr.moment.value === "plus_tard") {
         const t = fr.quand.value ? new Date(fr.quand.value).getTime() : NaN;
         if (!(t > Date.now() + 15 * 60_000)) { erreursChamps(fr, { erreurs: { quand: "Choisissez une heure au moins 15 minutes plus tard." } }); return; }

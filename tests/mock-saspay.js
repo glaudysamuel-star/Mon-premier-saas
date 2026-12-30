@@ -66,6 +66,13 @@ http.createServer(async (req, res) => {
         v.etape = q.get("video_state"); return send(res, 200, { success: true });
       }
     }
+    const mvid = p.match(/^\/graph\/v27\.0\/(\d+)\/videos$/);
+    if (mvid && req.method === "POST") {
+      // Imitation de POST /{page-id}/videos (vidéo du fil d'actualité) : formulaire avec source et description
+      if (!/name="source"/.test(body || "") || !/name="description"/.test(body || "")) return send(res, 400, { error: { message: "imitation : formulaire incomplet", code: 100 } });
+      fb[fb.length - 1].multipart = { source: /name="source"; filename=/.test(body), titre: /name="title"/.test(body) };
+      const id = String(2e15 + fb.length); fbReels[id] = { etape: "PUBLISHED" }; return send(res, 200, { id });
+    }
     if (mu && req.method === "POST") {
       const v = fbReels[mu[1]];
       if (!v || !auth.startsWith("OAuth ") || req.headers.offset !== "0" || req.headers.file_size !== req.headers["content-length"]) return send(res, 400, { error: { message: "imitation : envoi mal formé", code: 100 } });

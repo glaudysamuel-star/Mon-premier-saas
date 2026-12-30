@@ -16,8 +16,8 @@ const PAR_JOUR = 30;
 const DESCRIPTION_MAX = 2200;
 
 const bases = (env) => env.DEV_LOGIN === "1"
-  ? { graph: env.FACEBOOK_TEST_BASE || "http://127.0.0.1:8790/graph", rupload: env.FACEBOOK_TEST_RUPLOAD || "http://127.0.0.1:8790/rupload" }
-  : { graph: "https://graph.facebook.com", rupload: "https://rupload.facebook.com" };
+  ? { graph: env.FACEBOOK_TEST_BASE || "http://127.0.0.1:8790/graph", rupload: env.FACEBOOK_TEST_RUPLOAD || "http://127.0.0.1:8790/rupload", video: env.FACEBOOK_TEST_BASE || "http://127.0.0.1:8790/graph" }
+  : { graph: "https://graph.facebook.com", rupload: "https://rupload.facebook.com", video: "https://graph-video.facebook.com" };
 
 export function schemaFacebook(db) {
   return [
@@ -140,7 +140,14 @@ export async function routesFacebook({ req, env, user, path, method, json, journ
     try { form = await req.formData(); } catch { return json({ error: "Envoi de la vidéo interrompu. Réessayez." }, 400); }
     const video = form.get("video"), description = String(form.get("description") || "").trim(), titre = String(form.get("titre") || "").trim();
     const quandBrut = String(form.get("quand") || "").trim();
+    // Format « fil » (vidéo 4:5 du fil d'actualité, demande du propriétaire du 30/12/2026) : doc Meta « Publish a Video »
+    // (developers.facebook.com/docs/video-api/guides/publishing) et référence « Page Videos » (Graph API v27.0) lues le 30/12/2026 :
+    // POST https://graph-video.facebook.com/v27.0/{page-id}/videos, champs title, description et source (la vidéo en form data),
+    // jeton de la Page (tâche CREATE_CONTENT ; pages_manage_posts, pages_read_engagement, pages_show_list) → { id }.
+    // La programmation n'est pas proposée pour ce format : la doc ne dit pas clairement comment l'associer à « published ».
+    const format = String(form.get("format") || "reel") === "fil" ? "fil" : "reel";
     const erreurs = {};
+    if (format === "fil" && quandBrut) erreurs.quand = "La vidéo 4:5 du fil d'actualité se publie tout de suite. Pour une heure choisie, prenez la version Reels.";
     if (!video || typeof video === "string" || !video.size) erreurs.video = "Choisissez la vidéo (fichier mp4).";
     else if (video.size > MAX_OCTETS) erreurs.video = "Vidéo trop lourde (60 Mo au plus).";
     if (description.length < 1 || description.length > DESCRIPTION_MAX) erreurs.description = `Écrivez la description (${DESCRIPTION_MAX} caractères au plus).`;
@@ -168,6 +175,21 @@ export async function routesFacebook({ req, env, user, path, method, json, journ
       await journal(env, user, "facebook:reel:erreur", { id, erreur: message });
       return json({ error: message }, 502);
     };
+    if (format === "fil") {
+      const fd = new FormData();
+      fd.append("source", video, "video.mp4"); fd.append("description", description);
+      if (titre) fd.append("title", titre);
+      let v;
+      try { v = await fetch(`${bases(env).video}/${VERSION}/${c.pageId}/videos`, { method: "POST", headers: { authorization: "Bearer " + c.jeton }, body: fd, signal: AbortSignal.timeout(120_000) }); }
+      catch { return echec("L'envoi de la vidéo à Facebook a été coupé. Réessayez."); }
+      const vj = await v.json().catch(() => ({}));
+      if (!v.ok || vj.error) return echec(erreurMeta(vj.error));
+      const vid = String(vj.id || "");
+      if (!/^\d{1,30}$/.test(vid)) return echec("Réponse inattendue de Facebook. Réessayez.");
+      await db.prepare(`UPDATE publications_fb SET video_id = ?, etat = 'traitement' WHERE id = ?`).bind(vid, id).run();
+      await journal(env, user, "facebook:video", { id, videoId: vid, format: "4:5", taille: video.size });
+      return json({ ok: true, id, videoId: vid, etat: "traitement", format });
+    }
     // 1. Début de l'envoi
     const d = await graph(env, c.jeton, `${c.pageId}/video_reels`, { methode: "POST", params: { upload_phase: "start" } });
     if (!d.ok) return echec(d.message);

@@ -971,4 +971,5 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Onglet Facebook de l'admin : dès qu'une vidéo est choisie, le format et la durée sont lus dans l'en-tête mp4 (boîtes `mvhd` et `tkhd`, sans dépendre du lecteur du téléphone), avec un aperçu pour regarder la fin.
   - 9:16 : ✓ « Format Reels » ; 4:5 : ✗, l'envoi est bloqué (« choisissez le fichier -facebook-reels ») ; durée hors 3 à 90 s : bloqué.
   - Le nom du fichier contient « facebook » : ✓ version Facebook ; sinon ⚠ « écoutez la fin : la version TikTok dit « lien dans la bio » ».
-- La version 4:5 (fil d'actualité) ne passe pas par l'API des Reels. La publier depuis l'admin demanderait un autre envoi documenté par Meta (`/{page-id}/videos` avec l'API d'envoi « Resumable Upload ») : pas fait pour l'instant.
+- La version 4:5 (fil d'actualité) ne passe pas par l'API des Reels : elle part sur `POST https://graph-video.facebook.com/v27.0/{page-id}/videos` (doc Meta « Publish a Video » et référence « Page Videos », lues le 30/12/2026), en un seul formulaire (`source`, `description`, `title`), avec le jeton de la Page dans l'en-tête. L'admin choisit le format tout seul d'après l'en-tête mp4.
+- Pas de programmation pour la vidéo 4:5 : la doc ne dit pas clairement comment associer `scheduled_publish_time` et `published`. Elle se publie tout de suite ; pour une heure choisie, prendre la version Reels.

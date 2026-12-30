@@ -92,5 +92,15 @@ async function envoyer(cookie, champs) {
     await p.waitForFunction(() => document.querySelectorAll("table.liste tbody tr").length === 4, null, { timeout: 15000 });
     ok(true, "envoi depuis l'écran : la vidéo apparaît dans la liste");
     ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 360, "rien ne dépasse de l'écran du téléphone");
+    section("Vidéo 4:5 du fil d'actualité (POST /{page-id}/videos)");
+    let r2; let avF = (await appelsFb()).length;
+    r2 = await envoyer(A, { video: mp4(), titre: "Fil", description: "Version 4:5", format: "fil" });
+    const af = (await appelsFb()).slice(avF);
+    ok(r2.s === 200 && r2.j.format === "fil" && r2.j.videoId && af.length === 1 && /\/12345678\/videos$/.test(af[0].p) && af[0].auth === "Bearer" && af[0].multipart?.source && af[0].multipart?.titre,
+      "vidéo 4:5 envoyée en un seul formulaire (source, description, title) sur /{page}/videos, jeton dans l'en-tête");
+    r2 = await appel(A, `/api/admin/facebook/reels/${r2.j.id}/statut`);
+    ok(r2.s === 200 && r2.j.etat === "publiee", "état de la vidéo 4:5 lu chez Facebook");
+    r2 = await envoyer(A, { video: mp4(), description: "Plus tard", format: "fil", quand: String(Math.floor(Date.now() / 1000) + 3 * 3600) });
+    ok(r2.s === 400 && r2.j.erreurs?.quand, "vidéo 4:5 : pas de programmation (seulement tout de suite)");
   } finally { sql("DELETE FROM reglages WHERE cle LIKE 'fb.%'"); await nav.close(); fin(); }
 })();
