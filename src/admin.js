@@ -61,7 +61,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
   // ---------- Statistiques par profil, écoles publiques / privées, directeurs (demande du propriétaire, 24/12/2026) ----------
   // Comptes inscrits (inscription terminée) seulement. Lu à chaque appel : l'écran se met à jour tout seul toutes les 30 s.
   if (path === "/api/admin/statistiques" && method === "GET") {
-    const [profils, types, ecolesType, ecoles, secteurs, iepps, drenas, ieppsAbonnes, secteursAbonnes, sansEcoleDir, relSecteurs, relConsSans, relIepps, relInspSans, relSansEleves, relSansFiche, relFin7, parPays] = await Promise.all([
+    const [profils, types, ecolesType, ecoles, secteurs, iepps, drenas, ieppsAbonnes, secteursAbonnes, sansEcoleDir, relSecteurs, relConsSans, relIepps, relInspSans, relSansEleves, relSansFiche, relFin7, relSansClasse, parPays] = await Promise.all([
       db.prepare(`SELECT COALESCE(profil, 'enseignant') AS profil, COUNT(*) AS inscrits,
           SUM(CASE WHEN suspendu = 0 AND (COALESCE(abonne_jusqua, 0) > ?1 OR acces_vie = 1) THEN 1 ELSE 0 END) AS abonnes,
           SUM(CASE WHEN suspendu = 0 AND COALESCE(abonne_jusqua, 0) <= ?1 AND acces_vie = 0 AND COALESCE(essai_fin, 0) > ?1 THEN 1 ELSE 0 END) AS essais,
@@ -122,7 +122,9 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
           AND NOT EXISTS (SELECT 1 FROM classes c WHERE c.user_id = u.id AND c.deleted = 0 AND json_array_length(COALESCE(json_extract(c.data, '$.eleves'), '[]')) > 0) ORDER BY u.cgu_at DESC`,
         `EXISTS (SELECT 1 FROM classes c WHERE c.user_id = u.id AND c.deleted = 0 AND json_array_length(COALESCE(json_extract(c.data, '$.eleves'), '[]')) > 0)
           AND NOT EXISTS (SELECT 1 FROM impressions i WHERE i.user_id = u.id) ORDER BY u.cgu_at DESC`,
-        `u.essai_fin > ?1 AND u.essai_fin <= ?2 ORDER BY u.essai_fin ASC`].map((cond) => db.prepare(
+        `u.essai_fin > ?1 AND u.essai_fin <= ?2 ORDER BY u.essai_fin ASC`,
+        // Inscrits sans aucune classe (31/12/2026, demande du propriétaire)
+        `NOT EXISTS (SELECT 1 FROM classes c WHERE c.user_id = u.id AND c.deleted = 0) ORDER BY u.cgu_at DESC`].map((cond) => db.prepare(
         `SELECT u.id, COALESCE(u.nom, u.name) AS nom, u.whatsapp, COALESCE(u.pays, 'CI') AS pays, u.essai_fin AS fin FROM users u
          WHERE u.cgu_at IS NOT NULL AND COALESCE(u.suspendu, 0) = 0 AND COALESCE(u.profil, 'enseignant') = 'enseignant'
            AND COALESCE(u.abonne_jusqua, 0) <= ?1 AND COALESCE(u.acces_vie, 0) = 0
@@ -158,7 +160,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         const espace = (res, sans) => ({ attente: res.results.filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 200).map(ligne),
           vides: res.results.filter((x) => !x.n && !x.membres).sort((a, b) => b.cree_le - a.cree_le).slice(0, 200).map(ligne), sans: sans.results.map(ligne) });
         return {
-          maitres: { sans_eleves: relSansEleves.results.map(ligne), sans_fiche: relSansFiche.results.map(ligne), fin_7j: relFin7.results.map(ligne) },
+          maitres: { sans_eleves: relSansEleves.results.map(ligne), sans_fiche: relSansFiche.results.map(ligne), fin_7j: relFin7.results.map(ligne), sans_classe: relSansClasse.results.map(ligne) },
           directeurs: { attente: liste.filter((e) => !e.suspendu && e.attente > 0).sort((a, b) => b.attente - a.attente).slice(0, 200)
               .map((e) => ({ id: e.id, nom: e.directeur, whatsapp: e.whatsapp, lieu: e.nom, n: e.attente })),
             vides: liste.filter((e) => !e.suspendu && !e.enseignants && !e.attente).sort((a, b) => b.cree_le - a.cree_le).slice(0, 200)

@@ -322,6 +322,8 @@ const bonjour = (x) => `Bonjour ${x.nom || ""}, c'est Fichéo 👋`;
 const PROMO_NOEL = Date.UTC(2027, 0, 7);
 const RELANCES_GROUPES = [
   { cle: "maitres", titre: "Maîtres", listes: {
+    sans_classe: { titre: "Inscrit sans classe", aide: "Inscription terminée, aucune classe créée.",
+      msg: (x) => `${bonjour(x)} Merci pour votre inscription ! Pour commencer, ouvrez Fichéo et touchez « Nouvelle classe » : choisissez votre niveau, c'est tout. Ensuite, prenez en photo votre liste d'élèves : Fichéo écrit tous les noms pour vous. Une question ? Répondez à ce message.` },
     sans_eleves: { titre: "Classe sans élèves", aide: "Classe créée, aucun élève ajouté.",
       msg: (x) => `${bonjour(x)} Votre classe est prête sur Fichéo, il ne manque que vos élèves. Le plus rapide : ouvrez votre classe et prenez en photo votre liste écrite à la main. Fichéo écrit tous les noms pour vous. Ensuite, les moyennes, les rangs et les fiches se font tout seuls.` },
     sans_fiche: { titre: "Élèves sans fiche imprimée", aide: "Élèves ajoutés, aucune fiche imprimée.",
