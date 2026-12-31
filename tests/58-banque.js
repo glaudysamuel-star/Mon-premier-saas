@@ -142,6 +142,20 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     await p5.goto(`${B}/app/`); await p5.waitForSelector(`a[href="#/classe/${idCe1}"]`);
     await p5.goto(`${B}/app/#/classe/${idCe1}/pnapas`); await p5.waitForSelector(".bq-carte"); await p5.click(".bq-carte"); await p5.waitForSelector(".bq-telecharger[data-mois='01']:not([disabled])");
     ok(true, "CE1 : carte « Fiches toutes prêtes » et bouton « Télécharger janvier »");
+
+    section("CP2 : lecture en 10 séances (emploi du temps du CP2)");
+    r = await appel(A, "/api/admin/banque?niveau=CP2");
+    ok(r.s === 200 && r.j.seances.lecture === 10 && r.j.seances.eo === 10 && r.j.durees.eps.join() === "35 min", "admin : CP2 avec son emploi du temps");
+    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CP2", discipline: "lecture", volet: "", semaine: 14, seance: 3, lecon: "Les consonnes à graphie multiple : s / z" });
+    ok(r.s === 200, "CP2, lecture : fiche produite");
+    await appel(A, `/api/admin/banque/${r.j.id}`, "PUT", { statut: "publiee" });
+    for (const c of (await appel(S, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(S, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
+    const idCp2 = "bqCpb" + Date.now().toString(36);
+    await appel(S, `/api/classes/${idCp2}`, "PUT", { data: { ecole: "EPP Les Flamboyants", annee: "2026-2027", eleves: [], classe: "CP2 A", niveau: "CP2" }, updatedAt: Date.now() });
+    const p6 = await page(nav, "telephone", S);
+    await p6.goto(`${B}/app/`); await p6.waitForSelector(`a[href="#/classe/${idCp2}"]`);
+    await p6.goto(`${B}/app/#/classe/${idCp2}/pnapas`); await p6.waitForSelector(".bq-carte"); await p6.click(".bq-carte"); await p6.waitForSelector(".bq-telecharger[data-mois='01']:not([disabled])");
+    ok(true, "CP2 : carte « Fiches toutes prêtes » et bouton « Télécharger janvier »");
   } catch (e) { ok(false, "erreur : " + e.message); }
   finally { await nav.close(); fin(); }
 })();

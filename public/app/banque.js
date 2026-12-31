@@ -5,7 +5,7 @@
 // Chargé après lecons.js : il ajoute une carte à la liste des fiches et ses propres écrans (#/classe/<id>/banque…).
 "use strict";
 
-const BQ_NIVEAUX_APP = ["CM1", "CE2", "CM2", "CE1"]; // classes où la banque est ouverte (le serveur décide du contenu)
+const BQ_NIVEAUX_APP = ["CM1", "CE2", "CM2", "CE1", "CP2"]; // classes où la banque est ouverte (le serveur décide du contenu)
 const BQ_MOIS_APP = [["12", "Décembre", 11, 13], ["01", "Janvier", 14, 17], ["02", "Février", 18, 20]];
 const BQ_ORDRE = ["poesie", "lecture", "eo", "ee", "et1", "et2", "maths", "sciences", "hg", "edhc", "aec", "eps"];
 let bqListe = null; // { niveau, droit, fiches } gardé le temps de la visite
@@ -97,7 +97,7 @@ async function renderBanque(id, mois) {
   try { r = await bqCharger(niv); }
   catch { setView(head + `<div class="alert alert-error">Les fiches n’ont pas pu être chargées. Vérifiez votre connexion.</div><button class="btn btn-accent" id="bqRe" style="margin-top:12px">Réessayer</button>`); $("#bqRe").onclick = () => { bqListe = null; renderBanque(id, mois); }; return; }
   if (!location.hash.startsWith(`#/classe/${id}/banque`)) return;
-  if (!r.niveaux.includes(niv)) { setView(head + `<div class="card"><p>Les fiches toutes prêtes arrivent d’abord pour le CE1, le CE2, le CM1 et le CM2. Les autres classes suivront.</p></div>`); return; }
+  if (!r.niveaux.includes(niv)) { setView(head + `<div class="card"><p>Les fiches toutes prêtes arrivent d’abord du CP2 au CM2. Les autres classes suivront.</p></div>`); return; }
   if (!r.droit) { setView(head + bqRefus(id)); return; }
   // Écran principal (demande du propriétaire, 31/12/2026) : un bouton « Télécharger » par mois, rien d'autre à choisir
   if (!mois) {
