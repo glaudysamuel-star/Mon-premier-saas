@@ -224,6 +224,21 @@ routeLecons = function (hash) {
 if (!document.getElementById("bqCe2Style")) document.head.insertAdjacentHTML("beforeend", `<style id="bqCe2Style">
 .c2 { --c2:#1f7a3a; --c2c:#e6f2e9; font: 10pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color:#000 }
 .c2.c2m { --c2:#1d4f91; --c2c:#e5edf8 }
+.cp-titre { text-align:center; color:var(--c2); font-weight:700; font-size:16pt; letter-spacing:.5px; margin:2mm 0 3mm }
+.cp table { width:100%; border-collapse:collapse; table-layout:fixed }
+.cp-info th, .cp-info td { border:1px solid #000; padding:1mm 1.5mm; text-align:left; vertical-align:top; font-size:9.5pt }
+.cp-info th { font-weight:700 } .cp-info td.cp-vide { border-top:0; border-bottom:0 }
+.cp-h { text-align:center; color:var(--c2); font-weight:700; font-size:10.5pt; margin:4mm 0 1.5mm } .cp-h.cp-grand { font-size:14pt }
+.cp-hab th, .cp-hab td { border:1px solid #000; padding:.8mm 1.5mm; text-align:left; vertical-align:top }
+.cp-hab th { background:var(--c2c); text-align:center }
+.cp-band { background:var(--c2c); color:var(--c2); text-align:center; font-weight:700; font-size:11pt; padding:1mm; margin-top:4mm }
+.cp-sit { padding:1.5mm 0; text-align:justify; line-height:1.4 }
+.cp-der th, .cp-der td { border:1px solid #000; padding:1mm 1.5mm; vertical-align:top; text-align:left }
+.cp-der thead th { background:var(--c2c); text-align:center; font-size:8.5pt }
+.cp-der tr.cp-part td { background:var(--c2); color:#fff; text-align:center; font-weight:700 }
+.cp-der tr.cp-et td { background:var(--c2c); font-weight:700; text-align:center }
+.cp-der td.cp-mo, .cp-der td.cp-ph { color:var(--c2); font-weight:700 } .cp-der td.cp-mo { text-align:center; vertical-align:middle }
+.cp-der td.cp-st { text-align:center; font-weight:700 }
 .c2-rep { display:flex; justify-content:space-between; gap:4mm; font-size:9pt; margin-bottom:2mm }
 .c2-rep b { display:block; font-size:10pt } .c2-rep i { display:block }
 .c2-no { border:1.5pt solid var(--c2); color:var(--c2); font-weight:700; padding:1.5mm 3mm; white-space:nowrap; align-self:flex-start }
@@ -293,7 +308,50 @@ function bqFicheApc(d, f) {
     <div class="c2-pied"><span>FICHE APC – ${esc(lcNomDisc(niv, f.discipline))} ${esc(niv)}</span><span>${esc(idt.ecole)}</span></div></div>`;
 }
 const BQ_C2_DISC = { lecture: "Lecture", eo: "Expression orale", poesie: "Poésie", ecriture: "Écriture", et2: "Exploitation de texte", et1: "Dictée préparée" };
+// CP1 et CP2 (demande du propriétaire, 31/12/2026) : forme des fiches PNAPAS du CP qu'il a envoyées (lecture et maths du CP1) :
+// titre de la discipline, tableau Leçon / Séance / Matériels / Documents | Date / Niveau / Semaine / Durée, tableau des habiletés
+// et contenus, situation d'apprentissage, déroulement par étapes (Je fais, Nous faisons, Tu fais). La forme seulement, aucun texte
+// des fiches n'est repris. Couleurs du CE1 et du CE2 : vert pour le français, bleu pour les maths.
+const BQ_CP_DISC = { lecture: "Lecture", eo: "Expression orale", ee: "Expression écrite", poesie: "Poésie", ecriture: "Écriture", et1: "Exploitation de texte", et2: "Exploitation de texte", maths: "Mathématiques" };
+function bqFicheCp(d, f) {
+  const e = f.ce2, m = !!e.maths, t = (x) => esc(x || "").replace(/\n/g, "<br>");
+  const idt = identiteFiche(d), u = state.user || {};
+  const nomEns = (typeof nomFichesActuel === "function" && nomFichesActuel()) || d.enseignant || u.name || "";
+  const lignes = f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
+  const mod = lignes.some((x) => (x.mod || "").trim());
+  const PARTIES = ["présentation", "développement", "évaluation"];
+  let corps = "", cour = "", avant = null, no = 0;
+  for (const x of lignes) {
+    const p = (x.phase || "").split(/\s+[–-]\s+/), pa = PARTIES.find((q) => p[0].trim().toLowerCase().replace(/^[ivx]+\.\s*/, "") === q);
+    const et = pa ? p.slice(1).join(" – ") : x.phase || "";
+    if (pa && pa !== cour) { cour = pa; avant = null; corps += `<tr class="cp-part"><td colspan="4">${esc(pa.toUpperCase())}</td></tr>`; }
+    const nouvelle = et !== avant; avant = et;
+    if (mod && nouvelle && et) corps += `<tr class="cp-et"><td>Étape ${++no}</td><td colspan="3">${t(et)}</td></tr>`;
+    const c1 = mod ? `<td class="cp-mo">${t(x.mod)}</td>` : `<td class="cp-ph">${nouvelle ? t(et) : ""}</td>`;
+    corps += `<tr>${c1}<td>${t(x.ens)}</td><td class="cp-st">${t(x.strat)}</td><td>${t(x.elev)}${typeof lcIllus === "function" ? lcIllus(x.ill) : ""}</td></tr>`;
+  }
+  const g = [...((f.competence || "").trim() ? [["Compétence", t(f.competence)]] : []), ...((f.theme || "").trim() ? [["Thème", t(f.theme)]] : []),
+    ["Leçon", t(e.sequence)], ["Séance", t(m ? e.seance : e.seance === "Séance unique" ? e.seance : "Séance " + e.seance)], ...((f.support || "").trim() ? [["Support", t(f.support)]] : []),
+    [m ? "Matériels / Outils" : "Matériels", t(lcMateriel(f))], [m ? "Documentation" : "Documents", t(f.documentation)]];
+  const dr = [["Date", ""], ["Niveau", esc(e.classe)], ["Semaine", ""], ["Durée", t(f.duree)], ["Fiche N°", esc(e.ficheNo)]];
+  const info = Array.from({ length: Math.max(g.length, dr.length) }, (_, k) => `<tr>${g[k] ? `<th>${g[k][0]}</th><td>${g[k][1]}</td>` : "<th></th><td></td>"}<td class="cp-vide"></td>${dr[k] ? `<th>${dr[k][0]}</th><td>${dr[k][1]}</td>` : "<th></th><td></td>"}</tr>`).join("");
+  const hab = f.habiletes.filter((x) => (x.h || "").trim() || (x.c || "").trim());
+  return `<div class="c2 cp${m ? " c2m" : ""}">
+    <div class="c2-ec"><span>École : ${esc(idt.ecole)}</span><span>Enseignant(e) : ${esc(nomEns)}</span></div>
+    <div class="cp-titre">${esc((BQ_CP_DISC[f.discipline] || e.titre || "").toUpperCase())}</div>
+    <table class="cp-info"><colgroup><col style="width:17%"><col style="width:50%"><col style="width:2%"><col style="width:13%"><col style="width:18%"></colgroup>${info}</table>
+    <div class="cp-h">TABLEAU DES HABILETÉS ET CONTENUS</div>
+    <table class="cp-hab"><colgroup><col style="width:24%"><col style="width:76%"></colgroup><thead><tr><th>Habiletés</th><th>Contenus</th></tr></thead>
+      <tbody>${(hab.length ? hab : [{ h: "", c: "" }]).map((x) => `<tr><td>${t(x.h) || "&nbsp;"}</td><td>${t(x.c)}</td></tr>`).join("")}</tbody></table>
+    ${e.dictee ? `<div class="cp-band">Texte de la dictée</div>` : `<div class="cp-band">Situation d'apprentissage</div>`}<div class="cp-sit">${t(f.situation)}</div>
+    <div class="cp-h cp-grand">DÉROULEMENT</div>
+    <table class="cp-der"><colgroup><col style="width:16%"><col style="width:37%"><col style="width:8%"><col style="width:39%"></colgroup>
+      <thead><tr><th>${m && !mod ? "PLAN DU COURS" : "PHASES / ÉTAPES"}</th><th>ACTIVITÉS DU MAÎTRE</th><th>ST. PÉD</th><th>ACTIVITÉS DES ÉLÈVES</th></tr></thead>
+      <tbody>${corps}</tbody></table>
+    <div class="c2-pied"><span>${esc(BQ_CP_DISC[f.discipline] || "")} ${esc(e.classe)} • PNAPAS</span><span>Fiche N° ${esc(e.ficheNo)}</span></div></div>`;
+}
 function bqFicheCe2(d, f) {
+  if (/^CP/.test(f.ce2.classe || "")) return bqFicheCp(d, f);
   const e = f.ce2, m = !!e.maths, t = (x) => esc(x || "").replace(/\n/g, "<br>");
   const idt = identiteFiche(d), u = state.user || {};
   const nomEns = (typeof nomFichesActuel === "function" && nomFichesActuel()) || d.enseignant || u.name || "";

@@ -183,7 +183,7 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     await p6.goto(`${B}/app/#/classe/${idCp2}/pnapas`); await p6.waitForSelector(".bq-carte"); await p6.click(".bq-carte"); await p6.waitForSelector(".bq-telecharger[data-mois='01']:not([disabled])");
     ok(true, "CP2 : carte « Fiches toutes prêtes » et bouton « Télécharger janvier »");
     await p6.goto(`${B}/app/#/classe/${idCp2}/banque/01/imprimer`); await p6.waitForSelector(".bq-page .c2");
-    ok(!(await p6.$(".bq-page .c2.c2m")) && /FICHE PRATIQUE DE LECTURE/i.test(await p6.textContent(".bq-page .c2")) && /Classe\s*CP2/.test(await p6.textContent(".bq-page .c2-info")), "CP2, lecture : même canevas que le CE2, en vert, classe CP2");
+    ok(await p6.$(".bq-page .c2.cp") && !(await p6.$(".bq-page .c2m")) && /TABLEAU DES HABILETÉS ET CONTENUS/.test(await p6.textContent(".bq-page .cp")) && /Niveau\s*CP2/.test(await p6.textContent(".bq-page .cp-info")), "CP2, lecture : modèle des fiches du CP, en vert, niveau CP2");
 
     section("CP1 : emploi du temps du CP1 (EPS 30 min)");
     r = await appel(A, "/api/admin/banque?niveau=CP1");
