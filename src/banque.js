@@ -9,6 +9,7 @@
 // Début : CM1, semaines 11 à 20 (décembre à février), pour les maîtres qui reprennent en janvier avec des leçons de décembre.
 import { lireDemande, genererLecon, ErreurIA } from "./ia.js";
 import { lireReglages, lireSecret } from "./secrets.js";
+import { PLAN_CE2, CE2_THEMES, entreeCe2, enteteCe2 } from "./banque-ce2.js";
 
 export const BANQUE_NIVEAUX = ["CM1", "CE2", "CM2", "CE1", "CP2", "CP1"];
 // Modèle de la fiche : au CP et au CE, français et maths en fiche pratique PNAPAS ; le reste (et tout le CM) en fiche de leçon APC
@@ -47,6 +48,9 @@ const dureeDefaut = (niv, k, n) => DEFAUT[niv]?.[k]?.[n - 1] || DEFAUT[niv]?.[k]
 // Ce que l'IA reçoit en plus pour une fiche de la banque (moins de 300 caractères : limite de la demande écrite)
 const CONSIGNE = (n, total) => `Fiche commune à toutes les classes. Dans la situation, écris [ÉCOLE] à la place du nom de l'école et [LOCALITÉ] à la place de la ville ou du village.${total > 1 ? ` Séance ${n} sur ${total} de cette leçon dans la semaine : ne refais pas les séances d'avant.` : ""}`;
 
+// CE2 : l'IA suit le modèle des fiches pratiques ; la mise en situation est une étape du déroulement (moins de 300 caractères)
+const CONSIGNE_CE2 = "Fiche commune à toutes les classes : dans la mise en situation, écris [ÉCOLE] pour le nom de l'école et [LOCALITÉ] pour la ville ou le village. Les contenus : 2 ou 3 lignes. Fais seulement cette séance-ci.";
+
 export function schemaBanque(db) {
   return [
     db.prepare(`CREATE TABLE IF NOT EXISTS banque_fiches (id TEXT PRIMARY KEY, niveau TEXT NOT NULL, discipline TEXT NOT NULL, volet TEXT NOT NULL DEFAULT '',
@@ -67,6 +71,7 @@ function nettoyer(f) {
   const deroulement = (Array.isArray(f.deroulement) ? f.deroulement : []).slice(0, 24).map((x) => {
     const r = { phase: ligne(x?.phase, 120), ens: texte(x?.ens, 1500), strat: ligne(x?.strat, 20), elev: texte(x?.elev, 1500) };
     if (x?.ill && ILL.includes(x.ill.t) && ligne(x.ill.d, 160)) r.ill = { t: x.ill.t, d: ligne(x.ill.d, 160) };
+    if (["Je fais", "Nous faisons", "Tu fais"].includes(x?.mod)) r.mod = x.mod;
     return r;
   }).filter((x) => x.phase || x.ens || x.elev);
   return { habiletes, situation: texte(f.situation, 1500), deroulement, competence: ligne(f.competence, 300), theme: ligne(f.theme, 200) };
@@ -78,7 +83,12 @@ async function droitBanque(ctx, user) {
   return !!(await ctx.etatIA(ctx.env, user)).abonne;
 }
 
-const ligneVue = (r) => ({ id: r.id, niveau: r.niveau, modele: modeleDe(r.niveau, r.discipline), discipline: r.discipline, volet: r.volet, semaine: r.semaine, seance: r.seance, lecon: r.lecon, duree: r.duree, statut: r.statut, maj: r.maj });
+// CE2, français et maths : le plan et l'en-tête des « Fiches pratiques – Français CE2 » (src/banque-ce2.js, 31/12/2026)
+const planCe2 = (niv, k) => niv === "CE2" && modeleDe(niv, k) === "pnapas";
+const ligneVue = (r) => ({ id: r.id, niveau: r.niveau, modele: modeleDe(r.niveau, r.discipline), discipline: r.discipline, volet: r.volet, semaine: r.semaine, seance: r.seance, lecon: r.lecon, duree: r.duree, statut: r.statut, maj: r.maj,
+  ...(planCe2(r.niveau, r.discipline) ? { ce2: enteteCe2(r) } : {}) });
+// Les fiches PNAPAS du CE2 faites avant ce plan ne sont plus données aux maîtres
+const horsPlan = (r) => planCe2(r.niveau, r.discipline) && !entreeCe2(r);
 
 export async function routesBanque(ctx) {
   const { req, env, user, path, method, json, journal } = ctx;
@@ -90,7 +100,7 @@ export async function routesBanque(ctx) {
     const droit = await droitBanque(ctx, user);
     const r = await env.DB.prepare(`SELECT id, niveau, discipline, volet, semaine, seance, lecon, duree, statut, maj FROM banque_fiches
       WHERE niveau = ? AND statut = 'publiee' ORDER BY semaine, discipline, volet, seance`).bind(niveau).all();
-    return json({ niveaux: BANQUE_NIVEAUX, droit, fiches: (r.results || []).map(ligneVue) });
+    return json({ niveaux: BANQUE_NIVEAUX, droit, fiches: (r.results || []).filter((x) => !horsPlan(x)).map(ligneVue) });
   }
   if (path === "/api/banque/contenu" && method === "GET") {
     if (!(await droitBanque(ctx, user))) return json({ error: "Les fiches toutes prêtes font partie de la formule « Fiches de leçon + IA ».", droit: false }, 403);
@@ -101,7 +111,7 @@ export async function routesBanque(ctx) {
     const r = ids.length
       ? await env.DB.prepare(`SELECT * FROM banque_fiches WHERE niveau = ? AND statut = 'publiee' AND id IN (${ids.map(() => "?").join(",")})`).bind(niveau, ...ids).all()
       : await env.DB.prepare(`SELECT * FROM banque_fiches WHERE niveau = ? AND statut = 'publiee' AND semaine BETWEEN ? AND ? ORDER BY semaine, discipline, volet, seance`).bind(niveau, de, a).all();
-    return json({ fiches: (r.results || []).map((x) => ({ ...ligneVue(x), fiche: JSON.parse(x.fiche) })) });
+    return json({ fiches: (r.results || []).filter((x) => !horsPlan(x)).map((x) => ({ ...ligneVue(x), fiche: JSON.parse(x.fiche) })) });
   }
 
   // ---------- Admin : régler, produire, relire, publier ----------
@@ -116,7 +126,8 @@ export async function routesBanque(ctx) {
     ]);
     return json({ niveaux: BANQUE_NIVEAUX, semaines: BANQUE_SEMAINES, niveau, fiches: (f.results || []).map(ligneVue),
       seances: { ...Object.fromEntries(DISC.map((k) => [k, nbDefaut(niveau, k)])), ...Object.fromEntries((s.results || []).map((x) => [x.discipline, x.n])) },
-      durees: Object.fromEntries(DISC.map((k) => [k, DEFAUT[niveau]?.[k] || []])), ia: c.results?.[0] || { n: 0, e: 0, s: 0 } });
+      durees: Object.fromEntries(DISC.map((k) => [k, DEFAUT[niveau]?.[k] || []])), ia: c.results?.[0] || { n: 0, e: 0, s: 0 },
+      ...(niveau === "CE2" ? { planPn: PLAN_CE2.map((x) => ({ niveau, discipline: x.discipline, volet: x.volet, semaine: x.semaine, seance: x.seance, lecon: x.sequence, nom: x.seanceNom, ficheNo: x.ficheNo })) } : {}) });
   }
   if (path === "/api/admin/banque/seances" && method === "PUT") {
     const b = await req.json().catch(() => ({}));
@@ -129,16 +140,25 @@ export async function routesBanque(ctx) {
   if (path === "/api/admin/banque/produire" && method === "POST") {
     const b = await req.json().catch(() => ({}));
     const semaine = Number(b.semaine), seance = Number(b.seance);
-    const volet = VOLETS[b.discipline] ? (VOLETS[b.discipline].includes(b.volet) ? b.volet : null) : "";
-    if (!BANQUE_NIVEAUX.includes(b.niveau) || !DISC.includes(b.discipline) || volet === null || !Number.isInteger(semaine) || semaine < BANQUE_SEMAINES[0] || semaine > BANQUE_SEMAINES[1]
-      || !Number.isInteger(seance) || seance < 1 || seance > SEANCES_MAX) return json({ error: "Fiche à produire mal décrite." }, 400);
-    const total = (await env.DB.prepare(`SELECT n FROM banque_seances WHERE niveau = ? AND discipline = ?`).bind(b.niveau, b.discipline).first())?.n ?? nbDefaut(b.niveau, b.discipline);
+    // CE2, français et maths : seulement les séances du plan du modèle, avec leur séquence, leur séance et leur durée
+    const e = planCe2(b.niveau, b.discipline) ? entreeCe2({ ...b, semaine, seance, volet: String(b.volet || "") }) : null;
+    if (planCe2(b.niveau, b.discipline) && !e) return json({ error: "Cette séance n'est pas dans le plan du CE2." }, 400);
+    const volet = e ? e.volet : VOLETS[b.discipline] ? (VOLETS[b.discipline].includes(b.volet) ? b.volet : null) : "";
+    if (!e && (!BANQUE_NIVEAUX.includes(b.niveau) || !DISC.includes(b.discipline) || volet === null || !Number.isInteger(semaine) || semaine < BANQUE_SEMAINES[0] || semaine > BANQUE_SEMAINES[1]
+      || !Number.isInteger(seance) || seance < 1 || seance > SEANCES_MAX)) return json({ error: "Fiche à produire mal décrite." }, 400);
+    const total = e ? e.total : (await env.DB.prepare(`SELECT n FROM banque_seances WHERE niveau = ? AND discipline = ?`).bind(b.niveau, b.discipline).first())?.n ?? nbDefaut(b.niveau, b.discipline);
     if (seance > total) return json({ error: "Séance au-delà du nombre réglé pour cette discipline." }, 400);
     const deja = await env.DB.prepare(`SELECT id, statut FROM banque_fiches WHERE niveau = ? AND discipline = ? AND volet = ? AND semaine = ? AND seance = ?`)
       .bind(b.niveau, b.discipline, volet, semaine, seance).first();
     if (deja && deja.statut === "publiee" && !b.refaire) return json({ error: "Cette fiche est déjà publiée." }, 409);
-    const lecon = ligne(b.lecon, 200), duree = ligne(b.duree, 30) || dureeDefaut(b.niveau, b.discipline, seance);
-    const { erreur, demande } = lireDemande({ niveau: b.niveau, modele: modeleDe(b.niveau, b.discipline), discipline: b.discipline, volet, lecon, semaine,
+    const lecon = e ? e.sequence : ligne(b.lecon, 200), duree = e ? e.duree : ligne(b.duree, 30) || dureeDefaut(b.niveau, b.discipline, seance);
+    // Dictée préparée : l'administration reprend le texte de la préparation (même semaine), s'il est déjà produit
+    const texteDictee = e?.volet === "dictee" && seance === 2 ? JSON.parse((await env.DB.prepare(`SELECT fiche FROM banque_fiches WHERE niveau = 'CE2' AND discipline = 'et1' AND volet = 'dictee' AND semaine = ? AND seance = 1`).bind(semaine).first())?.fiche || "{}").situation || "" : "";
+    const { erreur, demande } = lireDemande(e ? { niveau: "CE2", modele: "pnapas", discipline: b.discipline, volet, lecon, semaine, duree,
+      theme: e.theme ? `Thème ${e.theme} : ${CE2_THEMES[e.theme]}` : e.domaine || "",
+      seance: e.discipline === "maths" ? `${e.volet === "renforcement" ? "Séance de renforcement" : "Séance d'acquisition systématique"} – séance ${e.seance} de la semaine : ${e.seanceNom}` : e.total > 1 ? `Séance ${e.seance}/${e.total} – ${e.seanceNom}` : "Séance unique",
+      texte: texteDictee, consigne: CONSIGNE_CE2 }
+      : { niveau: b.niveau, modele: modeleDe(b.niveau, b.discipline), discipline: b.discipline, volet, lecon, semaine,
       competence: b.competence, theme: b.theme, precedente: b.precedente, seance: `${lecon} (${seance})`, duree, consigne: CONSIGNE(seance, total) });
     if (erreur) return json({ error: erreur }, 400);
     const cle = await lireSecret(env, await lireReglages(env), "ia.anthropic.cle");

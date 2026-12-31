@@ -5,7 +5,8 @@
 const BQ_DISC = [["poesie", "Poésie"], ["lecture", "Lecture"], ["eo", "Expression orale"], ["ee", "Expression écrite"], ["et1", "Exploitation de texte 1"],
   ["et2", "Exploitation de texte 2"], ["ecriture", "Écriture"], ["maths", "Mathématiques"], ["sciences", "Sciences"], ["hg", "Histoire-géographie"], ["edhc", "EDHC"], ["aec", "AEC"], ["eps", "EPS"]];
 const BQ_VOLETS = { et1: ["vocabulaire", "orthographe"], et2: ["grammaire", "conjugaison"] };
-const BQ_NOM_VOLET = { vocabulaire: "Vocabulaire", orthographe: "Orthographe", grammaire: "Grammaire", conjugaison: "Conjugaison" };
+const BQ_NOM_VOLET = { vocabulaire: "Vocabulaire", orthographe: "Orthographe", grammaire: "Grammaire", conjugaison: "Conjugaison", dictee: "Dictée préparée", acquisition: "Acquisition", renforcement: "Renforcement" };
+const BQ_PN = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths"];
 const BQ_MOIS = [[11, 13, "Décembre"], [14, 17, "Janvier"], [18, 20, "Février"]];
 let bqStop = false, bqNiv = "CM1";
 if (!document.getElementById("bqStyle")) document.head.insertAdjacentHTML("beforeend", `<style id="bqStyle">
@@ -54,7 +55,10 @@ const bqNom = (x) => (BQ_DISC.find(([k]) => k === x.discipline) || [, x.discipli
 async function vueBanque() {
   const r = await api(`/api/admin/banque?niveau=${encodeURIComponent(bqNiv)}`);
   const niv = r.niveau, faites = new Map(r.fiches.map((f) => [bqCle(f), f]));
-  const plan = bqPlan(niv, r.semaines, r.seances);
+  // CE2 : le français et les maths suivent le plan des fiches pratiques du modèle (serveur, src/banque-ce2.js) ; le reste, la progression
+  const plan = r.planPn ? [...r.planPn, ...bqPlan(niv, r.semaines, { ...r.seances, ...Object.fromEntries(BQ_PN.map((k) => [k, 0])) })]
+    .sort((a, b) => a.semaine - b.semaine || BQ_DISC.findIndex(([k]) => k === a.discipline) - BQ_DISC.findIndex(([k]) => k === b.discipline) || a.volet.localeCompare(b.volet) || a.seance - b.seance)
+    : bqPlan(niv, r.semaines, r.seances);
   const nb = { prevues: plan.length, produites: plan.filter((x) => faites.has(bqCle(x))).length, publiees: plan.filter((x) => faites.get(bqCle(x))?.statut === "publiee").length };
   const etat = (f) => !f ? `<span class="bq-st">À produire</span>` : f.statut === "publiee" ? `<span class="bq-st bq-ok">Publiée</span>` : `<span class="bq-st bq-relire">À relire</span>`;
   main.innerHTML = `<h1>Banque de fiches — ${esc(niv)}</h1>
@@ -65,7 +69,8 @@ async function vueBanque() {
       avec leur en-tête ; dans la situation, [ÉCOLE] et [LOCALITÉ] deviennent leur école et leur secteur.</p>
     <div class="card" style="margin-bottom:16px"><h2>Séances par semaine</h2>
       <p class="small muted">Combien de fiches pour chaque leçon de la semaine, d'après l'emploi du temps officiel du ${esc(niv)} 2026-2027 (durée de chaque séance entre parenthèses). Les séances de remédiation, renforcement, évaluation et récupération n'ont pas de fiche à part. 0 = pas de fiche pour cette discipline.</p>
-      <div class="bq-seances">${BQ_DISC.map(([k, l]) => `<label class="field"><span>${esc(l)}${(r.durees[k] || []).length ? ` <span class="small muted">(${esc(r.durees[k].join(", "))})</span>` : ""}</span><input class="input" type="number" min="0" max="10" data-sea="${k}" value="${r.seances[k] ?? 1}"></label>`).join("")}</div></div>
+      ${r.planPn ? `<p class="small" style="margin:6px 0">Au CE2, le français et les mathématiques suivent le plan des fiches pratiques du modèle (séquences, séances 1/4 à 4/4, dictée préparée, acquisition et renforcement en maths) : leur nombre ne se règle pas ici.</p>` : ""}
+      <div class="bq-seances">${BQ_DISC.filter(([k]) => !r.planPn || !BQ_PN.includes(k)).map(([k, l]) => `<label class="field"><span>${esc(l)}${(r.durees[k] || []).length ? ` <span class="small muted">(${esc(r.durees[k].join(", "))})</span>` : ""}</span><input class="input" type="number" min="0" max="10" data-sea="${k}" value="${r.seances[k] ?? 1}"></label>`).join("")}</div></div>
     <div class="card" style="margin-bottom:16px"><h2>Production</h2>
       <p><b>${nb.prevues}</b> fiches prévues · <b>${nb.produites}</b> produites · <b>${nb.publiees}</b> publiées.
         <span class="small muted">Déjà demandé à l'IA pour la banque : ${r.ia.n} fiche(s), ${Math.round((r.ia.e + r.ia.s) / 1000)} k jetons.</span></p>
@@ -78,7 +83,7 @@ async function vueBanque() {
       return `<details class="card" style="margin-bottom:8px"${aRelire ? " open" : ""}><summary><b>Semaine ${s}</b> · ${items.length} fiche(s) · ${items.filter((x) => faites.get(bqCle(x))?.statut === "publiee").length} publiée(s)</summary>
         ${aRelire ? `<button class="btn btn-ghost btn-sm" data-pubsem="${s}" style="margin:8px 0">Publier les ${aRelire} fiche(s) relue(s) de la semaine</button>` : ""}
         ${items.map((x) => { const f = faites.get(bqCle(x)); return `<div class="kv" style="gap:8px;align-items:center;padding:8px 0;border-top:1px solid #eee">
-          <span><b>${esc(bqNom(x))}</b> · séance ${x.seance}<br><span class="small muted">${esc(x.lecon)}</span></span>
+          <span><b>${esc(bqNom(x))}</b> · ${x.nom ? `fiche ${x.ficheNo} · ${esc(x.nom)}` : `séance ${x.seance}`}<br><span class="small muted">${esc(x.lecon)}</span></span>
           <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${etat(f)}${f ? `<button class="btn btn-ghost btn-sm" data-voir="${f.id}">Relire</button>` : ""}
             <button class="btn btn-ghost btn-sm" data-prod="${esc(bqCle(x))}">${f ? "Refaire" : "Produire"}</button></span></div>`; }).join("")}</details>`;
     }).join("")).join("")}`;

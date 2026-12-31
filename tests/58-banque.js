@@ -90,16 +90,28 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     sql(`UPDATE users SET lecons_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:2'`);
     r = await appel(A, "/api/admin/banque?niveau=CE2");
     ok(r.s === 200 && r.j.seances.lecture === 4 && r.j.seances.ecriture === 2 && r.j.durees.eps.join() === "40 min", "CE2 : emploi du temps du CE2 (lecture 4 séances, écriture 2, EPS 40 min)");
-    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CE2", discipline: "et1", volet: "orthographe", semaine: 13, seance: 1, lecon: "Le pluriel des noms en « al »" });
-    ok(r.s === 200, "CE2, orthographe : fiche produite");
+    // Plan des fiches pratiques du CE2 (modèle du propriétaire, 31/12/2026) : séquences, séances n/N, dictée préparée, acquisition et renforcement
+    ok(r.j.planPn?.length === 170 && r.j.planPn.some((x) => x.discipline === "et1" && x.volet === "dictee" && x.semaine === 13 && x.seance === 1 && x.ficheNo === 17)
+      && !r.j.planPn.some((x) => x.volet === "orthographe" || x.discipline === "ee"), "CE2 : plan du modèle (dictée préparée, pas d'orthographe ni d'expression écrite)");
+    ok((await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CE2", discipline: "et1", volet: "orthographe", semaine: 13, seance: 1, lecon: "Le pluriel" })).s === 400, "CE2 : séance hors du plan du modèle refusée");
+    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CE2", discipline: "et1", volet: "dictee", semaine: 13, seance: 1 });
+    ok(r.s === 200, "CE2, dictée préparée : fiche produite");
     const idCe = r.j.id;
-    ok(sql(`SELECT duree FROM banque_fiches WHERE id = '${idCe}'`)[0].duree === "25 min", "durée de l'emploi du temps du CE2 (25 min)");
+    const envD = (await (await fetch(`${M}/__anthropic`)).json()).at(-1);
+    ok(/dictée préparée/.test(envD.msg) && /Un repas familial/.test(envD.msg) && /Séance 1\/2 – Préparation de la dictée/.test(envD.msg) && /Thème 3/.test(envD.msg), "l'IA reçoit la séquence, la séance et le thème du plan");
+    ok(sql(`SELECT duree, lecon FROM banque_fiches WHERE id = '${idCe}'`)[0].duree === "30 min", "durée du modèle (30 min)");
+    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CE2", discipline: "et1", volet: "dictee", semaine: 13, seance: 2 });
+    const envD2 = (await (await fetch(`${M}/__anthropic`)).json()).at(-1);
+    ok(r.s === 200 && /Texte de la dictée, déjà écrit/.test(envD2.msg), "administration de la dictée : l'IA reprend le texte de la préparation");
+    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CE2", discipline: "lecture", semaine: 13, seance: 2 });
+    const envLe = (await (await fetch(`${M}/__anthropic`)).json()).at(-1);
+    ok(r.s === 200 && /Fluidité 1/.test(envLe.msg) && /Nous faisons/.test(envLe.msg), "lecture : séance 2/4 Fluidité 1, avec « Je fais / Nous faisons / Tu fais »");
     r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CE2", discipline: "sciences", semaine: 13, seance: 1, lecon: "Les états de l'eau" });
     ok(r.s === 200, "CE2, sciences : fiche produite");
     const idSci = r.j.id;
     await appel(A, `/api/admin/banque/${idCe}`, "PUT", { statut: "publiee" });
     r = await appel(S, "/api/banque?niveau=CE2");
-    ok(r.j.fiches.length === 1 && r.j.fiches[0].modele === "pnapas", "maître de CE2 : la fiche d'orthographe est une fiche pratique PNAPAS");
+    ok(r.j.fiches.length === 1 && r.j.fiches[0].modele === "pnapas", "maître de CE2 : la fiche de dictée est une fiche pratique PNAPAS");
     const idCe2 = "bqCe" + Date.now().toString(36);
     await appel(S, `/api/classes/${idCe2}`, "PUT", { data: { ecole: "EPP Les Flamboyants", annee: "2026-2027", eleves: [], classe: "CE2 A", niveau: "CE2" }, updatedAt: Date.now() });
     const p3 = await page(nav, "telephone", S);
@@ -114,12 +126,14 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     await p3.goto(`${B}/app/#/classe/${idCe2}/banque/12/imprimer`); await p3.waitForSelector(".bq-page");
     ok((await p3.$$(".bq-page")).length === 1 && !/PNAPAS/.test(await p3.textContent("#fiche")), "téléchargement APC : aucune fiche PNAPAS");
     await p3.goto(`${B}/app/#/classe/${idCe2}/pnapas`); await p3.waitForSelector(".bq-carte"); await p3.click(".bq-carte"); await p3.waitForSelector(".bq-telecharger[data-mois='12']:not([disabled])");
-    ok(/Décembre \(1 fiche\)/.test(await p3.textContent(".bq-telecharger[data-mois='12']")), "depuis les fiches PNAPAS : seulement la fiche d'orthographe");
+    ok(/Décembre \(1 fiche\)/.test(await p3.textContent(".bq-telecharger[data-mois='12']")), "depuis les fiches PNAPAS : seulement la fiche de dictée");
     await p3.goto(`${B}/app/#/classe/${idCe2}/banque/12`); await p3.click("[data-bqadd]"); await p3.waitForURL(/\/lecon\//); await p3.waitForTimeout(2500);
     const fc = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === idCe2)?.data?.lecons?.[0];
-    ok(fc && fc.modele === "pnapas" && fc.volet === "orthographe" && fc.ficheNo === "1" && fc.duree === "25 min", "fiche ajoutée : fiche pratique PNAPAS d'orthographe, fiche N° 1, 25 min");
-    await p3.goto(`${B}/app/#/classe/${idCe2}/banque/12/imprimer`); await p3.waitForSelector(".bq-page");
-    ok(/FICHE PRATIQUE PNAPAS/.test(await p3.textContent("#fiche")), "impression du mois : modèle PNAPAS");
+    ok(fc && fc.modele === "pnapas" && fc.volet === "dictee" && fc.ficheNo === "17" && fc.duree === "30 min" && fc.ce2?.sequence === "Un repas familial", "fiche ajoutée : dictée préparée, fiche N° 17, 30 min");
+    await p3.goto(`${B}/app/#/classe/${idCe2}/banque/12/imprimer`); await p3.waitForSelector(".bq-page .c2");
+    const tx = await p3.textContent("#fiche");
+    ok(/Fiche pratique de dictée préparée/.test(tx) && /TEXTE DE LA DICTÉE/.test(tx) && /Thème 3/.test(tx) && /Séance 1\/2/.test(tx) && /Fiches pratiques – Français CE2/.test(tx), "impression : modèle des fiches pratiques du CE2");
+    await p3.screenshot({ path: process.env.CAPTURE_CE2 || "/dev/null", fullPage: true }).catch(() => {});
 
     section("CM2 : fiches de leçon APC, emploi du temps du CM2");
     r = await appel(A, "/api/admin/banque?niveau=CM2");

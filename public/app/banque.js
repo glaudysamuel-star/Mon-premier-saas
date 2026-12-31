@@ -17,7 +17,8 @@ async function bqCharger(niv, force) {
   return bqListe;
 }
 const bqTri = (a, b) => a.semaine - b.semaine || BQ_ORDRE.indexOf(a.discipline) - BQ_ORDRE.indexOf(b.discipline) || a.volet.localeCompare(b.volet) || a.seance - b.seance;
-const bqNomF = (niv, x) => lcNomDisc(niv, x.discipline) + (x.volet ? " – " + lcNomVolet({ discipline: x.discipline, volet: x.volet }) : "");
+const BQ_VOLET_CE2 = { dictee: "Dictée préparée", acquisition: "Acquisition", renforcement: "Renforcement" };
+const bqNomF = (niv, x) => lcNomDisc(niv, x.discipline) + (x.volet ? " – " + (BQ_VOLET_CE2[x.volet] || lcNomVolet({ discipline: x.discipline, volet: x.volet })) : "");
 
 // [ÉCOLE] et [LOCALITÉ] remplacés avec le bon article (demandes du propriétaire, 31/12/2026) :
 // « à Les Palmiers » → « aux Palmiers », « de Le Plateau » → « du Plateau », « À EPP Exemple » → « À l'EPP Exemple »,
@@ -57,10 +58,12 @@ function bqVersFiche(d, x) {
   const perso = (t) => bqLocalite(bqAvecArticle(String(t || ""), /\[(?:É|E)COLE\]/i, bqEcoleArticle(idt.ecole), "notre école"), loc);
   const pn = x.modele === "pnapas", niv = niveauClasse(d);
   // Fiche pratique PNAPAS (français et maths du CP et du CE) : thème, séquence (la leçon), support et fiche N° ; pas de compétence
-  const enTete = pn ? { theme: f.theme || "", support: "", ficheNo: String(x.seance), ...(lcCp(niv) ? { competence: f.competence || "", competenceAuto: false, themeAuto: false } : {}) }
+  const enTete = pn ? { theme: f.theme || "", support: f.support || "", ficheNo: x.ce2 ? x.ce2.ficheNo : String(x.seance), ...(x.ce2 ? { materiel: f.materiel || "", materielAuto: !f.materiel, documentation: f.documentation || LC_DOC_DEF } : {}), ...(lcCp(niv) ? { competence: f.competence || "", competenceAuto: false, themeAuto: false } : {}) }
     : { competence: f.competence || "", competenceAuto: false, theme: f.theme || "", themeAuto: false };
   return {
     id: uid(), creeLe: Date.now(), modele: pn ? "pnapas" : "apc", discipline: x.discipline, ...(x.volet ? { volet: x.volet } : {}), banque: x.id,
+    // CE2 : en-tête du modèle des fiches pratiques (thème, séquence, séance, fiche N°), donné par le serveur
+    ...(x.ce2 ? { ce2: x.ce2 } : {}),
     // Date et semaine laissées vides (demande du propriétaire, 31/12/2026) : beaucoup d'enseignants sont en retard sur la
     // progression ; ils les écrivent au stylo après impression. Compétence et thème viennent de la banque (pas de recherche par semaine).
     date: "", semaine: null, semaineAuto: false, lecon: x.lecon, leconAuto: false,
@@ -180,3 +183,76 @@ routeLecons = function (hash) {
   if (m) { renderBanqueImpression(m[1], m[2], m[3]); return true; }
   return bqRouteLecons0(hash);
 };
+
+// ---------- Fiches pratiques PNAPAS du CE2 de la banque : impression sur le modèle envoyé par le propriétaire (31/12/2026) ----------
+// Français (vert) : République, École et Enseignant(e), titre « FICHE PRATIQUE DE … », tableau Thème / Séquence / Séance / Support /
+// Matériel / Documents | Classe / Durée / Semaine / Date / Fiche N°, CONTENUS en liste, (TEXTE DE LA DICTÉE), DÉROULEMENT en
+// 4 colonnes avec bandeaux PRÉSENTATION / DÉVELOPPEMENT / ÉVALUATION (lecture : colonne « Je fais / Nous faisons / Tu fais »).
+// Maths (bleu) : DRENA / IEPP / ÉCOLE, « MATHÉMATIQUES – CE2 », bandeau de la séance (acquisition ou renforcement), même suite.
+// Seule la forme du modèle est reprise ; le texte vient de l'IA. Semaine et date vides : le maître les écrit au stylo.
+if (!document.getElementById("bqCe2Style")) document.head.insertAdjacentHTML("beforeend", `<style id="bqCe2Style">
+.c2 { --c2:#1f7a3a; --c2c:#e6f2e9; font: 10pt 'Fiche Calibri', Calibri, Carlito, sans-serif; color:#000 }
+.c2.c2m { --c2:#1d4f91; --c2c:#e5edf8 }
+.c2-rep { display:flex; justify-content:space-between; gap:4mm; font-size:9pt; margin-bottom:2mm }
+.c2-rep b { display:block; font-size:10pt } .c2-rep i { display:block }
+.c2-no { border:1.5pt solid var(--c2); color:var(--c2); font-weight:700; padding:1.5mm 3mm; white-space:nowrap; align-self:flex-start }
+.c2-ec { font-size:9.5pt; margin-bottom:2mm } .c2-ec span { display:inline-block; min-width:45%; border-bottom:.75pt dotted #000; margin-right:3mm }
+.c2-titre { background:var(--c2); color:#fff; text-align:center; font-weight:700; font-size:12.5pt; padding:2mm; text-transform:uppercase; letter-spacing:.3pt; margin-bottom:2.5mm }
+.c2-titre small { display:block; font-size:10pt; font-weight:400; text-transform:none }
+.c2 table { width:100%; border-collapse:collapse; table-layout:fixed; margin-bottom:2.5mm }
+.c2 th, .c2 td { border:.75pt solid #000; padding:1.2mm 1.5mm; vertical-align:top; text-align:left; overflow-wrap:anywhere }
+.c2-info th { background:var(--c2c); color:var(--c2); font-weight:700; width:16% }
+.c2-h { color:var(--c2); font-weight:700; font-size:11pt; margin:2.5mm 0 1.5mm; border-bottom:1pt solid var(--c2); break-after:avoid }
+.c2-cont { margin:0 0 2mm 5mm; padding:0 } .c2-cont li { margin:.5mm 0 }
+.c2-dictee { border:.75pt solid var(--c2); padding:2mm 3mm; margin-bottom:2mm; line-height:1.5 }
+.c2-der thead th { background:var(--c2); color:#fff; font-size:8.5pt; text-align:center; vertical-align:middle }
+.c2-der .c2-band td { background:var(--c2c); color:var(--c2); font-weight:700; text-transform:uppercase }
+.c2-der td.c2-ph { font-weight:700 } .c2-der td.c2-st, .c2-der td.c2-mo { text-align:center; font-weight:700 }
+.c2-pied { display:flex; justify-content:space-between; font-size:8pt; color:#555; border-top:.75pt solid var(--c2); padding-top:1mm; margin-top:2mm }
+</style>`);
+
+const BQ_C2_DISC = { lecture: "Lecture", eo: "Expression orale", poesie: "Poésie", ecriture: "Écriture", et2: "Exploitation de texte", et1: "Dictée préparée" };
+function bqFicheCe2(d, f) {
+  const e = f.ce2, m = !!e.maths, t = (x) => esc(x || "").replace(/\n/g, "<br>");
+  const idt = identiteFiche(d), u = state.user || {};
+  const nomEns = (typeof nomFichesActuel === "function" && nomFichesActuel()) || d.enseignant || u.name || "";
+  const cont = f.habiletes.map((x) => [x.h, x.c].filter((y) => (y || "").trim()).join(" ")).filter(Boolean);
+  // Grandes parties en bandeau ; la mise en situation, si l'IA l'a écrite à part, devient la première étape de la présentation
+  const lignes = f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
+  if (!e.dictee && (f.situation || "").trim() && !lignes.some((x) => /situation/i.test(x.phase || "")))
+    // après les étapes de la présentation (rappel, calcul mental, prérequis), comme sur le modèle
+  { const k = lignes.findIndex((x) => !/^\s*(I\.\s*)?pr[ée]sentation/i.test(x.phase || ""));
+    lignes.splice(k === -1 ? lignes.length : k, 0, { phase: "Présentation – Mise en situation", ens: f.situation, strat: "TC", elev: "" }); }
+  const mod = lignes.some((x) => x.mod), nc = mod ? 5 : 4;
+  const PARTIES = ["présentation", "développement", "évaluation"];
+  let corps = "", cour = "", avant = null;
+  for (const x of lignes) {
+    const p = (x.phase || "").split(/\s+[–-]\s+/), pa = PARTIES.find((q) => p[0].trim().toLowerCase().replace(/^[ivx]+\.\s*/, "") === q);
+    const et = pa ? p.slice(1).join(" – ") : x.phase || "";
+    if (pa && pa !== cour) { cour = pa; avant = null; corps += `<tr class="c2-band"><td colspan="${nc}">▪ ${esc(pa)}</td></tr>`; }
+    const nom = et === avant ? "" : et; avant = et;
+    corps += `<tr><td class="c2-ph">${t(nom)}</td>${mod ? `<td class="c2-mo">${esc(x.mod || "")}</td>` : ""}<td>${t(x.ens)}</td><td class="c2-st">${t(x.strat)}</td><td>${t(x.elev)}${typeof lcIllus === "function" ? lcIllus(x.ill) : ""}</td></tr>`;
+  }
+  const col = mod ? [15, 10, 32, 11, 32] : [17, 36, 11, 36];
+  const tete = m
+    ? `<div class="c2-rep"><span><b>DRENA : ${esc(idt.drena)}</b><b>IEPP : ${esc(idt.iepp)}</b><b>ÉCOLE : ${esc(idt.ecole)}</b></span>
+        <span style="text-align:center"><b>MATHÉMATIQUES – CE2</b><i>Année scolaire 2026-2027</i><i>Maître : ${esc(nomEns)}</i></span><span class="c2-no">FICHE N° ${esc(e.ficheNo)}</span></div>
+      <div class="c2-titre">${esc(e.titre)}<small>${esc(e.sequence)}</small></div>`
+    : `<div class="c2-rep"><span><b>RÉPUBLIQUE DE CÔTE D'IVOIRE</b><i>Union – Discipline – Travail</i><i>Ministère de l'Éducation nationale</i></span><span class="c2-no">FICHE N° ${esc(e.ficheNo)}</span></div>
+      <div class="c2-ec"><span>École : ${esc(idt.ecole)}</span><span>Enseignant(e) : ${esc(nomEns)}</span></div>
+      <div class="c2-titre">${esc(e.titre)}</div>`;
+  const g = m ? [["Thème", t(e.theme)], ["Séquence", t(e.sequence)], ["Séance", t(e.seance)], ["Matériel / Outil", t(lcMateriel(f))], ["Documentation", t(f.documentation)]]
+    : [["Thème", e.theme ? `<b>${t(e.theme)}</b>${e.themeNom ? " : " + t(e.themeNom) : ""}` : ""], [e.sequenceNo, t(e.sequence)], [e.seanceNo || "Séance", t(e.seance)],
+      ["Support(s)", t(f.support)], ["Matériel", t(lcMateriel(f))], ["Documents", t(f.documentation)]];
+  const dr = [["Classe", "CE2"], ["Durée", t(f.duree)], ["Semaine", ""], ["Date", ""], ["Fiche N°", esc(e.ficheNo)]];
+  const info = Array.from({ length: Math.max(g.length, dr.length) }, (_, k) => `<tr>${g[k] ? `<th>${g[k][0]}</th><td>${g[k][1]}</td>` : "<th></th><td></td>"}${dr[k] ? `<th>${dr[k][0]}</th><td>${dr[k][1]}</td>` : "<th></th><td></td>"}</tr>`).join("");
+  return `<div class="c2${m ? " c2m" : ""}">${tete}
+    <table class="c2-info"><colgroup><col style="width:17%"><col style="width:51%"><col style="width:14%"><col style="width:18%"></colgroup>${info}</table>
+    <div class="c2-h">CONTENUS</div><ul class="c2-cont">${(cont.length ? cont : ["", ""]).map((x) => `<li>${t(x) || "&nbsp;"}</li>`).join("")}</ul>
+    ${e.dictee ? `<div class="c2-h">TEXTE DE LA DICTÉE</div><div class="c2-dictee">${t(f.situation)}</div>` : ""}
+    <div class="c2-h">DÉROULEMENT</div>
+    <table class="c2-der"><colgroup>${col.map((w) => `<col style="width:${w}%">`).join("")}</colgroup>
+      <thead><tr><th>PHASES / ÉTAPES</th>${mod ? "<th>MODALITÉ</th>" : ""}<th>ACTIVITÉS DE L'ENSEIGNANT.E</th><th>STRATÉGIES PÉDAG.</th><th>ACTIVITÉS DES APPRENANT.E.S</th></tr></thead>
+      <tbody>${corps}</tbody></table>
+    <div class="c2-pied"><span>${m ? "Mathématiques CE2" : "Fiches pratiques – Français CE2 – " + esc(BQ_C2_DISC[f.discipline] || "")} • PNAPAS</span><span>Fiche N° ${esc(e.ficheNo)}</span></div></div>`;
+}
