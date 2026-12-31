@@ -197,7 +197,8 @@ function nouvelleLecon(id, modele, opts = {}) {
 // Les leçons, les thèmes, l'intitulé exact et la durée varient d'un maître à l'autre et ne suivent pas toujours le programme :
 // le maître relit chaque partie et la corrige avant d'imprimer (demande du propriétaire, 31/12/2026).
 const LC_A_REVOIR = [
-  ["L’en-tête", "compétence, thème, intitulé exact de la leçon, séance, semaine, matériel, documentation et durée : sont-ils ceux de votre classe ?"],
+  ["L’en-tête", "compétence, thème, intitulé exact de la leçon, séance, semaine, matériel et documentation : sont-ils ceux de votre classe ?"],
+  ["La durée", "est-ce celle de votre emploi du temps ?"],
   ["Les habiletés et les contenus", "correspondent-ils à ce que vous voulez faire acquérir ?"],
   ["La situation", "parle-t-elle à vos élèves ?"],
   ["Chaque étape du déroulement", "activités, stratégies, réponses attendues et illustrations : changez ce qui ne convient pas."],
@@ -208,13 +209,14 @@ const lcRevoirHtml = () => `<div class="alert alert-warning lc-revoir" role="sta
   <ol>${LC_A_REVOIR.map(([t, d]) => `<li><b>${t}</b> : ${d}</li>`).join("")}</ol>
   <p>Pour enlever une case de l’en-tête, videz-la : elle n’apparaîtra pas sur la fiche imprimée (la leçon, la date et le niveau restent). Pour enlever une habileté ou une étape, touchez sa corbeille.</p>
   <p>Vous restez l’auteur de votre fiche.</p></div>`;
-function lcVerifier() {
+function lcVerifier(f) {
+  const duree = (f.duree || "").trim();
   return new Promise((ok) => {
     const bg = document.createElement("div"); bg.className = "sheet-bg";
     bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lcVerT">
       <h2 id="lcVerT">Avant d’imprimer, avez-vous tout relu ?</h2>
       <p>Cochez chaque partie quand vous l’avez vérifiée et corrigée.</p>
-      ${LC_A_REVOIR.map(([t, d], i) => `<label class="lc-coche"><input type="checkbox" data-coche="${i}"> <span><b>${t}</b> : ${d}</span></label>`).join("")}
+      ${LC_A_REVOIR.map(([t, d], i) => `<label class="lc-coche"><input type="checkbox" data-coche="${i}"${t === "La durée" && !duree ? " disabled" : ""}> <span><b>${t}</b>${t === "La durée" ? (duree ? ` (${esc(duree)})` : " : pas encore écrite. Écrivez-la dans l’en-tête de la fiche (ex. 30 min), puis revenez imprimer.") : ""}${t === "La durée" && !duree ? "" : ` : ${d}`}</span></label>`).join("")}
       <button type="button" class="btn btn-accent btn-block" id="lcVerOk" disabled>${ic("print")} J’ai tout vérifié : imprimer</button>
       <button type="button" class="btn btn-text btn-block" id="lcVerNon">Revoir ma fiche</button></div>`;
     document.body.appendChild(bg);
@@ -514,7 +516,7 @@ function renderLecon(id, lid) {
   $("#lcImprimer").onclick = (e) => {
     if (!fiche().aReviser) return;
     e.preventDefault();
-    lcVerifier().then((ok) => { if (!ok) return; save((y) => { y.aReviser = false; }); location.hash = `#/classe/${id}/lecon/${lid}/fiche`; });
+    lcVerifier(fiche()).then((ok) => { if (!ok) return; save((y) => { y.aReviser = false; }); location.hash = `#/classe/${id}/lecon/${lid}/fiche`; });
   };
   lcRevoirMaj = revoir;
   $("#delLecon").onclick = () => {

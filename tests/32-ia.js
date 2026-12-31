@@ -176,7 +176,7 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     ok(/Leçon : Le paludisme/.test(texteEnvoi) && /Demande écrite de l'enseignant/.test(texteEnvoi) && /sciences sur le paludisme/.test(texteEnvoi), "demande écrite : envoyée à l'IA avec la leçon");
     ok(/relisez-la avant d’imprimer/.test(await p.textContent("#lcRevoir")) && /intitulé exact de la leçon/.test(await p.textContent("#lcRevoir")), "fiche remplie par l'IA : liste « relisez avant d'imprimer » en haut");
     await p.click("#lcImprimer"); await p.waitForSelector("#lcVerOk");
-    ok(await p.isDisabled("#lcVerOk") && (await p.$$("[data-coche]")).length === 4 && !p.url().endsWith("/fiche"), "Fiche à imprimer : d'abord 4 parties à cocher, bouton grisé");
+    ok(await p.isDisabled("#lcVerOk") && (await p.$$("[data-coche]")).length === 5 && /La durée/.test(await p.textContent(".sheet")) && !p.url().endsWith("/fiche"), "Fiche à imprimer : d'abord 5 parties à cocher (dont la durée), bouton grisé");
     for (const c of await p.$$("[data-coche]")) await c.check();
     await p.click("#lcVerOk"); await p.waitForSelector("#fiche", { timeout: 10000 }).catch(() => {});
     ok(p.url().endsWith("/fiche") && !/pas encore relue/.test(await p.textContent("#view")), "tout coché : la fiche à imprimer s'ouvre, sans rappel");
