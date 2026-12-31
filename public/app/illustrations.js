@@ -113,11 +113,11 @@ const illForme = (mot) => {
   return { cercle: "rond", ronds: "rond", carr: "carre", etoil: "etoile" }[k] || (ILL_FORMES[k] ? k : "");
 };
 const illSvgForme = (k, c, cl = "ill-forme") => `<svg class="${cl}" viewBox="0 0 20 20" aria-hidden="true">${ILL_FORMES[k](c)}</svg>`;
-ILL.objets = (d) => {
-  const m = d.trim().match(/^(\d{1,2})\s*(.*)$/); if (!m) return "";
+// Une ou plusieurs collections, séparées par « , » ou « ; » (au plus 4) : « 4 ronds, 5 ronds » donne deux lignes à comparer.
+ILL.objets = (d) => d.split(/[,;\n]/).map((x) => x.trim().match(/^(\d{1,2})\s*(.*)$/)).filter(Boolean).slice(0, 4).map((m) => {
   const n = Math.min(+m[1], 20), k = illForme(m[2]) || "rond"; if (!n) return "";
   return `<div class="ill-ligne ill-objets">${Array.from({ length: n }, () => illSvgForme(k, "#F4A621")).join("")}<b class="ill-fr">${n}</b></div>`;
-};
+}).join("");
 ILL.formes = (d) => {
   const l = d.split("|").map((x) => [x.trim(), illForme(x)]).filter((x) => x[1]).slice(0, 6), coul = ["#F4A621", "#6C8FC7", "#C9E3A5", "#E9B48C", "#F4D27A", "#D7B4E8"];
   return l.length ? `<div class="ill-ligne">${l.map(([nom, k], i) => `<span class="ill-g" style="align-items:center;flex-direction:column">${illSvgForme(k, coul[i], "ill-forme ill-grand")}<small style="text-align:center">${illEsc(nom.slice(0, 20))}</small></span>`).join("")}</div>` : "";
