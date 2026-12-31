@@ -132,7 +132,7 @@ const { ok, section, fin } = suite("16-avis");
     ok(await ph.$("#avis img") === null && /onerror/.test(await ph.textContent("#avis blockquote")) && /★★★★☆/.test(await ph.textContent("#avis .avis-etoiles")), "page d'accueil : texte affiché tel quel (aucune balise exécutée), 4 étoiles");
     ok(await ph.evaluate(() => document.getElementById("avis").previousElementSibling.classList.contains("hero")), "bande des avis placée juste sous le haut de la page");
     const bd = await ph.evaluate(() => ({ cartes: document.querySelectorAll("#avisListe .avis-carte").length, cachees: document.querySelectorAll('#avisListe .avis-carte[aria-hidden="true"]').length,
-      anim: getComputedStyle(document.getElementById("avisListe")).animationName, cta: !!document.querySelector("#avis #go3[href='/app/']") }));
+      anim: getComputedStyle(document.getElementById("avisListe")).animationName, cta: !!document.querySelector("#avis #go3[href='/essai']") }));
     const x1 = await ph.evaluate(() => new DOMMatrix(getComputedStyle(document.getElementById("avisListe")).transform).m41); await sleep(700);
     const x2 = await ph.evaluate(() => new DOMMatrix(getComputedStyle(document.getElementById("avisListe")).transform).m41);
     ok(bd.cartes === 2 && bd.cachees === 1 && bd.anim === "avis-defile" && x2 < x1, "la bande défile (copie cachée aux lecteurs d'écran pour la boucle)");
