@@ -73,7 +73,7 @@ const ILL = {
     return `<div class="ill-ligne"><svg class="ill-frac" viewBox="0 0 44 44" aria-hidden="true">${b === 1 ? `<circle cx="${c}" cy="${c}" r="${r}" fill="${a ? "#F4A621" : "#fff"}" stroke="#333" stroke-width=".6"/>` : parts}</svg><b class="ill-fr">${a}/${b}</b></div>`;
   },
   syllabes(d) {
-    const l = d.split(/[;\n]/).map((x) => x.match(/^\s*([^+=]{1,12})\+([^+=]{1,12})=([^+=]{1,20})\s*$/)).filter(Boolean).slice(0, 4);
+    const l = d.split(/[;\n]/).map((x) => x.match(/^\s*([^+=]{1,12})\+([^+=]{1,12})=([^+=]{1,20})\s*$/)).filter(Boolean).slice(0, 6); // 6 : une consonne avec les voyelles a, o, i, u, é, e (lecture du CP)
     return l.map((m) => `<div class="ill-ligne">${illBox(m[1].trim())}<span class="ill-sig">–</span>${illBox(m[2].trim())}<span class="ill-sig">→</span>${illBox(m[3].trim(), "font-weight:700")}</div>`).join("");
   },
   etiquettes(d) {

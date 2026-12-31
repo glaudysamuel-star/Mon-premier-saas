@@ -524,7 +524,7 @@ function lcFicheCp(d, f, { t, l, habs, der, sem, niv }) {
       ${theme ? `<tr><th>Documentation</th><td colspan="4">${t(f.documentation)}</td></tr>` : ""}</table>
     <h2 class="lc-h">TABLEAU DES HABILETÉS ET DES CONTENUS</h2>
     <table class="lc-t"><colgroup><col style="width:22%"><col></colgroup><thead><tr><th>Habiletés</th><th>Contenus</th></tr></thead><tbody>${habs}</tbody></table>
-    <p class="lc-sit"><b>Situation d’apprentissage :</b> ${t(f.situation)}</p>
+    ${(f.situation || "").trim() ? `<p class="lc-sit"><b>Situation d’apprentissage :</b> ${t(f.situation)}</p>` : ""}
     <h2 class="lc-h">DÉROULEMENT</h2>
     <table class="lc-t lc-der-t lc-cp">${avecMod ? `<colgroup><col style="width:12%"><col style="width:11%"><col style="width:34%"><col style="width:9%"><col style="width:34%"></colgroup>
       <thead><tr><th colspan="2">PHASES DIDACTIQUES / ÉTAPES</th><th>ACTIVITÉS DE L’ENSEIGNANT(E)</th><th>STRAT. PÉD.</th><th>ACTIVITÉS DES APPRENANT(E)S</th></tr></thead>`
