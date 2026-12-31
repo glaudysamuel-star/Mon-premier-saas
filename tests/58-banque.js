@@ -78,6 +78,8 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     ok(/Dans mes fiches/.test(await p.textContent(".bq-ligne")), "fiche déjà ajoutée : marquée « Dans mes fiches »");
     await p.goto(`${B}/app/#/classe/${id}/banque/01/imprimer`); await p.waitForSelector(".bq-page");
     ok((await p.$$(".bq-page")).length === 1 && /EPP Les Flamboyants/.test(await p.textContent("#fiche")) && /Divo 3/.test(await p.textContent("#fiche")), "impression du mois : une fiche par page, avec l'en-tête du maître");
+    const txA = await p.textContent("#fiche");
+    ok(/ACTIVITÉS - MAÎTRE/.test(txA) && /I- PRÉSENTATION/.test(txA) && /TABLEAU DES HABILETÉS ET CONTENUS/.test(txA) && /N° fiche/.test(txA) && /Séance 1\/2/.test(txA), "fiche APC : modèle « Fiche APC recadrée » (étapes I-, II-, III-, séance 1/2)");
     await p.goto(`${B}/app/#/classe/${id}/banque/12`); await p.waitForSelector(".card.empty");
     ok(/Pas encore de fiches/.test(await p.textContent("main")), "décembre sans fiche publiée : message clair");
     sql(`UPDATE users SET lecons_jusqua = NULL WHERE id = 'dev:2'`);

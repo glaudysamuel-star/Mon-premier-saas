@@ -128,12 +128,14 @@ export async function routesBanque(ctx) {
       await env.DB.prepare(`INSERT OR IGNORE INTO banque_essai (user_id, discipline, banque_id, cree_le) VALUES (?, ?, ?, ?)`).bind(user.id, x.discipline, x.id, Date.now()).run();
       const pris = (await env.DB.prepare(`SELECT banque_id FROM banque_essai WHERE user_id = ? AND discipline = ?`).bind(user.id, x.discipline).first())?.banque_id;
       if (pris !== x.id) return json({ error: "Pendant l'essai, une fiche toute prête par matière : vous avez déjà pris celle de cette matière. Les autres font partie de la formule « Fiches de leçon + IA ».", droit: false, essai: true }, 403);
-      return json({ fiches: [{ ...ligneVue(x), fiche: JSON.parse(x.fiche) }] });
+      const n = (await env.DB.prepare(`SELECT n FROM banque_seances WHERE niveau = ? AND discipline = ?`).bind(niveau, x.discipline).first())?.n;
+      return json({ fiches: [{ ...ligneVue(x), total: n ?? nbDefaut(niveau, x.discipline), fiche: JSON.parse(x.fiche) }] });
     }
     const r = ids.length
       ? await env.DB.prepare(`SELECT * FROM banque_fiches WHERE niveau = ? AND statut = 'publiee' AND id IN (${ids.map(() => "?").join(",")})`).bind(niveau, ...ids).all()
       : await env.DB.prepare(`SELECT * FROM banque_fiches WHERE niveau = ? AND statut = 'publiee' AND semaine BETWEEN ? AND ? ORDER BY semaine, discipline, volet, seance`).bind(niveau, de, a).all();
-    return json({ fiches: (r.results || []).filter((x) => !horsPlan(x)).map((x) => ({ ...ligneVue(x), fiche: JSON.parse(x.fiche) })) });
+    const reg = Object.fromEntries(((await env.DB.prepare(`SELECT discipline, n FROM banque_seances WHERE niveau = ?`).bind(niveau).all()).results || []).map((x) => [x.discipline, x.n]));
+    return json({ fiches: (r.results || []).filter((x) => !horsPlan(x)).map((x) => ({ ...ligneVue(x), total: reg[x.discipline] ?? nbDefaut(niveau, x.discipline), fiche: JSON.parse(x.fiche) })) });
   }
 
   // ---------- Admin : régler, produire, relire, publier ----------

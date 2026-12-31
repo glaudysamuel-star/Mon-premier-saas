@@ -64,6 +64,8 @@ function bqVersFiche(d, x) {
     id: uid(), creeLe: Date.now(), modele: pn ? "pnapas" : "apc", discipline: x.discipline, ...(x.volet ? { volet: x.volet } : {}), banque: x.id,
     // CE2 : en-tête du modèle des fiches pratiques (thème, séquence, séance, fiche N°), donné par le serveur
     ...(x.ce2 ? { ce2: x.ce2 } : {}),
+    // Fiche APC : modèle « Fiche APC recadrée » des fiches du CM1 envoyées par le propriétaire (31/12/2026) ; séance n sur N
+    ...(!pn ? { apcBq: { seance: x.seance, total: Number(x.total) || 0 }, support: "" } : {}),
     // Date et semaine laissées vides (demande du propriétaire, 31/12/2026) : beaucoup d'enseignants sont en retard sur la
     // progression ; ils les écrivent au stylo après impression. Compétence et thème viennent de la banque (pas de recherche par semaine).
     date: "", semaine: null, semaineAuto: false, lecon: x.lecon, leconAuto: false,
@@ -224,9 +226,59 @@ if (!document.getElementById("bqCe2Style")) document.head.insertAdjacentHTML("be
 .c2-der thead th { background:var(--c2); color:#fff; font-size:8.5pt; text-align:center; vertical-align:middle }
 .c2-der .c2-band td { background:var(--c2c); color:var(--c2); font-weight:700; text-transform:uppercase }
 .c2-der td.c2-ph { font-weight:700 } .c2-der td.c2-st, .c2-der td.c2-mo { text-align:center; font-weight:700 }
+.c2.ca { --c2:#C00000; --c2c:#eef3e6 }
+.ca-ident th, .ca-ident td { font-size:9pt; padding:.8mm 1.5mm } .ca-ident th { background:#f2f2f2; width:14% }
+.ca-titre { border:1.5pt solid #000; box-shadow:1.5mm 1.5mm 0 #999; width:70%; margin:1mm auto 3mm; text-align:center; font-weight:700; font-size:14pt; padding:1.5mm; letter-spacing:.5pt }
+.c2.ca .c2-info th { background:transparent; color:#000; text-decoration:underline; text-transform:uppercase; font-size:9pt }
+.c2.ca .c2-h { text-align:center; border:0; background:var(--c2c); text-decoration:underline; padding:.8mm }
+.ca-hab thead th { text-align:center; background:#f2f2f2 } .ca-hab td.ca-h { text-align:center }
+.ca-sit { margin:0 0 2mm; line-height:1.45 }
+.c2.ca .c2-der thead th { background:#eef3e6; color:#000 }
+.ca-ph { text-align:center } .ca-part { display:block; color:#C00000; text-decoration:underline; margin-bottom:1mm } .ca-et { display:block; margin:.5mm 0 }
 .c2-pied { display:flex; justify-content:space-between; font-size:8pt; color:#555; border-top:.75pt solid var(--c2); padding-top:1mm; margin-top:2mm }
 </style>`);
 
+// Fiches APC de la banque : forme des « fiches APC recadrées » du CM1 (titre encadré, Compétence / Thème / Leçon / Séance n/N /
+// Support / Matériel / Documentation | Cours / Durée / Semaine / Date / N° fiche, tableau des habiletés et contenus, situation
+// d'apprentissage, déroulement ÉTAPES | ACTIVITÉS - MAÎTRE | S.P | ACTIVITÉS-ÉLÈVES en I- Présentation, II- Développement,
+// III- Évaluation avec étapes numérotées). Identité du maître gardée en haut (règle du 23/12/2026). Seule la forme est reprise.
+function bqFicheApc(d, f) {
+  const niv = niveauClasse(d), a = f.apcBq, t = (x) => esc(x || "").replace(/\n/g, "<br>");
+  const idt = identiteFiche(d), u = state.user || {};
+  const nomEns = (typeof nomFichesActuel === "function" && nomFichesActuel()) || d.enseignant || u.name || "";
+  const hab = f.habiletes.filter((x) => (x.h || "").trim() || (x.c || "").trim());
+  const lignes = f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
+  const PARTIES = [["présentation", "I- PRÉSENTATION"], ["développement", "II- DÉVELOPPEMENT"], ["évaluation", "III- ÉVALUATION"]];
+  let corps = "", cour = "", num = 0, avant = null;
+  for (const x of lignes) {
+    const p = (x.phase || "").split(/\s+[–-]\s+/), pa = PARTIES.find(([q]) => p[0].trim().toLowerCase() === q);
+    const et = pa ? p.slice(1).join(" – ") : x.phase || "";
+    let cell = "";
+    if (pa && pa[0] !== cour) { cour = pa[0]; num = 0; avant = null; cell = `<b class="ca-part">${pa[1]}</b>`; }
+    if (et && et !== avant) { num++; cell += `<span class="ca-et">${num}- ${t(et)}</span>`; }
+    avant = et;
+    corps += `<tr><td class="ca-ph">${cell}</td><td>${t(x.ens)}</td><td class="c2-st">${t(x.strat)}</td><td>${t(x.elev)}${typeof lcIllus === "function" ? lcIllus(x.ill) : ""}</td></tr>`;
+  }
+  const sea = a.total > 1 ? `Séance ${a.seance}/${a.total}` : "Séance";
+  const g = [["Compétence", t(lcCompetence(d, f))], ["Thème", t(lcTheme(d, f))], ["Leçon", t(lcLecon(d, f))], [sea, ""], ["Support", t(f.support)],
+    ["Matériel", t(lcMateriel(f))], ["Documentation", t(f.documentation)]];
+  const dr = [["Cours", esc(niv)], ["Durée", t(f.duree)], ["Semaine", ""], ["Date", ""], ["N° fiche", ""]];
+  const info = g.map((x, k) => `<tr><th>${x[0]}</th><td>${x[1]}</td>${dr[k] ? `<th>${dr[k][0]}</th><td>${dr[k][1]}</td>` : "<th></th><td></td>"}</tr>`).join("");
+  return `<div class="c2 ca">
+    <table class="ca-ident"><tr><th>DRENA</th><td>${esc(idt.drena)}</td><th>IEPP</th><td>${esc(idt.iepp)}</td></tr>
+      <tr><th>École</th><td>${esc(idt.ecole)}</td><th>Enseignant(e)</th><td>${esc(nomEns)}</td></tr>
+      <tr><th>Secteur</th><td>${esc(idt.secteur)}</td><th>Classe</th><td>${esc(d.classe || niv || "")}</td></tr></table>
+    <div class="ca-titre">${esc(lcNomDisc(niv, f.discipline).toUpperCase())} ${esc(niv)}</div>
+    <table class="c2-info"><colgroup><col style="width:17%"><col style="width:53%"><col style="width:13%"><col style="width:17%"></colgroup>${info}</table>
+    <div class="c2-h">TABLEAU DES HABILETÉS ET CONTENUS</div>
+    <table class="ca-hab"><colgroup><col style="width:22%"><col></colgroup><thead><tr><th>HABILETÉS</th><th>CONTENUS</th></tr></thead>
+      <tbody>${(hab.length ? hab : [{}, {}, {}]).map((x) => `<tr><td class="ca-h">${t(x.h)}</td><td>${t(x.c)}</td></tr>`).join("")}</tbody></table>
+    <div class="c2-h">SITUATION D'APPRENTISSAGE</div><p class="ca-sit">${t(f.situation)}</p>
+    <div class="c2-h">DÉROULEMENT</div>
+    <table class="c2-der"><colgroup><col style="width:18%"><col style="width:37%"><col style="width:7%"><col style="width:38%"></colgroup>
+      <thead><tr><th>ÉTAPES</th><th>ACTIVITÉS - MAÎTRE</th><th>S.P</th><th>ACTIVITÉS-ÉLÈVES</th></tr></thead><tbody>${corps}</tbody></table>
+    <div class="c2-pied"><span>FICHE APC – ${esc(lcNomDisc(niv, f.discipline))} ${esc(niv)}</span><span>${esc(idt.ecole)}</span></div></div>`;
+}
 const BQ_C2_DISC = { lecture: "Lecture", eo: "Expression orale", poesie: "Poésie", ecriture: "Écriture", et2: "Exploitation de texte", et1: "Dictée préparée" };
 function bqFicheCe2(d, f) {
   const e = f.ce2, m = !!e.maths, t = (x) => esc(x || "").replace(/\n/g, "<br>");

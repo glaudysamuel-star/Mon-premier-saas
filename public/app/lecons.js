@@ -619,6 +619,8 @@ function lcTete(l, { gauche, droite, plein = [], cols, gris = false }) {
 function ficheLecon(d, f) {
   // Fiche pratique du CE2 venue de la banque : modèle des fiches pratiques du CE2 (public/app/banque.js)
   if (f.ce2 && f.ce2.titre && typeof bqFicheCe2 === "function") return bqFicheCe2(d, f);
+  // Fiche APC venue de la banque : modèle « Fiche APC recadrée » (public/app/banque.js)
+  if (f.apcBq && f.modele !== "pnapas" && typeof bqFicheApc === "function") return bqFicheApc(d, f);
   const niv = niveauClasse(d), s = lcSemaine(d, f);
   const t = (x) => esc(x || "").replace(/\n/g, "<br>");
   const hab = f.habiletes.filter((x) => (x.h || "").trim() || (x.c || "").trim());
