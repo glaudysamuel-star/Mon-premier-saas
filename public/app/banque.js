@@ -5,6 +5,7 @@
 // Chargé après lecons.js : il ajoute une carte à la liste des fiches et ses propres écrans (#/classe/<id>/banque…).
 "use strict";
 
+const BQ_NIVEAUX_APP = ["CM1", "CE2"]; // classes où la banque est ouverte (le serveur décide du contenu)
 const BQ_MOIS_APP = [["12", "Décembre", 11, 13], ["01", "Janvier", 14, 17], ["02", "Février", 18, 20]];
 const BQ_ORDRE = ["poesie", "lecture", "eo", "ee", "et1", "et2", "maths", "sciences", "hg", "edhc", "aec", "eps"];
 let bqListe = null; // { niveau, droit, fiches } gardé le temps de la visite
@@ -36,22 +37,26 @@ function bqVersFiche(d, x) {
   const idt = identiteFiche(d), f = x.fiche || {};
   const loc = idt.secteur || idt.iepp || "";
   const perso = (t) => bqLocalite(String(t || "").replace(/\[(?:É|E)COLE\]/gi, idt.ecole || "notre école"), loc);
+  const pn = x.modele === "pnapas", niv = niveauClasse(d);
+  // Fiche pratique PNAPAS (français et maths du CP et du CE) : thème, séquence (la leçon), support et fiche N° ; pas de compétence
+  const enTete = pn ? { theme: f.theme || "", support: "", ficheNo: String(x.seance), ...(lcCp(niv) ? { competence: f.competence || "", competenceAuto: !f.competence, themeAuto: !f.theme } : {}) }
+    : { competence: f.competence || "", competenceAuto: !f.competence, theme: f.theme || "", themeAuto: !f.theme };
   return {
-    id: uid(), creeLe: Date.now(), modele: "apc", discipline: x.discipline, ...(x.volet ? { volet: x.volet } : {}), banque: x.id,
+    id: uid(), creeLe: Date.now(), modele: pn ? "pnapas" : "apc", discipline: x.discipline, ...(x.volet ? { volet: x.volet } : {}), banque: x.id,
     date: lcAujourdhui(), semaine: x.semaine, semaineAuto: false, lecon: x.lecon, leconAuto: false,
     seance: `${x.lecon} (${x.seance})`, seanceAuto: false, materiel: "", materielAuto: true, documentation: LC_DOC_DEF, duree: x.duree || "",
-    competence: f.competence || "", competenceAuto: !f.competence, theme: f.theme || "", themeAuto: !f.theme,
+    ...enTete,
     habiletes: (f.habiletes || []).map((h) => ({ h: h.h || "", c: perso(h.c) })), situation: perso(f.situation),
     deroulement: (f.deroulement || []).map((e) => ({ ...e, ens: perso(e.ens), elev: perso(e.elev) })),
   };
 }
 
-// Carte ajoutée en haut de « Fiches de leçon APC »
+// Carte ajoutée en haut de « Fiches de leçon APC » et, au CP et au CE, de « Fiches pratiques PNAPAS »
 const bqRenderLecons0 = renderLecons;
 renderLecons = function (id, modele = "apc") {
   bqRenderLecons0(id, modele);
   const c = state.store.classes[id];
-  if (modele !== "apc" || !c || c.deleted || niveauClasse(c.data) !== "CM1" || !$("#newLecon")) return;
+  if (!c || c.deleted || !BQ_NIVEAUX_APP.includes(niveauClasse(c.data)) || !$("#newLecon") || !$(".page-head")) return;
   $(".page-head").insertAdjacentHTML("afterend", `<a class="card class-card bq-carte" href="#/classe/${id}/banque">
     <span class="badge orange">${ic("check")}</span><span class="grow"><h2>Fiches toutes prêtes</h2>
     <span class="muted">Décembre, janvier, février : toutes les disciplines, séance par séance, avec votre en-tête.</span></span>${ic("chev", "ic chev")}</a>`);
@@ -67,14 +72,14 @@ async function renderBanque(id, mois) {
   const c = state.store.classes[id];
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data, niv = niveauClasse(d), m = BQ_MOIS_APP.find((x) => x[0] === mois) || BQ_MOIS_APP[1];
-  const head = mois ? `<a href="#/classe/${id}/banque" class="btn btn-text back">${ic("back")} Fiches toutes prêtes</a>` : `<a href="#/classe/${id}/lecons" class="btn btn-text back">${ic("back")} Fiches de leçon APC</a>
+  const head = mois ? `<a href="#/classe/${id}/banque" class="btn btn-text back">${ic("back")} Fiches toutes prêtes</a>` : `<a href="#/classe/${id}" class="btn btn-text back">${ic("back")} ${esc(d.classe || "Ma classe")}</a>
     <div class="page-head"><div><h1>Fiches toutes prêtes</h1><p class="muted">${esc(niv)} · une fiche par séance, avec votre en-tête.</p></div></div>`;
   setView(head + `<div class="spinner" aria-label="Chargement"></div>`);
   let r;
   try { r = await bqCharger(niv); }
   catch { setView(head + `<div class="alert alert-error">Les fiches n’ont pas pu être chargées. Vérifiez votre connexion.</div><button class="btn btn-accent" id="bqRe" style="margin-top:12px">Réessayer</button>`); $("#bqRe").onclick = () => { bqListe = null; renderBanque(id, mois); }; return; }
   if (!location.hash.startsWith(`#/classe/${id}/banque`)) return;
-  if (!r.niveaux.includes(niv)) { setView(head + `<div class="card"><p>Les fiches toutes prêtes arrivent d’abord pour le CM1. Les autres classes suivront.</p></div>`); return; }
+  if (!r.niveaux.includes(niv)) { setView(head + `<div class="card"><p>Les fiches toutes prêtes arrivent d’abord pour le CM1 et le CE2. Les autres classes suivront.</p></div>`); return; }
   if (!r.droit) { setView(head + bqRefus(id)); return; }
   // Écran principal (demande du propriétaire, 31/12/2026) : un bouton « Télécharger » par mois, rien d'autre à choisir
   if (!mois) {

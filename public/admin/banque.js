@@ -3,11 +3,11 @@
 // impriment tout un mois (src/banque.js). Utilise les outils communs de admin.js ($, esc, api, toast, main) et, pour les leçons
 // de chaque semaine, la progression officielle et le programme de l'application (/app/progressions.js, /app/programme.js).
 const BQ_DISC = [["poesie", "Poésie"], ["lecture", "Lecture"], ["eo", "Expression orale"], ["ee", "Expression écrite"], ["et1", "Exploitation de texte 1"],
-  ["et2", "Exploitation de texte 2"], ["maths", "Mathématiques"], ["sciences", "Sciences"], ["hg", "Histoire-géographie"], ["edhc", "EDHC"], ["aec", "AEC"], ["eps", "EPS"]];
+  ["et2", "Exploitation de texte 2"], ["ecriture", "Écriture"], ["maths", "Mathématiques"], ["sciences", "Sciences"], ["hg", "Histoire-géographie"], ["edhc", "EDHC"], ["aec", "AEC"], ["eps", "EPS"]];
 const BQ_VOLETS = { et1: ["vocabulaire", "orthographe"], et2: ["grammaire", "conjugaison"] };
 const BQ_NOM_VOLET = { vocabulaire: "Vocabulaire", orthographe: "Orthographe", grammaire: "Grammaire", conjugaison: "Conjugaison" };
 const BQ_MOIS = [[11, 13, "Décembre"], [14, 17, "Janvier"], [18, 20, "Février"]];
-let bqStop = false;
+let bqStop = false, bqNiv = "CM1";
 if (!document.getElementById("bqStyle")) document.head.insertAdjacentHTML("beforeend", `<style id="bqStyle">
 .bq-st { display:inline-block; padding:2px 10px; border-radius:20px; font-size:13px; font-weight:700; background:#eef0f6; color:#4b5563 }
 .bq-ok { background:#dcfce7; color:#166534 } .bq-relire { background:#fef3c7; color:#92400e }
@@ -52,18 +52,20 @@ const bqCle = (x) => `${x.discipline}|${x.volet}|${x.semaine}|${x.seance}`;
 const bqNom = (x) => (BQ_DISC.find(([k]) => k === x.discipline) || [, x.discipline])[1] + (x.volet ? " – " + BQ_NOM_VOLET[x.volet] : "");
 
 async function vueBanque() {
-  const r = await api(`/api/admin/banque?niveau=CM1`);
+  const r = await api(`/api/admin/banque?niveau=${encodeURIComponent(bqNiv)}`);
   const niv = r.niveau, faites = new Map(r.fiches.map((f) => [bqCle(f), f]));
   const plan = bqPlan(niv, r.semaines, r.seances);
   const nb = { prevues: plan.length, produites: plan.filter((x) => faites.has(bqCle(x))).length, publiees: plan.filter((x) => faites.get(bqCle(x))?.statut === "publiee").length };
   const etat = (f) => !f ? `<span class="bq-st">À produire</span>` : f.statut === "publiee" ? `<span class="bq-st bq-ok">Publiée</span>` : `<span class="bq-st bq-relire">À relire</span>`;
   main.innerHTML = `<h1>Banque de fiches — ${esc(niv)}</h1>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${r.niveaux.map((n) => `<button class="btn btn-sm ${n === niv ? "btn-accent" : "btn-ghost"}" data-niv="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+    ${/^C[PE]/.test(niv) ? `<p class="small muted" style="margin-bottom:8px">Au ${esc(niv)}, le français et les mathématiques sont des fiches pratiques PNAPAS ; les autres disciplines, des fiches de leçon APC.</p>` : ""}
     <p class="muted" style="margin-bottom:16px">Fiches toutes prêtes, une par séance, semaines ${r.semaines[0]} à ${r.semaines[1]} (décembre à février). L'IA les produit une seule fois ;
       vous les relisez et les publiez. Les maîtres qui ont droit à l'aide par l'IA (formule « Fiches de leçon + IA ») les ajoutent à leur classe ou impriment tout le mois,
       avec leur en-tête ; dans la situation, [ÉCOLE] et [LOCALITÉ] deviennent leur école et leur secteur.</p>
     <div class="card" style="margin-bottom:16px"><h2>Séances par semaine</h2>
       <p class="small muted">Combien de fiches pour chaque leçon de la semaine, d'après l'emploi du temps officiel du ${esc(niv)} 2026-2027 (durée de chaque séance entre parenthèses). Les séances de remédiation, renforcement, évaluation et récupération n'ont pas de fiche à part. 0 = pas de fiche pour cette discipline.</p>
-      <div class="bq-seances">${BQ_DISC.map(([k, l]) => `<label class="field"><span>${esc(l)}${(r.durees[k] || []).length ? ` <span class="small muted">(${esc(r.durees[k].join(", "))})</span>` : ""}</span><input class="input" type="number" min="0" max="6" data-sea="${k}" value="${r.seances[k] ?? 1}"></label>`).join("")}</div></div>
+      <div class="bq-seances">${BQ_DISC.map(([k, l]) => `<label class="field"><span>${esc(l)}${(r.durees[k] || []).length ? ` <span class="small muted">(${esc(r.durees[k].join(", "))})</span>` : ""}</span><input class="input" type="number" min="0" max="10" data-sea="${k}" value="${r.seances[k] ?? 1}"></label>`).join("")}</div></div>
     <div class="card" style="margin-bottom:16px"><h2>Production</h2>
       <p><b>${nb.prevues}</b> fiches prévues · <b>${nb.produites}</b> produites · <b>${nb.publiees}</b> publiées.
         <span class="small muted">Déjà demandé à l'IA pour la banque : ${r.ia.n} fiche(s), ${Math.round((r.ia.e + r.ia.s) / 1000)} k jetons.</span></p>
@@ -81,6 +83,7 @@ async function vueBanque() {
             <button class="btn btn-ghost btn-sm" data-prod="${esc(bqCle(x))}">${f ? "Refaire" : "Produire"}</button></span></div>`; }).join("")}</details>`;
     }).join("")).join("")}`;
 
+  main.querySelectorAll("[data-niv]").forEach((b) => b.onclick = () => { bqNiv = b.dataset.niv; vueBanque(); });
   main.querySelectorAll("[data-sea]").forEach((el) => el.onchange = async () => {
     try { await api("/api/admin/banque/seances", { method: "PUT", body: JSON.stringify({ niveau: niv, discipline: el.dataset.sea, n: Number(el.value) }) }); toast("Enregistré."); vueBanque(); }
     catch (e) { toast(e.message); }

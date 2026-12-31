@@ -19,8 +19,8 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
 
     section("Admin : réglage et production");
     ok((await appel(S, "/api/admin/banque")).s === 403, "un enseignant n'a pas accès à la banque de l'admin");
-    let r = await appel(A, "/api/admin/banque/seances", "PUT", { niveau: "CM1", discipline: "lecture", n: 9 });
-    ok(r.s === 400, "nombre de séances hors de 0 à 6 : refusé");
+    let r = await appel(A, "/api/admin/banque/seances", "PUT", { niveau: "CM1", discipline: "lecture", n: 11 });
+    ok(r.s === 400, "nombre de séances hors de 0 à 10 : refusé");
     ok((await appel(A, "/api/admin/banque/seances", "PUT", { niveau: "CM1", discipline: "lecture", n: 2 })).s === 200, "lecture : 2 séances par semaine");
     const prod = (o) => appel(A, "/api/admin/banque/produire", "POST", { niveau: "CM1", discipline: "sciences", semaine: 14, seance: 1, lecon: "Le corps humain", duree: "30 min", ...o });
     r = await appel(A, "/api/admin/banque?niveau=CM1");
@@ -85,6 +85,33 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     await p2.goto(`${B}/app/`); await p2.waitForSelector(`a[href="#/classe/${id}"]`);
     await p2.goto(`${B}/app/#/classe/${id}/banque`); await p2.waitForSelector("a[href='#/abonnement/lecons']");
     ok(true, "sans la formule : la banque propose la formule « Fiches de leçon + IA »");
+
+    section("CE2 : fiches pratiques PNAPAS en français et en maths, fiches APC pour le reste");
+    sql(`UPDATE users SET lecons_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:2'`);
+    r = await appel(A, "/api/admin/banque?niveau=CE2");
+    ok(r.s === 200 && r.j.seances.lecture === 4 && r.j.seances.ecriture === 2 && r.j.durees.eps.join() === "40 min", "CE2 : emploi du temps du CE2 (lecture 4 séances, écriture 2, EPS 40 min)");
+    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CE2", discipline: "et1", volet: "orthographe", semaine: 13, seance: 1, lecon: "Le pluriel des noms en « al »" });
+    ok(r.s === 200, "CE2, orthographe : fiche produite");
+    const idCe = r.j.id;
+    ok(sql(`SELECT duree FROM banque_fiches WHERE id = '${idCe}'`)[0].duree === "25 min", "durée de l'emploi du temps du CE2 (25 min)");
+    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CE2", discipline: "sciences", semaine: 13, seance: 1, lecon: "Les états de l'eau" });
+    ok(r.s === 200, "CE2, sciences : fiche produite");
+    await appel(A, `/api/admin/banque/${idCe}`, "PUT", { statut: "publiee" });
+    r = await appel(S, "/api/banque?niveau=CE2");
+    ok(r.j.fiches.length === 1 && r.j.fiches[0].modele === "pnapas", "maître de CE2 : la fiche d'orthographe est une fiche pratique PNAPAS");
+    const idCe2 = "bqCe" + Date.now().toString(36);
+    await appel(S, `/api/classes/${idCe2}`, "PUT", { data: { ecole: "EPP Les Flamboyants", annee: "2026-2027", eleves: [], classe: "CE2 A", niveau: "CE2" }, updatedAt: Date.now() });
+    const p3 = await page(nav, "telephone", S);
+    await p3.goto(`${B}/app/`); await p3.waitForSelector(`a[href="#/classe/${idCe2}"]`);
+    await p3.goto(`${B}/app/#/classe/${idCe2}/pnapas`); await p3.waitForSelector(".bq-carte");
+    ok(true, "CE2 : carte « Fiches toutes prêtes » dans les fiches pratiques PNAPAS");
+    await p3.goto(`${B}/app/#/classe/${idCe2}/lecons`); await p3.waitForSelector(".bq-carte");
+    ok(true, "CE2 : carte aussi dans les fiches de leçon APC");
+    await p3.goto(`${B}/app/#/classe/${idCe2}/banque/12`); await p3.click("[data-bqadd]"); await p3.waitForURL(/\/lecon\//); await p3.waitForTimeout(2500);
+    const fc = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === idCe2)?.data?.lecons?.[0];
+    ok(fc && fc.modele === "pnapas" && fc.volet === "orthographe" && fc.ficheNo === "1" && fc.duree === "25 min", "fiche ajoutée : fiche pratique PNAPAS d'orthographe, fiche N° 1, 25 min");
+    await p3.goto(`${B}/app/#/classe/${idCe2}/banque/12/imprimer`); await p3.waitForSelector(".bq-page");
+    ok(/FICHE PRATIQUE PNAPAS/.test(await p3.textContent("#fiche")), "impression du mois : modèle PNAPAS");
   } catch (e) { ok(false, "erreur : " + e.message); }
   finally { await nav.close(); fin(); }
 })();

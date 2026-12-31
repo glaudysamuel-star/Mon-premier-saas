@@ -10,11 +10,14 @@
 import { lireDemande, genererLecon, ErreurIA } from "./ia.js";
 import { lireReglages, lireSecret } from "./secrets.js";
 
-export const BANQUE_NIVEAUX = ["CM1"];
+export const BANQUE_NIVEAUX = ["CM1", "CE2"];
+// Modèle de la fiche : au CP et au CE, français et maths en fiche pratique PNAPAS ; le reste (et tout le CM) en fiche de leçon APC
+const PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths"];
+export const modeleDe = (niv, k) => (/^C[PE][12]$/.test(niv) && PNAPAS.includes(k) ? "pnapas" : "apc");
 export const BANQUE_SEMAINES = [11, 20];
 const DISC = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths", "sciences", "hg", "edhc", "aec", "eps"];
 const VOLETS = { et1: ["vocabulaire", "orthographe"], et2: ["grammaire", "conjugaison"] };
-const SEANCES_MAX = 6;
+const SEANCES_MAX = 10;
 // Emplois du temps officiels 2026-2027 (DPFC, « Emploi du temps de l'enseignement primaire du CP1 au CM2 », PDF envoyé par le
 // propriétaire le 31/12/2026) : durée de chaque séance de la semaine, dans l'ordre (lundi, mardi, jeudi, vendredi).
 // Pas de fiche à part pour les séances de remédiation, renforcement, évaluation, récupération, soutien, dictée, lecture
@@ -75,7 +78,7 @@ async function droitBanque(ctx, user) {
   return !!(await ctx.etatIA(ctx.env, user)).abonne;
 }
 
-const ligneVue = (r) => ({ id: r.id, niveau: r.niveau, discipline: r.discipline, volet: r.volet, semaine: r.semaine, seance: r.seance, lecon: r.lecon, duree: r.duree, statut: r.statut, maj: r.maj });
+const ligneVue = (r) => ({ id: r.id, niveau: r.niveau, modele: modeleDe(r.niveau, r.discipline), discipline: r.discipline, volet: r.volet, semaine: r.semaine, seance: r.seance, lecon: r.lecon, duree: r.duree, statut: r.statut, maj: r.maj });
 
 export async function routesBanque(ctx) {
   const { req, env, user, path, method, json, journal } = ctx;
@@ -135,7 +138,7 @@ export async function routesBanque(ctx) {
       .bind(b.niveau, b.discipline, volet, semaine, seance).first();
     if (deja && deja.statut === "publiee" && !b.refaire) return json({ error: "Cette fiche est déjà publiée." }, 409);
     const lecon = ligne(b.lecon, 200), duree = ligne(b.duree, 30) || dureeDefaut(b.niveau, b.discipline, seance);
-    const { erreur, demande } = lireDemande({ niveau: b.niveau, modele: "apc", discipline: b.discipline, volet, lecon, semaine,
+    const { erreur, demande } = lireDemande({ niveau: b.niveau, modele: modeleDe(b.niveau, b.discipline), discipline: b.discipline, volet, lecon, semaine,
       competence: b.competence, theme: b.theme, precedente: b.precedente, seance: `${lecon} (${seance})`, duree, consigne: CONSIGNE(seance, total) });
     if (erreur) return json({ error: erreur }, 400);
     const cle = await lireSecret(env, await lireReglages(env), "ia.anthropic.cle");
