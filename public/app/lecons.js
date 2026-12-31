@@ -21,6 +21,10 @@ const LC_NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"]; // modèle APC : 
 // Fiche pratique PNAPAS (structure des documents de formation PNAPAS du propriétaire, 23/12/2026) : en-tête Thème, Classe,
 // Séquence, Semaine, Séance, Durée, Support, Date, Matériel, Fiche N°, Documents ; puis Contenus et Déroulement.
 // L'écriture a sa propre fiche pratique au CE (au CP, elle fait partie de la lecture-écriture).
+// Lecture PNAPAS : séance 1 à 4 de la séquence, affichée « Séance 1/4 » dans l'en-tête (demande du propriétaire, 31/12/2026) ;
+// noms proposés d'après les séances types d'un texte (modifiables)
+const LC_SEA_LEC = ["Lecture-prononciation", "Fluidité 1", "Fluidité 2", "Lecture-compréhension"];
+const lcSeaLec = (f) => (f.discipline === "lecture" && f.seanceNo ? `Séance ${f.seanceNo}/4${f.seanceNom ? " : " + f.seanceNom : ""}` : "");
 const LC_PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths"];
 const lcCpCe = (niv) => /^C[PE][12]$/.test(niv || "");
 const lcPnapas = (niv, k) => lcCpCe(niv) && LC_PNAPAS.includes(k);
@@ -44,7 +48,7 @@ const lcMatieres = (niv) => {
 const lcMatieresDe = (niv, m) => (m === "pnapas" ? (lcCpCe(niv) ? lcMatieres(niv).filter(([k]) => LC_PNAPAS.includes(k)) : []) : lcHg(rpMatieres(niv)));
 const LC_MAX = 120; // fiches par classe (le document de la classe reste léger)
 const LC_HAB_MAX = 8, LC_DER_MAX = 15;
-const LC_LIM = { competence: 300, theme: 120, support: 200, ficheNo: 10, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
+const LC_LIM = { competence: 300, theme: 120, seanceNom: 120, support: 200, ficheNo: 10, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
 const LC_DOC_DEF = "Guide pédagogique";
 const LC_PHASES = ["Présentation", "Développement", "Évaluation"];
 // EPS (APC) : étapes de la fiche d'EPS envoyée par un enseignant (CE2, 29/12/2026) : Présentation (prise en main, exploitation
@@ -228,6 +232,7 @@ function renderLecon(id, lid) {
       </div>
       <label class="field"><span>${pn ? "Séquence" : "Leçon"}</span><textarea class="input short" rows="2" id="lcLecon" maxlength="${LC_LIM.lecon}"></textarea></label>
       <p class="small lc-aide" id="lcAide"></p>
+      ${pn ? `<div class="grid2" id="lcSeaLec"><label class="field"><span>Séance</span><select class="input" id="lcSeaNo"><option value="">Choisir</option>${[1, 2, 3, 4].map((n) => `<option value="${n}"${String(f.seanceNo) === String(n) ? " selected" : ""}>${n}/4</option>`).join("")}</select></label>${champ("seanceNom", "Nom de la séance", "Ex. Lecture-prononciation")}</div>` : ""}
       <label class="field"${pn ? " hidden" : ""}><span>Séance</span><input class="input" id="lcSeance" maxlength="${LC_LIM.seance}" placeholder="Ex. Identification des parties du corps humain (1)"></label>
       <p class="small lc-aide" id="lcSeanceAide"${pn ? " hidden" : ""}></p>
       ${pn ? champ("support", "Support", "Ex. Texte du livre de français, bande dessinée") : ""}
@@ -256,6 +261,7 @@ function renderLecon(id, lid) {
     $("#lcTitre").textContent = l || "Nouvelle fiche";
     $("#lcSitT").textContent = lcSitLabel(pn, x.discipline);
     $("#lcVoletC").hidden = !LC_VOLETS[x.discipline];
+    if ($("#lcSeaLec")) $("#lcSeaLec").hidden = x.discipline !== "lecture";
     $("#lcVoletB").textContent = lcNomVolet(x) || "Choisir";
     $("#lcSous").textContent = [lcMinus(lcNomDisc(niv, x.discipline)) + (lcVolet(x) ? " – " + lcMinus(lcNomVolet(x)) : ""), x.date ? dateCourte(x.date) : "", s ? `semaine ${s}` : ""].filter(Boolean).join(" · ");
     const aide = $("#lcAide");
@@ -316,6 +322,12 @@ function renderLecon(id, lid) {
     save((y) => { if (v.trim() === auto(y)) { y[k + "Auto"] = true; y[k] = ""; } else { y[k + "Auto"] = false; y[k] = v; } });
     majAuto(k);
   });
+  const seaNo = $("#lcSeaNo");
+  if (seaNo) seaNo.onchange = () => {
+    const n = seaNo.value, nom = view.querySelector('[data-k="seanceNom"]');
+    save((x) => { x.seanceNo = n; if (n && (!x.seanceNom || LC_SEA_LEC.includes(x.seanceNom))) x.seanceNom = LC_SEA_LEC[n - 1]; });
+    nom.value = fiche().seanceNom || "";
+  };
   view.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => save((x) => { x[el.dataset.k] = el.value.slice(0, LC_LIM[el.dataset.k]); })));
   $("#lcSit").addEventListener("input", (e) => save((x) => { x.situation = e.target.value.slice(0, LC_LIM.situation); }));
   $("#lcHab").addEventListener("input", (e) => { const el = e.target; if (el.dataset.hab) save((x) => { x.habiletes[+el.dataset.i][el.dataset.hab] = el.value.slice(0, LC_LIM[el.dataset.hab]); }); });
@@ -386,7 +398,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
     const b = $("#lcIABtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
     $("#lcIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
     try {
-      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), competence: lcCompetence(c0().data, x), theme: lcTheme(c0().data, x) || "", support: x.support || "", lecon, seance: modele === "pnapas" ? "" : lcSeance(c0().data, x), materiel: lcMateriel(x),
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), competence: lcCompetence(c0().data, x), theme: lcTheme(c0().data, x) || "", support: x.support || "", lecon, seance: modele === "pnapas" ? lcSeaLec(x) : lcSeance(c0().data, x), materiel: lcMateriel(x),
         documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
       const dc = c0().data, vide = { competence: modele !== "pnapas" && !lcCompetence(dc, x), theme: !lcTheme(dc, x) };
@@ -435,8 +447,10 @@ function ficheLecon(d, f) {
   const tete = pn ? `<table class="lc-head"><colgroup><col style="width:17%"><col style="width:51%"><col style="width:14%"><col style="width:18%"></colgroup>
       <tr>${l("Thème", t(f.theme))}${l("Classe", esc(niv))}</tr>
       <tr>${l("Séquence", t(lcLecon(d, f)))}${l("Semaine", sem)}</tr>
-      <tr>${l("Support", t(f.support))}${l("Durée", t(f.duree))}</tr>
-      <tr>${l("Matériel", t(lcMateriel(f)))}${l("Date", dateFr(f.date))}</tr>
+      ${f.discipline === "lecture" ? `<tr>${l(f.seanceNo ? `Séance ${esc(f.seanceNo)}/4` : "Séance", t(f.seanceNom))}${l("Durée", t(f.duree))}</tr>
+      <tr>${l("Support", t(f.support))}${l("Date", dateFr(f.date))}</tr>
+      <tr><th>Matériel</th><td colspan="3">${t(lcMateriel(f))}</td></tr>` : `<tr>${l("Support", t(f.support))}${l("Durée", t(f.duree))}</tr>
+      <tr>${l("Matériel", t(lcMateriel(f)))}${l("Date", dateFr(f.date))}</tr>`}
       <tr>${l("Documents", t(f.documentation))}${l("Fiche N°", t(f.ficheNo))}</tr></table>
     <h2 class="lc-h">CONTENUS</h2>
     <ul class="lc-cont">${(hab.length ? hab.map((x) => `<li>${t([x.h, x.c].filter((y) => (y || "").trim()).join(" "))} ;</li>`) : ["<li>&nbsp;</li>", "<li>&nbsp;</li>"]).join("")}</ul>` : "";
