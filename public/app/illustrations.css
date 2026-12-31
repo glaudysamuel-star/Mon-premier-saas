@@ -56,3 +56,12 @@
 .bq-lot .bq-page + .bq-page { margin-top: 10mm; border-top: 1px dashed #999; padding-top: 10mm; }
 @media print { .bq-lot .bq-page { break-after: page; } .bq-lot .bq-page:last-child { break-after: auto; } .bq-lot .bq-page + .bq-page { margin-top: 0; border-top: 0; padding-top: 0; } }
 .bq-telecharger { margin-bottom: 10px; }
+
+/* Choix « Primaire ou Préscolaire ? » sur une classe sans niveau (public/app/niveau-choix.js) */
+.nc-choix { border: 2px solid var(--accent, #f59e0b); margin-bottom: 16px; }
+.nc-choix h2 { margin-bottom: 12px; }
+.nc-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nc-gros { min-width: 0; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 84px; font-size: 1.1rem; white-space: normal; text-align: center; }
+.nc-gros small { font-size: .78rem; font-weight: 500; opacity: .9; margin-top: 4px; }
+.nc-nivs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.nc-niv { min-height: 48px; min-width: 0; padding: 8px 6px; white-space: normal; text-align: center; line-height: 1.2; }
