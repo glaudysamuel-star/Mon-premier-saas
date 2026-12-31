@@ -12,16 +12,34 @@ import { lireReglages, lireSecret } from "./secrets.js";
 
 export const BANQUE_NIVEAUX = ["CM1"];
 export const BANQUE_SEMAINES = [11, 20];
-const DISC = ["poesie", "lecture", "eo", "ee", "et1", "et2", "maths", "sciences", "hg", "edhc", "aec", "eps"];
+const DISC = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths", "sciences", "hg", "edhc", "aec", "eps"];
 const VOLETS = { et1: ["vocabulaire", "orthographe"], et2: ["grammaire", "conjugaison"] };
 const SEANCES_MAX = 6;
-// Emploi du temps CM1 (DPFC 2026-2027) : durée de chaque séance de la semaine, dans l'ordre (lundi, mardi, jeudi, vendredi)
-const DEFAUT = { CM1: {
-  poesie: ["25 min", "20 min"], lecture: ["30 min", "30 min", "30 min", "30 min"], eo: ["25 min", "25 min", "25 min"], ee: ["30 min", "35 min", "35 min"],
-  et1: ["25 min"], et2: ["25 min"], maths: ["45 min", "45 min", "45 min"], sciences: ["35 min", "35 min"],
-  hg: ["30 min"], edhc: ["30 min"], aec: ["35 min"], eps: ["35 min"],
-} };
-const nbDefaut = (niv, k) => DEFAUT[niv]?.[k]?.length ?? 1;
+// Emplois du temps officiels 2026-2027 (DPFC, « Emploi du temps de l'enseignement primaire du CP1 au CM2 », PDF envoyé par le
+// propriétaire le 31/12/2026) : durée de chaque séance de la semaine, dans l'ordre (lundi, mardi, jeudi, vendredi).
+// Pas de fiche à part pour les séances de remédiation, renforcement, évaluation, récupération, soutien, dictée, lecture
+// récréative ou d'animation, chant, comptine et activités coopératives. CP1 : emploi du temps des semaines 9 à 32 (les semaines
+// 1 à 8, période de pré-lecture : discrimination auditive et visuelle, graphisme, enrichissement du vocabulaire, n'ont pas de
+// discipline dans Fichéo). Au CP, l'écriture fait partie de la lecture-écriture. Au CE, « AEC/EDHC » est une seule plage :
+// une fiche de chaque est prévue, le propriétaire peut en mettre une à 0 dans l'admin.
+const CP = { lecture: ["25 min", "30 min", "30 min", "25 min", "30 min", "25 min", "30 min", "30 min", "25 min", "30 min"],
+  eo: Array(10).fill("25 min"), ee: ["30 min", "30 min"], poesie: ["20 min", "20 min"], maths: ["45 min", "45 min", "45 min"], edhc: ["35 min"], aec: ["30 min"] };
+const CM = { poesie: ["25 min", "20 min"], lecture: ["30 min", "30 min", "30 min", "30 min"], eo: ["25 min", "25 min", "25 min"], ee: ["30 min", "35 min", "35 min"],
+  et1: ["25 min"], et2: ["25 min"], maths: ["45 min", "45 min", "45 min"], sciences: ["35 min", "35 min"], hg: ["30 min"], edhc: ["30 min"], aec: ["35 min"], eps: ["35 min"] };
+const DEFAUT = {
+  CP1: { ...CP, eps: ["30 min"] },
+  CP2: { ...CP, eps: ["35 min"] },
+  CE1: { lecture: ["35 min", "30 min", "35 min", "30 min"], eo: ["25 min", "25 min", "25 min"], ee: ["30 min", "30 min", "30 min"], poesie: ["25 min", "20 min"],
+    ecriture: ["20 min", "20 min"], et1: ["25 min"], et2: ["25 min"], maths: ["45 min", "45 min", "45 min"], sciences: ["35 min", "35 min"], hg: ["30 min"],
+    edhc: ["35 min"], aec: ["35 min"], eps: ["35 min"] },
+  CE2: { lecture: ["35 min", "30 min", "30 min", "35 min"], eo: ["25 min", "25 min", "25 min"], ee: ["30 min", "30 min", "30 min"], poesie: ["20 min", "25 min"],
+    ecriture: ["20 min", "20 min"], et1: ["25 min"], et2: ["25 min"], maths: ["45 min", "45 min", "45 min"], sciences: ["35 min", "35 min"], hg: ["30 min"],
+    edhc: ["30 min"], aec: ["30 min"], eps: ["40 min"] },
+  CM1: CM,
+  CM2: CM,
+};
+export const EMPLOI_DU_TEMPS = DEFAUT;
+const nbDefaut = (niv, k) => DEFAUT[niv]?.[k]?.length ?? 0;
 const dureeDefaut = (niv, k, n) => DEFAUT[niv]?.[k]?.[n - 1] || DEFAUT[niv]?.[k]?.at(-1) || "";
 // Ce que l'IA reçoit en plus pour une fiche de la banque (moins de 300 caractères : limite de la demande écrite)
 const CONSIGNE = (n, total) => `Fiche commune à toutes les classes. Dans la situation, écris [ÉCOLE] à la place du nom de l'école et [LOCALITÉ] à la place de la ville ou du village.${total > 1 ? ` Séance ${n} sur ${total} de cette leçon dans la semaine : ne refais pas les séances d'avant.` : ""}`;
