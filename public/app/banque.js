@@ -13,7 +13,7 @@ let bqListe = null; // { niveau, droit, fiches } gardé le temps de la visite
 async function bqCharger(niv, force) {
   if (!force && bqListe && bqListe.niveau === niv) return bqListe;
   const r = await api(`/api/banque?niveau=${encodeURIComponent(niv)}`);
-  bqListe = { niveau: niv, droit: r.droit, fiches: r.fiches || [], niveaux: r.niveaux || [] };
+  bqListe = { niveau: niv, droit: r.droit, essai: !!r.essai, essaiPris: r.essaiPris || {}, fiches: r.fiches || [], niveaux: r.niveaux || [] };
   return bqListe;
 }
 const bqTri = (a, b) => a.semaine - b.semaine || BQ_ORDRE.indexOf(a.discipline) - BQ_ORDRE.indexOf(b.discipline) || a.volet.localeCompare(b.volet) || a.seance - b.seance;
@@ -111,8 +111,18 @@ async function renderBanque(id, mois) {
   catch { setView(head + `<div class="alert alert-error">Les fiches n’ont pas pu être chargées. Vérifiez votre connexion.</div><button class="btn btn-accent" id="bqRe" style="margin-top:12px">Réessayer</button>`); $("#bqRe").onclick = () => { bqListe = null; renderBanque(id, mois); }; return; }
   if (!location.hash.startsWith(`#/classe/${id}/banque`)) return;
   if (!r.niveaux.includes(niv)) { setView(head + `<div class="card"><p>Les fiches toutes prêtes arrivent du CP1 au CM2. Les autres classes suivront.</p></div>`); return; }
-  if (!r.droit) { setView(head + bqRefus(id)); return; }
+  if (!r.droit && !r.essai) { setView(head + bqRefus(id)); return; }
+  const essai = !r.droit;
   r = { ...r, fiches: bqFiltre(niv, r.fiches || []) };
+  // Essai gratuit (choix du propriétaire, 31/12/2026) : une fiche toute prête par matière, ajoutée à la classe ; pas de mois entier
+  if (essai && !mois) {
+    setView(head + `<div class="card bq-essai"><h2>${ic("bulb")} Pendant votre essai</h2><p style="margin-top:6px">Choisissez <b>une fiche toute prête par matière</b> et ajoutez-la à vos fiches : elle se met au nom de votre école et vous l’imprimez.</p>
+      <div class="bq-discs" style="margin-top:12px">${BQ_MOIS_APP.map(([k, l, a, b]) => { const n = r.fiches.filter((x) => x.semaine >= a && x.semaine <= b).length;
+        return n ? `<a class="btn btn-accent btn-sm bq-essai-mois" href="#/classe/${id}/banque/${k}">${l}</a>` : ""; }).join("") || `<span class="muted">Les fiches arrivent bientôt.</span>`}</div>
+      <p class="small" style="margin-top:14px">Pour imprimer tout le mois d’un coup : formule « Fiches de leçon + IA ».</p>
+      <a class="btn btn-ghost btn-sm" href="#/abonnement/lecons" style="margin-top:8px">Voir la formule</a></div>`);
+    return;
+  }
   // Écran principal (demande du propriétaire, 31/12/2026) : un bouton « Télécharger » par mois, rien d'autre à choisir
   if (!mois) {
     setView(head + `<p style="margin-bottom:12px">Toutes les fiches du mois${bqModele(niv) === "pnapas" ? " en français et en mathématiques" : bqModele(niv) === "apc" ? " des autres disciplines" : ", de toutes les disciplines"}, avec votre en-tête et la situation au nom de votre école.</p>
@@ -126,21 +136,27 @@ async function renderBanque(id, mois) {
   const deja = new Set(leconsDe(d).map((f) => f.banque).filter(Boolean));
   const items = r.fiches.filter((x) => x.semaine >= m[2] && x.semaine <= m[3]).sort(bqTri);
   setView(head + `<div class="seg bq-mois" role="tablist">${BQ_MOIS_APP.map(([k, l]) => `<a role="tab" class="${k === m[0] ? "on" : ""}" href="#/classe/${id}/banque/${k}">${l}</a>`).join("")}</div>
-    ${items.length ? `<div class="row-actions" style="margin:12px 0"><a class="btn btn-accent" href="#/classe/${id}/banque/${m[0]}/imprimer">${ic("print")} Imprimer tout ${m[1].toLowerCase()} (${items.length} fiches)</a></div>
+    ${essai ? `<p class="bq-essai-note" style="margin:12px 0">Essai : une fiche par matière. Touchez « Ajouter à mes fiches » sur celle que vous voulez.</p>` : ""}
+    ${items.length && !essai ? `<div class="row-actions" style="margin:12px 0"><a class="btn btn-accent" href="#/classe/${id}/banque/${m[0]}/imprimer">${ic("print")} Imprimer tout ${m[1].toLowerCase()} (${items.length} fiches)</a></div>
       <p class="muted small" style="margin-bottom:12px">Pour une seule discipline, touchez son nom puis « Imprimer ». Pour changer une fiche, ajoutez-la à vos fiches : elle devient la vôtre.</p>` : ""}
     ${Array.from({ length: m[3] - m[2] + 1 }, (_, i) => m[2] + i).map((s) => {
       const de = items.filter((x) => x.semaine === s);
       if (!de.length) return "";
       return `<h2 class="bq-sem">Semaine ${s}</h2>` + de.map((x) => `<div class="card bq-ligne"><span class="grow"><b>${esc(bqNomF(niv, x))}</b> · séance ${x.seance}<br><span class="muted small">${esc(x.lecon)}</span></span>
-        ${deja.has(x.id) ? `<span class="small muted">${ic("check")} Dans mes fiches</span>` : `<button class="btn btn-ghost btn-sm" data-bqadd="${esc(x.id)}">Ajouter à mes fiches</button>`}</div>`).join("");
+        ${deja.has(x.id) ? `<span class="small muted">${ic("check")} Dans mes fiches</span>`
+          : essai && r.essaiPris[x.discipline] && r.essaiPris[x.discipline] !== x.id ? `<span class="small muted">Essai : matière déjà prise</span>`
+          : `<button class="btn btn-ghost btn-sm" data-bqadd="${esc(x.id)}">Ajouter à mes fiches</button>`}</div>`).join("");
     }).join("") || `<div class="card empty"><h2>Pas encore de fiches pour ${m[1].toLowerCase()}</h2><p style="margin-top:6px">Elles arrivent bientôt.</p></div>`}
-    ${items.length ? `<h2 class="bq-sem">Imprimer une discipline</h2><div class="bq-discs">${[...new Set(items.map((x) => x.discipline))].map((k) => `<a class="btn btn-ghost btn-sm" href="#/classe/${id}/banque/${m[0]}/imprimer/${k}">${esc(lcNomDisc(niv, k))}</a>`).join("")}</div>` : ""}`);
+    ${items.length && !essai ? `<h2 class="bq-sem">Imprimer une discipline</h2><div class="bq-discs">${[...new Set(items.map((x) => x.discipline))].map((k) => `<a class="btn btn-ghost btn-sm" href="#/classe/${id}/banque/${m[0]}/imprimer/${k}">${esc(lcNomDisc(niv, k))}</a>`).join("")}</div>` : ""}`);
   document.querySelectorAll("[data-bqadd]").forEach((b) => b.onclick = async () => {
     if (leconsDe(state.store.classes[id].data).length >= LC_MAX) return toast(`${LC_MAX} fiches au plus par classe : supprimez les plus anciennes.`);
     b.disabled = true; b.textContent = "Ajout…";
     try {
-      const x = (await api(`/api/banque/contenu?niveau=${encodeURIComponent(niv)}&de=1&a=1&ids=${encodeURIComponent(b.dataset.bqadd)}`)).fiches[0];
+      let x;
+      try { x = (await api(`/api/banque/contenu?niveau=${encodeURIComponent(niv)}&de=1&a=1&ids=${encodeURIComponent(b.dataset.bqadd)}`)).fiches[0]; }
+      catch (e) { if (/essai/i.test(e.message || "")) { bqListe = null; toast(e.message); renderBanque(id, mois); return; } throw e; }
       if (!x) throw new Error();
+      if (bqListe && bqListe.essai) bqListe.essaiPris[x.discipline] = x.id;
       const f = bqVersFiche(state.store.classes[id].data, x);
       update(id, (dd) => leconsDe(dd).push(f));
       toast("Fiche ajoutée à vos fiches de leçon.");

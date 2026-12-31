@@ -131,6 +131,8 @@ La même carte montre l'utilisation et le coût approximatif des 30 derniers jou
 ### Banque de fiches toutes prêtes (CP1 au CM2)
 Admin → **Banque de fiches**, puis le bouton de la classe (du CP1 au CM2). 1) Réglez **Séances par semaine** pour chaque discipline (combien de fiches pour une leçon de la semaine ; 0 = aucune). 2) Touchez **Produire les fiches manquantes** et laissez la page ouverte (environ une minute par fiche ; chaque fiche est payée avec votre clé de l'IA ; « Arrêter » à tout moment). 3) Ouvrez chaque semaine, **Relire** chaque fiche, corrigez si besoin, puis **Enregistrer et publier** (ou « Publier les fiches relues de la semaine »). Les maîtres ne voient que les fiches publiées. Dans la situation, laissez [ÉCOLE] et [LOCALITÉ] : Fichéo les remplace par l'école et le secteur du maître.
 
+**Pendant l'essai gratuit**, un enseignant peut prendre une fiche toute prête par matière (il l'ajoute à sa classe) ; tout le mois d'un coup reste réservé à la formule « Fiches de leçon + IA ».
+
 **CE2, français et maths** : ces fiches suivent le plan des fiches pratiques du CE2 (séquences, séances 1/4 à 4/4, dictée préparée, acquisition et renforcement en maths) ; leur nombre ne se règle pas. Les fiches PNAPAS du CE2 produites avant ce plan ne sont plus données aux maîtres : cliquez sur **Produire les fiches manquantes**, relisez, puis publiez chaque semaine. Pour la dictée, produisez la séance 1 (préparation) avant la séance 2 (administration), qui reprend le même texte.
 
 ### Changer le numéro WhatsApp du support

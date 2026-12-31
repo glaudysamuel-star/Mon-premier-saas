@@ -56,6 +56,8 @@ export function schemaBanque(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS banque_fiches (id TEXT PRIMARY KEY, niveau TEXT NOT NULL, discipline TEXT NOT NULL, volet TEXT NOT NULL DEFAULT '',
       semaine INTEGER NOT NULL, seance INTEGER NOT NULL, lecon TEXT NOT NULL, duree TEXT NOT NULL DEFAULT '', fiche TEXT NOT NULL,
       statut TEXT NOT NULL DEFAULT 'brouillon', maj INTEGER NOT NULL, cree_le INTEGER NOT NULL, UNIQUE (niveau, discipline, volet, semaine, seance))`),
+    // Essai gratuit : une fiche toute prête par matière (choix du propriétaire, 31/12/2026)
+    db.prepare(`CREATE TABLE IF NOT EXISTS banque_essai (user_id TEXT NOT NULL, discipline TEXT NOT NULL, banque_id TEXT NOT NULL, cree_le INTEGER NOT NULL, PRIMARY KEY (user_id, discipline))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS banque_seances (niveau TEXT NOT NULL, discipline TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (niveau, discipline))`),
   ];
 }
@@ -79,8 +81,17 @@ function nettoyer(f) {
 
 // Le maître a-t-il droit à la banque ? Même droit que l'aide par l'IA (fourni par le serveur principal)
 async function droitBanque(ctx, user) {
-  if (!user || user.suspendu) return false;
-  return !!(await ctx.etatIA(ctx.env, user)).abonne;
+  return (await accesBanque(ctx, user)).droit;
+}
+// droit : toute la banque ; essai : essai gratuit en cours, une fiche toute prête par matière (choix du propriétaire, 31/12/2026)
+async function accesBanque(ctx, user) {
+  if (!user || user.suspendu) return { droit: false, essai: false };
+  const e = await ctx.etatIA(ctx.env, user);
+  return { droit: !!e.abonne, essai: !e.abonne && !!e.essai };
+}
+async function essaiPris(env, userId) {
+  const r = await env.DB.prepare(`SELECT discipline, banque_id FROM banque_essai WHERE user_id = ?`).bind(userId).all();
+  return Object.fromEntries((r.results || []).map((x) => [x.discipline, x.banque_id]));
 }
 
 // CE2, français et maths : le plan et l'en-tête des « Fiches pratiques – Français CE2 » (src/banque-ce2.js, 31/12/2026)
@@ -97,17 +108,28 @@ export async function routesBanque(ctx) {
   if (path === "/api/banque" && method === "GET") {
     const niveau = new URL(req.url).searchParams.get("niveau") || "";
     if (!BANQUE_NIVEAUX.includes(niveau)) return json({ niveaux: BANQUE_NIVEAUX, fiches: [], droit: false });
-    const droit = await droitBanque(ctx, user);
+    const { droit, essai } = await accesBanque(ctx, user);
     const r = await env.DB.prepare(`SELECT id, niveau, discipline, volet, semaine, seance, lecon, duree, statut, maj FROM banque_fiches
       WHERE niveau = ? AND statut = 'publiee' ORDER BY semaine, discipline, volet, seance`).bind(niveau).all();
-    return json({ niveaux: BANQUE_NIVEAUX, droit, fiches: (r.results || []).filter((x) => !horsPlan(x)).map(ligneVue) });
+    return json({ niveaux: BANQUE_NIVEAUX, droit, ...(essai ? { essai: true, essaiPris: await essaiPris(env, user.id) } : {}), fiches: (r.results || []).filter((x) => !horsPlan(x)).map(ligneVue) });
   }
   if (path === "/api/banque/contenu" && method === "GET") {
-    if (!(await droitBanque(ctx, user))) return json({ error: "Les fiches toutes prêtes font partie de la formule « Fiches de leçon + IA ».", droit: false }, 403);
+    const acces = await accesBanque(ctx, user);
+    if (!acces.droit && !acces.essai) return json({ error: "Les fiches toutes prêtes font partie de la formule « Fiches de leçon + IA ».", droit: false }, 403);
     const q = new URL(req.url).searchParams, niveau = q.get("niveau") || "", de = Number(q.get("de")), a = Number(q.get("a"));
     if (!BANQUE_NIVEAUX.includes(niveau) || !Number.isInteger(de) || !Number.isInteger(a) || de < 1 || a > 32 || a < de || a - de > 6)
       return json({ error: "Choisissez un mois de l'année scolaire." }, 400);
     const ids = (q.get("ids") || "").split(",").filter((x) => /^bq[a-z0-9]{6,40}$/.test(x)).slice(0, 200);
+    // Essai : une seule fiche à la fois, la première prise dans une matière reste celle de l'essai (le serveur le décide)
+    if (!acces.droit) {
+      if (ids.length !== 1) return json({ error: "Pendant l'essai, ajoutez une fiche toute prête par matière à vos fiches. Pour imprimer tout le mois : formule « Fiches de leçon + IA ».", droit: false, essai: true }, 403);
+      const x = await env.DB.prepare(`SELECT * FROM banque_fiches WHERE id = ? AND niveau = ? AND statut = 'publiee'`).bind(ids[0], niveau).first();
+      if (!x || horsPlan(x)) return json({ fiches: [] });
+      await env.DB.prepare(`INSERT OR IGNORE INTO banque_essai (user_id, discipline, banque_id, cree_le) VALUES (?, ?, ?, ?)`).bind(user.id, x.discipline, x.id, Date.now()).run();
+      const pris = (await env.DB.prepare(`SELECT banque_id FROM banque_essai WHERE user_id = ? AND discipline = ?`).bind(user.id, x.discipline).first())?.banque_id;
+      if (pris !== x.id) return json({ error: "Pendant l'essai, une fiche toute prête par matière : vous avez déjà pris celle de cette matière. Les autres font partie de la formule « Fiches de leçon + IA ».", droit: false, essai: true }, 403);
+      return json({ fiches: [{ ...ligneVue(x), fiche: JSON.parse(x.fiche) }] });
+    }
     const r = ids.length
       ? await env.DB.prepare(`SELECT * FROM banque_fiches WHERE niveau = ? AND statut = 'publiee' AND id IN (${ids.map(() => "?").join(",")})`).bind(niveau, ...ids).all()
       : await env.DB.prepare(`SELECT * FROM banque_fiches WHERE niveau = ? AND statut = 'publiee' AND semaine BETWEEN ? AND ? ORDER BY semaine, discipline, volet, seance`).bind(niveau, de, a).all();

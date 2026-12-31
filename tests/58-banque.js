@@ -184,6 +184,7 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     ok(r.s === 200 && r.j.seances.lecture === 10 && r.j.durees.eps.join() === "30 min", "admin : CP1 avec son emploi du temps");
     r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CP1", discipline: "lecture", volet: "", semaine: 14, seance: 1, lecon: "Les consonnes orales : d, p" });
     ok(r.s === 200, "CP1, lecture : fiche produite");
+    const idCp1f = r.j.id;
     await appel(A, `/api/admin/banque/${r.j.id}`, "PUT", { statut: "publiee" });
     for (const c of (await appel(S, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(S, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
     const idCp1 = "bqCpa" + Date.now().toString(36);
@@ -192,6 +193,26 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     await p7.goto(`${B}/app/`); await p7.waitForSelector(`a[href="#/classe/${idCp1}"]`);
     await p7.goto(`${B}/app/#/classe/${idCp1}/pnapas`); await p7.waitForSelector(".bq-carte"); await p7.click(".bq-carte"); await p7.waitForSelector(".bq-telecharger[data-mois='01']:not([disabled])");
     ok(true, "CP1 : carte « Fiches toutes prêtes » et bouton « Télécharger janvier »");
+
+    section("Essai gratuit : une fiche toute prête par matière (choix du propriétaire, 31/12/2026)");
+    const t0 = Date.now();
+    sql(`INSERT INTO banque_fiches (id,niveau,discipline,volet,semaine,seance,lecon,duree,fiche,statut,maj,cree_le) VALUES ('bqessaicp1b','CP1','lecture','',15,1,'Exemple fictif','25 min','${JSON.stringify({ habiletes: [], situation: "Exemple", deroulement: [{ phase: "Présentation", ens: "x", strat: "TC", elev: "y" }] })}','publiee',${t0},${t0})`);
+    sql(`UPDATE users SET lecons_jusqua = NULL, abonne_jusqua = NULL, essai_fin = ${t0 + 7 * J} WHERE id = 'dev:2'`);
+    sql("DELETE FROM banque_essai");
+    r = await appel(S, "/api/banque?niveau=CP1");
+    ok(r.j.droit === false && r.j.essai === true, "essai : pas de droit à toute la banque, mais l'essai");
+    ok((await appel(S, "/api/banque/contenu?niveau=CP1&de=14&a=17")).s === 403, "essai : tout le mois refusé");
+    r = await appel(S, `/api/banque/contenu?niveau=CP1&de=1&a=1&ids=${idCp1f}`);
+    ok(r.s === 200 && r.j.fiches[0]?.id === idCp1f, "essai : première fiche de lecture donnée");
+    r = await appel(S, "/api/banque/contenu?niveau=CP1&de=1&a=1&ids=bqessaicp1b");
+    ok(r.s === 403 && /déjà pris/.test(r.j.error), "essai : deuxième fiche de lecture refusée");
+    ok((await appel(S, `/api/banque/contenu?niveau=CP1&de=1&a=1&ids=${idCp1f}`)).s === 200, "essai : la fiche prise se reprend");
+    const p8 = await page(nav, "telephone", S);
+    await p8.goto(`${B}/app/`); await p8.waitForSelector(`a[href="#/classe/${idCp1}"]`);
+    await p8.goto(`${B}/app/#/classe/${idCp1}/banque`); await p8.waitForSelector(".bq-essai");
+    ok(!(await p8.$(".bq-telecharger")), "essai : écran « une fiche par matière », sans téléchargement du mois");
+    await p8.goto(`${B}/app/#/classe/${idCp1}/banque/01`); await p8.waitForSelector(".bq-ligne");
+    ok(/matière déjà prise/.test(await p8.textContent("main")) && !(await p8.$(`a[href$="/banque/01/imprimer"]`)), "essai : autre fiche de la matière marquée « déjà prise », pas d'impression du mois");
   } catch (e) { ok(false, "erreur : " + e.message); }
   finally { await nav.close(); fin(); }
 })();
