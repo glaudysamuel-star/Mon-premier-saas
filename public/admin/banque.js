@@ -60,7 +60,8 @@ async function vueBanque() {
     .sort((a, b) => a.semaine - b.semaine || BQ_DISC.findIndex(([k]) => k === a.discipline) - BQ_DISC.findIndex(([k]) => k === b.discipline) || a.volet.localeCompare(b.volet) || a.seance - b.seance)
     : bqPlan(niv, r.semaines, r.seances);
   const nb = { prevues: plan.length, produites: plan.filter((x) => faites.has(bqCle(x))).length, publiees: plan.filter((x) => faites.get(bqCle(x))?.statut === "publiee").length };
-  const etat = (f) => !f ? `<span class="bq-st">À produire</span>` : f.statut === "publiee" ? `<span class="bq-st bq-ok">Publiée</span>` : `<span class="bq-st bq-relire">À relire</span>`;
+  const etat = (f) => !f ? `<span class="bq-st">À produire</span>` : f.nouvelle ? `<span class="bq-st bq-relire">Nouvelle version à relire</span>` : f.statut === "publiee" ? `<span class="bq-st bq-ok">Publiée</span>` : `<span class="bq-st bq-relire">À relire</span>`;
+  const aRelireF = (f) => f && (f.statut === "brouillon" || f.nouvelle);
   main.innerHTML = `<h1>Banque de fiches — ${esc(niv)}</h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${r.niveaux.map((n) => `<button class="btn btn-sm ${n === niv ? "btn-accent" : "btn-ghost"}" data-niv="${esc(n)}">${esc(n)}</button>`).join("")}</div>
     ${/^C[PE]/.test(niv) ? `<p class="small muted" style="margin-bottom:8px">Au ${esc(niv)}, le français et les mathématiques sont des fiches pratiques PNAPAS ; les autres disciplines, des fiches de leçon APC.</p>` : ""}
@@ -79,9 +80,10 @@ async function vueBanque() {
         <button class="btn btn-ghost" id="bqStop" hidden>Arrêter après la fiche en cours</button></div>
       <p class="small" id="bqProgres" style="margin-top:8px"></p></div>
     ${BQ_MOIS.map(([a, b, mois]) => `<h2 style="margin:20px 0 8px">${mois}</h2>` + Array.from({ length: b - a + 1 }, (_, i) => a + i).map((s) => {
-      const items = plan.filter((x) => x.semaine === s), aRelire = items.filter((x) => faites.get(bqCle(x))?.statut === "brouillon").length;
+      const items = plan.filter((x) => x.semaine === s), aRelire = items.filter((x) => aRelireF(faites.get(bqCle(x)))).length, nFaites = items.filter((x) => faites.has(bqCle(x))).length;
       return `<details class="card" style="margin-bottom:8px"${aRelire ? " open" : ""}><summary><b>Semaine ${s}</b> · ${items.length} fiche(s) · ${items.filter((x) => faites.get(bqCle(x))?.statut === "publiee").length} publiée(s)</summary>
         ${aRelire ? `<button class="btn btn-ghost btn-sm" data-pubsem="${s}" style="margin:8px 0">Publier les ${aRelire} fiche(s) relue(s) de la semaine</button>` : ""}
+        ${nFaites ? `<button class="btn btn-ghost btn-sm" data-refsem="${s}" style="margin:8px 0">Refaire toute la semaine (${nFaites} fiche${nFaites > 1 ? "s" : ""})</button>` : ""}
         ${items.map((x) => { const f = faites.get(bqCle(x)); return `<div class="kv" style="gap:8px;align-items:center;padding:8px 0;border-top:1px solid #eee">
           <span><b>${esc(bqNom(x))}</b> · ${x.nom ? `fiche ${x.ficheNo} · ${esc(x.nom)}` : `séance ${x.seance}`}<br><span class="small muted">${esc(x.lecon)}</span></span>
           <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${etat(f)}${f ? `<button class="btn btn-ghost btn-sm" data-voir="${f.id}">Relire</button>` : ""}
@@ -105,7 +107,7 @@ async function vueBanque() {
   };
   main.querySelectorAll("[data-prod]").forEach((b) => b.onclick = async () => {
     const x = plan.find((p) => bqCle(p) === b.dataset.prod), f = faites.get(b.dataset.prod);
-    if (f?.statut === "publiee" && !confirm("Cette fiche est publiée. La refaire la retire aux maîtres jusqu'à ce que vous la relisiez. Continuer ?")) return;
+    if (f?.statut === "publiee" && !confirm("Cette fiche est publiée. Les maîtres gardent l'ancienne version jusqu'à ce que vous publiiez la nouvelle. La refaire ?")) return;
     b.disabled = true; b.textContent = "L'IA écrit…";
     if (await produire(x, !!f)) { toast("Fiche produite : relisez-la."); vueBanque(); } else { b.disabled = false; b.textContent = f ? "Refaire" : "Produire"; }
   });
@@ -122,8 +124,24 @@ async function vueBanque() {
     }
     toast(`${ok} fiche(s) produite(s).`); vueBanque();
   };
+  // Refaire toute la semaine (31/12/2026) : chaque fiche produite est refaite par l'IA ; une fiche publiée reste en ligne
+  // pour les maîtres, la nouvelle version attend votre relecture puis « Publier les fiches relues de la semaine »
+  main.querySelectorAll("[data-refsem]").forEach((b) => b.onclick = async () => {
+    const s = Number(b.dataset.refsem), liste = plan.filter((x) => x.semaine === s && faites.has(bqCle(x)));
+    if (!confirm(`Refaire les ${liste.length} fiche(s) de la semaine ${s} avec l'IA ? Chaque fiche est payée avec votre clé. Les maîtres gardent les fiches publiées jusqu'à ce que vous publiiez les nouvelles.`)) return;
+    bqStop = false; main.querySelectorAll("[data-refsem], #bqTout").forEach((x) => x.disabled = true); $("#bqStop").hidden = false;
+    $("#bqStop").onclick = () => { bqStop = true; $("#bqStop").textContent = "Arrêt après la fiche en cours…"; };
+    $("#bqProgres").scrollIntoView({ block: "center" });
+    let ok = 0;
+    for (const [i, x] of liste.entries()) {
+      if (bqStop) break;
+      $("#bqProgres").textContent = `Semaine ${s}, fiche ${i + 1} sur ${liste.length} : ${bqNom(x)}, séance ${x.seance}…`;
+      if (await produire(x, true)) ok++;
+    }
+    toast(`${ok} fiche(s) refaite(s) : relisez-les, puis publiez la semaine.`); vueBanque();
+  });
   main.querySelectorAll("[data-pubsem]").forEach((b) => b.onclick = async () => {
-    const s = Number(b.dataset.pubsem), ids = r.fiches.filter((f) => f.semaine === s && f.statut === "brouillon").map((f) => f.id);
+    const s = Number(b.dataset.pubsem), ids = r.fiches.filter((f) => f.semaine === s && (f.statut === "brouillon" || f.nouvelle)).map((f) => f.id);
     if (!confirm(`Publier ${ids.length} fiche(s) de la semaine ${s} ? Les maîtres les verront tout de suite. Les avez-vous toutes relues ?`)) return;
     b.disabled = true;
     for (const id of ids) for (let essai = 0; essai < 3; essai++) { // en cas de « Trop de tentatives » : pause d'une minute, puis on reprend

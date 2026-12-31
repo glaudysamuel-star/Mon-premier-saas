@@ -159,6 +159,8 @@ async function ensureSchema(db) {
   ]);
   // Colonnes ajoutées au fil des versions (ajoutées seulement si elles manquent)
   const ajouts = {
+    // Banque de fiches : nouvelle version d'une fiche publiée, gardée à part jusqu'à sa publication (31/12/2026)
+    banque_fiches: { nouvelle: "TEXT" },
     users: { nom: "TEXT", whatsapp: "TEXT", cgu_at: "INTEGER", role: "TEXT NOT NULL DEFAULT 'user'",
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",

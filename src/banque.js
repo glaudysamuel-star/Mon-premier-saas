@@ -147,11 +147,11 @@ export async function routesBanque(ctx) {
     const niveau = new URL(req.url).searchParams.get("niveau") || BANQUE_NIVEAUX[0];
     if (!BANQUE_NIVEAUX.includes(niveau)) return json({ error: "Niveau inconnu." }, 400);
     const [f, s, c] = await env.DB.batch([
-      env.DB.prepare(`SELECT id, niveau, discipline, volet, semaine, seance, lecon, duree, statut, maj FROM banque_fiches WHERE niveau = ? ORDER BY semaine, discipline, volet, seance`).bind(niveau),
+      env.DB.prepare(`SELECT id, niveau, discipline, volet, semaine, seance, lecon, duree, statut, maj, nouvelle IS NOT NULL AS a_nouvelle FROM banque_fiches WHERE niveau = ? ORDER BY semaine, discipline, volet, seance`).bind(niveau),
       env.DB.prepare(`SELECT discipline, n FROM banque_seances WHERE niveau = ?`).bind(niveau),
       env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(jetons_entree), 0) AS e, COALESCE(SUM(jetons_sortie), 0) AS s FROM ia_generations WHERE discipline LIKE 'banque-%'`),
     ]);
-    return json({ niveaux: BANQUE_NIVEAUX, semaines: BANQUE_SEMAINES, niveau, fiches: (f.results || []).map(ligneVue),
+    return json({ niveaux: BANQUE_NIVEAUX, semaines: BANQUE_SEMAINES, niveau, fiches: (f.results || []).map((x) => ({ ...ligneVue(x), nouvelle: !!x.a_nouvelle })),
       seances: { ...Object.fromEntries(DISC.map((k) => [k, nbDefaut(niveau, k)])), ...Object.fromEntries((s.results || []).map((x) => [x.discipline, x.n])) },
       durees: Object.fromEntries(DISC.map((k) => [k, DEFAUT[niveau]?.[k] || []])), ia: c.results?.[0] || { n: 0, e: 0, s: 0 },
       ...(niveau === "CE2" ? { planPn: PLAN_CE2.map((x) => ({ niveau, discipline: x.discipline, volet: x.volet, semaine: x.semaine, seance: x.seance, lecon: x.sequence, nom: x.seanceNom, ficheNo: x.ficheNo })) } : {}) });
@@ -180,7 +180,7 @@ export async function routesBanque(ctx) {
     if (deja && deja.statut === "publiee" && !b.refaire) return json({ error: "Cette fiche est déjà publiée." }, 409);
     const lecon = e ? e.sequence : ligne(b.lecon, 200), duree = e ? e.duree : ligne(b.duree, 30) || dureeDefaut(b.niveau, b.discipline, seance);
     // Dictée préparée : l'administration reprend le texte de la préparation (même semaine), s'il est déjà produit
-    const texteDictee = e?.volet === "dictee" && seance === 2 ? JSON.parse((await env.DB.prepare(`SELECT fiche FROM banque_fiches WHERE niveau = 'CE2' AND discipline = 'et1' AND volet = 'dictee' AND semaine = ? AND seance = 1`).bind(semaine).first())?.fiche || "{}").situation || "" : "";
+    const texteDictee = e?.volet === "dictee" && seance === 2 ? JSON.parse((await env.DB.prepare(`SELECT COALESCE(nouvelle, fiche) AS fiche FROM banque_fiches WHERE niveau = 'CE2' AND discipline = 'et1' AND volet = 'dictee' AND semaine = ? AND seance = 1`).bind(semaine).first())?.fiche || "{}").situation || "" : "";
     const { erreur, demande } = lireDemande(e ? { niveau: "CE2", modele: "pnapas", discipline: b.discipline, volet, lecon, semaine, duree,
       theme: e.theme ? `Thème ${e.theme} : ${CE2_THEMES[e.theme]}` : e.domaine || "",
       seance: e.discipline === "maths" ? `${e.volet === "renforcement" ? "Séance de renforcement" : "Séance d'acquisition systématique"} – séance ${e.seance} de la semaine : ${e.seanceNom}` : e.total > 1 ? `Séance ${e.seance}/${e.total} – ${e.seanceNom}` : "Séance unique",
@@ -193,7 +193,9 @@ export async function routesBanque(ctx) {
     try {
       const { fiche, usage } = await genererLecon(env, cle, demande);
       const now = Date.now(), id = deja?.id || "bq" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+      const garder = deja && deja.statut === "publiee"; // refaite : les maîtres gardent la fiche publiée jusqu'à la publication de la nouvelle
       await env.DB.batch([
+        garder ? env.DB.prepare(`UPDATE banque_fiches SET nouvelle = ?, maj = ? WHERE id = ?`).bind(JSON.stringify(nettoyer(fiche)), now, id) :
         env.DB.prepare(`INSERT INTO banque_fiches (id, niveau, discipline, volet, semaine, seance, lecon, duree, fiche, statut, maj, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'brouillon', ?, ?)
           ON CONFLICT (niveau, discipline, volet, semaine, seance) DO UPDATE SET lecon = excluded.lecon, duree = excluded.duree, fiche = excluded.fiche, statut = 'brouillon', maj = excluded.maj`)
           .bind(id, b.niveau, b.discipline, volet, semaine, seance, lecon, duree, JSON.stringify(nettoyer(fiche)), now, now),
@@ -212,15 +214,18 @@ export async function routesBanque(ctx) {
   if (m && method === "GET") {
     const r = await env.DB.prepare(`SELECT * FROM banque_fiches WHERE id = ?`).bind(m[1]).first();
     if (!r) return json({ error: "Fiche introuvable." }, 404);
-    return json({ ...ligneVue(r), fiche: JSON.parse(r.fiche) });
+    // Relecture : la nouvelle version si elle attend, sinon la fiche en ligne
+    return json({ ...ligneVue(r), nouvelle: !!r.nouvelle, fiche: JSON.parse(r.nouvelle || r.fiche) });
   }
   if (m && method === "PUT") {
     const b = await req.json().catch(() => ({}));
-    const r = await env.DB.prepare(`SELECT id, statut FROM banque_fiches WHERE id = ?`).bind(m[1]).first();
+    const r = await env.DB.prepare(`SELECT id, statut, nouvelle IS NOT NULL AS a_nouvelle FROM banque_fiches WHERE id = ?`).bind(m[1]).first();
     if (!r) return json({ error: "Fiche introuvable." }, 404);
     const statut = ["brouillon", "publiee"].includes(b.statut) ? b.statut : r.statut;
     const sets = ["statut = ?", "maj = ?"], vals = [statut, Date.now()];
-    if (b.fiche) { const f = nettoyer(b.fiche); if (!f.deroulement.length) return json({ error: "La fiche doit garder au moins une étape." }, 400); sets.push("fiche = ?"); vals.push(JSON.stringify(f)); }
+    // Une correction va dans la nouvelle version si elle attend ; la publier la met en ligne à la place de l'ancienne
+    if (b.fiche) { const f = nettoyer(b.fiche); if (!f.deroulement.length) return json({ error: "La fiche doit garder au moins une étape." }, 400); sets.push(r.a_nouvelle && !(statut === "publiee" && b.statut) ? "nouvelle = ?" : "fiche = ?"); vals.push(JSON.stringify(f)); }
+    if (r.a_nouvelle && b.statut === "publiee") { if (!b.fiche) sets.push("fiche = nouvelle"); sets.push("nouvelle = NULL"); }
     if (b.duree !== undefined) { sets.push("duree = ?"); vals.push(ligne(b.duree, 30)); }
     if (b.lecon !== undefined) { const l = ligne(b.lecon, 200); if (l.length < 3) return json({ error: "Écrivez la leçon." }, 400); sets.push("lecon = ?"); vals.push(l); }
     await env.DB.prepare(`UPDATE banque_fiches SET ${sets.join(", ")} WHERE id = ?`).bind(...vals, m[1]).run();

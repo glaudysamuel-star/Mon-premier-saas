@@ -215,6 +215,18 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     ok(!(await p8.$(".bq-telecharger")), "essai : écran « une fiche par matière », sans téléchargement du mois");
     await p8.goto(`${B}/app/#/classe/${idCp1}/banque/01`); await p8.waitForSelector(".bq-ligne");
     ok(/matière déjà prise/.test(await p8.textContent("main")) && !(await p8.$(`a[href$="/banque/01/imprimer"]`)), "essai : autre fiche de la matière marquée « déjà prise », pas d'impression du mois");
+
+    section("Refaire une fiche publiée : les maîtres gardent l'ancienne jusqu'à la publication de la nouvelle");
+    sql(`UPDATE banque_fiches SET fiche = json_set(fiche, '$.situation', 'Ancienne version') WHERE id = '${idCp1f}'`);
+    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CP1", discipline: "lecture", volet: "", semaine: 14, seance: 1, lecon: "Les consonnes orales : d, p", refaire: true });
+    ok(r.s === 200, "fiche publiée refaite par l'IA");
+    const lA = (await appel(A, "/api/admin/banque?niveau=CP1")).j.fiches.find((x) => x.id === idCp1f);
+    ok(lA?.statut === "publiee" && lA.nouvelle === true, "admin : fiche toujours publiée, nouvelle version à relire");
+    ok(!/Ancienne/.test((await appel(A, `/api/admin/banque/${idCp1f}`)).j.fiche.situation), "admin : la relecture montre la nouvelle version");
+    ok(/Ancienne version/.test((await appel(S, `/api/banque/contenu?niveau=CP1&de=1&a=1&ids=${idCp1f}`)).j.fiches?.[0]?.fiche.situation), "maître : garde l'ancienne version");
+    await appel(A, `/api/admin/banque/${idCp1f}`, "PUT", { statut: "publiee" });
+    const fN = (await appel(S, `/api/banque/contenu?niveau=CP1&de=1&a=1&ids=${idCp1f}`)).j.fiches?.[0]?.fiche;
+    ok(fN && !/Ancienne/.test(fN.situation) && (await appel(A, "/api/admin/banque?niveau=CP1")).j.fiches.find((x) => x.id === idCp1f)?.nouvelle === false, "publiée : le maître reçoit la nouvelle version");
   } catch (e) { ok(false, "erreur : " + e.message); }
   finally { await nav.close(); fin(); }
 })();
