@@ -112,6 +112,21 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     ok(fc && fc.modele === "pnapas" && fc.volet === "orthographe" && fc.ficheNo === "1" && fc.duree === "25 min", "fiche ajoutée : fiche pratique PNAPAS d'orthographe, fiche N° 1, 25 min");
     await p3.goto(`${B}/app/#/classe/${idCe2}/banque/12/imprimer`); await p3.waitForSelector(".bq-page");
     ok(/FICHE PRATIQUE PNAPAS/.test(await p3.textContent("#fiche")), "impression du mois : modèle PNAPAS");
+
+    section("CM2 : fiches de leçon APC, emploi du temps du CM2");
+    r = await appel(A, "/api/admin/banque?niveau=CM2");
+    ok(r.s === 200 && r.j.niveaux.includes("CM2") && r.j.seances.maths === 3 && r.j.durees.ee.join() === "30 min,35 min,35 min", "admin : CM2 avec son emploi du temps");
+    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CM2", discipline: "et2", volet: "grammaire", semaine: 16, seance: 1, lecon: "Le discours direct et le discours indirect" });
+    ok(r.s === 200, "CM2, grammaire : fiche produite");
+    await appel(A, `/api/admin/banque/${r.j.id}`, "PUT", { statut: "publiee" });
+    ok((await appel(S, "/api/banque?niveau=CM2")).j.fiches[0]?.modele === "apc", "maître de CM2 : fiche de leçon APC");
+    for (const c of (await appel(S, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(S, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() }); // (nombre de classes limité)
+    const idCm2 = "bqCmb" + Date.now().toString(36);
+    await appel(S, `/api/classes/${idCm2}`, "PUT", { data: { ecole: "EPP Les Flamboyants", annee: "2026-2027", eleves: [], classe: "CM2 A", niveau: "CM2" }, updatedAt: Date.now() });
+    const p4 = await page(nav, "telephone", S);
+    await p4.goto(`${B}/app/`); await p4.waitForSelector(`a[href="#/classe/${idCm2}"]`);
+    await p4.goto(`${B}/app/#/classe/${idCm2}/lecons`); await p4.waitForSelector(".bq-carte"); await p4.click(".bq-carte"); await p4.waitForSelector(".bq-telecharger[data-mois='01']:not([disabled])");
+    ok(true, "CM2 : carte « Fiches toutes prêtes » et bouton « Télécharger janvier »");
   } catch (e) { ok(false, "erreur : " + e.message); }
   finally { await nav.close(); fin(); }
 })();
