@@ -18,10 +18,24 @@ async function bqCharger(niv, force) {
 const bqTri = (a, b) => a.semaine - b.semaine || BQ_ORDRE.indexOf(a.discipline) - BQ_ORDRE.indexOf(b.discipline) || a.volet.localeCompare(b.volet) || a.seance - b.seance;
 const bqNomF = (niv, x) => lcNomDisc(niv, x.discipline) + (x.volet ? " – " + lcNomVolet({ discipline: x.discipline, volet: x.volet }) : "");
 
+// [LOCALITÉ] remplacé avec le bon article : « à Les Palmiers » → « aux Palmiers », « de Le Plateau » → « du Plateau »
+function bqLocalite(t, loc) {
+  const L = /\[LOCALIT(?:É|E)\]/i.source;
+  if (!loc) return t.replace(new RegExp(`(^|[\\s(«])(à|de|d’|d')\\s*${L}`, "gi"), (m, av, p) => av + (/^à$/i.test(p) ? "dans notre localité" : "de notre localité")).replace(new RegExp(`(^|[.!?]\\s+)${L}`, "gi"), "$1Notre localité").replace(new RegExp(L, "gi"), "notre localité");
+  const m = /^(les|le|la|l['’])\s*(.+)$/i.exec(loc.trim());
+  if (m) {
+    const art = m[1].toLowerCase().replace("’", "'"), reste = m[2];
+    const a = { les: "aux ", le: "au ", la: "à la ", "l'": "à l'" }[art], de = { les: "des ", le: "du ", la: "de la ", "l'": "de l'" }[art];
+    t = t.replace(new RegExp(`(^|[\\s(«])à\\s+${L}`, "g"), (x, av) => av + a + reste).replace(new RegExp(`\\b(?:de|d['’])\\s*${L}`, "g"), de + reste);
+  } else if (/^[aeiouyéèêâîôûh]/i.test(loc)) t = t.replace(new RegExp(`\\bde\\s+${L}`, "g"), "d'" + loc);
+  return t.replace(new RegExp(L, "gi"), loc);
+}
+
 // Fiche de la classe faite à partir d'une fiche de la banque : en-tête rempli, situation au nom de l'école du maître
 function bqVersFiche(d, x) {
   const idt = identiteFiche(d), f = x.fiche || {};
-  const perso = (t) => String(t || "").replace(/\[(?:É|E)COLE\]/gi, idt.ecole || "notre école").replace(/\[LOCALIT(?:É|E)\]/gi, idt.secteur || idt.iepp || "notre localité");
+  const loc = idt.secteur || idt.iepp || "";
+  const perso = (t) => bqLocalite(String(t || "").replace(/\[(?:É|E)COLE\]/gi, idt.ecole || "notre école"), loc);
   return {
     id: uid(), creeLe: Date.now(), modele: "apc", discipline: x.discipline, ...(x.volet ? { volet: x.volet } : {}), banque: x.id,
     date: lcAujourdhui(), semaine: x.semaine, semaineAuto: false, lecon: x.lecon, leconAuto: false,
