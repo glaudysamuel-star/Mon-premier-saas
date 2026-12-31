@@ -156,6 +156,20 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     await p6.goto(`${B}/app/`); await p6.waitForSelector(`a[href="#/classe/${idCp2}"]`);
     await p6.goto(`${B}/app/#/classe/${idCp2}/pnapas`); await p6.waitForSelector(".bq-carte"); await p6.click(".bq-carte"); await p6.waitForSelector(".bq-telecharger[data-mois='01']:not([disabled])");
     ok(true, "CP2 : carte « Fiches toutes prêtes » et bouton « Télécharger janvier »");
+
+    section("CP1 : emploi du temps du CP1 (EPS 30 min)");
+    r = await appel(A, "/api/admin/banque?niveau=CP1");
+    ok(r.s === 200 && r.j.seances.lecture === 10 && r.j.durees.eps.join() === "30 min", "admin : CP1 avec son emploi du temps");
+    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CP1", discipline: "lecture", volet: "", semaine: 14, seance: 1, lecon: "Les consonnes orales : d, p" });
+    ok(r.s === 200, "CP1, lecture : fiche produite");
+    await appel(A, `/api/admin/banque/${r.j.id}`, "PUT", { statut: "publiee" });
+    for (const c of (await appel(S, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(S, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
+    const idCp1 = "bqCpa" + Date.now().toString(36);
+    await appel(S, `/api/classes/${idCp1}`, "PUT", { data: { ecole: "EPP Les Flamboyants", annee: "2026-2027", eleves: [], classe: "CP1 A", niveau: "CP1" }, updatedAt: Date.now() });
+    const p7 = await page(nav, "telephone", S);
+    await p7.goto(`${B}/app/`); await p7.waitForSelector(`a[href="#/classe/${idCp1}"]`);
+    await p7.goto(`${B}/app/#/classe/${idCp1}/pnapas`); await p7.waitForSelector(".bq-carte"); await p7.click(".bq-carte"); await p7.waitForSelector(".bq-telecharger[data-mois='01']:not([disabled])");
+    ok(true, "CP1 : carte « Fiches toutes prêtes » et bouton « Télécharger janvier »");
   } catch (e) { ok(false, "erreur : " + e.message); }
   finally { await nav.close(); fin(); }
 })();

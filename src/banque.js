@@ -10,7 +10,7 @@
 import { lireDemande, genererLecon, ErreurIA } from "./ia.js";
 import { lireReglages, lireSecret } from "./secrets.js";
 
-export const BANQUE_NIVEAUX = ["CM1", "CE2", "CM2", "CE1", "CP2"];
+export const BANQUE_NIVEAUX = ["CM1", "CE2", "CM2", "CE1", "CP2", "CP1"];
 // Modèle de la fiche : au CP et au CE, français et maths en fiche pratique PNAPAS ; le reste (et tout le CM) en fiche de leçon APC
 const PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths"];
 export const modeleDe = (niv, k) => (/^C[PE][12]$/.test(niv) && PNAPAS.includes(k) ? "pnapas" : "apc");
