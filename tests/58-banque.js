@@ -66,7 +66,7 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     await p.goto(`${B}/app/#/classe/${id}/lecons`); await p.waitForSelector(".bq-carte");
     ok(true, "liste des fiches APC du CM1 : carte « Fiches toutes prêtes »");
     await p.click(".bq-carte"); await p.waitForSelector(".bq-telecharger");
-    ok(/Télécharger janvier \(1 fiche\)/.test(await p.textContent(".bq-telecharger[data-mois='01']")), "écran principal : un bouton « Télécharger » par mois");
+    ok(/Janvier \(1 fiche\)/.test(await p.textContent(".bq-telecharger[data-mois='01']")), "écran principal : un bouton « Télécharger » par mois");
     ok(await p.isDisabled(".bq-telecharger[data-mois='12']"), "mois sans fiche : bouton « bientôt disponible »");
     await p.goto(`${B}/app/#/classe/${id}/banque/01`); await p.waitForSelector("[data-bqadd]");
     ok(/Semaine 14/.test(await p.textContent("main")) && await p.isVisible(".bq-mois a.on"), "janvier ouvert : semaine 14, une fiche");

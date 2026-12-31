@@ -103,7 +103,7 @@ async function renderBanque(id, mois) {
   if (!mois) {
     setView(head + `<p style="margin-bottom:12px">Toutes les fiches du mois, de toutes les disciplines, avec votre en-tête et la situation au nom de votre école.</p>
       ${BQ_MOIS_APP.map(([k, l, a, b]) => { const n = r.fiches.filter((x) => x.semaine >= a && x.semaine <= b).length;
-        return n ? `<a class="btn btn-accent btn-block bq-telecharger" data-mois="${k}" href="#/classe/${id}/banque/${k}/imprimer">${ic("print")} Télécharger ${l.toLowerCase()} (${n} fiche${n > 1 ? "s" : ""})</a>`
+        return n ? `<a class="btn btn-accent btn-block bq-telecharger" data-mois="${k}" href="#/classe/${id}/banque/${k}/imprimer">${ic("print")} ${l} (${n} fiche${n > 1 ? "s" : ""})</a>`
           : `<button class="btn btn-ghost btn-block bq-telecharger" data-mois="${k}" disabled>${l} : bientôt disponible</button>`; }).join("")}
       <p class="muted small" style="margin-top:12px">Touchez « Télécharger », puis « Imprimer » et choisissez <b>« Enregistrer au format PDF »</b>.</p>
       <p class="small" style="margin-top:16px">Vous voulez changer une fiche avant de l’imprimer ? ${BQ_MOIS_APP.map(([k, l]) => `<a href="#/classe/${id}/banque/${k}">${l}</a>`).join(" · ")}</p>`);
@@ -151,7 +151,7 @@ async function renderBanqueImpression(id, mois, disc) {
   if (!fiches.length) { setView(retour + `<div class="card empty"><h2>Aucune fiche à imprimer</h2></div>`); return; }
   document.body.classList.add("print-mode");
   setView(`<div class="no-print">${retour}
-      <div class="page-head"><div><h1>Télécharger ${esc(m[1].toLowerCase())}${disc ? " · " + esc(lcNomDisc(niv, disc)) : ""}</h1><p class="muted">${fiches.length} fiches de leçon APC, une par page, A4 portrait.</p></div></div>
+      <div class="page-head"><div><h1>Télécharger ${esc(m[1].toLowerCase())}${disc ? " · " + esc(lcNomDisc(niv, disc)) : ""}</h1><p class="muted">${fiches.length} fiche${fiches.length > 1 ? "s" : ""}, une par page, A4 portrait.</p></div></div>
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
       <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>. Relisez l’en-tête : la leçon et la durée doivent être celles de votre classe.</p>
     </div>
