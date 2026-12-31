@@ -38,7 +38,7 @@ renderLecons = function (id, modele = "apc") {
   bqRenderLecons0(id, modele);
   const c = state.store.classes[id];
   if (modele !== "apc" || !c || c.deleted || niveauClasse(c.data) !== "CM1" || !$("#newLecon")) return;
-  $("#newLecon").insertAdjacentHTML("beforebegin", `<a class="card class-card bq-carte" href="#/classe/${id}/banque">
+  $(".page-head").insertAdjacentHTML("afterend", `<a class="card class-card bq-carte" href="#/classe/${id}/banque">
     <span class="badge orange">${ic("check")}</span><span class="grow"><h2>Fiches toutes prêtes</h2>
     <span class="muted">Décembre, janvier, février : toutes les disciplines, séance par séance, avec votre en-tête.</span></span>${ic("chev", "ic chev")}</a>`);
 };
