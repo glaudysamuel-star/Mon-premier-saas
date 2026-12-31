@@ -77,10 +77,18 @@ renderLecons = function (id, modele = "apc") {
   bqRenderLecons0(id, modele);
   const c = state.store.classes[id];
   if (!c || c.deleted || !BQ_NIVEAUX_APP.includes(niveauClasse(c.data)) || !$("#newLecon") || !$(".page-head")) return;
+  const niv = niveauClasse(c.data), deux = /^C[PE][12]$/.test(niv); // du CP1 au CE2 : PNAPAS (français, maths) et APC (le reste) à part
+  const quoi = !deux ? "toutes les disciplines" : modele === "pnapas" ? "français et mathématiques (PNAPAS)" : "sciences, histoire-géographie, EDHC, AEC, EPS (APC)";
   $(".page-head").insertAdjacentHTML("afterend", `<a class="card class-card bq-carte" href="#/classe/${id}/banque">
     <span class="badge orange">${ic("check")}</span><span class="grow"><h2>Fiches toutes prêtes</h2>
-    <span class="muted">Décembre, janvier, février : toutes les disciplines, séance par séance, avec votre en-tête.</span></span>${ic("chev", "ic chev")}</a>`);
+    <span class="muted">Décembre, janvier, février : ${quoi}, séance par séance, avec votre en-tête.</span></span>${ic("chev", "ic chev")}</a>`);
+  $(".bq-carte").onclick = () => { if (deux) sessionStorage.setItem("ficheo:bqModele", modele); else sessionStorage.removeItem("ficheo:bqModele"); };
 };
+// Venu de « Fiches de leçon APC » : seulement les fiches APC ; venu de « Fiches pratiques PNAPAS » : seulement les PNAPAS
+// (signalé par le propriétaire, 31/12/2026 : la carte APC téléchargeait aussi les fiches PNAPAS du mois)
+const bqModele = (niv) => (/^C[PE][12]$/.test(niv) ? sessionStorage.getItem("ficheo:bqModele") || "" : "");
+const bqFiltre = (niv, l) => { const m = bqModele(niv); return m ? l.filter((x) => x.modele === m) : l; };
+const bqSous = (niv) => ({ pnapas: " · fiches pratiques PNAPAS", apc: " · fiches de leçon APC" })[bqModele(niv)] || "";
 
 function bqRefus(id) {
   return `<div class="card"><h2>${ic("bulb")} Fiches toutes prêtes</h2><p style="margin-top:6px">Les fiches toutes prêtes font partie de la formule « Fiches de leçon + IA ».
@@ -93,7 +101,7 @@ async function renderBanque(id, mois) {
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data, niv = niveauClasse(d), m = BQ_MOIS_APP.find((x) => x[0] === mois) || BQ_MOIS_APP[1];
   const head = mois ? `<a href="#/classe/${id}/banque" class="btn btn-text back">${ic("back")} Fiches toutes prêtes</a>` : `<a href="#/classe/${id}" class="btn btn-text back">${ic("back")} ${esc(d.classe || "Ma classe")}</a>
-    <div class="page-head"><div><h1>Fiches toutes prêtes</h1><p class="muted">${esc(niv)} · une fiche par séance, avec votre en-tête.</p></div></div>`;
+    <div class="page-head"><div><h1>Fiches toutes prêtes</h1><p class="muted">${esc(niv)}${bqSous(niv)} · une fiche par séance, avec votre en-tête.</p></div></div>`;
   setView(head + `<div class="spinner" aria-label="Chargement"></div>`);
   let r;
   try { r = await bqCharger(niv); }
@@ -101,9 +109,10 @@ async function renderBanque(id, mois) {
   if (!location.hash.startsWith(`#/classe/${id}/banque`)) return;
   if (!r.niveaux.includes(niv)) { setView(head + `<div class="card"><p>Les fiches toutes prêtes arrivent du CP1 au CM2. Les autres classes suivront.</p></div>`); return; }
   if (!r.droit) { setView(head + bqRefus(id)); return; }
+  r = { ...r, fiches: bqFiltre(niv, r.fiches || []) };
   // Écran principal (demande du propriétaire, 31/12/2026) : un bouton « Télécharger » par mois, rien d'autre à choisir
   if (!mois) {
-    setView(head + `<p style="margin-bottom:12px">Toutes les fiches du mois, de toutes les disciplines, avec votre en-tête et la situation au nom de votre école.</p>
+    setView(head + `<p style="margin-bottom:12px">Toutes les fiches du mois${bqModele(niv) === "pnapas" ? " en français et en mathématiques" : bqModele(niv) === "apc" ? " des autres disciplines" : ", de toutes les disciplines"}, avec votre en-tête et la situation au nom de votre école.</p>
       ${BQ_MOIS_APP.map(([k, l, a, b]) => { const n = r.fiches.filter((x) => x.semaine >= a && x.semaine <= b).length;
         return n ? `<a class="btn btn-accent btn-block bq-telecharger" data-mois="${k}" href="#/classe/${id}/banque/${k}/imprimer">${ic("print")} ${l} (${n} fiche${n > 1 ? "s" : ""})</a>`
           : `<button class="btn btn-ghost btn-block bq-telecharger" data-mois="${k}" disabled>${l} : bientôt disponible</button>`; }).join("")}
@@ -149,7 +158,7 @@ async function renderBanqueImpression(id, mois, disc) {
   try { r = await api(`/api/banque/contenu?niveau=${encodeURIComponent(niv)}&de=${m[2]}&a=${m[3]}`); }
   catch (e) { setView(retour + `<div class="alert alert-error">${esc(e.message && !/fetch|network/i.test(e.message) ? e.message : "Les fiches n’ont pas pu être chargées. Vérifiez votre connexion.")}</div>`); return; }
   if (!location.hash.startsWith(`#/classe/${id}/banque/${m[0]}/imprimer`)) return;
-  const fiches = (r.fiches || []).filter((x) => !disc || x.discipline === disc).sort(bqTri).map((x) => bqVersFiche(d, x));
+  const fiches = bqFiltre(niv, r.fiches || []).filter((x) => !disc || x.discipline === disc).sort(bqTri).map((x) => bqVersFiche(d, x));
   if (!fiches.length) { setView(retour + `<div class="card empty"><h2>Aucune fiche à imprimer</h2></div>`); return; }
   document.body.classList.add("print-mode");
   setView(`<div class="no-print">${retour}

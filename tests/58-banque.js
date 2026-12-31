@@ -96,6 +96,7 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     ok(sql(`SELECT duree FROM banque_fiches WHERE id = '${idCe}'`)[0].duree === "25 min", "durée de l'emploi du temps du CE2 (25 min)");
     r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CE2", discipline: "sciences", semaine: 13, seance: 1, lecon: "Les états de l'eau" });
     ok(r.s === 200, "CE2, sciences : fiche produite");
+    const idSci = r.j.id;
     await appel(A, `/api/admin/banque/${idCe}`, "PUT", { statut: "publiee" });
     r = await appel(S, "/api/banque?niveau=CE2");
     ok(r.j.fiches.length === 1 && r.j.fiches[0].modele === "pnapas", "maître de CE2 : la fiche d'orthographe est une fiche pratique PNAPAS");
@@ -107,6 +108,13 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     ok(true, "CE2 : carte « Fiches toutes prêtes » dans les fiches pratiques PNAPAS");
     await p3.goto(`${B}/app/#/classe/${idCe2}/lecons`); await p3.waitForSelector(".bq-carte");
     ok(true, "CE2 : carte aussi dans les fiches de leçon APC");
+    await appel(A, `/api/admin/banque/${idSci}`, "PUT", { statut: "publiee" });
+    await p3.click(".bq-carte"); await p3.waitForSelector(".bq-telecharger[data-mois='12']:not([disabled])");
+    ok(/Décembre \(1 fiche\)/.test(await p3.textContent(".bq-telecharger[data-mois='12']")) && /fiches de leçon APC/.test(await p3.textContent("main")), "depuis les fiches APC : seulement la fiche de sciences (APC)");
+    await p3.goto(`${B}/app/#/classe/${idCe2}/banque/12/imprimer`); await p3.waitForSelector(".bq-page");
+    ok((await p3.$$(".bq-page")).length === 1 && !/PNAPAS/.test(await p3.textContent("#fiche")), "téléchargement APC : aucune fiche PNAPAS");
+    await p3.goto(`${B}/app/#/classe/${idCe2}/pnapas`); await p3.waitForSelector(".bq-carte"); await p3.click(".bq-carte"); await p3.waitForSelector(".bq-telecharger[data-mois='12']:not([disabled])");
+    ok(/Décembre \(1 fiche\)/.test(await p3.textContent(".bq-telecharger[data-mois='12']")), "depuis les fiches PNAPAS : seulement la fiche d'orthographe");
     await p3.goto(`${B}/app/#/classe/${idCe2}/banque/12`); await p3.click("[data-bqadd]"); await p3.waitForURL(/\/lecon\//); await p3.waitForTimeout(2500);
     const fc = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === idCe2)?.data?.lecons?.[0];
     ok(fc && fc.modele === "pnapas" && fc.volet === "orthographe" && fc.ficheNo === "1" && fc.duree === "25 min", "fiche ajoutée : fiche pratique PNAPAS d'orthographe, fiche N° 1, 25 min");
