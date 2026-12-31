@@ -132,6 +132,20 @@ function module() {
     await p.click("#newLecon"); await p.waitForSelector("#lcLecon");
     ok(await p.inputValue("#lcDisc") === "lecture" && await p.inputValue('[data-k="duree"]') === "30 min" && / \(1\)$/.test(await p.inputValue("#lcSeance")) && /Livres de lecture/.test(await p.inputValue("#lcMat")),
       "nouvelle fiche : même discipline et même durée que la précédente ; séance et matériel remplis par Fichéo");
+    // Étapes vides : elles suivent la discipline (une fiche après une fiche d'EPS ne garde pas « Prise en main, Mise en train »)
+    const phases = () => p.$$eval("#lcDer [data-der='phase']", (l) => l.map((x) => x.value).join("|"));
+    await p.selectOption("#lcDisc", "eps"); await sleep(300);
+    const pEps = await phases();
+    await p.selectOption("#lcDisc", "et1"); await sleep(300);
+    const pEt = await phases();
+    ok(/Prise en main/.test(pEps) && !/Prise en main|Mise en train/.test(pEt) && /Présentation/.test(pEt), "étapes vides : celles de l'EPS en EPS, plus aucune étape d'EPS en exploitation de texte [" + pEt + "]");
+    // Étapes déjà écrites : Fichéo demande avant de les remplacer
+    await p.selectOption("#lcDisc", "eps"); await sleep(300);
+    await p.fill("#lcDer [data-der='ens'][data-i='0']", "Sortie vers le terrain"); await sleep(400);
+    let question = ""; p.once("dialog", (dl) => { question = dl.message(); dl.accept(); });
+    await p.selectOption("#lcDisc", "et1"); await sleep(400);
+    ok(/Remplacer les étapes/.test(question) && !/Prise en main/.test(await phases()) && !(await p.inputValue("#lcDer [data-der='ens'][data-i='0']")), "étapes écrites : question avant de les remplacer, puis étapes de la nouvelle discipline");
+    await p.selectOption("#lcDisc", "lecture"); await sleep(300);
 
     section("Du CP1 au CE2 (PNAPAS en maths, fiches de leçon ailleurs, français compris), classe sans niveau et accès expiré");
     await p.goto(`${B}/app/#/classe/${idCp}`); await p.waitForSelector("#niveau");

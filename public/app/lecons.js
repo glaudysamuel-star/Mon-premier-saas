@@ -73,6 +73,11 @@ const LC_PHASES = ["Présentation", "Développement", "Évaluation"];
 const LC_PHASES_EPS = ["Présentation – Prise en main", "Présentation – Exploitation de la situation", "Présentation – Mise en train",
   "Développement – Mise en place", "Développement – Pratique dirigée", "Développement – Objectivation", "Retour au calme"];
 const lcPhases = (disc, pn) => (!pn && disc === "eps" ? LC_PHASES_EPS : LC_PHASES);
+// Étapes encore vides (aucune activité écrite) : elles suivent la discipline. Une fiche créée après une fiche d'EPS gardait
+// « Prise en main, Mise en train… » quand le maître choisissait une autre discipline (remarque d'enseignants, 31/12/2026).
+const lcDerVide = (der) => !(der || []).some((x) => (x.ens || "").trim() || (x.elev || "").trim() || (x.strat || "").trim() || x.ill);
+const lcDerModele = (der) => { const p = (der || []).map((x) => x.phase || "").join("|"); return p === LC_PHASES_EPS.join("|") || p === LC_PHASES.join("|"); };
+const lcDerSuit = (f, pn) => { if (lcDerVide(f.deroulement) && lcDerModele(f.deroulement)) f.deroulement = lcPhases(f.discipline, pn).map((phase) => ({ phase, ens: "", strat: "", elev: "" })); };
 const LC_STRAT = ["TC", "TI", "TG", "TPE"];
 
 const leconsDe = (d) => (d.lecons = d.lecons || []);
@@ -346,7 +351,8 @@ function renderLecon(id, lid) {
   if (!mats.some(([k]) => k === f0.discipline)) mats = [...mats, [f0.discipline, lcNomDisc(niv, f0.discipline) || f0.discipline]];
   const fiche = () => leconsDe(c.data).find((x) => x.id === lid);
   const save = (fn) => update(id, (dd) => fn(leconsDe(dd).find((x) => x.id === lid)));
-  const f = f0;
+  if (lcDerVide(f0.deroulement) && lcDerModele(f0.deroulement) && f0.deroulement.map((x) => x.phase).join("|") !== lcPhases(f0.discipline, pn).join("|")) save((x) => lcDerSuit(x, pn));
+  const f = fiche();
   const champ = (k, label, ph = "") => `<label class="field"><span>${label}</span><input class="input" data-k="${k}" maxlength="${LC_LIM[k]}" placeholder="${ph}" value="${esc(f[k] || "")}"></label>`;
   const optSem = () => { const a = lcSemaineDe(d, fiche().date); return `<option value="auto"${fiche().semaineAuto ? " selected" : ""}>${a ? `Semaine ${a} (d’après la date)` : "D’après la date (hors année scolaire)"}</option>${[...Array(32)].map((_, i) => `<option value="${i + 1}"${!fiche().semaineAuto && Number(fiche().semaine) === i + 1 ? " selected" : ""}>Semaine ${i + 1}</option>`).join("")}`; };
   const ligneHab = (x, i) => `<div class="lc-ligne" data-i="${i}"><div class="p2-line"><input class="input" data-hab="h" data-i="${i}" maxlength="${LC_LIM.h}" list="lc-hab" placeholder="${pn ? "Verbe (ex. Lire)" : "Habileté (ex. Identifier)"}" value="${esc(x.h)}"><button class="btn btn-text danger" data-delhab="${i}" aria-label="Supprimer cette ligne">${ic("trash")}</button></div>
@@ -445,10 +451,13 @@ function renderLecon(id, lid) {
   };
   $("#lcVoletB").onclick = choixVolet;
   $("#lcDisc").onchange = (e) => {
-    save((x) => { x.discipline = e.target.value; x.volet = ""; const p = lcPrec(c.data, x.discipline, lid, modele); if (!x.duree && p?.duree) x.duree = p.duree;
+    // Étapes déjà écrites : on demande avant de les remplacer par celles de la nouvelle discipline (rien n'est effacé sans accord)
+    const nom = (e.target.selectedOptions[0] || {}).textContent || "";
+    const remplacer = !lcDerVide(fiche().deroulement) && confirm(`Remplacer les étapes du déroulement par celles de « ${nom} » ? Ce qui est écrit dans les étapes sera effacé.`);
+    save((x) => { x.discipline = e.target.value; x.volet = ""; if (remplacer || !x.deroulement.length) x.deroulement = lcPhases(x.discipline, pn).map((phase) => ({ phase, ens: "", strat: "", elev: "" })); else lcDerSuit(x, pn); const p = lcPrec(c.data, x.discipline, lid, modele); if (!x.duree && p?.duree) x.duree = p.duree;
     });
     for (const k of ["duree"]) { const el = view.querySelector(`[data-k="${k}"]`); if (el) el.value = fiche()[k] || ""; }
-    maj(); choixVolet();
+    drawDer(); maj(); choixVolet();
   };
   $("#lcDate").onchange = (e) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return;
@@ -604,7 +613,7 @@ function ficheLecon(d, f) {
   const t = (x) => esc(x || "").replace(/\n/g, "<br>");
   const hab = f.habiletes.filter((x) => (x.h || "").trim() || (x.c || "").trim());
   const habs = (hab.length ? hab : [{}, {}, {}]).map((x) => `<tr><td class="lc-hab">${t(x.h)}</td><td>${t(x.c)}</td></tr>`).join("");
-  const der = f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
+  const der = lcDerVide(f.deroulement) && lcDerModele(f.deroulement) ? [] : f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
   const ders = (der.length ? der : lcPhases(f.discipline, lcEstPn(d, f)).map((phase) => ({ phase }))).map((x) => `<tr><td class="lc-phase">${t(x.phase)}</td><td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}${lcIllus(x.ill)}</td></tr>`).join("");
   const l = (a, b) => `<th>${a}</th><td>${b}</td>`, pn = lcEstPn(d, f);
   // Identité imprimée sur chaque fiche, dans l'ordre hiérarchique (DRENA, IEPP, école, enseignant), pour qu'une fiche
