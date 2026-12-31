@@ -155,7 +155,10 @@ const lcSeance = (d, f) => (lcAuto(f, "seance") ? lcSeanceAuto(d, f) : f.seance 
 const lcProgCT = (d, f) => (typeof progCompetenceTheme === "function" ? progCompetenceTheme(niveauClasse(d), lcRp(f.discipline), lcSemaine(d, f)) : { competence: "", theme: "" });
 const lcCtAuto = (d, f, k) => lcProgCT(d, f)[k] || lcPrec(d, f.discipline, f.id, "apc")?.[k] || "";
 const lcCompetence = (d, f) => (lcAuto(f, "competence") ? lcCtAuto(d, f, "competence") : f.competence || "");
-const lcTheme = (d, f) => (lcEstPn(d, f) && !lcCp(niveauClasse(d)) ? f.theme || "" : lcAuto(f, "theme") ? lcCtAuto(d, f, "theme") : f.theme || "");
+// Thème rempli par Fichéo : en APC et en maths PNAPAS au CP ; pas en lecture PNAPAS au CP (les fiches officielles n'en ont pas,
+// et le « thème » du programme y est une famille de sons, comme « Les groupes liquides 1 » : demande du propriétaire, 31/12/2026).
+const lcThemeProg = (d, f) => !lcEstPn(d, f) || (lcCp(niveauClasse(d)) && f.discipline === "maths");
+const lcTheme = (d, f) => (!lcThemeProg(d, f) ? f.theme || "" : lcAuto(f, "theme") ? lcCtAuto(d, f, "theme") : f.theme || "");
 const lcMateriel = (f) => (lcAuto(f, "materiel") ? LC_MATERIEL[f.discipline] || "" : f.materiel || "");
 // Dernière fiche de la même discipline (pour la documentation et la durée)
 const lcPrec = (d, k, sauf, m) => lcTri(leconsDe(d)).find((x) => x.id !== sauf && x.discipline === k && (!m || lcModeleDe(niveauClasse(d), x) === m));
@@ -294,13 +297,14 @@ function renderLecon(id, lid) {
   };
   // Séance et matériel : remplis par Fichéo, modifiables ; bouton pour revenir à la proposition de Fichéo
   const AUTO = [["seance", "#lcSeance", "#lcSeanceAide", (x) => lcSeanceAuto(c.data, x)], ["materiel", "#lcMat", "#lcMatAide", (x) => LC_MATERIEL[x.discipline] || ""],
-    ...(pn && !cp ? [] : [["competence", "#lcComp", "#lcCompAide", (x) => lcCtAuto(c.data, x, "competence")], ["theme", "#lcTheme", "#lcThemeAide", (x) => lcCtAuto(c.data, x, "theme")]])];
+    ...(pn && !cp ? [] : [["competence", "#lcComp", "#lcCompAide", (x) => lcCtAuto(c.data, x, "competence")], ["theme", "#lcTheme", "#lcThemeAide", (x) => (lcThemeProg(c.data, x) ? lcCtAuto(c.data, x, "theme") : "")]])];
   const majAuto = (sauf = "") => {
     const x = fiche();
     for (const [k, champ, aide, auto] of AUTO) {
       const a = auto(x), est = lcAuto(x, k);
       if (k !== sauf) $(champ).value = est ? a : x[k] || "";
       $(aide).innerHTML = est ? (a ? `${ic("check")} Rempli par Fichéo. Vous pouvez le modifier.`
+          : k === "theme" && !lcThemeProg(c.data, x) ? "Facultatif : les fiches de lecture du CP n'ont pas de thème."
           : k === "theme" || k === "competence" ? `Le programme officiel ne donne pas ${k === "theme" ? "de thème" : "de compétence"} pour cette semaine : écrivez-${k === "theme" ? "le" : "la"} vous-même si besoin.` : "")
         : a && a !== x[k] ? `Écrit par vous. <button type="button" class="btn btn-text btn-sm" data-auto="${k}">Reprendre celui de Fichéo</button>` : "";
     }
@@ -424,7 +428,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
       const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), competence: lcCompetence(c0().data, x), theme: lcTheme(c0().data, x) || "", support: x.support || "", lecon, seance: modele === "pnapas" ? lcSeaLec(c0().data, x) : lcSeance(c0().data, x), materiel: lcMateriel(x),
         documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
-      const dc = c0().data, vide = { competence: (cp || modele !== "pnapas") && !lcCompetence(dc, x), theme: !lcTheme(dc, x) };
+      const dc = c0().data, vide = { competence: (cp || modele !== "pnapas") && !lcCompetence(dc, x), theme: !lcTheme(dc, x) && lcThemeProg(dc, x) };
       save((y) => {
         y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement;
         // Compétence et thème : proposés par l'IA seulement si la case était vide (jamais à la place du programme ou de l'enseignant)
