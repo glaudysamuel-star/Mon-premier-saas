@@ -72,12 +72,19 @@ const LC_PHASES = ["Présentation", "Développement", "Évaluation"];
 // de la situation, mise en train), Développement (mise en place, pratique dirigée, objectivation), Retour au calme.
 const LC_PHASES_EPS = ["Présentation – Prise en main", "Présentation – Exploitation de la situation", "Présentation – Mise en train",
   "Développement – Mise en place", "Développement – Pratique dirigée", "Développement – Objectivation", "Retour au calme"];
-const lcPhases = (disc, pn) => (!pn && disc === "eps" ? LC_PHASES_EPS : LC_PHASES);
+// Exploitation de texte (CE en PNAPAS, CM en APC) : étapes détaillées de la partie choisie, déjà sur la fiche vide (demande du propriétaire,
+// 31/12/2026) ; ce sont les étapes que l'IA reçoit (src/ia.js, PNAPAS_DISC). L'orthographe garde les étapes de la grammaire (aucune fiche type reçue).
+const LC_ET_NOTION = ["Présentation – Rappel", "Présentation – Mise en situation", "Développement – Lecture du corpus de phrases",
+  "Développement – Repérage et isolement de la notion à l'étude", "Développement – Fixation de la notion à l'étude", "Développement – Synthèse", "Évaluation – Exercices"];
+const LC_PHASES_ET = { grammaire: LC_ET_NOTION, conjugaison: LC_ET_NOTION, orthographe: LC_ET_NOTION,
+  vocabulaire: ["Présentation – Rappel", "Présentation – Mise en situation", "Développement – Lecture du corpus de phrases", "Développement – Repérage et isolement du mot à l'étude",
+    "Développement – Fixation du mot à l'étude", "Développement – Explication du mot à l'étude", "Développement – Utilisation du mot à l'étude", "Développement – Synthèse", "Évaluation – Exercices"] };
+const lcPhases = (disc, pn, volet = "") => (!pn && disc === "eps" ? LC_PHASES_EPS : /^et[12]$/.test(disc) && LC_PHASES_ET[volet] ? LC_PHASES_ET[volet] : LC_PHASES);
 // Étapes encore vides (aucune activité écrite) : elles suivent la discipline. Une fiche créée après une fiche d'EPS gardait
 // « Prise en main, Mise en train… » quand le maître choisissait une autre discipline (remarque d'enseignants, 31/12/2026).
 const lcDerVide = (der) => !(der || []).some((x) => (x.ens || "").trim() || (x.elev || "").trim() || (x.strat || "").trim() || x.ill);
-const lcDerModele = (der) => { const p = (der || []).map((x) => x.phase || "").join("|"); return p === LC_PHASES_EPS.join("|") || p === LC_PHASES.join("|"); };
-const lcDerSuit = (f, pn) => { if (lcDerVide(f.deroulement) && lcDerModele(f.deroulement)) f.deroulement = lcPhases(f.discipline, pn).map((phase) => ({ phase, ens: "", strat: "", elev: "" })); };
+const lcDerModele = (der) => { const p = (der || []).map((x) => x.phase || "").join("|"); return [LC_PHASES_EPS, LC_PHASES, ...Object.values(LC_PHASES_ET)].some((m) => p === m.join("|")); };
+const lcDerSuit = (f, pn) => { if (lcDerVide(f.deroulement) && lcDerModele(f.deroulement)) f.deroulement = lcPhases(f.discipline, pn, lcVolet(f)).map((phase) => ({ phase, ens: "", strat: "", elev: "" })); };
 const LC_STRAT = ["TC", "TI", "TG", "TPE"];
 
 const leconsDe = (d) => (d.lecons = d.lecons || []);
@@ -193,6 +200,7 @@ function nouvelleLecon(id, modele, opts = {}) {
     deroulement: lcPhases(discipline, pn).map((phase) => ({ phase, ens: "", strat: "", elev: "" })),
   };
   for (const k of ["volet", "semaine", "semaineAuto", "lecon", "leconAuto", "seanceNo", "demande"]) if (opts[k] !== undefined) f[k] = opts[k];
+  if (!(pn && lcCp(niv))) lcDerSuit(f, pn);
   update(id, (dd) => leconsDe(dd).push(f));
   location.hash = `#/classe/${id}/lecon/${f.id}`;
   return f;
@@ -351,7 +359,7 @@ function renderLecon(id, lid) {
   if (!mats.some(([k]) => k === f0.discipline)) mats = [...mats, [f0.discipline, lcNomDisc(niv, f0.discipline) || f0.discipline]];
   const fiche = () => leconsDe(c.data).find((x) => x.id === lid);
   const save = (fn) => update(id, (dd) => fn(leconsDe(dd).find((x) => x.id === lid)));
-  if (lcDerVide(f0.deroulement) && lcDerModele(f0.deroulement) && f0.deroulement.map((x) => x.phase).join("|") !== lcPhases(f0.discipline, pn).join("|")) save((x) => lcDerSuit(x, pn));
+  if (lcDerVide(f0.deroulement) && lcDerModele(f0.deroulement) && f0.deroulement.map((x) => x.phase).join("|") !== lcPhases(f0.discipline, pn, cp ? "" : lcVolet(f0)).join("|")) save((x) => lcDerSuit(x, pn));
   const f = fiche();
   const champ = (k, label, ph = "") => `<label class="field"><span>${label}</span><input class="input" data-k="${k}" maxlength="${LC_LIM[k]}" placeholder="${ph}" value="${esc(f[k] || "")}"></label>`;
   const optSem = () => { const a = lcSemaineDe(d, fiche().date); return `<option value="auto"${fiche().semaineAuto ? " selected" : ""}>${a ? `Semaine ${a} (d’après la date)` : "D’après la date (hors année scolaire)"}</option>${[...Array(32)].map((_, i) => `<option value="${i + 1}"${!fiche().semaineAuto && Number(fiche().semaine) === i + 1 ? " selected" : ""}>Semaine ${i + 1}</option>`).join("")}`; };
@@ -447,7 +455,7 @@ function renderLecon(id, lid) {
   const choixVolet = async () => {
     const x = fiche(); if (!LC_VOLETS[x.discipline]) return;
     const v = await lcChoisirVolet(x.discipline, lcVolet(x), pn);
-    if (v) { save((y) => { y.volet = v; }); maj(); }
+    if (v) { save((y) => { y.volet = v; if (!cp) lcDerSuit(y, pn); }); drawDer(); maj(); }
   };
   $("#lcVoletB").onclick = choixVolet;
   $("#lcDisc").onchange = (e) => {
@@ -614,7 +622,7 @@ function ficheLecon(d, f) {
   const hab = f.habiletes.filter((x) => (x.h || "").trim() || (x.c || "").trim());
   const habs = (hab.length ? hab : [{}, {}, {}]).map((x) => `<tr><td class="lc-hab">${t(x.h)}</td><td>${t(x.c)}</td></tr>`).join("");
   const der = lcDerVide(f.deroulement) && lcDerModele(f.deroulement) ? [] : f.deroulement.filter((x) => (x.phase || "").trim() || (x.ens || "").trim() || (x.elev || "").trim());
-  const ders = (der.length ? der : lcPhases(f.discipline, lcEstPn(d, f)).map((phase) => ({ phase }))).map((x) => `<tr><td class="lc-phase">${t(x.phase)}</td><td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}${lcIllus(x.ill)}</td></tr>`).join("");
+  const ders = (der.length ? der : lcPhases(f.discipline, lcEstPn(d, f), lcVolet(f)).map((phase) => ({ phase }))).map((x) => `<tr><td class="lc-phase">${t(x.phase)}</td><td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}${lcIllus(x.ill)}</td></tr>`).join("");
   const l = (a, b) => `<th>${a}</th><td>${b}</td>`, pn = lcEstPn(d, f);
   // Identité imprimée sur chaque fiche, dans l'ordre hiérarchique (DRENA, IEPP, école, enseignant), pour qu'une fiche
   // ne serve pas à un autre enseignant (demande du propriétaire, 23/12/2026). Le nom est celui fixé pour les fiches du compte.

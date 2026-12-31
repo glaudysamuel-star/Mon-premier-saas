@@ -136,14 +136,16 @@ function module() {
     const phases = () => p.$$eval("#lcDer [data-der='phase']", (l) => l.map((x) => x.value).join("|"));
     await p.selectOption("#lcDisc", "eps"); await sleep(300);
     const pEps = await phases();
-    await p.selectOption("#lcDisc", "et1"); await sleep(300);
+    await p.selectOption("#lcDisc", "et1"); await p.waitForSelector("[data-volet='vocabulaire']"); await p.click("[data-volet='vocabulaire']"); await sleep(400);
     const pEt = await phases();
-    ok(/Prise en main/.test(pEps) && !/Prise en main|Mise en train/.test(pEt) && /Présentation/.test(pEt), "étapes vides : celles de l'EPS en EPS, plus aucune étape d'EPS en exploitation de texte [" + pEt + "]");
+    ok(/Prise en main/.test(pEps) && !/Prise en main|Mise en train/.test(pEt) && /Repérage et isolement du mot/.test(pEt) && /Explication du mot/.test(pEt), "étapes vides : celles de l'EPS en EPS ; en vocabulaire, les étapes détaillées du vocabulaire [" + pEt + "]");
+    await p.click("#lcVoletB"); await p.waitForSelector("[data-volet='orthographe']"); await p.click("[data-volet='orthographe']"); await sleep(400);
+    ok(/Repérage et isolement de la notion/.test(await phases()) && !/Explication du mot/.test(await phases()), "partie changée en orthographe : étapes de la notion");
     // Étapes déjà écrites : Fichéo demande avant de les remplacer
     await p.selectOption("#lcDisc", "eps"); await sleep(300);
     await p.fill("#lcDer [data-der='ens'][data-i='0']", "Sortie vers le terrain"); await sleep(400);
     let question = ""; p.once("dialog", (dl) => { question = dl.message(); dl.accept(); });
-    await p.selectOption("#lcDisc", "et1"); await sleep(400);
+    await p.selectOption("#lcDisc", "et1"); await sleep(400); await p.click("[data-volet='vocabulaire']").catch(() => {}); await sleep(300);
     ok(/Remplacer les étapes/.test(question) && !/Prise en main/.test(await phases()) && !(await p.inputValue("#lcDer [data-der='ens'][data-i='0']")), "étapes écrites : question avant de les remplacer, puis étapes de la nouvelle discipline");
     await p.selectOption("#lcDisc", "lecture"); await sleep(300);
 
