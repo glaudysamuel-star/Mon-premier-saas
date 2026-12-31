@@ -53,7 +53,7 @@ async function renderBanque(id, mois) {
   const c = state.store.classes[id];
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data, niv = niveauClasse(d), m = BQ_MOIS_APP.find((x) => x[0] === mois) || BQ_MOIS_APP[1];
-  const head = `<a href="#/classe/${id}/lecons" class="btn btn-text back">${ic("back")} Fiches de leçon APC</a>
+  const head = mois ? `<a href="#/classe/${id}/banque" class="btn btn-text back">${ic("back")} Fiches toutes prêtes</a>` : `<a href="#/classe/${id}/lecons" class="btn btn-text back">${ic("back")} Fiches de leçon APC</a>
     <div class="page-head"><div><h1>Fiches toutes prêtes</h1><p class="muted">${esc(niv)} · une fiche par séance, avec votre en-tête.</p></div></div>`;
   setView(head + `<div class="spinner" aria-label="Chargement"></div>`);
   let r;
@@ -62,6 +62,16 @@ async function renderBanque(id, mois) {
   if (!location.hash.startsWith(`#/classe/${id}/banque`)) return;
   if (!r.niveaux.includes(niv)) { setView(head + `<div class="card"><p>Les fiches toutes prêtes arrivent d’abord pour le CM1. Les autres classes suivront.</p></div>`); return; }
   if (!r.droit) { setView(head + bqRefus(id)); return; }
+  // Écran principal (demande du propriétaire, 31/12/2026) : un bouton « Télécharger » par mois, rien d'autre à choisir
+  if (!mois) {
+    setView(head + `<p style="margin-bottom:12px">Toutes les fiches du mois, de toutes les disciplines, avec votre en-tête et la situation au nom de votre école.</p>
+      ${BQ_MOIS_APP.map(([k, l, a, b]) => { const n = r.fiches.filter((x) => x.semaine >= a && x.semaine <= b).length;
+        return n ? `<a class="btn btn-accent btn-block bq-telecharger" data-mois="${k}" href="#/classe/${id}/banque/${k}/imprimer">${ic("print")} Télécharger ${l.toLowerCase()} (${n} fiche${n > 1 ? "s" : ""})</a>`
+          : `<button class="btn btn-ghost btn-block bq-telecharger" data-mois="${k}" disabled>${l} : bientôt disponible</button>`; }).join("")}
+      <p class="muted small" style="margin-top:12px">Touchez « Télécharger », puis « Imprimer » et choisissez <b>« Enregistrer au format PDF »</b>.</p>
+      <p class="small" style="margin-top:16px">Vous voulez changer une fiche avant de l’imprimer ? ${BQ_MOIS_APP.map(([k, l]) => `<a href="#/classe/${id}/banque/${k}">${l}</a>`).join(" · ")}</p>`);
+    return;
+  }
   const deja = new Set(leconsDe(d).map((f) => f.banque).filter(Boolean));
   const items = r.fiches.filter((x) => x.semaine >= m[2] && x.semaine <= m[3]).sort(bqTri);
   setView(head + `<div class="seg bq-mois" role="tablist">${BQ_MOIS_APP.map(([k, l]) => `<a role="tab" class="${k === m[0] ? "on" : ""}" href="#/classe/${id}/banque/${k}">${l}</a>`).join("")}</div>
@@ -94,7 +104,7 @@ async function renderBanqueImpression(id, mois, disc) {
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data, niv = niveauClasse(d), m = BQ_MOIS_APP.find((x) => x[0] === mois);
   if (!m) { location.hash = `#/classe/${id}/banque`; return; }
-  const retour = `<a href="#/classe/${id}/banque/${m[0]}" class="btn btn-text back">${ic("back")} Fiches toutes prêtes</a>`;
+  const retour = `<a href="#/classe/${id}/banque" class="btn btn-text back">${ic("back")} Fiches toutes prêtes</a>`;
   setView(retour + `<div class="spinner" aria-label="Chargement"></div>`);
   let r;
   try { r = await api(`/api/banque/contenu?niveau=${encodeURIComponent(niv)}&de=${m[2]}&a=${m[3]}`); }
@@ -104,7 +114,7 @@ async function renderBanqueImpression(id, mois, disc) {
   if (!fiches.length) { setView(retour + `<div class="card empty"><h2>Aucune fiche à imprimer</h2></div>`); return; }
   document.body.classList.add("print-mode");
   setView(`<div class="no-print">${retour}
-      <div class="page-head"><div><h1>${esc(m[1])}${disc ? " · " + esc(lcNomDisc(niv, disc)) : ""}</h1><p class="muted">${fiches.length} fiches de leçon APC, une par page, A4 portrait.</p></div></div>
+      <div class="page-head"><div><h1>Télécharger ${esc(m[1].toLowerCase())}${disc ? " · " + esc(lcNomDisc(niv, disc)) : ""}</h1><p class="muted">${fiches.length} fiches de leçon APC, une par page, A4 portrait.</p></div></div>
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
       <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>. Relisez l’en-tête : la leçon et la durée doivent être celles de votre classe.</p>
     </div>
