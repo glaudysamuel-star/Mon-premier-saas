@@ -62,8 +62,8 @@ async function vueBanque() {
       vous les relisez et les publiez. Les maîtres qui ont droit à l'aide par l'IA (formule « Fiches de leçon + IA ») les ajoutent à leur classe ou impriment tout le mois,
       avec leur en-tête ; dans la situation, [ÉCOLE] et [LOCALITÉ] deviennent leur école et leur secteur.</p>
     <div class="card" style="margin-bottom:16px"><h2>Séances par semaine</h2>
-      <p class="small muted">Combien de fiches faire pour chaque leçon de la semaine. 0 = pas de fiche pour cette discipline. Réglez-le d'après l'emploi du temps du ${esc(niv)}.</p>
-      <div class="bq-seances">${BQ_DISC.map(([k, l]) => `<label class="field"><span>${esc(l)}</span><input class="input" type="number" min="0" max="6" data-sea="${k}" value="${r.seances[k] ?? 1}"></label>`).join("")}</div></div>
+      <p class="small muted">Combien de fiches pour chaque leçon de la semaine, d'après l'emploi du temps officiel du ${esc(niv)} 2026-2027 (durée de chaque séance entre parenthèses). Les séances de remédiation, renforcement, évaluation et récupération n'ont pas de fiche à part. 0 = pas de fiche pour cette discipline.</p>
+      <div class="bq-seances">${BQ_DISC.map(([k, l]) => `<label class="field"><span>${esc(l)}${(r.durees[k] || []).length ? ` <span class="small muted">(${esc(r.durees[k].join(", "))})</span>` : ""}</span><input class="input" type="number" min="0" max="6" data-sea="${k}" value="${r.seances[k] ?? 1}"></label>`).join("")}</div></div>
     <div class="card" style="margin-bottom:16px"><h2>Production</h2>
       <p><b>${nb.prevues}</b> fiches prévues · <b>${nb.produites}</b> produites · <b>${nb.publiees}</b> publiées.
         <span class="small muted">Déjà demandé à l'IA pour la banque : ${r.ia.n} fiche(s), ${Math.round((r.ia.e + r.ia.s) / 1000)} k jetons.</span></p>

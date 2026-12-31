@@ -2,8 +2,9 @@
 // Les fiches sont produites UNE fois par niveau par l'IA (depuis l'admin, une fiche par appel), relues et publiées par le
 // propriétaire, puis données aux maîtres qui ont droit à l'aide par l'IA (formule « Fiches de leçon + IA », premiers abonnés,
 // ou abonnés à l'année jusqu'au 6 janvier 2027 : même droit que l'IA, décidé par le serveur, droitBanque).
-// Une fiche par séance : (niveau, discipline, partie, semaine, séance). Le nombre de séances par semaine de chaque discipline
-// est réglé par le propriétaire dans l'admin (aucun nombre officiel n'est écrit dans le code).
+// Une fiche par séance : (niveau, discipline, partie, semaine, séance). Nombre et durée des séances de chaque semaine : emploi du
+// temps officiel du CM1 2026-2027 (DPFC, envoyé par le propriétaire le 31/12/2026), DEFAUT ci-dessous ; le propriétaire peut
+// changer le nombre dans l'admin. Séances de remédiation, renforcement, évaluation et récupération : pas de fiche à part.
 // Situation personnalisée : l'IA écrit [ÉCOLE] et [LOCALITÉ] ; l'application les remplace par l'école et le secteur du maître.
 // Début : CM1, semaines 11 à 20 (décembre à février), pour les maîtres qui reprennent en janvier avec des leçons de décembre.
 import { lireDemande, genererLecon, ErreurIA } from "./ia.js";
@@ -14,6 +15,14 @@ export const BANQUE_SEMAINES = [11, 20];
 const DISC = ["poesie", "lecture", "eo", "ee", "et1", "et2", "maths", "sciences", "hg", "edhc", "aec", "eps"];
 const VOLETS = { et1: ["vocabulaire", "orthographe"], et2: ["grammaire", "conjugaison"] };
 const SEANCES_MAX = 6;
+// Emploi du temps CM1 (DPFC 2026-2027) : durée de chaque séance de la semaine, dans l'ordre (lundi, mardi, jeudi, vendredi)
+const DEFAUT = { CM1: {
+  poesie: ["25 min", "20 min"], lecture: ["30 min", "30 min", "30 min", "30 min"], eo: ["25 min", "25 min", "25 min"], ee: ["30 min", "35 min", "35 min"],
+  et1: ["25 min"], et2: ["25 min"], maths: ["45 min", "45 min", "45 min"], sciences: ["35 min", "35 min"],
+  hg: ["30 min"], edhc: ["30 min"], aec: ["35 min"], eps: ["35 min"],
+} };
+const nbDefaut = (niv, k) => DEFAUT[niv]?.[k]?.length ?? 1;
+const dureeDefaut = (niv, k, n) => DEFAUT[niv]?.[k]?.[n - 1] || DEFAUT[niv]?.[k]?.at(-1) || "";
 // Ce que l'IA reçoit en plus pour une fiche de la banque (moins de 300 caractères : limite de la demande écrite)
 const CONSIGNE = (n, total) => `Fiche commune à toutes les classes. Dans la situation, écris [ÉCOLE] à la place du nom de l'école et [LOCALITÉ] à la place de la ville ou du village.${total > 1 ? ` Séance ${n} sur ${total} de cette leçon dans la semaine : ne refais pas les séances d'avant.` : ""}`;
 
@@ -85,7 +94,8 @@ export async function routesBanque(ctx) {
       env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(jetons_entree), 0) AS e, COALESCE(SUM(jetons_sortie), 0) AS s FROM ia_generations WHERE discipline LIKE 'banque-%'`),
     ]);
     return json({ niveaux: BANQUE_NIVEAUX, semaines: BANQUE_SEMAINES, niveau, fiches: (f.results || []).map(ligneVue),
-      seances: Object.fromEntries((s.results || []).map((x) => [x.discipline, x.n])), ia: c.results?.[0] || { n: 0, e: 0, s: 0 } });
+      seances: { ...Object.fromEntries(DISC.map((k) => [k, nbDefaut(niveau, k)])), ...Object.fromEntries((s.results || []).map((x) => [x.discipline, x.n])) },
+      durees: Object.fromEntries(DISC.map((k) => [k, DEFAUT[niveau]?.[k] || []])), ia: c.results?.[0] || { n: 0, e: 0, s: 0 } });
   }
   if (path === "/api/admin/banque/seances" && method === "PUT") {
     const b = await req.json().catch(() => ({}));
@@ -101,14 +111,14 @@ export async function routesBanque(ctx) {
     const volet = VOLETS[b.discipline] ? (VOLETS[b.discipline].includes(b.volet) ? b.volet : null) : "";
     if (!BANQUE_NIVEAUX.includes(b.niveau) || !DISC.includes(b.discipline) || volet === null || !Number.isInteger(semaine) || semaine < BANQUE_SEMAINES[0] || semaine > BANQUE_SEMAINES[1]
       || !Number.isInteger(seance) || seance < 1 || seance > SEANCES_MAX) return json({ error: "Fiche à produire mal décrite." }, 400);
-    const total = (await env.DB.prepare(`SELECT n FROM banque_seances WHERE niveau = ? AND discipline = ?`).bind(b.niveau, b.discipline).first())?.n || 1;
+    const total = (await env.DB.prepare(`SELECT n FROM banque_seances WHERE niveau = ? AND discipline = ?`).bind(b.niveau, b.discipline).first())?.n ?? nbDefaut(b.niveau, b.discipline);
     if (seance > total) return json({ error: "Séance au-delà du nombre réglé pour cette discipline." }, 400);
     const deja = await env.DB.prepare(`SELECT id, statut FROM banque_fiches WHERE niveau = ? AND discipline = ? AND volet = ? AND semaine = ? AND seance = ?`)
       .bind(b.niveau, b.discipline, volet, semaine, seance).first();
     if (deja && deja.statut === "publiee" && !b.refaire) return json({ error: "Cette fiche est déjà publiée." }, 409);
-    const lecon = ligne(b.lecon, 200);
+    const lecon = ligne(b.lecon, 200), duree = ligne(b.duree, 30) || dureeDefaut(b.niveau, b.discipline, seance);
     const { erreur, demande } = lireDemande({ niveau: b.niveau, modele: "apc", discipline: b.discipline, volet, lecon, semaine,
-      competence: b.competence, theme: b.theme, precedente: b.precedente, seance: `${lecon} (${seance})`, duree: b.duree, consigne: CONSIGNE(seance, total) });
+      competence: b.competence, theme: b.theme, precedente: b.precedente, seance: `${lecon} (${seance})`, duree, consigne: CONSIGNE(seance, total) });
     if (erreur) return json({ error: erreur }, 400);
     const cle = await lireSecret(env, await lireReglages(env), "ia.anthropic.cle");
     if (!cle) return json({ error: "La clé de l'IA n'est pas enregistrée (Réglages → IA)." }, 503);
@@ -117,8 +127,8 @@ export async function routesBanque(ctx) {
       const now = Date.now(), id = deja?.id || "bq" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
       await env.DB.batch([
         env.DB.prepare(`INSERT INTO banque_fiches (id, niveau, discipline, volet, semaine, seance, lecon, duree, fiche, statut, maj, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'brouillon', ?, ?)
-          ON CONFLICT (niveau, discipline, volet, semaine, seance) DO UPDATE SET lecon = excluded.lecon, fiche = excluded.fiche, statut = 'brouillon', maj = excluded.maj`)
-          .bind(id, b.niveau, b.discipline, volet, semaine, seance, lecon, ligne(b.duree, 30), JSON.stringify(nettoyer(fiche)), now, now),
+          ON CONFLICT (niveau, discipline, volet, semaine, seance) DO UPDATE SET lecon = excluded.lecon, duree = excluded.duree, fiche = excluded.fiche, statut = 'brouillon', maj = excluded.maj`)
+          .bind(id, b.niveau, b.discipline, volet, semaine, seance, lecon, duree, JSON.stringify(nettoyer(fiche)), now, now),
         env.DB.prepare(`INSERT INTO ia_generations (user_id, jour, discipline, jetons_entree, jetons_sortie, cree_le) VALUES (?, ?, ?, ?, ?, ?)`)
           .bind(user.id, new Date(now).toISOString().slice(0, 10), "banque-" + b.discipline, usage.entree, usage.sortie, now),
       ]);
