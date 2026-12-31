@@ -127,6 +127,21 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     await p4.goto(`${B}/app/`); await p4.waitForSelector(`a[href="#/classe/${idCm2}"]`);
     await p4.goto(`${B}/app/#/classe/${idCm2}/lecons`); await p4.waitForSelector(".bq-carte"); await p4.click(".bq-carte"); await p4.waitForSelector(".bq-telecharger[data-mois='01']:not([disabled])");
     ok(true, "CM2 : carte « Fiches toutes prêtes » et bouton « Télécharger janvier »");
+
+    section("CE1 : fiches PNAPAS en français et maths, emploi du temps du CE1");
+    r = await appel(A, "/api/admin/banque?niveau=CE1");
+    ok(r.s === 200 && r.j.seances.lecture === 4 && r.j.durees.lecture.join() === "35 min,30 min,35 min,30 min", "admin : CE1 avec son emploi du temps");
+    r = await appel(A, "/api/admin/banque/produire", "POST", { niveau: "CE1", discipline: "maths", volet: "", semaine: 15, seance: 1, lecon: "Exemple de leçon" });
+    ok(r.s === 200, "CE1, maths : fiche produite");
+    await appel(A, `/api/admin/banque/${r.j.id}`, "PUT", { statut: "publiee" });
+    ok((await appel(S, "/api/banque?niveau=CE1")).j.fiches[0]?.modele === "pnapas", "maître de CE1 : fiche pratique PNAPAS en maths");
+    for (const c of (await appel(S, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(S, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
+    const idCe1 = "bqCea" + Date.now().toString(36);
+    await appel(S, `/api/classes/${idCe1}`, "PUT", { data: { ecole: "EPP Les Flamboyants", annee: "2026-2027", eleves: [], classe: "CE1 A", niveau: "CE1" }, updatedAt: Date.now() });
+    const p5 = await page(nav, "telephone", S);
+    await p5.goto(`${B}/app/`); await p5.waitForSelector(`a[href="#/classe/${idCe1}"]`);
+    await p5.goto(`${B}/app/#/classe/${idCe1}/pnapas`); await p5.waitForSelector(".bq-carte"); await p5.click(".bq-carte"); await p5.waitForSelector(".bq-telecharger[data-mois='01']:not([disabled])");
+    ok(true, "CE1 : carte « Fiches toutes prêtes » et bouton « Télécharger janvier »");
   } catch (e) { ok(false, "erreur : " + e.message); }
   finally { await nav.close(); fin(); }
 })();
