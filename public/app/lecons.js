@@ -193,6 +193,40 @@ function nouvelleLecon(id, modele, opts = {}) {
   return f;
 }
 
+// ---------- Relecture d'une fiche remplie par l'IA ----------
+// Les leçons, les thèmes, l'intitulé exact et la durée varient d'un maître à l'autre et ne suivent pas toujours le programme :
+// le maître relit chaque partie et la corrige avant d'imprimer (demande du propriétaire, 31/12/2026).
+const LC_A_REVOIR = [
+  ["L’en-tête", "compétence, thème, intitulé exact de la leçon, séance, semaine, matériel, documentation et durée : sont-ils ceux de votre classe ?"],
+  ["Les habiletés et les contenus", "correspondent-ils à ce que vous voulez faire acquérir ?"],
+  ["La situation", "parle-t-elle à vos élèves ?"],
+  ["Chaque étape du déroulement", "activités, stratégies, réponses attendues et illustrations : changez ce qui ne convient pas."],
+];
+let lcRevoirMaj = () => {};
+const lcRevoirHtml = () => `<div class="alert alert-warning lc-revoir" role="status"><b>${ic("edit")} L’IA a rempli votre fiche : relisez-la avant d’imprimer.</b>
+  <p>Fichéo et l’IA suivent le programme national, mais votre leçon peut être différente. Vérifiez et corrigez chaque partie :</p>
+  <ol>${LC_A_REVOIR.map(([t, d]) => `<li><b>${t}</b> : ${d}</li>`).join("")}</ol>
+  <p>Pour enlever une case de l’en-tête, videz-la : elle n’apparaîtra pas sur la fiche imprimée (la leçon, la date et le niveau restent). Pour enlever une habileté ou une étape, touchez sa corbeille.</p>
+  <p>Vous restez l’auteur de votre fiche.</p></div>`;
+function lcVerifier() {
+  return new Promise((ok) => {
+    const bg = document.createElement("div"); bg.className = "sheet-bg";
+    bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lcVerT">
+      <h2 id="lcVerT">Avant d’imprimer, avez-vous tout relu ?</h2>
+      <p>Cochez chaque partie quand vous l’avez vérifiée et corrigée.</p>
+      ${LC_A_REVOIR.map(([t, d], i) => `<label class="lc-coche"><input type="checkbox" data-coche="${i}"> <span><b>${t}</b> : ${d}</span></label>`).join("")}
+      <button type="button" class="btn btn-accent btn-block" id="lcVerOk" disabled>${ic("print")} J’ai tout vérifié : imprimer</button>
+      <button type="button" class="btn btn-text btn-block" id="lcVerNon">Revoir ma fiche</button></div>`;
+    document.body.appendChild(bg);
+    const fin = (r) => { bg.remove(); ok(r); };
+    const cases = [...bg.querySelectorAll("[data-coche]")];
+    cases.forEach((c) => (c.onchange = () => { bg.querySelector("#lcVerOk").disabled = !cases.every((x) => x.checked); }));
+    bg.querySelector("#lcVerOk").onclick = () => fin(true);
+    bg.querySelector("#lcVerNon").onclick = () => { fin(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    bg.addEventListener("click", (e) => { if (e.target === bg) fin(false); });
+  });
+}
+
 // ---------- Fiche demandée par écrit (demande du propriétaire, 31/12/2026) ----------
 // L'enseignant écrit sa demande (« Leçon d'orthographe ni / n'y ») : Fichéo trouve la discipline et la semaine dans la progression
 // officielle de la classe, crée la fiche (en-tête rempli comme d'habitude), puis lance l'aide par l'IA si elle est permise
@@ -327,6 +361,7 @@ function renderLecon(id, lid) {
 
   setView(`<div id="lcv"><a href="${liste}" class="btn btn-text back">${ic("back")} ${pn ? "Fiches pratiques PNAPAS" : "Fiches de leçon APC"}</a>
     <div class="page-head"><div><h1 id="lcTitre"></h1><p class="muted" id="lcSous"></p></div></div>
+    <div id="lcRevoir"></div>
     <section class="card">
       <div class="card-head"><span class="badge">${ic("school")}</span><h2>${pn ? "En-tête de la fiche pratique PNAPAS" : "En-tête de la fiche de leçon APC"}</h2></div>
       ${pn && !cp ? champ("theme", "Thème", "Ex. Les lieux de vie et la vie culturelle") : `<label class="field"><span>Compétence</span><textarea class="input" rows="2" id="lcComp" maxlength="${LC_LIM.competence}" placeholder="Ex. Compétence 1 : Traiter une situation…"></textarea><small id="lcCompAide" class="muted"></small></label>
@@ -358,7 +393,7 @@ function renderLecon(id, lid) {
     <section class="card" id="lcSitCarte"><textarea class="input" rows="4" id="lcSit" maxlength="${LC_LIM.situation}" placeholder="${pn ? "Ex. L’enseignant.e présente l’image de la cour de l’école. « Que voyez-vous sur cette image ? Que font-ils ? »" : "Ex. Les élèves du CP1 sont en leçon de…"}">${esc(f.situation)}</textarea></section>
     <h2 class="part">Déroulement</h2>
     <div id="lcDer"></div><button class="btn btn-text" id="addDer">${ic("plus")} Étape</button>
-    <div class="pass-nav"><a class="btn btn-accent" href="#/classe/${id}/lecon/${lid}/fiche">${ic("print")} Fiche à imprimer</a></div>
+    <div class="pass-nav"><a class="btn btn-accent" id="lcImprimer" href="#/classe/${id}/lecon/${lid}/fiche">${ic("print")} Fiche à imprimer</a></div>
     <button id="delLecon" class="btn btn-text danger">${ic("trash")} Supprimer cette fiche</button></div>`);
 
   // Cases remplies par Fichéo : leçon, aide, titre (recalculés quand la date, la semaine ou la discipline changent)
@@ -473,6 +508,15 @@ function renderLecon(id, lid) {
   $("#addHab").onclick = () => { if (fiche().habiletes.length < LC_HAB_MAX) { save((y) => y.habiletes.push({ h: "", c: "" })); drawHab(); } };
   $("#addDer").onclick = () => { if (fiche().deroulement.length < LC_DER_MAX) { save((y) => y.deroulement.push({ phase: "", ens: "", strat: "", elev: "" })); drawDer(); const t = view.querySelectorAll("#lcDer details"); t[t.length - 1].open = true; } };
   lcIA(id, lid, niv, modele, fiche, save, () => { drawHab(); drawDer(); $("#lcSit").value = fiche().situation; });
+  // Fiche remplie par l'IA : relecture demandée avant d'imprimer (demande du propriétaire, 31/12/2026)
+  const revoir = () => { $("#lcRevoir").innerHTML = fiche().aReviser ? lcRevoirHtml() : ""; };
+  revoir();
+  $("#lcImprimer").onclick = (e) => {
+    if (!fiche().aReviser) return;
+    e.preventDefault();
+    lcVerifier().then((ok) => { if (!ok) return; save((y) => { y.aReviser = false; }); location.hash = `#/classe/${id}/lecon/${lid}/fiche`; });
+  };
+  lcRevoirMaj = revoir;
   $("#delLecon").onclick = () => {
     if (!confirm("Supprimer cette fiche ? Cette action est définitive.")) return;
     update(id, (dd) => { dd.lecons = leconsDe(dd).filter((x) => x.id !== lid); });
@@ -518,12 +562,13 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
       if (!document.body.contains(zone)) return;
       const dc = c0().data, vide = { competence: (cp || modele !== "pnapas") && !lcCompetence(dc, x), theme: !lcTheme(dc, x) && lcThemeProg(dc, x) };
       save((y) => {
-        y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement;
+        y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement; y.aReviser = true;
         // Compétence et thème : proposés par l'IA seulement si la case était vide (jamais à la place du programme ou de l'enseignant)
         for (const k of ["competence", "theme"]) if (vide[k] && r.fiche[k]) { y[k] = r.fiche[k].slice(0, LC_LIM[k]); y[k + "Auto"] = false; }
       });
-      redessiner();
-      dessiner(r.restantes, "Proposition de l’IA : relisez-la et corrigez-la avant d’imprimer. Vous restez l’auteur de votre fiche.", true);
+      redessiner(); lcRevoirMaj();
+      dessiner(r.restantes, "Proposition de l’IA : relisez-la et corrigez-la avant d’imprimer (voir la liste en haut de la fiche). Vous restez l’auteur de votre fiche.", true);
+      const haut = $("#lcRevoir"); if (haut) haut.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) {
       if (!document.body.contains(zone)) return;
       const d = e.data || {};
@@ -541,6 +586,17 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
 const lcSitLabel = (pn, disc, niv) => (pn && !lcCp(niv) ? "Mise en situation" : disc === "eps" ? "Exemple de situation" : "Situation d’apprentissage");
 
 // ---------- Fiche à imprimer (A4 portrait) ----------
+// En-tête imprimé : seules les cases remplies apparaissent (le maître vide une case pour l'enlever de sa fiche : demande du propriétaire,
+// 31/12/2026) ; la leçon, la date et le niveau sont toujours imprimés. Deux colonnes de cases, une colonne grise entre elles si besoin,
+// puis des lignes pleine largeur (matériel, documentation).
+const lcPlein = (x) => String(x || "").replace(/<[^>]*>|&nbsp;/g, "").trim() !== "";
+function lcTete(l, { gauche, droite, plein = [], cols, gris = false }) {
+  const g = gauche.filter((x) => x[2] || lcPlein(x[1])), dr = droite.filter((x) => x[2] || lcPlein(x[1])), pl = plein.filter((x) => lcPlein(x[1]));
+  const n = Math.max(g.length, dr.length), vide = "<th></th><td></td>", larg = cols.length - 1;
+  const lignes = Array.from({ length: n }, (_, k) => `<tr>${g[k] ? l(g[k][0], g[k][1]) : vide}${gris && k === 0 ? `<td class="lc-gris" rowspan="${n}"></td>` : ""}${dr[k] ? l(dr[k][0], dr[k][1]) : vide}</tr>`).join("");
+  return `<table class="lc-head"><colgroup>${cols.map((w) => `<col style="width:${w}%">`).join("")}</colgroup>${lignes}${pl.map(([a, b]) => `<tr><th>${a}</th><td colspan="${larg}">${b}</td></tr>`).join("")}</table>`;
+}
+
 function ficheLecon(d, f) {
   const niv = niveauClasse(d), s = lcSemaine(d, f);
   const t = (x) => esc(x || "").replace(/\n/g, "<br>");
@@ -561,14 +617,11 @@ function ficheLecon(d, f) {
   if (pn && lcCp(niv)) return titre + lcFicheCp(d, f, { t, l, habs, der, sem, niv });
   // PNAPAS : en-tête des fiches pratiques (Thème, Séquence, Support, Matériel, Documents | Classe, Semaine, Durée, Date, Fiche N°) et contenus en liste.
   // Pas de ligne « Séance » (demande du propriétaire, 23/12/2026 : la séquence suffit)
-  const tete = pn ? `<table class="lc-head"><colgroup><col style="width:17%"><col style="width:51%"><col style="width:14%"><col style="width:18%"></colgroup>
-      <tr>${l("Thème", t(f.theme))}${l("Classe", esc(niv))}</tr>
-      <tr>${l("Séquence", t(lcLecon(d, f)))}${l("Semaine", sem)}</tr>
-      ${f.discipline === "lecture" ? `<tr>${l(f.seanceNo ? `Séance ${esc(f.seanceNo)}/4` : "Séance", t(lcSeaNom(d, f)))}${l("Durée", t(f.duree))}</tr>
-      <tr>${l("Support", t(f.support))}${l("Date", dateFr(f.date))}</tr>
-      <tr><th>Matériel</th><td colspan="3">${t(lcMateriel(f))}</td></tr>` : `<tr>${l("Support", t(f.support))}${l("Durée", t(f.duree))}</tr>
-      <tr>${l("Matériel", t(lcMateriel(f)))}${l("Date", dateFr(f.date))}</tr>`}
-      <tr>${l("Documents", t(f.documentation))}${l("Fiche N°", t(f.ficheNo))}</tr></table>
+  const tete = pn ? lcTete(l, { cols: [17, 51, 14, 18],
+      gauche: [["Thème", t(f.theme)], ["Séquence", t(lcLecon(d, f)), true],
+        ...(f.discipline === "lecture" ? [[f.seanceNo ? `Séance ${esc(f.seanceNo)}/4` : "Séance", t(lcSeaNom(d, f)), !!f.seanceNo]] : []),
+        ["Support", t(f.support)], ["Matériel", t(lcMateriel(f))], ["Documents", t(f.documentation)]],
+      droite: [["Classe", esc(niv), true], ["Semaine", sem], ["Durée", t(f.duree)], ["Date", dateFr(f.date), true], ["Fiche N°", t(f.ficheNo)]] }) + `
     <h2 class="lc-h">CONTENUS</h2>
     <ul class="lc-cont">${(hab.length ? hab.map((x) => `<li>${t([x.h, x.c].filter((y) => (y || "").trim()).join(" "))} ;</li>`) : ["<li>&nbsp;</li>", "<li>&nbsp;</li>"]).join("")}</ul>` : "";
   return pn ? `${titre}${tete}
@@ -577,13 +630,10 @@ function ficheLecon(d, f) {
     <table class="lc-t lc-der-t"><colgroup><col style="width:17%"><col style="width:36%"><col style="width:9%"><col style="width:38%"></colgroup>
       <thead><tr><th>PHASES DIDACTIQUES / ÉTAPES</th><th>ACTIVITÉS DE L’ENSEIGNANT.E</th><th>STRAT. PÉD.</th><th>ACTIVITÉS DES APPRENANT.E.S</th></tr></thead><tbody>${ders}</tbody></table>`
     : `${titre}
-    <table class="lc-head"><colgroup><col style="width:24%"><col style="width:44%"><col style="width:3%"><col style="width:13%"><col style="width:16%"></colgroup>
-      <tr>${l("Compétence", t(lcCompetence(d, f)))}<td class="lc-gris" rowspan="4"></td>${l("Date", dateFr(f.date))}</tr>
-      <tr>${l("Thème", t(lcTheme(d, f)))}${l("Niveau", esc(niv))}</tr>
-      <tr>${l("Leçon", t(lcLecon(d, f)))}${l("Semaine", sem)}</tr>
-      <tr>${l("Séance", t(lcSeance(d, f)))}${l("Durée", t(f.duree))}</tr>
-      <tr><th>Matériel</th><td colspan="4">${t(lcMateriel(f))}</td></tr>
-      <tr><th>Documentation</th><td colspan="4">${t(f.documentation)}</td></tr></table>
+    ${lcTete(l, { cols: [24, 44, 3, 13, 16], gris: true,
+      gauche: [["Compétence", t(lcCompetence(d, f))], ["Thème", t(lcTheme(d, f))], ["Leçon", t(lcLecon(d, f)), true], ["Séance", t(lcSeance(d, f))]],
+      droite: [["Date", dateFr(f.date), true], ["Niveau", esc(niv), true], ["Semaine", sem], ["Durée", t(f.duree)]],
+      plein: [["Matériel", t(lcMateriel(f))], ["Documentation", t(f.documentation)]] })}
     <h2 class="lc-h">Tableau des habiletés et des contenus</h2>
     <table class="lc-t"><colgroup><col style="width:18%"><col></colgroup><thead><tr><th>Habiletés</th><th>Contenus</th></tr></thead><tbody>${habs}</tbody></table>
     <p class="lc-sit"><b>${lcSitLabel(false, f.discipline)} :</b> ${t(f.situation)}</p>
@@ -598,7 +648,7 @@ function lcFicheCp(d, f, { t, l, habs, der, sem, niv }) {
   const sea = f.seanceNo ? `Séance ${esc(f.seanceNo)}/${n}` : "Séance";
   const mat = [lcMateriel(f), f.support].filter((x) => (x || "").trim()).join(" ; ");
   const competence = lcCompetence(d, f), themeT = lcTheme(d, f);
-  const comp = maths || competence.trim();
+  const comp = competence.trim();
   const lignes = der.length ? der : LC_PHASES.map((phase) => ({ phase }));
   const avecMod = lignes.some((x) => x.mod);
   // Grandes parties (Présentation, Développement, Évaluation) en bandeau ; l'étape est la suite du nom de la phase
@@ -606,9 +656,9 @@ function lcFicheCp(d, f, { t, l, habs, der, sem, niv }) {
   const nc = avecMod ? 5 : 4;
   // En lecture, les fiches de CP n'ont pas de thème : la ligne n'est imprimée que si elle est remplie (toujours en maths)
   // (sans thème, la documentation monte à côté de la durée, comme sur ces fiches)
-  const theme = maths || themeT.trim();
-  const gauche = [...(theme ? [["Thème", t(themeT)]] : []), ["Leçon", t(lcLecon(d, f))], [sea, t(lcSeaNom(d, f))], ["Matériel / support", t(mat)], ...(theme ? [] : [["Documentation", t(f.documentation)]])];
-  const droite = [["Date", dateFr(f.date)], ["Niveau", esc(niv)], ["Semaine", sem], ["Durée", t(f.duree)]];
+  const theme = themeT.trim();
+  const gauche = [["Thème", t(themeT)], ["Leçon", t(lcLecon(d, f)), true], [sea, t(lcSeaNom(d, f)), !!f.seanceNo], ["Matériel / support", t(mat)], ...(theme ? [] : [["Documentation", t(f.documentation)]])];
+  const droite = [["Date", dateFr(f.date), true], ["Niveau", esc(niv), true], ["Semaine", sem], ["Durée", t(f.duree)]];
   let html = "", cour = null, etape = null, num = 0;
   for (const x of lignes) {
     const [pa, et] = partie(x.phase);
@@ -619,10 +669,8 @@ function lcFicheCp(d, f, { t, l, habs, der, sem, niv }) {
       html += `<tr><td></td><td class="lc-mod">${esc(x.mod || "")}</td>${cellules}</tr>`;
     } else html += `<tr><td class="lc-phase">${et && et !== etape ? t(et) : ""}</td>${cellules}</tr>`, etape = et;
   }
-  return `<table class="lc-head"><colgroup><col style="width:22%"><col style="width:46%"><col style="width:3%"><col style="width:13%"><col style="width:16%"></colgroup>
-      ${comp ? `<tr><th>Compétence</th><td colspan="4">${t(competence)}</td></tr>` : ""}
-      ${gauche.map((g, k) => `<tr>${l(g[0], g[1])}${k === 0 ? `<td class="lc-gris" rowspan="${gauche.length}"></td>` : ""}${l(...droite[k])}</tr>`).join("")}
-      ${theme ? `<tr><th>Documentation</th><td colspan="4">${t(f.documentation)}</td></tr>` : ""}</table>
+  return `${comp ? `<table class="lc-head lc-comp"><colgroup><col style="width:22%"><col></colgroup><tr><th>Compétence</th><td>${t(competence)}</td></tr></table>` : ""}
+    ${lcTete(l, { cols: [22, 46, 3, 13, 16], gris: true, gauche, droite, plein: theme ? [["Documentation", t(f.documentation)]] : [] })}
     <h2 class="lc-h">TABLEAU DES HABILETÉS ET DES CONTENUS</h2>
     <table class="lc-t"><colgroup><col style="width:22%"><col></colgroup><thead><tr><th>Habiletés</th><th>Contenus</th></tr></thead><tbody>${habs}</tbody></table>
     ${(f.situation || "").trim() ? `<p class="lc-sit"><b>Situation d’apprentissage :</b> ${t(f.situation)}</p>` : ""}
@@ -642,6 +690,7 @@ function renderLeconFiche(id, lid) {
   setView(`<div class="no-print">
       <a href="#/classe/${id}/lecon/${lid}" class="btn btn-text back">${ic("back")} ${lcEstPn(c.data, f) ? "Fiche pratique PNAPAS" : "Fiche de leçon APC"}</a>
       <div class="page-head"><div><h1>Fiche à imprimer</h1><p class="muted">${lcEstPn(c.data, f) ? "Fiche pratique PNAPAS" : "Fiche de leçon APC"}, A4 portrait.</p></div></div>
+      ${f.aReviser ? `<div class="alert alert-warning" style="margin-bottom:12px"><b>Fiche remplie par l’IA, pas encore relue.</b> Vérifiez l’en-tête, les habiletés, la situation et chaque étape avant d’imprimer. <a href="#/classe/${id}/lecon/${lid}">Revoir ma fiche</a></div>` : ""}
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
       <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>. Format A4, orientation portrait.</p>
     </div>

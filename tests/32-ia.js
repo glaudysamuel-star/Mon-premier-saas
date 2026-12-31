@@ -174,6 +174,12 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     ok(await p.inputValue("#lcLecon") === "Le paludisme" && /relisez-la et corrigez-la/.test(await p.textContent("#lcIAMsg").catch(() => "")),
       "demande écrite : fiche créée (leçon « Le paludisme ») et remplie par l'IA sans autre clic");
     ok(/Leçon : Le paludisme/.test(texteEnvoi) && /Demande écrite de l'enseignant/.test(texteEnvoi) && /sciences sur le paludisme/.test(texteEnvoi), "demande écrite : envoyée à l'IA avec la leçon");
+    ok(/relisez-la avant d’imprimer/.test(await p.textContent("#lcRevoir")) && /intitulé exact de la leçon/.test(await p.textContent("#lcRevoir")), "fiche remplie par l'IA : liste « relisez avant d'imprimer » en haut");
+    await p.click("#lcImprimer"); await p.waitForSelector("#lcVerOk");
+    ok(await p.isDisabled("#lcVerOk") && (await p.$$("[data-coche]")).length === 4 && !p.url().endsWith("/fiche"), "Fiche à imprimer : d'abord 4 parties à cocher, bouton grisé");
+    for (const c of await p.$$("[data-coche]")) await c.check();
+    await p.click("#lcVerOk"); await p.waitForSelector("#fiche", { timeout: 10000 }).catch(() => {});
+    ok(p.url().endsWith("/fiche") && !/pas encore relue/.test(await p.textContent("#view")), "tout coché : la fiche à imprimer s'ouvre, sans rappel");
     sql("DELETE FROM ia_generations WHERE id = (SELECT MAX(id) FROM ia_generations)"); // (la suite compte les propositions d'avant)
     sql("UPDATE users SET abonne_jusqua = NULL WHERE id = 'dev:2'");
     sql(`UPDATE users SET essai_fin = ${Date.now() + 3 * J} WHERE id = 'dev:2'`); // essai : 2 propositions déjà faites, il reste 1 essai

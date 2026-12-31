@@ -32,3 +32,15 @@
 /* Fiche demandée par écrit (liste des fiches) */
 .lc-cmd textarea { min-height: 64px; }
 .lc-cmd h2 { display: flex; align-items: center; gap: 6px; }
+
+/* Relecture d'une fiche remplie par l'IA */
+.lc-revoir ol { margin: 6px 0 6px 18px; padding: 0; }
+.lc-revoir li { margin: 4px 0; }
+.lc-revoir p { margin: 6px 0; }
+.lc-coche { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; font-size: .95rem; line-height: 1.4; }
+.lc-coche input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.sheet #lcVerOk { margin-top: 12px; }
+
+/* Fiche du CP : la ligne Compétence colle à l'en-tête */
+.lc-head.lc-comp { margin-bottom: 0; }
+.lc-head.lc-comp th, .lc-head.lc-comp td { border-bottom: 0; }

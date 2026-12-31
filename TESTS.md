@@ -279,3 +279,4 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 - 32-ia (complété) : compétence et thème proposés, repris seulement si vides ; illustration gardée seulement si son type est connu ; aperçu dans l'étape, choix à la main, illustrations sur la fiche imprimée.
 - 32-ia (complété) : préscolaire, illustration de l'IA gardée et dessinée, objets à compter choisis à la main.
 - `32-ia.js` : fiche demandée par écrit (autre niveau que la classe : message clair ; « Leçon de sciences sur le paludisme » : fiche créée, leçon « Le paludisme », IA lancée sans autre clic, demande envoyée à l'IA). 70 vérifications.
+- `32-ia.js` : relecture après l'IA (encadré « relisez-la avant d'imprimer », 4 parties à cocher avant la fiche à imprimer, plus de rappel ensuite). 73 vérifications. `31-lecons.js` : séance vide non imprimée sur la fiche du CP.
