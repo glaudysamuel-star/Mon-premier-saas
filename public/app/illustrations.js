@@ -16,6 +16,8 @@ const ILL_TYPES = [
   ["etiquettes", "Étiquettes (mots, lettres, sons)", "Séparées par |. Ex. : am | ien | elle | ill | tion"],
   ["frise", "Frise (chronologique)", "Séparées par |. Ex. : le matin | midi | le soir | la nuit"],
   ["terrain", "Terrain d'EPS", "couloirs:4, deux-camps, cercle, relais:3 ou parcours:5"],
+  ["objets", "Objets à compter", "Nombre et forme. Ex. : 5 ronds, 3 carrés, 4 triangles, 6 étoiles"],
+  ["formes", "Formes", "Séparées par |. Ex. : rond | carré | triangle | rectangle"],
 ];
 const illNom = (t) => (ILL_TYPES.find((x) => x[0] === t) || [, ""])[1];
 const illAide = (t) => (ILL_TYPES.find((x) => x[0] === t) || [, , ""])[2] || "";
@@ -96,6 +98,29 @@ const ILL = {
     else return "";
     return `<svg class="ill-terrain" viewBox="0 0 100 50" aria-hidden="true"><rect x="1" y="1" width="98" height="48" rx="3" fill="#E7F3E0"/>${s}</svg>`;
   },
+};
+
+// Formes simples (préscolaire et CP) : rond, carré, triangle, rectangle, étoile
+const ILL_FORMES = {
+  rond: (c) => `<circle cx="10" cy="10" r="8" fill="${c}" stroke="#333"/>`,
+  carre: (c) => `<rect x="2" y="2" width="16" height="16" fill="${c}" stroke="#333"/>`,
+  triangle: (c) => `<path d="M10 2L18 18H2Z" fill="${c}" stroke="#333"/>`,
+  rectangle: (c) => `<rect x="1" y="5" width="18" height="10" fill="${c}" stroke="#333"/>`,
+  etoile: (c) => `<path d="M10 1l2.6 5.8 6.3.6-4.8 4.2 1.4 6.2L10 14.6 4.5 17.8l1.4-6.2L1.1 7.4l6.3-.6z" fill="${c}" stroke="#333"/>`,
+};
+const illForme = (mot) => {
+  const k = String(mot || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/s$/, "").trim();
+  return { cercle: "rond", ronds: "rond", carr: "carre", etoil: "etoile" }[k] || (ILL_FORMES[k] ? k : "");
+};
+const illSvgForme = (k, c, cl = "ill-forme") => `<svg class="${cl}" viewBox="0 0 20 20" aria-hidden="true">${ILL_FORMES[k](c)}</svg>`;
+ILL.objets = (d) => {
+  const m = d.trim().match(/^(\d{1,2})\s*(.*)$/); if (!m) return "";
+  const n = Math.min(+m[1], 20), k = illForme(m[2]) || "rond"; if (!n) return "";
+  return `<div class="ill-ligne ill-objets">${Array.from({ length: n }, () => illSvgForme(k, "#F4A621")).join("")}<b class="ill-fr">${n}</b></div>`;
+};
+ILL.formes = (d) => {
+  const l = d.split("|").map((x) => [x.trim(), illForme(x)]).filter((x) => x[1]).slice(0, 6), coul = ["#F4A621", "#6C8FC7", "#C9E3A5", "#E9B48C", "#F4D27A", "#D7B4E8"];
+  return l.length ? `<div class="ill-ligne">${l.map(([nom, k], i) => `<span class="ill-g" style="align-items:center;flex-direction:column">${illSvgForme(k, coul[i], "ill-forme ill-grand")}<small style="text-align:center">${illEsc(nom.slice(0, 20))}</small></span>`).join("")}</div>` : "";
 };
 
 // HTML de l'illustration d'une étape (vide si rien à dessiner)

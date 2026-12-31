@@ -195,6 +195,9 @@ function renderPrepa(id, fid) {
       <label class="field"><span>Activités de l’enseignant(e)</span><textarea class="input" data-e="maitre" rows="3" maxlength="${PR_LIM.maitre}">${esc(e.maitre || "")}</textarea></label>
       <label class="field"><span>Stratégies pédagogiques</span><input class="input" data-e="strategie" maxlength="${PR_LIM.strategie}" placeholder="Ex. Travail collectif" value="${esc(e.strategie || "")}"></label>
       <label class="field"><span>Activités des élèves</span><textarea class="input" data-e="enfants" rows="3" maxlength="${PR_LIM.enfants}">${esc(e.enfants || "")}</textarea></label>
+      <label class="field"><span>Image d’illustration (dessinée par Fichéo)</span><select class="input" data-pill="t">${ILL_TYPES.map(([k, n]) => `<option value="${k}"${(e.ill?.t || "") === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <div data-pillz${e.ill?.t ? "" : " hidden"}><label class="field"><span>Ce qu’il faut dessiner</span><input class="input" data-pill="d" maxlength="160" value="${esc(e.ill?.d || "")}" placeholder="${esc(illAide(e.ill?.t))}"><small class="muted" data-pillaide>${esc(illAide(e.ill?.t))}</small></label>
+      <div class="lc-ill-ap" data-pillap>${lcIllus(e.ill) || '<span class="small muted">Rien à dessiner pour l’instant : vérifiez l’exemple ci-dessus.</span>'}</div></div>
       ${fiche().etapes.length > 1 ? `<button class="btn btn-text btn-sm" data-suppr="${i}" type="button">Retirer cette étape</button>` : ""}</div>`).join("");
   const f1 = fiche();
   setView(`<a href="#/classe/${id}/prepas" class="btn btn-text back">${ic("back")} Fiches de préparation</a>
@@ -262,6 +265,13 @@ function renderPrepa(id, fid) {
   };
   const lier = () => {
     view.querySelectorAll("[data-e]").forEach((el) => el.oninput = () => { const i = +el.closest("[data-i]").dataset.i; save((x) => { x.etapes[i][el.dataset.e] = el.value.slice(0, PR_LIM[el.dataset.e]); }); });
+    // Image d'illustration de l'étape (illustrations.js) : type et données, aperçu tout de suite
+    view.querySelectorAll("[data-pill]").forEach((el) => el.oninput = () => {
+      const z = el.closest("[data-i]"), i = +z.dataset.i, t = z.querySelector('[data-pill="t"]').value, dEl = z.querySelector('[data-pill="d"]');
+      save((x) => { if (t) x.etapes[i].ill = { t, d: dEl.value.slice(0, 160) }; else delete x.etapes[i].ill; });
+      z.querySelector("[data-pillz]").hidden = !t; dEl.placeholder = illAide(t); z.querySelector("[data-pillaide]").textContent = illAide(t);
+      z.querySelector("[data-pillap]").innerHTML = lcIllus(fiche().etapes[i].ill) || '<span class="small muted">Rien à dessiner pour l’instant : vérifiez l’exemple ci-dessus.</span>';
+    });
     view.querySelectorAll("[data-suppr]").forEach((b) => b.onclick = () => { save((x) => x.etapes.splice(+b.dataset.suppr, 1)); $("#prEtapes").innerHTML = etapes(); lier(); });
   };
   lier();
@@ -311,7 +321,7 @@ async function prIA(id, fid, d, fiche, save) {
         if (!(y.situation || "").trim()) y.situation = r.fiche.situation;
         if (!(y.materiel || "").trim() && r.fiche.materiel) y.materiel = r.fiche.materiel;
         if (!(y.documentation || "").trim()) y.documentation = PR_DOC; // mention des fiches exemples des guides du préscolaire
-        y.etapes = r.fiche.deroulement.slice(0, PR_ETAPES_MAX).map((e) => ({ etape: e.phase, maitre: e.ens, strategie: e.strat, enfants: e.elev }));
+        y.etapes = r.fiche.deroulement.slice(0, PR_ETAPES_MAX).map((e) => ({ etape: e.phase, maitre: e.ens, strategie: e.strat, enfants: e.elev, ...(e.ill ? { ill: e.ill } : {}) }));
       });
       prIAMsg = `${r.restantes}|Proposition de l’IA : relisez-la et corrigez-la avant d’imprimer. Vous restez l’auteur de votre fiche.`;
       renderPrepa(id, fid);
@@ -394,7 +404,7 @@ function fichePrepa(d, f) {
     <p class="pr-situation"><b>Situation :</b> ${t(f.situation)}</p>
     <div class="pr-sous">DÉROULEMENT</div>
     <table class="pr-tab"><thead><tr><th style="width:21%">Étapes</th><th>Activités de l’enseignant(e)</th><th style="width:17%">Stratégies pédagogiques</th><th>Activités des élèves</th></tr></thead>
-      <tbody>${(f.etapes || []).map((e) => `<tr><td><b>${t(e.etape)}</b></td><td>${t(e.maitre)}</td><td>${t(e.strategie)}</td><td>${t(e.enfants)}</td></tr>`).join("")}</tbody></table>
+      <tbody>${(f.etapes || []).map((e) => `<tr><td><b>${t(e.etape)}</b></td><td>${t(e.maitre)}</td><td>${t(e.strategie)}</td><td>${t(e.enfants)}${lcIllus(e.ill)}</td></tr>`).join("")}</tbody></table>
     <div class="pr-sign"><span>L’enseignant(e)</span><span>Le Directeur</span></div></div>`;
 }
 

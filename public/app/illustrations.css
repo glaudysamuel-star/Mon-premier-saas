@@ -20,3 +20,4 @@
 .ill-frise i { position: absolute; right: -4mm; top: -1px; bottom: -1px; width: 4mm; background: #333; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .ill-terrain { width: 100%; max-width: 70mm; }
 .lc-ill-ap { margin-top: 6px; padding: 6px; border: 1px dashed #C8CEDD; border-radius: 8px; background: #fff; overflow-x: auto; }
+.ill-forme { width: 5mm; } .ill-grand { width: 10mm; } .ill-objets { gap: 2px; }

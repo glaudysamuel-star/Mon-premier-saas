@@ -304,7 +304,7 @@ const SCHEMA = {
 
 // Fiche de leçon APC et fiche pratique PNAPAS : avec la compétence et le thème proposés (repris seulement si la case est vide),
 // et une image d'illustration par étape, dessinée par l'application (public/app/illustrations.js) d'après le type et les données.
-export const ILL_TYPES = ["aucune", "bande", "numeration", "base10", "carres", "operation", "fraction", "syllabes", "etiquettes", "frise", "terrain"];
+export const ILL_TYPES = ["aucune", "bande", "numeration", "base10", "carres", "operation", "fraction", "syllabes", "etiquettes", "frise", "terrain", "objets", "formes"];
 const ITEM = SCHEMA.properties.deroulement.items;
 const SCHEMA_FICHE = { ...SCHEMA, properties: { ...SCHEMA.properties, competence: { type: "string" }, theme: { type: "string" },
   deroulement: { type: "array", items: { ...ITEM, properties: { ...ITEM.properties, illustration: { type: "object", properties: { type: { type: "string", enum: ILL_TYPES }, donnees: { type: "string" } }, required: ["type", "donnees"], additionalProperties: false } },
@@ -321,10 +321,12 @@ Images d'illustration (champ « illustration » de chaque étape) : comme sur le
 - « syllabes » : formation de syllabes, données « a+tion=ation ; u+tion=ution » ;
 - « etiquettes » : étiquettes de lettres, sons, mots ou nombres séparés par | (ex. « am | ien | elle | ill | tion », la bande de lecture) ;
 - « frise » : frise chronologique, étiquettes séparées par | (ex. « le matin | midi | le soir | la nuit ») ;
-- « terrain » : terrain d'EPS, données « couloirs:4 », « deux-camps », « cercle », « relais:3 » ou « parcours:5 ».
+- « terrain » : terrain d'EPS, données « couloirs:4 », « deux-camps », « cercle », « relais:3 » ou « parcours:5 » ;
+- « objets » : objets à compter, données « nombre forme » (ex. « 5 ronds », « 3 carrés », « 4 triangles », « 6 étoiles »), 20 au plus ;
+- « formes » : formes à reconnaître, séparées par | (ex. « rond | carré | triangle | rectangle »).
 Les nombres et les mots de l'illustration sont ceux de l'étape (la même consigne, la même réponse). Pas d'illustration pour une image du manuel : dis seulement « Observez l'image du livre ».`;
 // Préscolaire : même forme, avec le matériel proposé
-const SCHEMA_PRESCO = { ...SCHEMA, properties: { ...SCHEMA.properties, materiel: { type: "string" } }, required: [...SCHEMA.required, "materiel"] };
+const SCHEMA_PRESCO = { ...SCHEMA, properties: { ...SCHEMA.properties, deroulement: SCHEMA_FICHE.properties.deroulement, materiel: { type: "string" } }, required: [...SCHEMA.required, "materiel"] };
 
 export function message(d) {
   if (AUTRES[d.modele]) return AUTRES[d.modele].message(d);
@@ -372,7 +374,7 @@ export function nettoyerFiche(o, presco = false) {
       const r = { phase: ligne(x?.phase, LIM.phase), ens: texte(x?.activites_enseignant, LIM.ens), strat: ligne(x?.strategie, strat), elev: texte(x?.activites_eleves, LIM.elev) };
       // Illustration (fiches APC et PNAPAS) : type connu et données sur une ligne, clé « ill » ; l'application la dessine
       const t = x?.illustration?.type, dn = ligne(x?.illustration?.donnees, 160);
-      if (!presco && ILL_TYPES.includes(t) && t !== "aucune" && dn) r.ill = { t, d: dn };
+      if (ILL_TYPES.includes(t) && t !== "aucune" && dn) r.ill = { t, d: dn };
       return r;
     })
     .filter((x) => x.phase || x.ens || x.elev);
@@ -398,7 +400,7 @@ export async function genererLecon(env, cle, d) {
       max_tokens: 16000,
       thinking: { type: "adaptive" },
       output_config: { effort: "medium", format: { type: "json_schema", schema: AUTRES[d.modele]?.schema || (d.modele === "presco" ? SCHEMA_PRESCO : SCHEMA_FICHE) } },
-      system: AUTRES[d.modele]?.systeme || (d.modele === "presco" ? SYSTEME_PRESCO : (estPnapas(d) ? SYSTEME_PNAPAS : SYSTEME) + ILLUS),
+      system: AUTRES[d.modele]?.systeme || (d.modele === "presco" ? SYSTEME_PRESCO : estPnapas(d) ? SYSTEME_PNAPAS : SYSTEME) + ILLUS,
       messages: [{ role: "user", content: message(d) }],
     });
   } catch (e) {

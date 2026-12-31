@@ -159,6 +159,9 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     ok(ps.etapes?.length === 3 && ps.etapes[0].etape === "Présentation – Rappel" && ps.habiletes[0][1] === "la pâte à modeler" && /fête/.test(ps.situation) && ps.documentation === "Programme éducatif et guide d’exécution",
       "déroulement rempli ; habiletés et situation du programme gardées ; documentation remise");
     ok(sql(`SELECT discipline FROM ia_generations WHERE discipline = 'ps-aec'`).length === 1, "proposition notée (préscolaire, AEC)");
+    ok(ps.etapes[1].ill?.t === "numeration" && !!(await p.$('[data-i="1"] [data-pillap] .ill-num')), "préscolaire : illustration de l'IA gardée et dessinée dans l'étape");
+    await p.selectOption('[data-i="0"] [data-pill="t"]', "objets"); await p.fill('[data-i="0"] [data-pill="d"]', "5 triangles");
+    ok((await p.$$('[data-i="0"] [data-pillap] .ill-objets svg')).length === 5, "préscolaire : illustration choisie à la main (5 triangles à compter)");
     ok(p.erreurs.length === 0, "aucune erreur JavaScript" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
     sql("UPDATE users SET abonne_jusqua = NULL WHERE id = 'dev:2'");
     sql(`UPDATE users SET essai_fin = ${Date.now() + 3 * J} WHERE id = 'dev:2'`); // essai : 2 propositions déjà faites, il reste 1 essai
