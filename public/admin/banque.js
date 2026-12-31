@@ -92,7 +92,7 @@ async function vueBanque() {
     for (let essai = 0; essai < 3; essai++) {
       try { await api("/api/admin/banque/produire", { method: "POST", body: JSON.stringify({ ...x, refaire }) }); return true; }
       catch (e) {
-        if (/réessaiera dans une minute/.test(e.message)) { $("#bqProgres").textContent = "L'IA est très demandée : nouvel essai dans une minute…"; await new Promise((ok) => setTimeout(ok, 60_000)); continue; }
+        if (/réessaiera dans une minute|Trop de tentatives/.test(e.message)) { $("#bqProgres").textContent = /Trop de tentatives/.test(e.message) ? "Pause d'une minute (trop de fiches d'un coup), puis la production reprend…" : "L'IA est très demandée : nouvel essai dans une minute…"; await new Promise((ok) => setTimeout(ok, 60_000)); continue; }
         toast(`${bqNom(x)}, semaine ${x.semaine} : ${e.message}`); return false;
       }
     }
@@ -121,7 +121,10 @@ async function vueBanque() {
     const s = Number(b.dataset.pubsem), ids = r.fiches.filter((f) => f.semaine === s && f.statut === "brouillon").map((f) => f.id);
     if (!confirm(`Publier ${ids.length} fiche(s) de la semaine ${s} ? Les maîtres les verront tout de suite. Les avez-vous toutes relues ?`)) return;
     b.disabled = true;
-    for (const id of ids) await api(`/api/admin/banque/${id}`, { method: "PUT", body: JSON.stringify({ statut: "publiee" }) }).catch((e) => toast(e.message));
+    for (const id of ids) for (let essai = 0; essai < 3; essai++) { // en cas de « Trop de tentatives » : pause d'une minute, puis on reprend
+      try { await api(`/api/admin/banque/${id}`, { method: "PUT", body: JSON.stringify({ statut: "publiee" }) }); break; }
+      catch (e) { if (!/Trop de tentatives/.test(e.message) || essai === 2) { toast(e.message); break; } toast("Pause d'une minute, puis la publication reprend…"); await new Promise((ok) => setTimeout(ok, 60_000)); }
+    }
     toast("Fiches publiées."); vueBanque();
   });
   main.querySelectorAll("[data-voir]").forEach((b) => b.onclick = () => bqRelire(b.dataset.voir));

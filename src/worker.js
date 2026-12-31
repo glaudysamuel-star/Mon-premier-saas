@@ -989,7 +989,11 @@ async function handleApi(req, env, ctx) {
   // ---------- Admin ----------
   if (path.startsWith("/api/admin/")) {
     if (!estAdmin(user)) return json({ error: "Accès réservé." }, 403);
-    if (method !== "GET" && !(await limite(env, "admin:" + user.id, 60, 600_000))) return tropDeTentatives();
+    // La banque de fiches produit et publie des centaines de fiches à la suite (31/12/2026 : la limite générale de 60
+    // bloquait « Produire » et « Publier la semaine ») : sa propre limite, plus large ; le coût de l'IA reste suivi dans l'admin.
+    if (method !== "GET" && !(path.startsWith("/api/admin/banque")
+      ? await limite(env, "admin-banque:" + user.id, 600, 600_000)
+      : await limite(env, "admin:" + user.id, 60, 600_000))) return tropDeTentatives();
 
     // Publier une vidéo sur la Page Facebook (super-administrateur seulement) : src/facebook.js
     const fb = await routesFacebook({ req, env, user, path, method, json, journal, estSuperAdmin });
