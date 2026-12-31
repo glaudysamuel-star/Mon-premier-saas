@@ -166,6 +166,8 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     await p5.goto(`${B}/app/`); await p5.waitForSelector(`a[href="#/classe/${idCe1}"]`);
     await p5.goto(`${B}/app/#/classe/${idCe1}/pnapas`); await p5.waitForSelector(".bq-carte"); await p5.click(".bq-carte"); await p5.waitForSelector(".bq-telecharger[data-mois='01']:not([disabled])");
     ok(true, "CE1 : carte « Fiches toutes prêtes » et bouton « Télécharger janvier »");
+    await p5.goto(`${B}/app/#/classe/${idCe1}/banque/01/imprimer`); await p5.waitForSelector(".bq-page .c2");
+    ok(await p5.$(".bq-page .c2.c2m") && /MATHÉMATIQUES – CE1/.test(await p5.textContent(".bq-page .c2")) && /Classe\s*CE1/.test(await p5.textContent(".bq-page .c2-info")), "CE1, maths : même canevas que le CE2, en bleu, classe CE1");
 
     section("CP2 : lecture en 10 séances (emploi du temps du CP2)");
     r = await appel(A, "/api/admin/banque?niveau=CP2");

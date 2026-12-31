@@ -52,18 +52,30 @@ function bqEcoleArticle(nom) {
 const bqLocalite = (t, loc) => bqAvecArticle(t, /\[LOCALIT(?:É|E)\]/i, loc, "notre localité");
 
 // Fiche de la classe faite à partir d'une fiche de la banque : en-tête rempli, situation au nom de l'école du maître
+// CE1, français et maths (demande du propriétaire, 31/12/2026) : même canevas et mêmes couleurs que les fiches pratiques du CE2
+// (vert pour le français, bleu pour les maths). Pas de plan relevé pour le CE1 : la séquence est la leçon de la progression,
+// la séance « n/N », et le numéro de fiche reste vide (écrit au stylo).
+const BQ_TITRES_CE1 = { lecture: "Fiche pratique de lecture", eo: "Fiche pratique d'expression orale", ee: "Fiche pratique d'expression écrite",
+  poesie: "Fiche pratique de poésie", ecriture: "Fiche pratique d'écriture", vocabulaire: "Fiche pratique de vocabulaire", orthographe: "Fiche pratique d'orthographe",
+  grammaire: "Fiche pratique de grammaire", conjugaison: "Fiche pratique de conjugaison", dictee: "Fiche pratique de dictée préparée", maths: "Fiche pratique de mathématiques" };
+function bqEnteteCe1(x, f) {
+  const m = x.discipline === "maths", n = Number(x.total) || 0;
+  return { classe: "CE1", titre: BQ_TITRES_CE1[x.volet] || BQ_TITRES_CE1[x.discipline] || "Fiche pratique", theme: f.theme || "", themeNom: "",
+    sequence: x.lecon || "", sequenceNo: "Séquence", seance: m ? `Séance ${x.seance}` : n > 1 ? `${x.seance}/${n}` : "Séance unique", seanceNo: m ? "" : "Séance",
+    ficheNo: "", maths: m ? "oui" : "", dictee: x.volet === "dictee" };
+}
 function bqVersFiche(d, x) {
   const idt = identiteFiche(d), f = x.fiche || {};
   const loc = idt.secteur || idt.iepp || "";
   const perso = (t) => bqLocalite(bqAvecArticle(String(t || ""), /\[(?:É|E)COLE\]/i, bqEcoleArticle(idt.ecole), "notre école"), loc);
   const pn = x.modele === "pnapas", niv = niveauClasse(d);
   // Fiche pratique PNAPAS (français et maths du CP et du CE) : thème, séquence (la leçon), support et fiche N° ; pas de compétence
-  const enTete = pn ? { theme: f.theme || "", support: f.support || "", ficheNo: x.ce2 ? x.ce2.ficheNo : String(x.seance), ...(x.ce2 ? { materiel: f.materiel || "", materielAuto: !f.materiel, documentation: f.documentation || LC_DOC_DEF } : {}), ...(lcCp(niv) ? { competence: f.competence || "", competenceAuto: false, themeAuto: false } : {}) }
+  const enTete = pn ? { theme: f.theme || "", support: f.support || "", ficheNo: x.ce2 ? x.ce2.ficheNo : String(x.seance), ...(x.ce2 || niv === "CE1" ? { materiel: f.materiel || "", materielAuto: !f.materiel, documentation: f.documentation || LC_DOC_DEF } : {}), ...(lcCp(niv) ? { competence: f.competence || "", competenceAuto: false, themeAuto: false } : {}) }
     : { competence: f.competence || "", competenceAuto: false, theme: f.theme || "", themeAuto: false };
   return {
     id: uid(), creeLe: Date.now(), modele: pn ? "pnapas" : "apc", discipline: x.discipline, ...(x.volet ? { volet: x.volet } : {}), banque: x.id,
     // CE2 : en-tête du modèle des fiches pratiques (thème, séquence, séance, fiche N°), donné par le serveur
-    ...(x.ce2 ? { ce2: x.ce2 } : {}),
+    ...(x.ce2 ? { ce2: x.ce2 } : pn && niv === "CE1" ? { ce2: bqEnteteCe1(x, f) } : {}),
     // Fiche APC : modèle « Fiche APC recadrée » des fiches du CM1 envoyées par le propriétaire (31/12/2026) ; séance n sur N
     ...(!pn ? { apcBq: { seance: x.seance, total: Number(x.total) || 0, nom: f.seanceNom || "", titre: f.titre || "" }, support: "" } : {}),
     // Date et semaine laissées vides (demande du propriétaire, 31/12/2026) : beaucoup d'enseignants sont en retard sur la
@@ -304,7 +316,7 @@ function bqFicheCe2(d, f) {
   const col = mod ? [15, 10, 32, 11, 32] : [17, 36, 11, 36];
   const tete = m
     ? `<div class="c2-rep"><span><b>DRENA : ${esc(idt.drena)}</b><b>IEPP : ${esc(idt.iepp)}</b><b>ÉCOLE : ${esc(idt.ecole)}</b></span>
-        <span style="text-align:center"><b>MATHÉMATIQUES – CE2</b><i>Année scolaire 2026-2027</i><i>Maître : ${esc(nomEns)}</i></span><span class="c2-no">FICHE N° ${esc(e.ficheNo)}</span></div>
+        <span style="text-align:center"><b>MATHÉMATIQUES – ${esc(e.classe || "CE2")}</b><i>Année scolaire 2026-2027</i><i>Maître : ${esc(nomEns)}</i></span><span class="c2-no">FICHE N° ${esc(e.ficheNo)}</span></div>
       <div class="c2-titre">${esc(e.titre)}<small>${esc(e.sequence)}</small></div>`
     : `<div class="c2-rep"><span><b>RÉPUBLIQUE DE CÔTE D'IVOIRE</b><i>Union – Discipline – Travail</i><i>Ministère de l'Éducation nationale</i></span><span class="c2-no">FICHE N° ${esc(e.ficheNo)}</span></div>
       <div class="c2-ec"><span>École : ${esc(idt.ecole)}</span><span>Enseignant(e) : ${esc(nomEns)}</span></div>
@@ -312,7 +324,7 @@ function bqFicheCe2(d, f) {
   const g = m ? [["Thème", t(e.theme)], ["Séquence", t(e.sequence)], ["Séance", t(e.seance)], ["Matériel / Outil", t(lcMateriel(f))], ["Documentation", t(f.documentation)]]
     : [["Thème", e.theme ? `<b>${t(e.theme)}</b>${e.themeNom ? " : " + t(e.themeNom) : ""}` : ""], [e.sequenceNo, t(e.sequence)], [e.seanceNo || "Séance", t(e.seance)],
       ["Support(s)", t(f.support)], ["Matériel", t(lcMateriel(f))], ["Documents", t(f.documentation)]];
-  const dr = [["Classe", "CE2"], ["Durée", t(f.duree)], ["Semaine", ""], ["Date", ""], ["Fiche N°", esc(e.ficheNo)]];
+  const dr = [["Classe", esc(e.classe || "CE2")], ["Durée", t(f.duree)], ["Semaine", ""], ["Date", ""], ["Fiche N°", esc(e.ficheNo)]];
   const info = Array.from({ length: Math.max(g.length, dr.length) }, (_, k) => `<tr>${g[k] ? `<th>${g[k][0]}</th><td>${g[k][1]}</td>` : "<th></th><td></td>"}${dr[k] ? `<th>${dr[k][0]}</th><td>${dr[k][1]}</td>` : "<th></th><td></td>"}</tr>`).join("");
   return `<div class="c2${m ? " c2m" : ""}">${tete}
     <table class="c2-info"><colgroup><col style="width:17%"><col style="width:51%"><col style="width:14%"><col style="width:18%"></colgroup>${info}</table>
@@ -322,5 +334,5 @@ function bqFicheCe2(d, f) {
     <table class="c2-der"><colgroup>${col.map((w) => `<col style="width:${w}%">`).join("")}</colgroup>
       <thead><tr><th>PHASES / ÉTAPES</th>${mod ? "<th>MODALITÉ</th>" : ""}<th>ACTIVITÉS DE L'ENSEIGNANT.E</th><th>STRATÉGIES PÉDAG.</th><th>ACTIVITÉS DES APPRENANT.E.S</th></tr></thead>
       <tbody>${corps}</tbody></table>
-    <div class="c2-pied"><span>${m ? "Mathématiques CE2" : "Fiches pratiques – Français CE2 – " + esc(BQ_C2_DISC[f.discipline] || "")} • PNAPAS</span><span>Fiche N° ${esc(e.ficheNo)}</span></div></div>`;
+    <div class="c2-pied"><span>${m ? "Mathématiques " + esc(e.classe || "CE2") : "Fiches pratiques – Français " + esc(e.classe || "CE2") + " – " + esc((e.classe === "CE1" ? { ...BQ_C2_DISC, ee: "Expression écrite", et1: "Exploitation de texte" } : BQ_C2_DISC)[f.discipline] || "")} • PNAPAS</span><span>Fiche N° ${esc(e.ficheNo)}</span></div></div>`;
 }
