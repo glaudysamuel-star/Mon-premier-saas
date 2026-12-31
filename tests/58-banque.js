@@ -73,7 +73,7 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     await p.click("[data-bqadd]"); await p.waitForURL(/\/lecon\//);
     await p.waitForTimeout(2500);
     const f = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === id)?.data?.lecons?.[0];
-    ok(f && f.banque === idSc && /de l.EPP Les Flamboyants, aux Palmiers,/.test(f.situation) && !/\[ÉCOLE\]|à Les/.test(f.situation) && f.semaine === 14 && f.lecon === "Le corps humain", "fiche ajoutée : situation à l'école du maître (« de l’EPP Les Flamboyants, aux Palmiers »), en-tête rempli");
+    ok(f && f.banque === idSc && /de l.EPP Les Flamboyants, aux Palmiers,/.test(f.situation) && !/\[ÉCOLE\]|à Les/.test(f.situation) && f.semaine === null && f.date === "" && f.lecon === "Le corps humain", "fiche ajoutée : situation à l'école du maître (« de l’EPP Les Flamboyants, aux Palmiers »), en-tête rempli, date et semaine vides");
     await p.goto(`${B}/app/#/classe/${id}/banque/01`); await p.waitForSelector(".bq-ligne");
     ok(/Dans mes fiches/.test(await p.textContent(".bq-ligne")), "fiche déjà ajoutée : marquée « Dans mes fiches »");
     await p.goto(`${B}/app/#/classe/${id}/banque/01/imprimer`); await p.waitForSelector(".bq-page");

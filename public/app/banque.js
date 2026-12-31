@@ -57,11 +57,13 @@ function bqVersFiche(d, x) {
   const perso = (t) => bqLocalite(bqAvecArticle(String(t || ""), /\[(?:É|E)COLE\]/i, bqEcoleArticle(idt.ecole), "notre école"), loc);
   const pn = x.modele === "pnapas", niv = niveauClasse(d);
   // Fiche pratique PNAPAS (français et maths du CP et du CE) : thème, séquence (la leçon), support et fiche N° ; pas de compétence
-  const enTete = pn ? { theme: f.theme || "", support: "", ficheNo: String(x.seance), ...(lcCp(niv) ? { competence: f.competence || "", competenceAuto: !f.competence, themeAuto: !f.theme } : {}) }
-    : { competence: f.competence || "", competenceAuto: !f.competence, theme: f.theme || "", themeAuto: !f.theme };
+  const enTete = pn ? { theme: f.theme || "", support: "", ficheNo: String(x.seance), ...(lcCp(niv) ? { competence: f.competence || "", competenceAuto: false, themeAuto: false } : {}) }
+    : { competence: f.competence || "", competenceAuto: false, theme: f.theme || "", themeAuto: false };
   return {
     id: uid(), creeLe: Date.now(), modele: pn ? "pnapas" : "apc", discipline: x.discipline, ...(x.volet ? { volet: x.volet } : {}), banque: x.id,
-    date: lcAujourdhui(), semaine: x.semaine, semaineAuto: false, lecon: x.lecon, leconAuto: false,
+    // Date et semaine laissées vides (demande du propriétaire, 31/12/2026) : beaucoup d'enseignants sont en retard sur la
+    // progression ; ils les écrivent au stylo après impression. Compétence et thème viennent de la banque (pas de recherche par semaine).
+    date: "", semaine: null, semaineAuto: false, lecon: x.lecon, leconAuto: false,
     seance: `${x.lecon} (${x.seance})`, seanceAuto: false, materiel: "", materielAuto: true, documentation: LC_DOC_DEF, duree: x.duree || "",
     ...enTete,
     habiletes: (f.habiletes || []).map((h) => ({ h: h.h || "", c: perso(h.c) })), situation: perso(f.situation),
