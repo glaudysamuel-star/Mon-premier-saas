@@ -163,6 +163,18 @@ const demande = (o = {}) => ({ niveau: "CM1", discipline: "sciences", lecon: "Le
     await p.selectOption('[data-i="0"] [data-pill="t"]', "objets"); await p.fill('[data-i="0"] [data-pill="d"]', "5 triangles");
     ok((await p.$$('[data-i="0"] [data-pillap] .ill-objets svg')).length === 5, "préscolaire : illustration choisie à la main (5 triangles à compter)");
     ok(p.erreurs.length === 0, "aucune erreur JavaScript" + (p.erreurs.length ? " : " + p.erreurs.join(" | ") : ""));
+    // Fiche demandée par écrit : Fichéo trouve la discipline, crée la fiche et lance l'IA tout seul, avec la demande de l'enseignant
+    sql("DELETE FROM rate");
+    await p.goto(`${B}/app/#/classe/${id}/lecons`); await p.waitForSelector("#lcCmd");
+    await p.fill("#lcCmd", "Leçon du CM2 sur le paludisme"); await p.click("#lcCmdBtn");
+    ok(/cette classe est en CM1/.test(await p.textContent("#lcCmdMsg")), "demande écrite : autre niveau que la classe, message clair");
+    await p.fill("#lcCmd", "Leçon de sciences sur le paludisme"); await p.click("#lcCmdBtn");
+    await p.waitForSelector("#lcIAMsg", { timeout: 20000 }).catch(() => {});
+    const envoi = (await (await fetch(M + "/__anthropic")).json()).at(-1), texteEnvoi = JSON.stringify(envoi);
+    ok(await p.inputValue("#lcLecon") === "Le paludisme" && /relisez-la et corrigez-la/.test(await p.textContent("#lcIAMsg").catch(() => "")),
+      "demande écrite : fiche créée (leçon « Le paludisme ») et remplie par l'IA sans autre clic");
+    ok(/Leçon : Le paludisme/.test(texteEnvoi) && /Demande écrite de l'enseignant/.test(texteEnvoi) && /sciences sur le paludisme/.test(texteEnvoi), "demande écrite : envoyée à l'IA avec la leçon");
+    sql("DELETE FROM ia_generations WHERE id = (SELECT MAX(id) FROM ia_generations)"); // (la suite compte les propositions d'avant)
     sql("UPDATE users SET abonne_jusqua = NULL WHERE id = 'dev:2'");
     sql(`UPDATE users SET essai_fin = ${Date.now() + 3 * J} WHERE id = 'dev:2'`); // essai : 2 propositions déjà faites, il reste 1 essai
     await p.goto(`${B}/app/#/classe/${id}`); await p.goto(`${B}/app/#/classe/${id}/lecon/${lid}`); await p.waitForSelector("#lcIABtn", { timeout: 10000 }).catch(() => {});

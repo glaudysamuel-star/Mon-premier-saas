@@ -278,3 +278,4 @@ Pour le paiement, ils utilisent une **imitation de SasPay** (`tests/mock-saspay.
 - 54-tunnel : page /essai (pays, boutons, aucun prix) et suite WhatsApp de l'essai (J+1 sans élèves, J+3 sans fiche, J+7 sans paiement, une seule fois, rien aux comptes anciens).
 - 32-ia (complété) : compétence et thème proposés, repris seulement si vides ; illustration gardée seulement si son type est connu ; aperçu dans l'étape, choix à la main, illustrations sur la fiche imprimée.
 - 32-ia (complété) : préscolaire, illustration de l'IA gardée et dessinée, objets à compter choisis à la main.
+- `32-ia.js` : fiche demandée par écrit (autre niveau que la classe : message clair ; « Leçon de sciences sur le paludisme » : fiche créée, leçon « Le paludisme », IA lancée sans autre clic, demande envoyée à l'IA). 70 vérifications.

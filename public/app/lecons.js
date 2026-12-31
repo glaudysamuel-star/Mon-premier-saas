@@ -83,9 +83,11 @@ const lcNomDisc = (niv, k) => { const m = lcMatieres(niv).find(([x]) => x === k)
 const LC_VOLETS = { et1: [["vocabulaire", "Vocabulaire"], ["orthographe", "Orthographe"]], et2: [["grammaire", "Grammaire"], ["conjugaison", "Conjugaison"]] };
 const lcVolet = (f) => { const v = LC_VOLETS[f.discipline]; return v && v.some(([k]) => k === f.volet) ? f.volet : ""; };
 const lcNomVolet = (f) => { const v = lcVolet(f); return v ? LC_VOLETS[f.discipline].find(([k]) => k === v)[1] : ""; };
+// « Vocabulaire / Orthographe » : coupe sur le « / » qui n'est pas entre guillemets (« ni / n’y » reste entier)
+const lcDeux = (texte) => String(texte || "").split(/ \/ (?![^«]*»)/).map((x) => x.trim()).filter(Boolean);
 const lcPartie = (texte, f) => {
   const v = lcVolet(f); if (!v || !texte) return texte;
-  const p = texte.split(" / ").map((x) => x.trim()).filter(Boolean);
+  const p = lcDeux(texte);
   return p.length === 2 ? p[LC_VOLETS[f.discipline].findIndex(([k]) => k === v)] : texte;
 };
 // Fenêtre de choix : Vocabulaire ou Orthographe (ET1), Grammaire ou Conjugaison (ET2)
@@ -131,6 +133,8 @@ function lcSemaineDe(d, iso) {
 const lcSemaine = (d, f) => (f.semaineAuto ? lcSemaineDe(d, f.date) : Number(f.semaine) || null);
 const lcGuide = (d, f) => { const s = lcSemaine(d, f), niv = niveauClasse(d); return s && niv && rpMatieres(niv).some(([k]) => k === lcRp(f.discipline)) ? lcPartie(rpTexte(d, niv, lcRp(f.discipline), s), f) : ""; };
 const lcLecon = (d, f) => (f.leconAuto ? lcGuide(d, f) : f.lecon || "");
+// Leçon de la semaine d'avant dans la progression (pour le rappel), en sautant les semaines d'évaluation
+const lcPrecedente = (d, f) => { for (let s = (lcSemaine(d, f) || 0) - 1; s >= 1; s--) { const t = lcGuide(d, { ...f, semaine: s, semaineAuto: false }); if (t && !/^([ée]valuation|s[ée]ances? de r[ée]gulation|r[ée]vision|r[ée]m[ée]diation)/i.test(t)) return t; } return ""; };
 // Séance et matériel remplis par Fichéo (demande du propriétaire, 20/12/2026) tant que l'enseignant ne les change pas.
 // Anciennes fiches (sans drapeau) : remplies par Fichéo seulement si la case est vide.
 const lcAuto = (f, k) => f[k + "Auto"] === true || (f[k + "Auto"] === undefined && !f[k]);
@@ -163,12 +167,13 @@ const lcMateriel = (f) => (lcAuto(f, "materiel") ? LC_MATERIEL[f.discipline] || 
 // Dernière fiche de la même discipline (pour la documentation et la durée)
 const lcPrec = (d, k, sauf, m) => lcTri(leconsDe(d)).find((x) => x.id !== sauf && x.discipline === k && (!m || lcModeleDe(niveauClasse(d), x) === m));
 
-function nouvelleLecon(id, modele) {
+function nouvelleLecon(id, modele, opts = {}) {
   const d = state.store.classes[id].data, niv = niveauClasse(d), mats = lcMatieresDe(niv, modele);
-  if (!LC_NIVEAUX.includes(niv) || !mats.length) return;
-  if (leconsDe(d).length >= LC_MAX) { toast(`${LC_MAX} fiches au plus par classe : supprimez les plus anciennes.`); return; }
+  if (!LC_NIVEAUX.includes(niv) || !mats.length) return null;
+  if (leconsDe(d).length >= LC_MAX) { toast(`${LC_MAX} fiches au plus par classe : supprimez les plus anciennes.`); return null; }
   const dern = lcTri(leconsDe(d)).find((x) => lcModeleDe(niv, x) === modele);
-  const discipline = dern && mats.some(([k]) => k === dern.discipline) ? dern.discipline : mats.some(([k]) => k === "lecture") ? "lecture" : mats[0][0];
+  const discipline = opts.discipline && mats.some(([k]) => k === opts.discipline) ? opts.discipline
+    : dern && mats.some(([k]) => k === dern.discipline) ? dern.discipline : mats.some(([k]) => k === "lecture") ? "lecture" : mats[0][0];
   const prec = lcPrec(d, discipline, "", modele), pn = modele === "pnapas";
   const f = {
     id: uid(), creeLe: Date.now(), modele, discipline, date: lcAujourdhui(), semaine: null, semaineAuto: true, lecon: "", leconAuto: true,
@@ -182,8 +187,83 @@ function nouvelleLecon(id, modele) {
     habiletes: [0, 1, 2].map(() => ({ h: "", c: "" })), situation: "",
     deroulement: lcPhases(discipline, pn).map((phase) => ({ phase, ens: "", strat: "", elev: "" })),
   };
+  for (const k of ["volet", "semaine", "semaineAuto", "lecon", "leconAuto", "seanceNo", "demande"]) if (opts[k] !== undefined) f[k] = opts[k];
   update(id, (dd) => leconsDe(dd).push(f));
   location.hash = `#/classe/${id}/lecon/${f.id}`;
+  return f;
+}
+
+// ---------- Fiche demandée par écrit (demande du propriétaire, 31/12/2026) ----------
+// L'enseignant écrit sa demande (« Leçon d'orthographe ni / n'y ») : Fichéo trouve la discipline et la semaine dans la progression
+// officielle de la classe, crée la fiche (en-tête rempli comme d'habitude), puis lance l'aide par l'IA si elle est permise
+// (le serveur décide : abonnement, essais, 5 par jour). Tout se fait dans le navigateur, sauf l'IA ; la demande est envoyée à l'IA.
+const LC_CMD_MAX = 300;
+const lcNorm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’`]/g, "'");
+const LC_CMD_DISC = [
+  [/orthograph/, "et1", "orthographe"], [/vocabulaire/, "et1", "vocabulaire"], [/grammaire/, "et2", "grammaire"], [/conjugaison/, "et2", "conjugaison"],
+  [/expression ecrite|redaction|production d'ecrit/, "ee"], [/expression orale|langage/, "eo"], [/poesie|recitation|poeme/, "poesie"],
+  [/lecture/, "lecture"], [/ecriture|graphisme/, "ecriture"], [/math|calcul|numeration|geometrie|mesure/, "maths"], [/science/, "sciences"],
+  [/histoire/, "histoire"], [/geographie/, "geo"], [/edhc|civique|morale/, "edhc"], [/\baec\b|dessin|musique|chant|arts? plastique/, "aec"],
+  [/\beps\b|sport|education physique/, "eps"],
+];
+const LC_CMD_VIDES = new Set(("de du des la le les l d un une et a au aux en sur pour par avec dans fiche fiches lecon lecons seance seances complete "
+  + "faire fais fait prepare preparer donne moi je veux voudrais svp stp merci cp1 cp2 ce1 ce2 cm1 cm2 classe niveau sequence apc pnapas "
+  + "orthographe vocabulaire grammaire conjugaison lecture ecriture expression ecrite orale math maths mathematiques poesie sciences histoire geographie edhc aec eps").split(" "));
+const lcMots = (t) => lcNorm(t).replace(/\b(l|d|j|m|s|t|c|qu)'(?=[a-z])/g, " ").replace(/[«»"“”()\/.,;:!?-]/g, " ").split(/\s+/).map((m) => m.replace(/^'+|'+$/g, ""))
+  .filter((m) => m && !LC_CMD_VIDES.has(m) && (m.length > 1 || /\d/.test(m))).map((m) => (m.length > 3 ? m.replace(/[sx]$/, "") : m));
+function lcLireCommande(d, modele, texte) {
+  const niv = niveauClasse(d), n = lcNorm(texte), mats = lcMatieresDe(niv, modele).map(([k]) => k);
+  const nivDit = (n.match(/\b(cp1|cp2|ce1|ce2|cm1|cm2)\b/) || [])[1];
+  if (nivDit && nivDit.toUpperCase() !== niv) return { erreur: `Votre demande parle du ${nivDit.toUpperCase()}, mais cette classe est en ${niv}. Ouvrez votre classe de ${nivDit.toUpperCase()} pour créer cette fiche.` };
+  const dit = LC_CMD_DISC.find(([re, k]) => re.test(n) && mats.includes(k));
+  const mots = [...new Set(lcMots(texte))], sem0 = lcSemaineDe(d, lcAujourdhui()) || 1;
+  // Recherche de la leçon dans la progression : le plus de mots en commun, puis la semaine la plus proche d'aujourd'hui
+  let best = null;
+  if (mots.length) for (const k of dit ? [dit[1]] : mats) for (let s = 1; s <= 32; s++) {
+    const brut = rpTexte(d, niv, lcRp(k), s); if (!brut || /^[ée]valuation/i.test(brut)) continue;
+    const parts = LC_VOLETS[k] && lcDeux(brut).length === 2 ? lcDeux(brut) : [brut];
+    parts.forEach((t, i) => {
+      const m = new Set(lcMots(t)), score = mots.filter((x) => m.has(x)).length;
+      if (!score) return;
+      const volet = parts.length === 2 ? LC_VOLETS[k][i][0] : "";
+      if (dit && dit[2] && volet && volet !== dit[2]) return;
+      const r = { k, s, volet, score, ecart: Math.abs(s - sem0) };
+      if (!best || r.score > best.score || (r.score === best.score && r.ecart < best.ecart)) best = r;
+    });
+  }
+  const sea = (n.match(/seance\s*(?:n\s*°?\s*)?(\d)/) || [])[1];
+  const opts = { demande: String(texte).trim().slice(0, LC_CMD_MAX) };
+  // Tous les mots trouvés : leçon de la progression ; en partie seulement : la semaine (compétence, thème), avec la leçon écrite par l'enseignant
+  if (best && best.score >= mots.length) Object.assign(opts, { discipline: best.k, volet: best.volet || (dit && dit[2]) || "", semaine: best.s, semaineAuto: false, lecon: "", leconAuto: true });
+  else if (!mots.length && dit) Object.assign(opts, { discipline: dit[1], volet: dit[2] || "" }); // « Conjugaison » seul : la leçon de cette semaine
+  else {
+    if (!dit && !best) return { erreur: "Fichéo n'a pas reconnu la discipline. Écrivez-la dans votre demande, par exemple : « Orthographe : ni / n'y » ou « Maths : les nombres 4 et 5 »." };
+    // Leçon écrite par l'enseignant : sa demande sans les mots de commande, de niveau et de discipline (modifiable)
+    const k = dit ? dit[1] : best.k, re = (LC_CMD_DISC.find((x) => x[1] === k) || [/$^/])[0];
+    let lecon = String(texte);
+    for (const r of [/^\s*(je veux|je voudrais|fais(-moi)?|faire|pr[ée]pare[rz]?(-moi)?|donne(-moi)?)\s+/i, /^(une |la )?fiche( compl[èe]te)?( de| d['’]une| d['’]un| pour| sur)?\s*/i,
+      /^(une |la )?le[çc]ons?( compl[èe]te)?( de| d['’]| sur| pour)?\s*/i]) lecon = lecon.replace(r, "");
+    lecon = lecon.replace(/\b(du |au |en )?(CP1|CP2|CE1|CE2|CM1|CM2)\b/gi, " ").replace(/s[ée]ance\s*(n\s*°?\s*)?\d/i, " ");
+    // le mot de la discipline (comparé sans accents, retiré du texte d'origine)
+    const brut = lcNorm(lecon), m = brut.match(new RegExp("(?:" + re.source.replace(/\\b/g, "") + ")[a-z]*"));
+    if (m) lecon = lecon.slice(0, m.index) + " " + lecon.slice(m.index + m[0].length);
+    lecon = lecon.replace(/^[\s:,.–-]*(de |du |des |d['’]|sur |en |pour )?/i, "").replace(/[\s:,.–-]+$/g, "").replace(/\s+/g, " ").trim();
+    lecon = lecon.charAt(0).toUpperCase() + lecon.slice(1);
+    Object.assign(opts, { discipline: k, volet: (dit && dit[2]) || (best && best.volet) || "", lecon: lecon.slice(0, LC_LIM.lecon), leconAuto: false },
+      best ? { semaine: best.s, semaineAuto: false } : {});
+  }
+  if (sea && modele === "pnapas" && Number(sea) <= lcSeaMax(niv, { discipline: opts.discipline })) opts.seanceNo = sea;
+  return { opts };
+}
+function lcCommander(id, modele) {
+  const t = $("#lcCmd").value.trim(), msg = $("#lcCmdMsg");
+  if (t.length < 3) { msg.innerHTML = `<div class="alert alert-error">Écrivez d’abord la leçon voulue.</div>`; $("#lcCmd").focus(); return; }
+  const r = lcLireCommande(state.store.classes[id].data, modele, t);
+  if (r.erreur) { msg.innerHTML = `<div class="alert alert-error">${esc(r.erreur)}</div>`; return; }
+  try { sessionStorage.setItem("lcIAauto", "1"); } catch { /* navigation privée : l'enseignant cliquera lui-même */ }
+  const f = nouvelleLecon(id, modele, r.opts);
+  if (!f) { try { sessionStorage.removeItem("lcIAauto"); } catch { /* rien */ } return; }
+  try { sessionStorage.setItem("lcIAauto", f.id); } catch { /* rien */ }
 }
 
 const lcSansNiveau = (id) => `<div class="alert alert-info">Indiquez d’abord le niveau de la classe (du CP1 au CM2) dans <a href="#/classe/${id}">Ma classe</a> : Fichéo pourra alors retrouver la leçon de la semaine.</div>`;
@@ -208,10 +288,15 @@ function renderLecons(id, modele = "apc") {
         <span class="grow"><h2>${l ? esc(l) : "Leçon à préciser"}</h2><span class="muted">${esc(lcMinus(lcNomDisc(niv, f.discipline)))}${lcVolet(f) ? " – " + esc(lcMinus(lcNomVolet(f))) : ""}${f.date ? " · " + dateCourte(f.date) : ""}${s ? ` · semaine <span class="num">${s}</span>` : ""}</span></span>
         ${ic("chev", "ic chev")}</a>`;
     }).join("") || `<div class="card empty"><span class="badge orange" style="margin:0 auto 12px">${ic("edit")}</span><h2>Aucune fiche pour l’instant</h2><p style="margin-top:6px">Créez une fiche : l’en-tête se remplit tout seul d’après les progressions officielles.</p></div>`}
+    <section class="card lc-cmd"><h2>${ic("bulb")} Demandez votre fiche</h2>
+      <p class="muted small">Écrivez la leçon voulue. Fichéo trouve la discipline et la semaine dans la progression, puis l’IA prépare la fiche.</p>
+      <label class="field"><span class="sr-only">Votre demande</span><textarea class="input" id="lcCmd" rows="2" maxlength="${LC_CMD_MAX}" placeholder="${pn ? (lcCp(niv) ? "Ex. : Lecture, la lettre n, séance 2" : "Ex. : Grammaire, le nom et ses déterminants") : lcCp(niv) ? "Ex. : EDHC, l’hygiène corporelle" : "Ex. : Leçon d’orthographe ni / n’y"}"></textarea></label>
+      <button id="lcCmdBtn" class="btn btn-primary btn-block">${ic("bulb")} Créer la fiche</button><div id="lcCmdMsg" style="margin-top:8px"></div></section>
     <button id="newLecon" class="btn btn-accent">${ic("plus")} ${pn ? "Nouvelle fiche pratique PNAPAS" : "Nouvelle fiche de leçon APC"}</button>
     ${lcCpCe(niv) ? `<p class="muted small" style="margin-top:12px">${pn ? `Pour une leçon sur le modèle APC : <a href="#/classe/${id}/lecons">fiches de leçon APC</a>.` : `Pour le français et les maths sur le modèle PNAPAS : <a href="#/classe/${id}/pnapas">fiches pratiques PNAPAS</a>.`}</p>` : ""}
     ${liste.length >= LC_MAX ? `<p class="muted small" style="margin-top:8px">${LC_MAX} fiches au plus par classe : supprimez les plus anciennes pour en créer d’autres.</p>` : ""}`);
   $("#newLecon").onclick = () => nouvelleLecon(id, modele);
+  if ($("#lcCmdBtn")) $("#lcCmdBtn").onclick = () => lcCommander(id, modele);
 }
 
 // ---------- Écran : saisie ----------
@@ -416,6 +501,8 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
       ${msg ? `<div class="alert ${ok ? "alert-info" : "alert-error"}" id="lcIAMsg" style="margin-top:8px">${msg}</div>` : ""}`;
     const b = $("#lcIABtn"); if (b) b.onclick = () => lancer(reste);
   };
+  let auto = false;
+  try { auto = sessionStorage.getItem("lcIAauto") === lid; if (auto) sessionStorage.removeItem("lcIAauto"); } catch { /* rien */ }
   const lancer = async (reste) => {
     const x = fiche(), lecon = lcLecon(c0().data, x);
     if (!lecon || lecon.length < 3) { toast(modele === "pnapas" ? "Écrivez d’abord la séquence." : "Écrivez d’abord la leçon."); $("#lcLecon").focus(); return; }
@@ -426,7 +513,8 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
     $("#lcIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
     try {
       const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), competence: lcCompetence(c0().data, x), theme: lcTheme(c0().data, x) || "", support: x.support || "", lecon, seance: modele === "pnapas" ? lcSeaLec(c0().data, x) : lcSeance(c0().data, x), materiel: lcMateriel(x),
-        documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
+        documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x),
+        consigne: x.demande || "", precedente: lcPrecedente(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
       const dc = c0().data, vide = { competence: (cp || modele !== "pnapas") && !lcCompetence(dc, x), theme: !lcTheme(dc, x) && lcThemeProg(dc, x) };
       save((y) => {
@@ -445,6 +533,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
   };
   const c0 = () => state.store.classes[id];
   dessiner(etat.restantes);
+  if (auto && etat.restantes > 0) lancer(etat.restantes);
 }
 
 // En français PNAPAS, la rubrique porte sur le support et la mise en situation ; en maths, c'est la situation d'apprentissage
