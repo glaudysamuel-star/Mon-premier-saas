@@ -33,7 +33,15 @@ const lcCp = (niv) => /^CP[12]$/.test(niv || "");
 const LC_SEA_CP = ["Découverte, lecture et écriture de la lettre", "Formation, lecture et écriture de syllabes", "Formation, lecture et écriture de mots", "Lecture de phrases / texte", "Écriture de la lettre et du mot-clé"];
 const LC_MOD = ["Je fais", "Nous faisons", "Tu fais"];
 const lcSeaMax = (niv, f) => (lcCp(niv) ? 5 : f.discipline === "lecture" ? 4 : 0);
-const lcSeaLec = (f, niv) => (lcSeaMax(niv, f) && f.seanceNo ? `Séance ${f.seanceNo}/${lcSeaMax(niv, f)}${f.seanceNom ? " : " + f.seanceNom : ""}` : "");
+// Nom de la séance proposé par Fichéo d'après son numéro (demande du propriétaire, 31/12/2026) : séances types de la lecture
+// (guide du CP, ou texte au CE) ; en maths au CP, la leçon de la semaine du guide. Modifiable (seanceNomAuto = false).
+const lcSeaNomAuto = (d, f) => {
+  const n = Number(f.seanceNo); if (!n) return "";
+  if (lcCp(niveauClasse(d))) return f.discipline === "lecture" ? LC_SEA_CP[n - 1] || "" : f.discipline === "maths" ? lcLecon(d, f) : "";
+  return f.discipline === "lecture" ? LC_SEA_LEC[n - 1] || "" : "";
+};
+const lcSeaNom = (d, f) => (f.seanceNomAuto === false ? f.seanceNom || "" : lcSeaNomAuto(d, f) || f.seanceNom || "");
+const lcSeaLec = (d, f) => { const niv = niveauClasse(d), nom = lcSeaNom(d, f); return lcSeaMax(niv, f) && f.seanceNo ? `Séance ${f.seanceNo}/${lcSeaMax(niv, f)}${nom ? " : " + nom : ""}` : ""; };
 const LC_PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths"];
 const lcCpCe = (niv) => /^C[PE][12]$/.test(niv || "");
 const lcPnapas = (niv, k) => lcCpCe(niv) && LC_PNAPAS.includes(k);
@@ -147,7 +155,7 @@ const lcSeance = (d, f) => (lcAuto(f, "seance") ? lcSeanceAuto(d, f) : f.seance 
 const lcProgCT = (d, f) => (typeof progCompetenceTheme === "function" ? progCompetenceTheme(niveauClasse(d), lcRp(f.discipline), lcSemaine(d, f)) : { competence: "", theme: "" });
 const lcCtAuto = (d, f, k) => lcProgCT(d, f)[k] || lcPrec(d, f.discipline, f.id, "apc")?.[k] || "";
 const lcCompetence = (d, f) => (lcAuto(f, "competence") ? lcCtAuto(d, f, "competence") : f.competence || "");
-const lcTheme = (d, f) => (lcEstPn(d, f) ? f.theme || "" : lcAuto(f, "theme") ? lcCtAuto(d, f, "theme") : f.theme || "");
+const lcTheme = (d, f) => (lcEstPn(d, f) && !lcCp(niveauClasse(d)) ? f.theme || "" : lcAuto(f, "theme") ? lcCtAuto(d, f, "theme") : f.theme || "");
 const lcMateriel = (f) => (lcAuto(f, "materiel") ? LC_MATERIEL[f.discipline] || "" : f.materiel || "");
 // Dernière fiche de la même discipline (pour la documentation et la durée)
 const lcPrec = (d, k, sauf, m) => lcTri(leconsDe(d)).find((x) => x.id !== sauf && x.discipline === k && (!m || lcModeleDe(niveauClasse(d), x) === m));
@@ -164,7 +172,9 @@ function nouvelleLecon(id, modele) {
     seance: "", seanceAuto: true, materiel: "", materielAuto: true, documentation: prec?.documentation || LC_DOC_DEF,
     duree: prec?.duree || (pn ? LC_DUREE_PN[discipline] || "30 min" : ""),
     // APC : compétence et thème repris de la fiche précédente de la même discipline (demande du propriétaire, 26/12/2026)
-    ...(pn ? { theme: prec?.theme || "", support: "", ficheNo: String(leconsDe(d).filter((x) => x.discipline === discipline && lcModeleDe(niv, x) === "pnapas").length + 1) }
+    // CP en PNAPAS : compétence et thème du programme officiel, comme en APC (demande du propriétaire, 31/12/2026)
+    ...(pn && lcCp(niv) ? { competence: "", competenceAuto: true, themeAuto: true } : {}),
+    ...(pn ? { theme: lcCp(niv) ? "" : prec?.theme || "", support: "", ficheNo: String(leconsDe(d).filter((x) => x.discipline === discipline && lcModeleDe(niv, x) === "pnapas").length + 1) }
       : { competence: "", competenceAuto: true, theme: "", themeAuto: true }),
     habiletes: [0, 1, 2].map(() => ({ h: "", c: "" })), situation: "",
     deroulement: lcPhases(discipline, pn).map((phase) => ({ phase, ens: "", strat: "", elev: "" })),
@@ -231,8 +241,7 @@ function renderLecon(id, lid) {
     <div class="page-head"><div><h1 id="lcTitre"></h1><p class="muted" id="lcSous"></p></div></div>
     <section class="card">
       <div class="card-head"><span class="badge">${ic("school")}</span><h2>${pn ? "En-tête de la fiche pratique PNAPAS" : "En-tête de la fiche de leçon APC"}</h2></div>
-      ${cp ? champ("competence", "Compétence (en mathématiques)", "Ex. Compétence 2 : Traiter une situation relative aux activités pré-numériques") : ""}
-      ${pn ? champ("theme", "Thème", cp ? "Ex. Les activités pré-numériques" : "Ex. Les lieux de vie et la vie culturelle") : `<label class="field"><span>Compétence</span><textarea class="input" rows="2" id="lcComp" maxlength="${LC_LIM.competence}" placeholder="Ex. Compétence 1 : Traiter une situation…"></textarea><small id="lcCompAide" class="muted"></small></label>
+      ${pn && !cp ? champ("theme", "Thème", "Ex. Les lieux de vie et la vie culturelle") : `<label class="field"><span>Compétence</span><textarea class="input" rows="2" id="lcComp" maxlength="${LC_LIM.competence}" placeholder="Ex. Compétence 1 : Traiter une situation…"></textarea><small id="lcCompAide" class="muted"></small></label>
       <label class="field"><span>Thème</span><input class="input" id="lcTheme" maxlength="${LC_LIM.theme}" placeholder="Ex. Le corps humain"><small id="lcThemeAide" class="muted"></small></label>`}
       <div class="grid2">
         <label class="field"><span>Discipline</span><select class="input" id="lcDisc">${mats.map(([k, l]) => `<option value="${k}"${f.discipline === k ? " selected" : ""}>${lcMinus(l)}</option>`).join("")}</select></label>
@@ -243,13 +252,13 @@ function renderLecon(id, lid) {
       </div>
       <label class="field"><span>${pn && !cp ? "Séquence" : "Leçon"}</span><textarea class="input short" rows="2" id="lcLecon" maxlength="${LC_LIM.lecon}"></textarea></label>
       <p class="small lc-aide" id="lcAide"></p>
-      ${pn ? `<div class="grid2" id="lcSeaLec"><label class="field"><span>Séance</span><select class="input" id="lcSeaNo"><option value="">Choisir</option>${[...Array(cp ? 5 : 4)].map((_, k) => k + 1).map((n) => `<option value="${n}"${String(f.seanceNo) === String(n) ? " selected" : ""}>${n}/${cp ? 5 : 4}</option>`).join("")}</select></label>${champ("seanceNom", "Nom de la séance", "Ex. Lecture-prononciation")}</div>` : ""}
+      ${pn ? `<div class="grid2" id="lcSeaLec"><label class="field"><span>Séance</span><select class="input" id="lcSeaNo"><option value="">Choisir</option>${[...Array(cp ? 5 : 4)].map((_, k) => k + 1).map((n) => `<option value="${n}"${String(f.seanceNo) === String(n) ? " selected" : ""}>${n}/${cp ? 5 : 4}</option>`).join("")}</select></label><label class="field"><span>Nom de la séance</span><input class="input" id="lcSeaNom" maxlength="${LC_LIM.seanceNom}" placeholder="Ex. Lecture-prononciation"></label></div>` : ""}
       <label class="field"${pn ? " hidden" : ""}><span>Séance</span><input class="input" id="lcSeance" maxlength="${LC_LIM.seance}" placeholder="Ex. Identification des parties du corps humain (1)"></label>
       <p class="small lc-aide" id="lcSeanceAide"${pn ? " hidden" : ""}></p>
       ${pn ? champ("support", "Support", "Ex. Texte du livre de français, bande dessinée") : ""}
       <label class="field"><span>Matériel</span><input class="input" id="lcMat" maxlength="${LC_LIM.materiel}" placeholder="Ex. Planche, ardoises, craie"></label>
       <p class="small lc-aide" id="lcMatAide"></p>
-      <div class="grid2">${champ("documentation", pn ? "Documents" : "Documentation", LC_DOC_DEF)}${champ("duree", "Durée", "Ex. 30 min")}${pn ? champ("ficheNo", "Fiche N°", "Ex. 12") : ""}</div>
+      <div class="grid2">${champ("documentation", pn ? "Documents" : "Documentation", LC_DOC_DEF)}${champ("duree", "Durée", "Ex. 30 min")}${pn && !cp ? champ("ficheNo", "Fiche N°", "Ex. 12") : ""}</div>
     </section>
     <section class="card lc-ia" id="lcIA" hidden></section>
     <h2 class="part">${pn ? "Contenus" : "Habiletés et contenus"}</h2>
@@ -272,7 +281,7 @@ function renderLecon(id, lid) {
     $("#lcTitre").textContent = l || "Nouvelle fiche";
     $("#lcSitT").textContent = lcSitLabel(pn, x.discipline, niv);
     $("#lcVoletC").hidden = !LC_VOLETS[x.discipline];
-    if ($("#lcSeaLec")) $("#lcSeaLec").hidden = !cp && x.discipline !== "lecture";
+    if ($("#lcSeaLec")) { $("#lcSeaLec").hidden = !cp && x.discipline !== "lecture"; if (document.activeElement !== $("#lcSeaNom")) $("#lcSeaNom").value = lcSeaNom(c.data, x); }
     $("#lcVoletB").textContent = lcNomVolet(x) || "Choisir";
     $("#lcSous").textContent = [lcMinus(lcNomDisc(niv, x.discipline)) + (lcVolet(x) ? " – " + lcMinus(lcNomVolet(x)) : ""), x.date ? dateCourte(x.date) : "", s ? `semaine ${s}` : ""].filter(Boolean).join(" · ");
     const aide = $("#lcAide");
@@ -285,7 +294,7 @@ function renderLecon(id, lid) {
   };
   // Séance et matériel : remplis par Fichéo, modifiables ; bouton pour revenir à la proposition de Fichéo
   const AUTO = [["seance", "#lcSeance", "#lcSeanceAide", (x) => lcSeanceAuto(c.data, x)], ["materiel", "#lcMat", "#lcMatAide", (x) => LC_MATERIEL[x.discipline] || ""],
-    ...(pn ? [] : [["competence", "#lcComp", "#lcCompAide", (x) => lcCtAuto(c.data, x, "competence")], ["theme", "#lcTheme", "#lcThemeAide", (x) => lcCtAuto(c.data, x, "theme")]])];
+    ...(pn && !cp ? [] : [["competence", "#lcComp", "#lcCompAide", (x) => lcCtAuto(c.data, x, "competence")], ["theme", "#lcTheme", "#lcThemeAide", (x) => lcCtAuto(c.data, x, "theme")]])];
   const majAuto = (sauf = "") => {
     const x = fiche();
     for (const [k, champ, aide, auto] of AUTO) {
@@ -334,15 +343,13 @@ function renderLecon(id, lid) {
     majAuto(k);
   });
   const seaNo = $("#lcSeaNo");
-  if (seaNo) seaNo.onchange = () => {
-    const n = seaNo.value, nom = view.querySelector('[data-k="seanceNom"]');
-    save((x) => {
-      x.seanceNo = n;
-      const noms = cp ? (x.discipline === "lecture" ? LC_SEA_CP : []) : LC_SEA_LEC;
-      if (n && noms.length && (!x.seanceNom || [...LC_SEA_LEC, ...LC_SEA_CP].includes(x.seanceNom))) x.seanceNom = noms[n - 1];
+  if (seaNo) {
+    seaNo.onchange = () => { save((x) => { x.seanceNo = seaNo.value; }); $("#lcSeaNom").value = lcSeaNom(c.data, fiche()); };
+    $("#lcSeaNom").addEventListener("input", (e) => {
+      const v = e.target.value.slice(0, LC_LIM.seanceNom);
+      save((y) => { if (v.trim() === lcSeaNomAuto(c.data, y)) { y.seanceNomAuto = true; y.seanceNom = ""; } else { y.seanceNomAuto = false; y.seanceNom = v; } });
     });
-    nom.value = fiche().seanceNom || "";
-  };
+  }
   view.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => save((x) => { x[el.dataset.k] = el.value.slice(0, LC_LIM[el.dataset.k]); })));
   $("#lcSit").addEventListener("input", (e) => save((x) => { x.situation = e.target.value.slice(0, LC_LIM.situation); }));
   $("#lcHab").addEventListener("input", (e) => { const el = e.target; if (el.dataset.hab) save((x) => { x.habiletes[+el.dataset.i][el.dataset.hab] = el.value.slice(0, LC_LIM[el.dataset.hab]); }); });
@@ -414,10 +421,10 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
     const b = $("#lcIABtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
     $("#lcIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
     try {
-      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), competence: cp ? x.competence || "" : lcCompetence(c0().data, x), theme: lcTheme(c0().data, x) || "", support: x.support || "", lecon, seance: modele === "pnapas" ? lcSeaLec(x, niv) : lcSeance(c0().data, x), materiel: lcMateriel(x),
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), competence: lcCompetence(c0().data, x), theme: lcTheme(c0().data, x) || "", support: x.support || "", lecon, seance: modele === "pnapas" ? lcSeaLec(c0().data, x) : lcSeance(c0().data, x), materiel: lcMateriel(x),
         documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
-      const dc = c0().data, vide = { competence: cp ? !x.competence : modele !== "pnapas" && !lcCompetence(dc, x), theme: !lcTheme(dc, x) };
+      const dc = c0().data, vide = { competence: (cp || modele !== "pnapas") && !lcCompetence(dc, x), theme: !lcTheme(dc, x) };
       save((y) => {
         y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement;
         // Compétence et thème : proposés par l'IA seulement si la case était vide (jamais à la place du programme ou de l'enseignant)
@@ -464,7 +471,7 @@ function ficheLecon(d, f) {
   const tete = pn ? `<table class="lc-head"><colgroup><col style="width:17%"><col style="width:51%"><col style="width:14%"><col style="width:18%"></colgroup>
       <tr>${l("Thème", t(f.theme))}${l("Classe", esc(niv))}</tr>
       <tr>${l("Séquence", t(lcLecon(d, f)))}${l("Semaine", sem)}</tr>
-      ${f.discipline === "lecture" ? `<tr>${l(f.seanceNo ? `Séance ${esc(f.seanceNo)}/4` : "Séance", t(f.seanceNom))}${l("Durée", t(f.duree))}</tr>
+      ${f.discipline === "lecture" ? `<tr>${l(f.seanceNo ? `Séance ${esc(f.seanceNo)}/4` : "Séance", t(lcSeaNom(d, f)))}${l("Durée", t(f.duree))}</tr>
       <tr>${l("Support", t(f.support))}${l("Date", dateFr(f.date))}</tr>
       <tr><th>Matériel</th><td colspan="3">${t(lcMateriel(f))}</td></tr>` : `<tr>${l("Support", t(f.support))}${l("Durée", t(f.duree))}</tr>
       <tr>${l("Matériel", t(lcMateriel(f)))}${l("Date", dateFr(f.date))}</tr>`}
@@ -497,7 +504,8 @@ function lcFicheCp(d, f, { t, l, habs, der, sem, niv }) {
   const maths = f.discipline === "maths", n = lcSeaMax(niv, f);
   const sea = f.seanceNo ? `Séance ${esc(f.seanceNo)}/${n}` : "Séance";
   const mat = [lcMateriel(f), f.support].filter((x) => (x || "").trim()).join(" ; ");
-  const comp = maths || (f.competence || "").trim();
+  const competence = lcCompetence(d, f), themeT = lcTheme(d, f);
+  const comp = maths || competence.trim();
   const lignes = der.length ? der : LC_PHASES.map((phase) => ({ phase }));
   const avecMod = lignes.some((x) => x.mod);
   // Grandes parties (Présentation, Développement, Évaluation) en bandeau ; l'étape est la suite du nom de la phase
@@ -505,8 +513,8 @@ function lcFicheCp(d, f, { t, l, habs, der, sem, niv }) {
   const nc = avecMod ? 5 : 4;
   // En lecture, les fiches de CP n'ont pas de thème : la ligne n'est imprimée que si elle est remplie (toujours en maths)
   // (sans thème, la documentation monte à côté de la durée, comme sur ces fiches)
-  const theme = maths || (f.theme || "").trim();
-  const gauche = [...(theme ? [["Thème", t(f.theme)]] : []), ["Leçon", t(lcLecon(d, f))], [sea, t(f.seanceNom)], ["Matériel / support", t(mat)], ...(theme ? [] : [["Documentation", t(f.documentation)]])];
+  const theme = maths || themeT.trim();
+  const gauche = [...(theme ? [["Thème", t(themeT)]] : []), ["Leçon", t(lcLecon(d, f))], [sea, t(lcSeaNom(d, f))], ["Matériel / support", t(mat)], ...(theme ? [] : [["Documentation", t(f.documentation)]])];
   const droite = [["Date", dateFr(f.date)], ["Niveau", esc(niv)], ["Semaine", sem], ["Durée", t(f.duree)]];
   let html = "", cour = null, etape = null, num = 0;
   for (const x of lignes) {
@@ -519,7 +527,7 @@ function lcFicheCp(d, f, { t, l, habs, der, sem, niv }) {
     } else html += `<tr><td class="lc-phase">${et && et !== etape ? t(et) : ""}</td>${cellules}</tr>`, etape = et;
   }
   return `<table class="lc-head"><colgroup><col style="width:22%"><col style="width:46%"><col style="width:3%"><col style="width:13%"><col style="width:16%"></colgroup>
-      ${comp ? `<tr><th>Compétence</th><td colspan="4">${t(f.competence)}</td></tr>` : ""}
+      ${comp ? `<tr><th>Compétence</th><td colspan="4">${t(competence)}</td></tr>` : ""}
       ${gauche.map((g, k) => `<tr>${l(g[0], g[1])}${k === 0 ? `<td class="lc-gris" rowspan="${gauche.length}"></td>` : ""}${l(...droite[k])}</tr>`).join("")}
       ${theme ? `<tr><th>Documentation</th><td colspan="4">${t(f.documentation)}</td></tr>` : ""}</table>
     <h2 class="lc-h">TABLEAU DES HABILETÉS ET DES CONTENUS</h2>

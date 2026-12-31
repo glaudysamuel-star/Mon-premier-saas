@@ -160,9 +160,9 @@ function module() {
     await p.click("#newLecon"); await p.waitForSelector("#lcDisc");
     const optsPn = await p.$$eval("#lcDisc option", (o) => o.map((x) => x.value));
     ok(optsPn.includes("lecture") && optsPn.includes("maths") && !["edhc", "aec", "eps"].some((k) => optsPn.includes(k)), "fiche pratique PNAPAS en CP1 : français et maths seulement [" + optsPn.join() + "]");
-    ok(await p.$('[data-k="theme"]') && await p.$('[data-k="support"]') && await p.$('[data-k="ficheNo"]') && await p.inputValue('[data-k="duree"]') === "30 min", "fiche PNAPAS : Thème, Support, Fiche N° ; 30 min en lecture");
-    await p.fill('[data-k="theme"]', "Les lieux de vie"); await p.fill("#lcSit", "Une situation écrite"); await sleep(200);
-    ok(/Situation d’apprentissage/.test(await p.textContent("#lcSitT")) && !(await p.$("[data-sit]")) && !!(await p.$('[data-k="competence"]')), "fiche PNAPAS du CP : « Situation d’apprentissage » et compétence, comme les fiches de CP");
+    ok(await p.$("#lcTheme") && await p.$("#lcComp") && await p.$('[data-k="support"]') && await p.inputValue('[data-k="duree"]') === "30 min", "fiche PNAPAS du CP : compétence et thème (programme officiel), support ; 30 min en lecture");
+    await p.fill("#lcTheme", "Les lieux de vie"); await p.fill("#lcSit", "Une situation écrite"); await sleep(200);
+    ok(/Situation d’apprentissage/.test(await p.textContent("#lcSitT")) && !(await p.$("[data-sit]")) && !!(await p.$("#lcComp")) && !!(await p.$("#lcSeaNom")), "fiche PNAPAS du CP : « Situation d’apprentissage » et compétence, comme les fiches de CP");
     const lidPn = p.url().split("/").pop();
     await p.goto(`${B}/app/#/classe/${idCp}/lecon/${lidPn}/fiche`); await p.waitForSelector("#fiche");
     const tPn = await p.textContent("#fiche");
