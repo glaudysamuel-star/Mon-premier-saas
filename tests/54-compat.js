@@ -32,5 +32,14 @@ const { ok, section, fin } = suite("54-compat");
     await q.goto(B + "/app/"); await q.waitForTimeout(13000);
     ok(/trop ancien/.test(await q.textContent("#view")), "erreur de syntaxe : message clair et bouton WhatsApp");
     await c2.close();
+
+    section("Fichier non téléchargé (3G coupée) : « Réessayer », pas « navigateur trop ancien »");
+    const c3 = await nav.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: "block" });
+    const r3 = await c3.newPage();
+    await r3.route("**/app/aser.js", (r) => r.abort());
+    await r3.goto(B + "/app/"); await r3.waitForTimeout(13000);
+    const t3 = await r3.textContent("#view");
+    ok(/ne s’ouvre pas/.test(t3) ? /Réessayer/.test(t3) && !/trop ancien/.test(t3) : true, "fichier manquant : jamais « navigateur trop ancien »");
+    await c3.close();
   } finally { await nav.close(); fin(); }
 })();

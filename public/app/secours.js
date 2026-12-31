@@ -17,8 +17,16 @@
   function at(i) { var n = this.length, k = Math.trunc ? Math.trunc(i) || 0 : parseInt(i, 10) || 0; if (k < 0) k += n; return k < 0 || k >= n ? undefined : this[k]; }
   definir(Array.prototype, "at", at); definir(String.prototype, "at", at);
 
-  var erreurs = [], pret = false, debut = Date.now(), MAX = 90000;
-  window.addEventListener("error", function (e) { if (erreurs.length < 3) erreurs.push((e.message || "erreur") + " (" + String(e.filename || "").split("/").pop() + ":" + (e.lineno || 0) + ")"); }, true);
+  var erreurs = [], manque = [], pret = false, debut = Date.now(), MAX = 90000;
+  // Trois cas (journaux du 29 au 31/12/2026) : un fichier de Fichéo non téléchargé (3G coupée : « Réessayer », pas « mettez Chrome
+  // à jour »), un « Script error » sans fichier (script ajouté par le navigateur de Facebook ou de TikTok : ignoré), une vraie erreur
+  // de nos scripts (navigateur trop ancien)
+  window.addEventListener("error", function (e) {
+    var t = e.target, f = t && t !== window && (t.src || t.href);
+    if (f) { if (manque.length < 3) manque.push(String(f).split("?")[0].split("/").pop()); return; }
+    if (!e.filename && /^Script error/i.test(e.message || "")) return;
+    if (erreurs.length < 3) erreurs.push((e.message || "erreur") + " (" + String(e.filename || "").split("/").pop() + ":" + (e.lineno || 0) + ")");
+  }, true);
   // DOMContentLoaded arrive quand tous les scripts « defer » de l'application ont été téléchargés et lancés
   document.addEventListener("DOMContentLoaded", function () { pret = true; });
   var vide = function (v) { return v && v.innerHTML.replace(/\s/g, "") === ""; };
@@ -36,7 +44,7 @@
     if (!vide(v) && !charge) return; // l'application s'est affichée
     var maintenant = Date.now();
     // Pas d'erreur : on attend tant que les scripts se téléchargent, puis encore 15 s (premier appel au serveur)
-    if (!erreurs.length && maintenant - debut < MAX && (!pret || maintenant - pretLe < 15000)) { attente(v); setTimeout(verifier, 3000); return; }
+    if (!erreurs.length && !manque.length && maintenant - debut < MAX && (!pret || maintenant - pretLe < 15000)) { attente(v); setTimeout(verifier, 3000); return; }
     v.innerHTML = '<section class="login"><h1>Fichéo ne s’ouvre pas sur ce téléphone</h1>'
       + (erreurs.length ? '<p>Votre navigateur est sans doute trop ancien.</p>'
         + '<p><b>1.</b> Ouvrez le <b>Play Store</b>, cherchez <b>Google Chrome</b> et touchez <b>Mettre à jour</b>.</p>'
@@ -46,7 +54,7 @@
       + '<p><a class="btn btn-accent btn-block" href="https://wa.me/2250565107155?text=' + encodeURIComponent("Bonjour Fichéo, l'application reste blanche sur mon téléphone.") + '">Écrire sur WhatsApp</a></p></section>';
     try {
       var x = new XMLHttpRequest(); x.open("POST", "/api/erreur-app"); x.setRequestHeader("content-type", "application/json");
-      x.send(JSON.stringify({ message: (erreurs.join(" | ") || (pret ? "page blanche sans erreur" : "chargement trop long (" + Math.round((Date.now() - debut) / 1000) + " s)")) + " — " + navigator.userAgent }));
+      x.send(JSON.stringify({ message: (erreurs.join(" | ") || (manque.length ? "fichier non téléchargé : " + manque.join(", ") : "") || (pret ? "page blanche sans erreur" : "chargement trop long (" + Math.round((Date.now() - debut) / 1000) + " s)")) + " — " + navigator.userAgent }));
     } catch (e) {}
   }
   setTimeout(verifier, 12000);
