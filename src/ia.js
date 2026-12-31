@@ -241,6 +241,25 @@ Chaque étape d'apprentissage suit le modelage « Je fais » (l'enseignant montr
 Étapes habituelles : Présentation (rappel : un élève dit un poème connu ; mise en situation), Développement, Évaluation (dire le poème, donner son avis).`,
   ecriture: `Séances types de l'écriture (2 séances de 25 min par lettre) : 1) entraînement (découverte de la lettre en minuscule et en majuscule, tracé du modèle dans l'espace, tracé au tableau et sur les ardoises en rythmant, tracé dans une réglure) ; 2) écriture dans les cahiers d'exercices.
 Étapes habituelles : Présentation (rappel, mise en situation), Développement, Évaluation (exercice sur les ardoises ou dans le cahier).`,
+  // Grammaire et conjugaison : étapes des fiches pratiques PNAPAS de grammaire-conjugaison CE2 envoyées par le propriétaire (31/12/2026) ; seule la forme est décrite
+  grammaire: `Séance de grammaire (exploitation de texte 2), avec ces étapes dans cet ordre et ces noms dans le champ « phase » :
+- « Présentation – Rappel » : un exercice court sur la notion précédente (par exemple relever une phrase parmi deux), en TI ;
+- « Présentation – Mise en situation » : une petite scène jouée en classe ou une question qui fait produire la notion (« X, lève-toi » ; « Qu'est-ce que je fais ? »), puis l'annonce : « Aujourd'hui, nous allons voir… », en TC ;
+- « Développement – Lecture du corpus de phrases » : 2 ou 3 phrases courtes de la vie des élèves, qui contiennent la notion ; « Fait lire le corpus » ; les apprenant.e.s lisent, en TC ;
+- « Développement – Repérage et isolement de la notion à l'étude » : questions qui font relever dans le corpus ce qui montre la notion, en TC ; les réponses des élèves sont écrites ;
+- « Développement – Fixation de la notion à l'étude » : questions qui font nommer et expliquer la notion (« Comment appelle-t-on… ? »), la faire répéter, écrire, et construire d'autres exemples, en TC ;
+- « Développement – Synthèse » : deux ou trois questions qui font dire la règle ; dans les activités des élèves, « Retiens : » puis la règle complète, suivie de « Exemples : » et deux ou trois exemples, en TC ;
+- « Évaluation – Exercices » : une consigne et 3 à 5 items (a., b., c.…) (relever, transformer ou compléter), en TI ; dans les activités des élèves, les réponses justes.
+Pas de « Je fais / Nous faisons / Tu fais » dans cette séance. Durée : 30 min.`,
+  conjugaison: `Séance de conjugaison (exploitation de texte 2), avec ces étapes dans cet ordre et ces noms dans le champ « phase » :
+- « Présentation – Rappel » : un exercice court sur la notion précédente (par exemple écrire, parmi trois verbes, celui qui se termine par « er »), en TI ;
+- « Présentation – Mise en situation » : une question à un apprenant sur sa vie qui fait employer le verbe (« X, que fais-tu pendant la fête ? » ; « Et que faites-vous ? »), puis l'annonce : « Aujourd'hui, nous allons apprendre à conjuguer… », en TC ;
+- « Développement – Lecture du corpus de phrases » : 2 ou 3 phrases courtes de la vie des élèves, qui contiennent la notion ; « Fait lire le corpus » ; les apprenant.e.s lisent, en TC ;
+- « Développement – Repérage et isolement de la notion à l'étude » : questions qui font relever dans le corpus ce qui montre la notion, en TC ; les réponses des élèves sont écrites ;
+- « Développement – Fixation de la notion à l'étude » : questions qui font nommer et expliquer la notion : « Relevez les verbes conjugués », « Trouvez l'infinitif », « À quel temps… ? », conjuguer le verbe à toutes les personnes et relever les terminaisons, en TC ;
+- « Développement – Synthèse » : deux ou trois questions qui font dire la règle ; dans les activités des élèves, « Retiens : » puis la règle complète, puis la conjugaison complète de deux verbes modèles (je…, tu…, il ou elle…, nous…, vous…, ils ou elles…), en TC ;
+- « Évaluation – Exercices » : une consigne et 3 à 5 items (a., b., c.…) : écrire les verbes entre parenthèses au temps étudié, en TI ; dans les activités des élèves, les réponses justes.
+Pas de « Je fais / Nous faisons / Tu fais » dans cette séance. Durée : 30 min.`,
   // Vocabulaire : étapes d'une fiche pratique PNAPAS de vocabulaire CE2 envoyée par le propriétaire (31/12/2026) ; seule la forme est décrite
   vocabulaire: `Séance de vocabulaire (exploitation de texte, 30 min), avec ces étapes dans cet ordre et ces noms dans le champ « phase » :
 - « Présentation – Rappel » : un exercice court sur le vocabulaire de la séance précédente (par exemple une phrase à compléter par le mot qui convient), en TI ;
@@ -370,7 +389,7 @@ export function message(d) {
     d.documentation ? `Documentation : ${d.documentation}` : null,
     d.duree ? `Durée : ${d.duree}` : "Durée : non précisée",
     d.semaine ? `Semaine de l'année scolaire : ${d.semaine}` : null,
-    pn ? `\nRepères pour cette discipline :\n${PNAPAS_DISC[d.volet === "vocabulaire" ? "vocabulaire" : /^et/.test(d.discipline) ? "et" : d.discipline]}` : null,
+    pn ? `\nRepères pour cette discipline :\n${PNAPAS_DISC[["vocabulaire", "grammaire", "conjugaison"].includes(d.volet) ? d.volet : /^et/.test(d.discipline) ? "et" : d.discipline]}` : null,
     !pn && APC_DISC[d.discipline] ? `\nRepères pour cette discipline (ils remplacent les phases générales du déroulement) :\n${APC_DISC[d.discipline]}` : null,
   ].filter(Boolean).join("\n");
 }
