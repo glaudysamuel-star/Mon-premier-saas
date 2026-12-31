@@ -361,7 +361,7 @@ export const ILL_TYPES = ["aucune", "bande", "numeration", "base10", "carres", "
 const ITEM = SCHEMA.properties.deroulement.items;
 const SCHEMA_FICHE = { ...SCHEMA, properties: { ...SCHEMA.properties, competence: { type: "string" }, theme: { type: "string" },
   deroulement: { type: "array", items: { ...ITEM, properties: { ...ITEM.properties, illustration: { type: "object", properties: { type: { type: "string", enum: ILL_TYPES }, donnees: { type: "string" } }, required: ["type", "donnees"], additionalProperties: false } },
-    required: [...ITEM.required, "illustration"] } } }, seance_nom: { type: "string" }, titre: { type: "string" } }, required: [...SCHEMA.required, "competence", "theme", "seance_nom", "titre"] };
+    required: [...ITEM.required, "illustration"] } }, seance_nom: { type: "string" }, titre: { type: "string" } }, required: [...SCHEMA.required, "competence", "theme", "seance_nom", "titre"] };
 // CP : chaque ligne du déroulement peut porter « Je fais », « Nous faisons » ou « Tu fais » (champ « modelage »)
 const SCHEMA_CP = { ...SCHEMA_FICHE, properties: { ...SCHEMA_FICHE.properties, deroulement: { type: "array", items: { ...SCHEMA_FICHE.properties.deroulement.items,
   properties: { ...SCHEMA_FICHE.properties.deroulement.items.properties, modelage: { type: "string", enum: ["", "Je fais", "Nous faisons", "Tu fais"] } },
