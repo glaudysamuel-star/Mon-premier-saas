@@ -76,7 +76,10 @@ function nettoyer(f) {
     if (["Je fais", "Nous faisons", "Tu fais"].includes(x?.mod)) r.mod = x.mod;
     return r;
   }).filter((x) => x.phase || x.ens || x.elev);
-  return { habiletes, situation: texte(f.situation, 1500), deroulement, competence: ligne(f.competence, 300), theme: ligne(f.theme, 200) };
+  const r = { habiletes, situation: texte(f.situation, 1500), deroulement, competence: ligne(f.competence, 300), theme: ligne(f.theme, 200) };
+  if (ligne(f.seanceNom, 200)) r.seanceNom = ligne(f.seanceNom, 200);
+  if (ligne(f.titre, 200)) r.titre = ligne(f.titre, 200);
+  return r;
 }
 
 // Le maître a-t-il droit à la banque ? Même droit que l'aide par l'IA (fourni par le serveur principal)

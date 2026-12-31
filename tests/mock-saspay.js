@@ -152,7 +152,7 @@ http.createServer(async (req, res) => {
     }
     const fiche = {
       habiletes: [{ habilete: "Identifier", contenu: "les parties du corps humain" }, { habilete: "Nommer", contenu: "la tête, le tronc et les membres" }, { habilete: "", contenu: "" }],
-      competence: "Traiter une situation relative au corps humain", theme: "Le corps humain",
+      competence: "Traiter une situation relative au corps humain", theme: "Le corps humain", seance_nom: "Les parties du corps humain", titre: "",
       situation: "Pendant la récréation, Awa se blesse au genou. Ses camarades veulent savoir comment s'appelle chaque partie du corps. " + "x".repeat(2000),
       deroulement: [
         { phase: "Présentation – Rappel", activites_enseignant: "Quelles parties de la plante connaissez-vous ?", strategie: "TC", activites_eleves: "Les racines, la tige, les feuilles." },

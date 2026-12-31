@@ -214,6 +214,7 @@ const SYSTEME = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 
 
 À partir de l'en-tête de la fiche, rédige en français simple et correct, sur le modèle des fiches de leçon APC des enseignants de Côte d'Ivoire :
 0. La compétence et le thème (champs « competence » et « theme ») : s'ils sont donnés dans l'en-tête, recopie-les tels quels. Sinon, propose-les dans la forme des programmes éducatifs : la compétence commence par « Traiter une situation relative à… » ou « Traiter une situation de… » ; le thème est court (par exemple « Les divisions du temps »).
+0 bis. Le nom de la séance (champ « seance_nom ») : quelques mots qui disent ce qu'on fait dans cette séance, comme sur les fiches APC (par exemple « Lecture et compréhension du texte », « Lecture individuelle du texte », « Les droits du citoyen », « La préparation d'une sortie dans un milieu de vie ») ; si la séance a un rang (séance 2 sur 3…), le nom correspond à ce rang. Le titre (champ « titre ») : en lecture, le titre du texte lu dans la séance (un titre court, que tu inventes s'il n'est pas donné) ; dans les autres disciplines, laisse-le vide.
 1. Le tableau des habiletés et des contenus : 3 à 6 lignes. Chaque habileté est un verbe à l'infinitif avec une majuscule (par exemple Définir, Identifier, Énumérer, Situer, Expliquer, Utiliser, Produire). Le contenu dit précisément sur quoi porte l'habileté, pour cette leçon et cette séance.
 2. La situation d'apprentissage : 3 à 5 phrases adressées aux élèves (« Votre maître… », « Vous vous organisez pour… »), avec un contexte proche de leur vie (école, famille, village ou quartier), une circonstance qui pose un problème, puis les tâches à réaliser, qui reprennent dans l'ordre les habiletés du tableau (par exemple « …pour définir le jour, énumérer les moments du jour et situer les activités du jour sur une frise »).
 3. Le déroulement : 6 à 12 lignes, une par étape, dans cet ordre et avec ces noms dans le champ « phase » :
@@ -317,7 +318,7 @@ Stratégie : surtout le travail collectif (TC) ; pour la pratique, le travail de
 const SYSTEME_PNAPAS = `Tu aides des enseignants du primaire de Côte d'Ivoire (du CP1 au CE2) à préparer leurs fiches pratiques PNAPAS (Programme national d'amélioration des apprentissages scolaires), en français et en mathématiques. Adapte le vocabulaire, la longueur des consignes et les activités à l'âge des élèves du niveau indiqué.
 
 À partir de l'en-tête de la fiche, rédige en français simple et correct, sur le modèle des fiches pratiques PNAPAS :
-0. Le thème (champ « theme ») : s'il est donné dans l'en-tête, recopie-le ; sinon propose le domaine du programme (par exemple « Nombres et opérations », « Grandeurs et mesures », « Géométrie » en mathématiques). Laisse le champ « competence » vide.
+0. Laisse vides les champs « seance_nom » et « titre ». Le thème (champ « theme ») : s'il est donné dans l'en-tête, recopie-le ; sinon propose le domaine du programme (par exemple « Nombres et opérations », « Grandeurs et mesures », « Géométrie » en mathématiques). Laisse le champ « competence » vide.
 1. Les contenus de la séance : 2 à 5 lignes. Chaque ligne a un verbe à l'infinitif avec une majuscule (habilete, par exemple Lire, Écrire, Prononcer, Expliquer, Identifier, Utiliser, Décomposer, Comparer) et le contenu précis de la séance (par exemple « des mots et des phrases »).
 2. La mise en situation (champ « situation ») : dans le PNAPAS, la situation d'apprentissage est devenue la mise en situation, en français comme en mathématiques. C'est une étape d'entrée, brève (quelques minutes), qui place les apprenant.e.s dans un contexte concret, motivant et proche de leur vécu, éveille leur curiosité et prépare la notion de la séance. Elle prend la forme d'une image à observer, d'un court récit, d'un dialogue, d'une question-problème, d'un objet à manipuler ou d'une scène familière, suivie de quelques questions simples (par exemple « Que voyez-vous ? Qui sont les personnes ? Où se trouvent-elles ? Que font-elles ? »). Elle doit être pertinente, simple, brève, concrète, motivante et directement liée à l'objectif de la séance. Écris-la en 2 à 4 phrases (ce que fait l'enseignant.e et les questions posées), et reprends-la en une étape « Présentation – Mise en situation » du déroulement.
 3. Le déroulement : 6 à 14 lignes, une par étape, dans l'ordre des phases Présentation, Développement et Évaluation. Le champ « phase » donne la phase puis l'étape, par exemple « Développement – Lecture de mots ». Pour une étape menée en « Je fais / Nous faisons / Tu fais », écris les trois temps dans la même ligne, chacun sur sa propre ligne qui commence par « Je fais : », « Nous faisons : » ou « Tu fais : », aussi bien pour l'enseignant que pour les élèves, et mets la stratégie « TC/TI ». Une consigne particulière à toute l'étape peut finir par une ligne « NB : … ». Pour chaque étape : les activités de l'enseignant (consignes et questions précises, entre guillemets quand il parle), la stratégie pédagogique (TC pour le travail collectif, TI pour le travail individuel, TG pour le travail de groupe) et les activités des élèves (réponses et productions attendues, au pluriel : « Lisent… », « Écrivent… »).
@@ -360,7 +361,7 @@ export const ILL_TYPES = ["aucune", "bande", "numeration", "base10", "carres", "
 const ITEM = SCHEMA.properties.deroulement.items;
 const SCHEMA_FICHE = { ...SCHEMA, properties: { ...SCHEMA.properties, competence: { type: "string" }, theme: { type: "string" },
   deroulement: { type: "array", items: { ...ITEM, properties: { ...ITEM.properties, illustration: { type: "object", properties: { type: { type: "string", enum: ILL_TYPES }, donnees: { type: "string" } }, required: ["type", "donnees"], additionalProperties: false } },
-    required: [...ITEM.required, "illustration"] } } }, required: [...SCHEMA.required, "competence", "theme"] };
+    required: [...ITEM.required, "illustration"] } } }, seance_nom: { type: "string" }, titre: { type: "string" } }, required: [...SCHEMA.required, "competence", "theme", "seance_nom", "titre"] };
 // CP : chaque ligne du déroulement peut porter « Je fais », « Nous faisons » ou « Tu fais » (champ « modelage »)
 const SCHEMA_CP = { ...SCHEMA_FICHE, properties: { ...SCHEMA_FICHE.properties, deroulement: { type: "array", items: { ...SCHEMA_FICHE.properties.deroulement.items,
   properties: { ...SCHEMA_FICHE.properties.deroulement.items.properties, modelage: { type: "string", enum: ["", "Je fais", "Nous faisons", "Tu fais"] } },
@@ -485,7 +486,12 @@ export function nettoyerFiche(o, presco = false, cp = false) {
   const situation = texte(o.situation, LIM.situation);
   if (!habiletes.length || !deroulement.length || !situation) return null;
   if (presco) return { habiletes, situation, deroulement, materiel: texte(o.materiel, LIM.materiel) };
-  return { habiletes, situation, deroulement, competence: ligne(o.competence, LIM.competence), theme: ligne(o.theme, LIM.theme) };
+  const f = { habiletes, situation, deroulement, competence: ligne(o.competence, LIM.competence), theme: ligne(o.theme, LIM.theme) };
+  // Nom de la séance et titre du texte lu (modèle « Fiche APC recadrée », 31/12/2026)
+  const sn = ligne(o.seance_nom, LIM.seance), ti = ligne(o.titre, LIM.lecon);
+  if (sn) f.seanceNom = sn;
+  if (ti) f.titre = ti;
+  return f;
 }
 
 // Erreur rendue par genererLecon : `raison` sert au serveur (message pour l'enseignant, journal), jamais de texte de l'API

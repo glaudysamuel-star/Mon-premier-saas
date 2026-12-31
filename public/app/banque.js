@@ -65,7 +65,7 @@ function bqVersFiche(d, x) {
     // CE2 : en-tête du modèle des fiches pratiques (thème, séquence, séance, fiche N°), donné par le serveur
     ...(x.ce2 ? { ce2: x.ce2 } : {}),
     // Fiche APC : modèle « Fiche APC recadrée » des fiches du CM1 envoyées par le propriétaire (31/12/2026) ; séance n sur N
-    ...(!pn ? { apcBq: { seance: x.seance, total: Number(x.total) || 0 }, support: "" } : {}),
+    ...(!pn ? { apcBq: { seance: x.seance, total: Number(x.total) || 0, nom: f.seanceNom || "", titre: f.titre || "" }, support: "" } : {}),
     // Date et semaine laissées vides (demande du propriétaire, 31/12/2026) : beaucoup d'enseignants sont en retard sur la
     // progression ; ils les écrivent au stylo après impression. Compétence et thème viennent de la banque (pas de recherche par semaine).
     date: "", semaine: null, semaineAuto: false, lecon: x.lecon, leconAuto: false,
@@ -260,7 +260,7 @@ function bqFicheApc(d, f) {
     corps += `<tr><td class="ca-ph">${cell}</td><td>${t(x.ens)}</td><td class="c2-st">${t(x.strat)}</td><td>${t(x.elev)}${typeof lcIllus === "function" ? lcIllus(x.ill) : ""}</td></tr>`;
   }
   const sea = a.total > 1 ? `Séance ${a.seance}/${a.total}` : "Séance";
-  const g = [["Compétence", t(lcCompetence(d, f))], ["Thème", t(lcTheme(d, f))], ["Leçon", t(lcLecon(d, f))], [sea, ""], ["Support", t(f.support)],
+  const g = [["Compétence", t(lcCompetence(d, f))], ["Thème", t(lcTheme(d, f))], ["Leçon", t(lcLecon(d, f))], ...(a.titre ? [["Titre", `<b>${t(a.titre)}</b>`]] : []), [sea, t(a.nom)], ["Support", t(f.support)],
     ["Matériel", t(lcMateriel(f))], ["Documentation", t(f.documentation)]];
   const dr = [["Cours", esc(niv)], ["Durée", t(f.duree)], ["Semaine", ""], ["Date", ""], ["N° fiche", ""]];
   const info = g.map((x, k) => `<tr><th>${x[0]}</th><td>${x[1]}</td>${dr[k] ? `<th>${dr[k][0]}</th><td>${dr[k][1]}</td>` : "<th></th><td></td>"}</tr>`).join("");
