@@ -19,24 +19,42 @@ async function bqCharger(niv, force) {
 const bqTri = (a, b) => a.semaine - b.semaine || BQ_ORDRE.indexOf(a.discipline) - BQ_ORDRE.indexOf(b.discipline) || a.volet.localeCompare(b.volet) || a.seance - b.seance;
 const bqNomF = (niv, x) => lcNomDisc(niv, x.discipline) + (x.volet ? " – " + lcNomVolet({ discipline: x.discipline, volet: x.volet }) : "");
 
-// [LOCALITÉ] remplacé avec le bon article : « à Les Palmiers » → « aux Palmiers », « de Le Plateau » → « du Plateau »
-function bqLocalite(t, loc) {
-  const L = /\[LOCALIT(?:É|E)\]/i.source;
-  if (!loc) return t.replace(new RegExp(`(^|[\\s(«])(à|de|d’|d')\\s*${L}`, "gi"), (m, av, p) => av + (/^à$/i.test(p) ? "dans notre localité" : "de notre localité")).replace(new RegExp(`(^|[.!?]\\s+)${L}`, "gi"), "$1Notre localité").replace(new RegExp(L, "gi"), "notre localité");
-  const m = /^(les|le|la|l['’])\s*(.+)$/i.exec(loc.trim());
+// [ÉCOLE] et [LOCALITÉ] remplacés avec le bon article (demandes du propriétaire, 31/12/2026) :
+// « à Les Palmiers » → « aux Palmiers », « de Le Plateau » → « du Plateau », « À EPP Exemple » → « À l'EPP Exemple »,
+// « de EPP Exemple » → « de l'EPP Exemple », « [ÉCOLE] organise » en début de phrase → « L'EPP Exemple organise ».
+const bqMaj = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+function bqAvecArticle(t, ph, nom, vide) {
+  const L = ph.source, avant = "(^|[\\s(«“\"'’])";
+  if (!nom) return t.replace(new RegExp(`${avant}(à|À|de|De|d’|d')\\s*${L}`, "g"), (m, av, p) => av + (/^à$/i.test(p) ? (p === "À" ? "Dans " : "dans ") + vide : (/^D/.test(p) ? "De " : "de ") + vide))
+    .replace(new RegExp(`(^|[.!?]\\s+)${L}`, "g"), (m, av) => av + bqMaj(vide)).replace(new RegExp(L, "g"), vide);
+  const m = /^(les|le|la|l['’])\s*(.+)$/i.exec(nom.trim());
   if (m) {
     const art = m[1].toLowerCase().replace("’", "'"), reste = m[2];
     const a = { les: "aux ", le: "au ", la: "à la ", "l'": "à l'" }[art], de = { les: "des ", le: "du ", la: "de la ", "l'": "de l'" }[art];
-    t = t.replace(new RegExp(`(^|[\\s(«])à\\s+${L}`, "g"), (x, av) => av + a + reste).replace(new RegExp(`\\b(?:de|d['’])\\s*${L}`, "g"), de + reste);
-  } else if (/^[aeiouyéèêâîôûh]/i.test(loc)) t = t.replace(new RegExp(`\\bde\\s+${L}`, "g"), "d'" + loc);
-  return t.replace(new RegExp(L, "gi"), loc);
+    t = t.replace(new RegExp(`${avant}(à|À)\\s+${L}`, "g"), (x, av, p) => av + (p === "À" ? bqMaj(a) : a) + reste)
+      .replace(new RegExp(`${avant}(de|De|d['’])\\s*${L}`, "g"), (x, av, p) => av + (/^D/.test(p) ? bqMaj(de) : de) + reste);
+    // ailleurs : article en minuscule, sauf en début de phrase
+    const corps = art === "l'" ? "l'" + reste : art + " " + reste;
+    return t.replace(new RegExp(`(^|[.!?]\\s+)${L}`, "g"), (x, av) => av + bqMaj(corps)).replace(new RegExp(L, "g"), corps);
+  }
+  if (/^[aeiouyéèêâîôûh]/i.test(nom)) t = t.replace(new RegExp(`${avant}(de|De)\\s+${L}`, "g"), (x, av, p) => av + (p === "De" ? "D'" : "d'") + nom);
+  return t.replace(new RegExp(L, "g"), nom);
 }
+// Nom d'école avec son article : « EPP Exemple » → « l'EPP Exemple », « Groupe scolaire Les Lauriers » → « le groupe scolaire Les Lauriers »
+function bqEcoleArticle(nom) {
+  nom = String(nom || "").trim();
+  if (!nom || /^(les|le|la|l['’])\s*/i.test(nom)) return nom;
+  if (/^(EP[PVC]?|EPPC|EPV|École|Ecole|Institut|Établissement|Etablissement|Institution|Académie|Academie)\b/i.test(nom)) return "l'" + nom.replace(/^(École|Ecole|Institut|Établissement|Etablissement|Institution|Académie|Academie)\b/i, (x) => x.toLowerCase());
+  if (/^(Groupe scolaire|Complexe scolaire|Collège|College|Cours|Centre|GS|CS)\b/i.test(nom)) return "le " + nom.replace(/^(Groupe scolaire|Complexe scolaire|Collège|College|Cours|Centre)\b/i, (x) => x.toLowerCase());
+  return nom;
+}
+const bqLocalite = (t, loc) => bqAvecArticle(t, /\[LOCALIT(?:É|E)\]/i, loc, "notre localité");
 
 // Fiche de la classe faite à partir d'une fiche de la banque : en-tête rempli, situation au nom de l'école du maître
 function bqVersFiche(d, x) {
   const idt = identiteFiche(d), f = x.fiche || {};
   const loc = idt.secteur || idt.iepp || "";
-  const perso = (t) => bqLocalite(String(t || "").replace(/\[(?:É|E)COLE\]/gi, idt.ecole || "notre école"), loc);
+  const perso = (t) => bqLocalite(bqAvecArticle(String(t || ""), /\[(?:É|E)COLE\]/i, bqEcoleArticle(idt.ecole), "notre école"), loc);
   const pn = x.modele === "pnapas", niv = niveauClasse(d);
   // Fiche pratique PNAPAS (français et maths du CP et du CE) : thème, séquence (la leçon), support et fiche N° ; pas de compétence
   const enTete = pn ? { theme: f.theme || "", support: "", ficheNo: String(x.seance), ...(lcCp(niv) ? { competence: f.competence || "", competenceAuto: !f.competence, themeAuto: !f.theme } : {}) }
