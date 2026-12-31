@@ -4,7 +4,7 @@
   1. **« Demandez votre fiche »** : l'enseignant écrit la leçon (ex. « Lecture, la lettre n, séance 2 »), touche « Créer la fiche » ; Fichéo trouve la discipline, la leçon et la séance dans la progression, puis l'IA remplit la fiche toute seule.
   2. **« Nouvelle fiche pratique PNAPAS »** (bouton orange) : l'enseignant choisit lui-même la discipline, la date, la leçon et la séance, puis touche « Remplir avec l'aide de l'IA », ou écrit lui-même.
   - Dans les deux cas : relire, cocher les 5 parties (dont la durée), puis imprimer.
-- `ficheo-deux-facons-sans-voix.mp4` : 1080 × 1920 (TikTok d'abord), 73,9 s, **sans voix pour l'instant** (musique et effets de `sons.py`, sous-titres à l'écran). Texte de la voix off dans `VOIX.md`.
+- `ficheo-deux-facons.mp4` : 1080 × 1920 (TikTok d'abord), 71 s, **avec voix off** (`voix-off.mp3`, reçue le 31/12/2026 ; texte dans `VOIX.md`), musique et effets de `sons.py` (`python3 mixer.py`). `ficheo-deux-facons-sans-voix.mp4` : version sans voix.
 - Fin : slogan « Fichéo, toute l'école dans un seul outil », essai gratuit de 14 jours « lien dans la bio », « Abonnez-vous ! ». Pas de prix, pas d'adresse de site, pas de numéro WhatsApp.
 - Captures : `captures.js` (serveurs locaux, compte dev:8, classe fictive CP1 A). **L'aide par l'IA y est simulée dans le navigateur** : aucun appel à Anthropic ; la fiche remplie montrée est un exemple écrit pour la vidéo (`EXEMPLE`), ce que dit la mention « Exemple fictif » à l'écran.
 - **`video.html` est fabriqué par `gen.py`** : ne pas le modifier à la main.

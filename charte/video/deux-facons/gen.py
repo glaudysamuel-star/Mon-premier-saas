@@ -3,7 +3,8 @@
 # (python3 ../aligner.py voix-off.mp3 VOIX.md), puis python3 gen.py.
 import json, os
 FB = os.environ.get("FB") == "1"  # FB=1 python3 gen.py → video-facebook.html (sans « lien dans la bio »)
-DEBUTS = []  # à relever sur la voix off quand elle sera reçue
+# Débuts et fins relevés sur la voix reçue le 31/12/2026 (aligner.py)
+DEBUTS = [(0.0, 6.14), (6.61, 18.92), (19.32, 28.85), (29.15, 40.15), (40.49, 48.52), (48.91, 56.03), (56.49, 61.06), (61.32, 69.37)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
@@ -52,7 +53,7 @@ SCENES = {
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
     <div class="sous-fin in" style="--d:1.6s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit de 14 jours :<br><b>''' + ("lien sous la vidéo" if FB else "lien dans la bio") + '''</b></div>
-    <div class="abonne pop" style="--d:''' + ("3.5" if FB else "8.9") + '''s">🔔 Abonnez-vous !</div>
+    <div class="abonne pop" style="--d:''' + ("3.5" if FB else "6.8") + '''s">🔔 Abonnez-vous !</div>
   </div>''',
 }
 
