@@ -17,6 +17,8 @@ export const IA_CE_SEUL = ["ecriture"]; // écriture : discipline à part au CE 
 // Deux modèles au choix de l'enseignant (deux cartes dans Ma classe) : « apc » (du CP1 au CM2, toutes les matières) et
 // « pnapas » (fiche pratique PNAPAS : du CP1 au CE2, français et mathématiques seulement).
 export const estPnapas = (d) => d.modele === "pnapas";
+// Fiche PNAPAS du CP1 et du CP2 en français et en maths : forme des fiches de CP (voir CP_DISC) ; les autres ne changent pas
+export const estCp = (d) => estPnapas(d) && /^CP[12]$/.test(d.niveau);
 // Préscolaire (30/12/2026) : fiche de préparation au modèle des guides d'exécution du préscolaire (public/app/presco.js).
 // Les habiletés, contenus et situation du programme sont envoyés par l'application ; l'IA les reprend et rédige surtout le déroulement.
 export const IA_PRESCO_NIVEAUX = ["PS", "MS", "GS"];
@@ -29,7 +31,7 @@ export const IA_DISCIPLINES = {
   et2: "Exploitation de texte 2", ecriture: "Écriture", sciences: "Sciences", hg: "Histoire-géographie", histoire: "Histoire", geo: "Géographie", edhc: "EDHC", aec: "AEC", maths: "Mathématiques", eps: "EPS",
 };
 const LIM = { competence: 300, theme: 120, support: 200, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
-const HAB_MAX = 8, DER_MAX = 15;
+const HAB_MAX = 8, DER_MAX = 24; // 24 : lecture du CP, 3 lignes (Je fais, Nous faisons, Tu fais) par étape
 
 // Texte d'une entrée : une ligne, sans caractères de contrôle, raccourci
 const ligne = (v, max) => String(v ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -56,7 +58,7 @@ export function lireDemande(b) {
   for (const k of ["lecon", "seance", "materiel", "documentation", "duree"]) d[k] = ligne(b[k], LIM[k]);
   d.theme = ligne(b.theme, LIM.theme);
   d.support = modele === "pnapas" ? ligne(b.support, LIM.support) : "";
-  d.competence = modele === "pnapas" ? "" : ligne(b.competence, LIM.competence);
+  d.competence = modele === "pnapas" && !/^CP[12]$/.test(niveau) ? "" : ligne(b.competence, LIM.competence);
   if (d.lecon.length < 3) return { erreur: "Écrivez d'abord la leçon." };
   const s = Number(b.semaine);
   d.semaine = Number.isInteger(s) && s >= 1 && s <= 32 ? s : null;
@@ -340,6 +342,45 @@ const ITEM = SCHEMA.properties.deroulement.items;
 const SCHEMA_FICHE = { ...SCHEMA, properties: { ...SCHEMA.properties, competence: { type: "string" }, theme: { type: "string" },
   deroulement: { type: "array", items: { ...ITEM, properties: { ...ITEM.properties, illustration: { type: "object", properties: { type: { type: "string", enum: ILL_TYPES }, donnees: { type: "string" } }, required: ["type", "donnees"], additionalProperties: false } },
     required: [...ITEM.required, "illustration"] } } }, required: [...SCHEMA.required, "competence", "theme"] };
+// CP : chaque ligne du déroulement peut porter « Je fais », « Nous faisons » ou « Tu fais » (champ « modelage »)
+const SCHEMA_CP = { ...SCHEMA_FICHE, properties: { ...SCHEMA_FICHE.properties, deroulement: { type: "array", items: { ...SCHEMA_FICHE.properties.deroulement.items,
+  properties: { ...SCHEMA_FICHE.properties.deroulement.items.properties, modelage: { type: "string", enum: ["", "Je fais", "Nous faisons", "Tu fais"] } },
+  required: [...SCHEMA_FICHE.properties.deroulement.items.required, "modelage"] } } } };
+// Repères des fiches de CP (31/12/2026, fiches de lecture-écriture CP1 et de mathématiques CP1 et CP2 envoyées par le propriétaire) ;
+// seule la forme est décrite, aucun texte n'est recopié. Ils remplacent les repères PNAPAS généraux pour ces fiches.
+const CP_COMMUN = `Fiche du CP (elle remplace les consignes générales sur la compétence, les contenus, la situation et les étapes) :
+- les contenus sont le « tableau des habiletés et des contenus » : un verbe par ligne (habilete) et son contenu ;
+- la situation est la « situation d'apprentissage » : 2 ou 3 phrases simples sur les apprenants de la classe ou sur deux enfants (Séa, Yélé, Edi…) et ce qu'ils veulent apprendre ;
+- chaque étape a un champ « phase » de la forme « Présentation – Routine », « Développement – … » ou « Évaluation – … » (la grande partie, un tiret, le nom de l'étape) ;
+- les activités de l'enseignant sont écrites comme au tableau : des tirets, des verbes au présent (« -Dit : « … » », « -Pointe avec la baguette… », « -Circule dans les rangées… »), les paroles entre guillemets ; une ligne « NB : … » quand il faut refaire le même travail avec d'autres lettres, mots ou nombres ;
+- les activités des apprenants donnent les réponses attendues, écrites (« -X répond : « C'est un néré. » ») ;
+- stratégies : TC (travail collectif), TI (travail individuel), TG (travail de groupe).`;
+const CP_DISC = {
+  lecture: `${CP_COMMUN}
+Lecture-écriture au CP : 5 séances de 30 min par lettre (la séance est dans l'en-tête) :
+1) découverte, lecture et écriture de la lettre ; 2) formation, lecture et écriture de syllabes ; 3) formation, lecture et écriture de mots ; 4) lecture de phrases ou d'un court texte (fluidité et compréhension) ; 5) écriture de la lettre et du mot-clé.
+Étapes de la séance, dans cet ordre (nom après le tiret) :
+- séance 1 : « Présentation – Routine de lecture avec la bande alphabétique » (ou « avec la bande de lecture » des lettres déjà étudiées) ; « Présentation – Rappel » (la lettre et le mot-clé de la leçon précédente) ; « Présentation – Exploitation de la situation d'apprentissage » (dire la situation 2 fois ; « De qui parle-t-on ? », « Qu'est-ce que l'enseignant leur présente ? », « Qu'est-ce qu'ils veulent apprendre ? ») ; « Développement – Introduction du son « … » à l'oral » (image du mot-clé, « Qu'est-ce que c'est ? », « Quel son entendez-vous au début ? », NB : même travail avec 2 ou 3 autres mots ; Tu fais : « Trouvez des mots dans lesquels on entend… ») ; « Développement – Lecture de la lettre « … » » (en script et en cursive au tableau, puis dans le Décodable en pointant du doigt) ; « Développement – Écriture de la lettre » (au tableau et sur les ardoises en rythmant le tracé ; copie, dictée-flash) ; « Évaluation – … » (lire la lettre dans le Décodable, l'écrire sur l'ardoise) ;
+- séance 2 : routine (tableau de syllabes ou bande de lecture), rappel, « Formation de syllabes » (la consonne avec les voyelles connues), « Lecture de syllabes », « Écriture de syllabes », évaluation ;
+- séance 3 : routine, rappel, « Formation de mots » (avec les syllabes connues), « Lecture de mots », « Écriture de mots », évaluation ;
+- séance 4 : routine avec le tableau de syllabes, rappel ou « Lecture de mots », « Fluidité » (phrase ou court texte au tableau, lu en pointant chaque mot, puis dans le Décodable ; NB : même travail avec la deuxième phrase), « Compréhension » (questions « Qui… ? », « Qu'est-ce que… ? » et réponses), évaluation (lire une phrase, écrire la réponse à une question) ;
+- séance 5 : routine, « Écriture individuelle de la lettre « … » » (tracé libre au tableau, tracé dans l'espace, tracé avec une éponge mouillée, tracé dans une portée double-ligne), « Écriture individuelle du mot-clé « … » » (sur une portée double-ligne, en l'épelant lettre par lettre), évaluation (copier la lettre puis le mot-clé sur la portée double-ligne).
+Chaque étape s'écrit sur plusieurs lignes du déroulement qui ont la même « phase » : une ligne « Je fais » (l'enseignant montre et lit 2 fois ; TC), une ligne « Nous faisons » (« Nous allons… ensemble 2 fois » ; TC), une ligne « Tu fais » (chaque apprenant fait seul, l'enseignant interroge plusieurs apprenants et aide ceux qui ont des difficultés : feedback correctif ; TI) ; mets-le dans le champ « modelage ». L'exploitation de la situation n'a qu'une ligne « Nous faisons », l'évaluation qu'une ligne « Tu fais ». Pas plus de 22 lignes en tout : sois bref dans chaque ligne.
+Habiletés habituelles : Découvrir, Identifier, Lire, Écrire (séance 1) ; Former, Lire, Écrire (séances 2 et 3) ; Lire, Répondre (séance 4) ; Écrire (séance 5). Laisse « competence » vide. Illustrations : « etiquettes » pour la bande de lecture, les lettres ou les mots, « syllabes » pour la formation de syllabes (ex. « n+a=na ; n+o=no »).`,
+  maths: `${CP_COMMUN}
+Mathématiques au CP (séance d'acquisition, souvent 45 min), étapes dans cet ordre et avec ces noms :
+- « Présentation – Routine » : compter ou lire les nombres sur la droite numérique ou la grille de nombres (par exemple de 1 à 10 par bonds de 1) : l'enseignant lit 2 fois en pointant avec la baguette, puis « Lisons ensemble », puis fait lire toute la classe, par rangée et quelques apprenants (X, Y) ; NB : faire lire les nombres pêle-mêle, demander le nombre qui vient juste avant ou juste après ;
+- « Présentation – Prérequis » : un exercice court sur l'ardoise ou dans le Déchiffrable, avec la réponse ;
+- « Présentation – Situation d'apprentissage » : « Observez l'image du Déchiffrable (page …). Dites ce que vous voyez. », lecture de la situation ou de la bulle, « Que veulent faire… ? » ; les élèves émettent des hypothèses ;
+- « Développement – J'apprends : Recherche » : groupes de 2 ou 3, une consigne précise (avec du matériel : cailloux, graines, bâtonnets, matériel base 10…), travail individuel (TI), puis échange dans le groupe pour retenir une seule réponse écrite sur l'ardoise (TG) ; l'enseignant circule et reformule la consigne ;
+- « Développement – Présentation des productions » : « X, viens présenter le résultat de ton groupe au tableau », « Comment as-tu fait ? », « Qui a fait autrement ? » ; les réponses des élèves sont écrites ;
+- « Développement – Validation » : faire admettre la bonne réponse au tableau ; amener le groupe dont la réponse est fausse à voir son erreur et à la corriger ;
+- « Développement – Fixation » : refaire l'activité avec d'autres nombres ou d'autres objets, sur les ardoises, présenter par rangée, correction ;
+- « Développement – Je fais le point » : « Qu'avons-nous appris aujourd'hui ? » ; la synthèse écrite dans les activités des élèves ;
+- « Évaluation – Je suis capable » : un exercice précis (ardoise ou Déchiffrable) avec la réponse.
+Laisse « modelage » vide. Compétence (« competence ») : si elle est dans l'en-tête, recopie-la ; sinon propose celle du programme, par exemple « Compétence 2 : Traiter une situation relative aux activités pré-numériques » ou « … relative aux nombres et opérations ». Illustrations : « bande » (droite numérique), « base10 », « numeration », « objets » (collections), « carres », « formes », « operation ».`,
+};
+
 const ILLUS = `
 
 Images d'illustration (champ « illustration » de chaque étape) : comme sur les fiches des enseignants, mets une image là où elle aide (en général 2 à 5 étapes par fiche ; « aucune » ailleurs). L'application la dessine d'après le type et les données ; respecte exactement ces formats :
@@ -382,20 +423,20 @@ export function message(d) {
     `Discipline : ${IA_DISCIPLINES[d.discipline]}${d.volet ? ` (séance de ${d.volet} seulement)` : ""}`,
     d.competence ? `Compétence : ${d.competence}` : null,
     d.theme ? `Thème : ${d.theme}` : null,
-    pn ? `Séquence : ${d.lecon}` : `Leçon : ${d.lecon}`,
+    pn && !estCp(d) ? `Séquence : ${d.lecon}` : `Leçon : ${d.lecon}`,
     d.seance ? `Séance : ${d.seance}` : "Séance : non précisée",
     d.support ? `Support : ${d.support}` : null,
     d.materiel ? `Matériel : ${d.materiel}` : "Matériel : non précisé",
     d.documentation ? `Documentation : ${d.documentation}` : null,
     d.duree ? `Durée : ${d.duree}` : "Durée : non précisée",
     d.semaine ? `Semaine de l'année scolaire : ${d.semaine}` : null,
-    pn ? `\nRepères pour cette discipline :\n${PNAPAS_DISC[["vocabulaire", "grammaire", "conjugaison"].includes(d.volet) ? d.volet : /^et/.test(d.discipline) ? "et" : d.discipline]}` : null,
+    estCp(d) && CP_DISC[d.discipline] ? `\n${CP_DISC[d.discipline]}` : pn ? `\nRepères pour cette discipline :\n${PNAPAS_DISC[["vocabulaire", "grammaire", "conjugaison"].includes(d.volet) ? d.volet : /^et/.test(d.discipline) ? "et" : d.discipline]}` : null,
     !pn && APC_DISC[d.discipline] ? `\nRepères pour cette discipline (ils remplacent les phases générales du déroulement) :\n${APC_DISC[d.discipline]}` : null,
   ].filter(Boolean).join("\n");
 }
 
 // Remet la réponse de l'IA dans la forme de la fiche (mêmes clés et limites que l'application)
-export function nettoyerFiche(o, presco = false) {
+export function nettoyerFiche(o, presco = false, cp = false) {
   o = o && typeof o === "object" ? o : {};
   const strat = presco ? 60 : LIM.strat;
   const habiletes = (Array.isArray(o.habiletes) ? o.habiletes : []).slice(0, HAB_MAX)
@@ -406,6 +447,7 @@ export function nettoyerFiche(o, presco = false) {
       // Illustration (fiches APC et PNAPAS) : type connu et données sur une ligne, clé « ill » ; l'application la dessine
       const t = x?.illustration?.type, dn = ligne(x?.illustration?.donnees, 160);
       if (ILL_TYPES.includes(t) && t !== "aucune" && dn) r.ill = { t, d: dn };
+      if (cp && ["Je fais", "Nous faisons", "Tu fais"].includes(x?.modelage)) r.mod = x.modelage;
       return r;
     })
     .filter((x) => x.phase || x.ens || x.elev);
@@ -430,7 +472,7 @@ export async function genererLecon(env, cle, d) {
       model: IA_MODELE,
       max_tokens: 16000,
       thinking: { type: "adaptive" },
-      output_config: { effort: "medium", format: { type: "json_schema", schema: AUTRES[d.modele]?.schema || (d.modele === "presco" ? SCHEMA_PRESCO : SCHEMA_FICHE) } },
+      output_config: { effort: "medium", format: { type: "json_schema", schema: AUTRES[d.modele]?.schema || (d.modele === "presco" ? SCHEMA_PRESCO : estCp(d) && CP_DISC[d.discipline] ? SCHEMA_CP : SCHEMA_FICHE) } },
       system: AUTRES[d.modele]?.systeme || (d.modele === "presco" ? SYSTEME_PRESCO : estPnapas(d) ? SYSTEME_PNAPAS : SYSTEME) + ILLUS,
       messages: [{ role: "user", content: message(d) }],
     });
@@ -447,7 +489,7 @@ export async function genererLecon(env, cle, d) {
   // stop_reason vérifié d'abord, puis lecture du JSON nous-mêmes (rien n'est pris sans contrôle)
   let brut = null;
   try { brut = JSON.parse((r.content || []).filter((b) => b.type === "text").map((b) => b.text).join("")); } catch { brut = null; }
-  const fiche = AUTRES[d.modele] ? AUTRES[d.modele].nettoyer(brut, d) : nettoyerFiche(brut, d.modele === "presco");
+  const fiche = AUTRES[d.modele] ? AUTRES[d.modele].nettoyer(brut, d) : nettoyerFiche(brut, d.modele === "presco", estCp(d) && !!CP_DISC[d.discipline]);
   if (!fiche) throw new ErreurIA("panne", "réponse incomplète");
   return { fiche, usage };
 }

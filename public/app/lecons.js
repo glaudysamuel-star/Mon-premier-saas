@@ -24,7 +24,16 @@ const LC_NIVEAUX = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"]; // modèle APC : 
 // Lecture PNAPAS : séance 1 à 4 de la séquence, affichée « Séance 1/4 » dans l'en-tête (demande du propriétaire, 31/12/2026) ;
 // noms proposés d'après les séances types d'un texte (modifiables)
 const LC_SEA_LEC = ["Lecture-prononciation", "Fluidité 1", "Fluidité 2", "Lecture-compréhension"];
-const lcSeaLec = (f) => (f.discipline === "lecture" && f.seanceNo ? `Séance ${f.seanceNo}/4${f.seanceNom ? " : " + f.seanceNom : ""}` : "");
+// CP1 et CP2, français et maths en PNAPAS (demande du propriétaire, 31/12/2026, d'après des fiches de CP de lecture-écriture et de
+// mathématiques) : en-tête de ces fiches (compétence en maths, thème, leçon, « Séance n/5 », matériel/support, documentation |
+// date, niveau, semaine, durée), tableau des habiletés et des contenus, situation d'apprentissage, et déroulement par grandes
+// parties (Présentation, Développement, Évaluation) avec, en lecture, les lignes « Je fais / Nous faisons / Tu fais » de chaque étape.
+// Les autres classes et les autres fiches ne changent pas.
+const lcCp = (niv) => /^CP[12]$/.test(niv || "");
+const LC_SEA_CP = ["Découverte, lecture et écriture de la lettre", "Formation, lecture et écriture de syllabes", "Formation, lecture et écriture de mots", "Lecture de phrases / texte", "Écriture de la lettre et du mot-clé"];
+const LC_MOD = ["Je fais", "Nous faisons", "Tu fais"];
+const lcSeaMax = (niv, f) => (lcCp(niv) ? 5 : f.discipline === "lecture" ? 4 : 0);
+const lcSeaLec = (f, niv) => (lcSeaMax(niv, f) && f.seanceNo ? `Séance ${f.seanceNo}/${lcSeaMax(niv, f)}${f.seanceNom ? " : " + f.seanceNom : ""}` : "");
 const LC_PNAPAS = ["poesie", "lecture", "eo", "ee", "et1", "et2", "ecriture", "maths"];
 const lcCpCe = (niv) => /^C[PE][12]$/.test(niv || "");
 const lcPnapas = (niv, k) => lcCpCe(niv) && LC_PNAPAS.includes(k);
@@ -47,7 +56,7 @@ const lcMatieres = (niv) => {
 // Disciplines proposées : APC = toutes celles du niveau ; PNAPAS = français et maths, du CP1 au CE2
 const lcMatieresDe = (niv, m) => (m === "pnapas" ? (lcCpCe(niv) ? lcMatieres(niv).filter(([k]) => LC_PNAPAS.includes(k)) : []) : lcHg(rpMatieres(niv)));
 const LC_MAX = 120; // fiches par classe (le document de la classe reste léger)
-const LC_HAB_MAX = 8, LC_DER_MAX = 15;
+const LC_HAB_MAX = 8, LC_DER_MAX = 24; // 24 : les fiches de lecture du CP ont 3 lignes (Je fais, Nous faisons, Tu fais) par étape
 const LC_LIM = { competence: 300, theme: 120, seanceNom: 120, support: 200, ficheNo: 10, lecon: 200, seance: 200, materiel: 300, documentation: 200, duree: 30, h: 40, c: 400, situation: 1500, phase: 120, ens: 1500, strat: 20, elev: 1500 };
 const LC_DOC_DEF = "Guide pédagogique";
 const LC_PHASES = ["Présentation", "Développement", "Évaluation"];
@@ -197,7 +206,7 @@ function renderLecon(id, lid) {
   const c = state.store.classes[id];
   const f0 = c && !c.deleted && leconsDe(c.data).find((x) => x.id === lid);
   if (!f0) { location.hash = c ? `#/classe/${id}/lecons` : "#/"; return; }
-  const d = c.data, niv = niveauClasse(d), modele = lcModeleDe(niv, f0), pn = modele === "pnapas", liste = `#/classe/${id}/${lcListe(modele)}`;
+  const d = c.data, niv = niveauClasse(d), modele = lcModeleDe(niv, f0), pn = modele === "pnapas", cp = pn && lcCp(niv), liste = `#/classe/${id}/${lcListe(modele)}`;
   if (lcRefus(id, niv, modele)) { setView(`<a href="#/classe/${id}" class="btn btn-text back">${ic("back")} Ma classe</a>` + lcRefus(id, niv, modele)); return; }
   let mats = lcMatieresDe(niv, modele);
   if (!mats.some(([k]) => k === f0.discipline)) mats = [...mats, [f0.discipline, lcNomDisc(niv, f0.discipline) || f0.discipline]];
@@ -210,6 +219,7 @@ function renderLecon(id, lid) {
       <textarea class="input short" rows="2" data-hab="c" data-i="${i}" maxlength="${LC_LIM.c}" placeholder="Contenus">${esc(x.c)}</textarea></div>`;
   const ligneDer = (x, i) => `<details class="card day lc-der"${i === 0 ? " open" : ""}><summary><span class="grow"><h2>${esc(x.phase) || `Étape ${i + 1}`}</h2></span>${ic("chev", "ic chev day-chev")}</summary><div class="seance">
       <div class="p2-line"><input class="input" data-der="phase" data-i="${i}" maxlength="${LC_LIM.phase}" placeholder="Phase ou étape (ex. Présentation)" value="${esc(x.phase)}"><button class="btn btn-text danger" data-delder="${i}" aria-label="Supprimer cette étape">${ic("trash")}</button></div>
+      ${cp ? `<label class="field"><span>Je fais / Nous faisons / Tu fais</span><select class="input" data-der="mod" data-i="${i}"><option value="">—</option>${LC_MOD.map((m) => `<option${x.mod === m ? " selected" : ""}>${m}</option>`).join("")}</select></label>` : ""}
       <label class="field"><span>Activités de l’enseignant</span><textarea class="input" rows="3" data-der="ens" data-i="${i}" maxlength="${LC_LIM.ens}">${esc(x.ens)}</textarea></label>
       <label class="field"><span>Stratégie pédagogique</span><input class="input" data-der="strat" data-i="${i}" maxlength="${LC_LIM.strat}" list="lc-strat" placeholder="TC, TI, TG…" value="${esc(x.strat)}"></label>
       <label class="field"><span>Activités des élèves</span><textarea class="input" rows="3" data-der="elev" data-i="${i}" maxlength="${LC_LIM.elev}">${esc(x.elev)}</textarea></label>
@@ -221,7 +231,8 @@ function renderLecon(id, lid) {
     <div class="page-head"><div><h1 id="lcTitre"></h1><p class="muted" id="lcSous"></p></div></div>
     <section class="card">
       <div class="card-head"><span class="badge">${ic("school")}</span><h2>${pn ? "En-tête de la fiche pratique PNAPAS" : "En-tête de la fiche de leçon APC"}</h2></div>
-      ${pn ? champ("theme", "Thème", "Ex. Les lieux de vie et la vie culturelle") : `<label class="field"><span>Compétence</span><textarea class="input" rows="2" id="lcComp" maxlength="${LC_LIM.competence}" placeholder="Ex. Compétence 1 : Traiter une situation…"></textarea><small id="lcCompAide" class="muted"></small></label>
+      ${cp ? champ("competence", "Compétence (en mathématiques)", "Ex. Compétence 2 : Traiter une situation relative aux activités pré-numériques") : ""}
+      ${pn ? champ("theme", "Thème", cp ? "Ex. Les activités pré-numériques" : "Ex. Les lieux de vie et la vie culturelle") : `<label class="field"><span>Compétence</span><textarea class="input" rows="2" id="lcComp" maxlength="${LC_LIM.competence}" placeholder="Ex. Compétence 1 : Traiter une situation…"></textarea><small id="lcCompAide" class="muted"></small></label>
       <label class="field"><span>Thème</span><input class="input" id="lcTheme" maxlength="${LC_LIM.theme}" placeholder="Ex. Le corps humain"><small id="lcThemeAide" class="muted"></small></label>`}
       <div class="grid2">
         <label class="field"><span>Discipline</span><select class="input" id="lcDisc">${mats.map(([k, l]) => `<option value="${k}"${f.discipline === k ? " selected" : ""}>${lcMinus(l)}</option>`).join("")}</select></label>
@@ -230,9 +241,9 @@ function renderLecon(id, lid) {
         <label class="field"><span>Semaine</span><select class="input" id="lcSem">${optSem()}</select></label>
         <div class="field"><span>Niveau</span><div class="lc-fixe" id="lcNiv">${esc(niv)}</div></div>
       </div>
-      <label class="field"><span>${pn ? "Séquence" : "Leçon"}</span><textarea class="input short" rows="2" id="lcLecon" maxlength="${LC_LIM.lecon}"></textarea></label>
+      <label class="field"><span>${pn && !cp ? "Séquence" : "Leçon"}</span><textarea class="input short" rows="2" id="lcLecon" maxlength="${LC_LIM.lecon}"></textarea></label>
       <p class="small lc-aide" id="lcAide"></p>
-      ${pn ? `<div class="grid2" id="lcSeaLec"><label class="field"><span>Séance</span><select class="input" id="lcSeaNo"><option value="">Choisir</option>${[1, 2, 3, 4].map((n) => `<option value="${n}"${String(f.seanceNo) === String(n) ? " selected" : ""}>${n}/4</option>`).join("")}</select></label>${champ("seanceNom", "Nom de la séance", "Ex. Lecture-prononciation")}</div>` : ""}
+      ${pn ? `<div class="grid2" id="lcSeaLec"><label class="field"><span>Séance</span><select class="input" id="lcSeaNo"><option value="">Choisir</option>${[...Array(cp ? 5 : 4)].map((_, k) => k + 1).map((n) => `<option value="${n}"${String(f.seanceNo) === String(n) ? " selected" : ""}>${n}/${cp ? 5 : 4}</option>`).join("")}</select></label>${champ("seanceNom", "Nom de la séance", "Ex. Lecture-prononciation")}</div>` : ""}
       <label class="field"${pn ? " hidden" : ""}><span>Séance</span><input class="input" id="lcSeance" maxlength="${LC_LIM.seance}" placeholder="Ex. Identification des parties du corps humain (1)"></label>
       <p class="small lc-aide" id="lcSeanceAide"${pn ? " hidden" : ""}></p>
       ${pn ? champ("support", "Support", "Ex. Texte du livre de français, bande dessinée") : ""}
@@ -245,7 +256,7 @@ function renderLecon(id, lid) {
     <section class="card"><div id="lcHab"></div><button class="btn btn-text" id="addHab">${ic("plus")} Ligne</button></section>
     <datalist id="lc-hab">${["Identifier", "Nommer", "Connaître", "Lire", "Écrire", "Dire", "Produire", "Utiliser", "Appliquer", "Expliquer"].map((x) => `<option value="${x}">`).join("")}</datalist>
     <datalist id="lc-strat">${LC_STRAT.map((x) => `<option value="${x}">`).join("")}</datalist>
-    <h2 class="part" id="lcSitT">${lcSitLabel(pn, f.discipline)}</h2>
+    <h2 class="part" id="lcSitT">${lcSitLabel(pn, f.discipline, niv)}</h2>
     ${pn ? `<p class="small muted" style="margin:-4px 0 8px">Courte et concrète, liée à l’objectif de la séquence : une image à observer, un court récit, un dialogue, une question-problème, un objet à manipuler ou une scène familière, avec quelques questions.</p>` : ""}
     <section class="card" id="lcSitCarte"><textarea class="input" rows="4" id="lcSit" maxlength="${LC_LIM.situation}" placeholder="${pn ? "Ex. L’enseignant.e présente l’image de la cour de l’école. « Que voyez-vous sur cette image ? Que font-ils ? »" : "Ex. Les élèves du CP1 sont en leçon de…"}">${esc(f.situation)}</textarea></section>
     <h2 class="part">Déroulement</h2>
@@ -259,9 +270,9 @@ function renderLecon(id, lid) {
     if (aussiLecon) $("#lcLecon").value = l;
     $("#lcLecon").placeholder = g ? "" : "Écrivez la leçon";
     $("#lcTitre").textContent = l || "Nouvelle fiche";
-    $("#lcSitT").textContent = lcSitLabel(pn, x.discipline);
+    $("#lcSitT").textContent = lcSitLabel(pn, x.discipline, niv);
     $("#lcVoletC").hidden = !LC_VOLETS[x.discipline];
-    if ($("#lcSeaLec")) $("#lcSeaLec").hidden = x.discipline !== "lecture";
+    if ($("#lcSeaLec")) $("#lcSeaLec").hidden = !cp && x.discipline !== "lecture";
     $("#lcVoletB").textContent = lcNomVolet(x) || "Choisir";
     $("#lcSous").textContent = [lcMinus(lcNomDisc(niv, x.discipline)) + (lcVolet(x) ? " – " + lcMinus(lcNomVolet(x)) : ""), x.date ? dateCourte(x.date) : "", s ? `semaine ${s}` : ""].filter(Boolean).join(" · ");
     const aide = $("#lcAide");
@@ -325,7 +336,11 @@ function renderLecon(id, lid) {
   const seaNo = $("#lcSeaNo");
   if (seaNo) seaNo.onchange = () => {
     const n = seaNo.value, nom = view.querySelector('[data-k="seanceNom"]');
-    save((x) => { x.seanceNo = n; if (n && (!x.seanceNom || LC_SEA_LEC.includes(x.seanceNom))) x.seanceNom = LC_SEA_LEC[n - 1]; });
+    save((x) => {
+      x.seanceNo = n;
+      const noms = cp ? (x.discipline === "lecture" ? LC_SEA_CP : []) : LC_SEA_LEC;
+      if (n && noms.length && (!x.seanceNom || [...LC_SEA_LEC, ...LC_SEA_CP].includes(x.seanceNom))) x.seanceNom = noms[n - 1];
+    });
     nom.value = fiche().seanceNom || "";
   };
   view.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => save((x) => { x[el.dataset.k] = el.value.slice(0, LC_LIM[el.dataset.k]); })));
@@ -372,6 +387,7 @@ function renderLecon(id, lid) {
 // ---------- Aide par l'IA (abonnés ; à partir du 7 janvier 2027, formule « Fiches de leçon + IA » et premiers abonnés) : propose habiletés, situation et déroulement d'après l'en-tête ----------
 // Le serveur décide de tout (en service, abonné, 5 par jour) ; sans réseau ou hors service, la carte reste cachée.
 async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
+  const cp = modele === "pnapas" && lcCp(niv);
   const zone = $("#lcIA"); if (!zone || !navigator.onLine) return; // non connecté : le serveur répond 401, la carte reste cachée
   let etat;
   try { etat = await api("/api/ia/lecon"); } catch { return; }
@@ -398,10 +414,10 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
     const b = $("#lcIABtn"); b.disabled = true; b.innerHTML = `${ic("bulb")} L’IA prépare votre fiche…`;
     $("#lcIAInfo").textContent = "Cela peut prendre jusqu’à une minute. Restez sur cette page.";
     try {
-      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), competence: lcCompetence(c0().data, x), theme: lcTheme(c0().data, x) || "", support: x.support || "", lecon, seance: modele === "pnapas" ? lcSeaLec(x) : lcSeance(c0().data, x), materiel: lcMateriel(x),
+      const r = await api("/api/ia/lecon", { method: "POST", body: JSON.stringify({ niveau: niv, modele, discipline: x.discipline, volet: lcVolet(x), competence: cp ? x.competence || "" : lcCompetence(c0().data, x), theme: lcTheme(c0().data, x) || "", support: x.support || "", lecon, seance: modele === "pnapas" ? lcSeaLec(x, niv) : lcSeance(c0().data, x), materiel: lcMateriel(x),
         documentation: x.documentation || LC_DOC_DEF, duree: x.duree, semaine: lcSemaine(c0().data, x) }) });
       if (!document.body.contains(zone)) return;
-      const dc = c0().data, vide = { competence: modele !== "pnapas" && !lcCompetence(dc, x), theme: !lcTheme(dc, x) };
+      const dc = c0().data, vide = { competence: cp ? !x.competence : modele !== "pnapas" && !lcCompetence(dc, x), theme: !lcTheme(dc, x) };
       save((y) => {
         y.habiletes = r.fiche.habiletes; y.situation = r.fiche.situation; y.deroulement = r.fiche.deroulement;
         // Compétence et thème : proposés par l'IA seulement si la case était vide (jamais à la place du programme ou de l'enseignant)
@@ -422,7 +438,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
 
 // En français PNAPAS, la rubrique porte sur le support et la mise en situation ; en maths, c'est la situation d'apprentissage
 // PNAPAS : la situation d'apprentissage est devenue la « mise en situation » (document de formation du propriétaire, 23/12/2026)
-const lcSitLabel = (pn, disc) => (pn ? "Mise en situation" : disc === "eps" ? "Exemple de situation" : "Situation d’apprentissage");
+const lcSitLabel = (pn, disc, niv) => (pn && !lcCp(niv) ? "Mise en situation" : disc === "eps" ? "Exemple de situation" : "Situation d’apprentissage");
 
 // ---------- Fiche à imprimer (A4 portrait) ----------
 function ficheLecon(d, f) {
@@ -442,6 +458,7 @@ function ficheLecon(d, f) {
       <tr><th>Secteur</th><td>${esc(idt.secteur)}</td><th>Classe</th><td>${esc(d.classe || niv || "")}</td></tr></table>`;
   const titre = ident + `<div class="lc-cadre"><div class="lc-t1">${pn ? "FICHE PRATIQUE PNAPAS" : "FICHE DE LEÇON"}</div><div class="lc-t2">${esc(lcNomDisc(niv, f.discipline))}${lcVolet(f) ? " – " + esc(lcNomVolet(f).toUpperCase()) : ""}</div></div>`;
   const sem = s ? String(s).padStart(2, "0") : "";
+  if (pn && lcCp(niv)) return titre + lcFicheCp(d, f, { t, l, habs, der, sem, niv });
   // PNAPAS : en-tête des fiches pratiques (Thème, Séquence, Support, Matériel, Documents | Classe, Semaine, Durée, Date, Fiche N°) et contenus en liste.
   // Pas de ligne « Séance » (demande du propriétaire, 23/12/2026 : la séquence suffit)
   const tete = pn ? `<table class="lc-head"><colgroup><col style="width:17%"><col style="width:51%"><col style="width:14%"><col style="width:18%"></colgroup>
@@ -473,6 +490,46 @@ function ficheLecon(d, f) {
     <h2 class="lc-h">DÉROULEMENT</h2>
     <table class="lc-t lc-der-t"><colgroup><col style="width:17%"><col style="width:36%"><col style="width:8%"><col style="width:39%"></colgroup>
       <thead><tr><th>PHASES DIDACTIQUES / ÉTAPES</th><th>ACTIVITÉS DE L’ENSEIGNANT</th><th>ST. PÉD.</th><th>ACTIVITÉS DES ÉLÈVES</th></tr></thead><tbody>${ders}</tbody></table>`;
+}
+
+// Fiche PNAPAS du CP1 et du CP2 (français et maths) : forme des fiches de CP (voir lcCp)
+function lcFicheCp(d, f, { t, l, habs, der, sem, niv }) {
+  const maths = f.discipline === "maths", n = lcSeaMax(niv, f);
+  const sea = f.seanceNo ? `Séance ${esc(f.seanceNo)}/${n}` : "Séance";
+  const mat = [lcMateriel(f), f.support].filter((x) => (x || "").trim()).join(" ; ");
+  const comp = maths || (f.competence || "").trim();
+  const lignes = der.length ? der : LC_PHASES.map((phase) => ({ phase }));
+  const avecMod = lignes.some((x) => x.mod);
+  // Grandes parties (Présentation, Développement, Évaluation) en bandeau ; l'étape est la suite du nom de la phase
+  const partie = (p) => { const m = (p || "").split(/\s+[–-]\s+/); return m.length > 1 ? [m[0], m.slice(1).join(" – ")] : LC_PHASES.some((q) => q.toLowerCase() === (p || "").trim().toLowerCase()) ? [p.trim(), ""] : ["", p || ""]; };
+  const nc = avecMod ? 5 : 4;
+  // En lecture, les fiches de CP n'ont pas de thème : la ligne n'est imprimée que si elle est remplie (toujours en maths)
+  // (sans thème, la documentation monte à côté de la durée, comme sur ces fiches)
+  const theme = maths || (f.theme || "").trim();
+  const gauche = [...(theme ? [["Thème", t(f.theme)]] : []), ["Leçon", t(lcLecon(d, f))], [sea, t(f.seanceNom)], ["Matériel / support", t(mat)], ...(theme ? [] : [["Documentation", t(f.documentation)]])];
+  const droite = [["Date", dateFr(f.date)], ["Niveau", esc(niv)], ["Semaine", sem], ["Durée", t(f.duree)]];
+  let html = "", cour = null, etape = null, num = 0;
+  for (const x of lignes) {
+    const [pa, et] = partie(x.phase);
+    if (pa && pa.toLowerCase() !== (cour || "").toLowerCase()) { cour = pa; html += `<tr class="lc-band"><td colspan="${nc}">${esc(pa.toUpperCase())}</td></tr>`; etape = null; }
+    const cellules = `<td>${t(x.ens)}</td><td class="lc-st">${t(x.strat)}</td><td>${t(x.elev)}${lcIllus(x.ill)}</td>`;
+    if (avecMod) {
+      if (et && et !== etape) { etape = et; num++; html += `<tr class="lc-etape"><td>Étape ${num}</td><td colspan="4">${esc(et)}</td></tr>`; }
+      html += `<tr><td></td><td class="lc-mod">${esc(x.mod || "")}</td>${cellules}</tr>`;
+    } else html += `<tr><td class="lc-phase">${et && et !== etape ? t(et) : ""}</td>${cellules}</tr>`, etape = et;
+  }
+  return `<table class="lc-head"><colgroup><col style="width:22%"><col style="width:46%"><col style="width:3%"><col style="width:13%"><col style="width:16%"></colgroup>
+      ${comp ? `<tr><th>Compétence</th><td colspan="4">${t(f.competence)}</td></tr>` : ""}
+      ${gauche.map((g, k) => `<tr>${l(g[0], g[1])}${k === 0 ? `<td class="lc-gris" rowspan="${gauche.length}"></td>` : ""}${l(...droite[k])}</tr>`).join("")}
+      ${theme ? `<tr><th>Documentation</th><td colspan="4">${t(f.documentation)}</td></tr>` : ""}</table>
+    <h2 class="lc-h">TABLEAU DES HABILETÉS ET DES CONTENUS</h2>
+    <table class="lc-t"><colgroup><col style="width:22%"><col></colgroup><thead><tr><th>Habiletés</th><th>Contenus</th></tr></thead><tbody>${habs}</tbody></table>
+    <p class="lc-sit"><b>Situation d’apprentissage :</b> ${t(f.situation)}</p>
+    <h2 class="lc-h">DÉROULEMENT</h2>
+    <table class="lc-t lc-der-t lc-cp">${avecMod ? `<colgroup><col style="width:12%"><col style="width:11%"><col style="width:34%"><col style="width:9%"><col style="width:34%"></colgroup>
+      <thead><tr><th colspan="2">PHASES DIDACTIQUES / ÉTAPES</th><th>ACTIVITÉS DE L’ENSEIGNANT(E)</th><th>STRAT. PÉD.</th><th>ACTIVITÉS DES APPRENANT(E)S</th></tr></thead>`
+      : `<colgroup><col style="width:17%"><col style="width:36%"><col style="width:9%"><col style="width:38%"></colgroup>
+      <thead><tr><th>PHASES DIDACTIQUES / ÉTAPES</th><th>ACTIVITÉS DE L’ENSEIGNANT(E)</th><th>STRAT. PÉD.</th><th>ACTIVITÉS DES ÉLÈVES</th></tr></thead>`}<tbody>${html}</tbody></table>`;
 }
 
 function renderLeconFiche(id, lid) {
