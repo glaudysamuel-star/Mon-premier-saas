@@ -44,3 +44,14 @@
 /* Fiche du CP : la ligne Compétence colle à l'en-tête */
 .lc-head.lc-comp { margin-bottom: 0; }
 .lc-head.lc-comp th, .lc-head.lc-comp td { border-bottom: 0; }
+
+/* Fiches toutes prêtes (public/app/banque.js) */
+.bq-carte { border: 2px solid var(--accent, #f59e0b); margin-bottom: 12px; }
+.bq-mois { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+.bq-mois a { padding: 8px 14px; border-radius: 20px; background: #eef0f6; color: inherit; text-decoration: none; font-weight: 600; }
+.bq-mois a.on { background: var(--primary, #23397a); color: #fff; }
+.bq-sem { font-size: 1rem; margin: 18px 0 8px; }
+.bq-ligne { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 8px; }
+.bq-discs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; }
+.bq-lot .bq-page + .bq-page { margin-top: 10mm; border-top: 1px dashed #999; padding-top: 10mm; }
+@media print { .bq-lot .bq-page { break-after: page; } .bq-lot .bq-page:last-child { break-after: auto; } .bq-lot .bq-page + .bq-page { margin-top: 0; border-top: 0; padding-top: 0; } }

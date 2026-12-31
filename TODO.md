@@ -1,6 +1,7 @@
 # TODO — Fichéo
 
 ## En cours
+- [ ] Banque de fiches CM1 (décembre à février) : régler les séances par semaine dans l'admin, produire les fiches (en ligne, avec la clé de l'IA), les relire et les publier ; puis les autres niveaux.
 - [x] Phase 0 — questions
 - [x] Phase 1 — recherche (RECHERCHE.md), validée
 - [x] Phase 2 — cahier des charges, validé

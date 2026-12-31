@@ -1,0 +1,158 @@
+// Fichéo — banque de fiches toutes prêtes (demande du propriétaire, 31/12/2026).
+// Les fiches sont produites UNE fois par niveau par l'IA (depuis l'admin, une fiche par appel), relues et publiées par le
+// propriétaire, puis données aux maîtres qui ont droit à l'aide par l'IA (formule « Fiches de leçon + IA », premiers abonnés,
+// ou abonnés à l'année jusqu'au 6 janvier 2027 : même droit que l'IA, décidé par le serveur, droitBanque).
+// Une fiche par séance : (niveau, discipline, partie, semaine, séance). Le nombre de séances par semaine de chaque discipline
+// est réglé par le propriétaire dans l'admin (aucun nombre officiel n'est écrit dans le code).
+// Situation personnalisée : l'IA écrit [ÉCOLE] et [LOCALITÉ] ; l'application les remplace par l'école et le secteur du maître.
+// Début : CM1, semaines 11 à 20 (décembre à février), pour les maîtres qui reprennent en janvier avec des leçons de décembre.
+import { lireDemande, genererLecon, ErreurIA } from "./ia.js";
+import { lireReglages, lireSecret } from "./secrets.js";
+
+export const BANQUE_NIVEAUX = ["CM1"];
+export const BANQUE_SEMAINES = [11, 20];
+const DISC = ["poesie", "lecture", "eo", "ee", "et1", "et2", "maths", "sciences", "hg", "edhc", "aec", "eps"];
+const VOLETS = { et1: ["vocabulaire", "orthographe"], et2: ["grammaire", "conjugaison"] };
+const SEANCES_MAX = 6;
+// Ce que l'IA reçoit en plus pour une fiche de la banque (moins de 300 caractères : limite de la demande écrite)
+const CONSIGNE = (n, total) => `Fiche commune à toutes les classes. Dans la situation, écris [ÉCOLE] à la place du nom de l'école et [LOCALITÉ] à la place de la ville ou du village.${total > 1 ? ` Séance ${n} sur ${total} de cette leçon dans la semaine : ne refais pas les séances d'avant.` : ""}`;
+
+export function schemaBanque(db) {
+  return [
+    db.prepare(`CREATE TABLE IF NOT EXISTS banque_fiches (id TEXT PRIMARY KEY, niveau TEXT NOT NULL, discipline TEXT NOT NULL, volet TEXT NOT NULL DEFAULT '',
+      semaine INTEGER NOT NULL, seance INTEGER NOT NULL, lecon TEXT NOT NULL, duree TEXT NOT NULL DEFAULT '', fiche TEXT NOT NULL,
+      statut TEXT NOT NULL DEFAULT 'brouillon', maj INTEGER NOT NULL, cree_le INTEGER NOT NULL, UNIQUE (niveau, discipline, volet, semaine, seance))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS banque_seances (niveau TEXT NOT NULL, discipline TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (niveau, discipline))`),
+  ];
+}
+
+const ligne = (v, max) => String(v ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+const texte = (v, max) => String(v ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+const ILL = ["bande", "numeration", "base10", "carres", "operation", "fraction", "syllabes", "etiquettes", "frise", "terrain", "objets", "formes"];
+
+// Fiche corrigée dans l'admin : mêmes clés et limites que l'application
+function nettoyer(f) {
+  f = f && typeof f === "object" ? f : {};
+  const habiletes = (Array.isArray(f.habiletes) ? f.habiletes : []).slice(0, 8).map((x) => ({ h: ligne(x?.h, 40), c: texte(x?.c, 400) })).filter((x) => x.h || x.c);
+  const deroulement = (Array.isArray(f.deroulement) ? f.deroulement : []).slice(0, 24).map((x) => {
+    const r = { phase: ligne(x?.phase, 120), ens: texte(x?.ens, 1500), strat: ligne(x?.strat, 20), elev: texte(x?.elev, 1500) };
+    if (x?.ill && ILL.includes(x.ill.t) && ligne(x.ill.d, 160)) r.ill = { t: x.ill.t, d: ligne(x.ill.d, 160) };
+    return r;
+  }).filter((x) => x.phase || x.ens || x.elev);
+  return { habiletes, situation: texte(f.situation, 1500), deroulement, competence: ligne(f.competence, 300), theme: ligne(f.theme, 200) };
+}
+
+// Le maître a-t-il droit à la banque ? Même droit que l'aide par l'IA (fourni par le serveur principal)
+async function droitBanque(ctx, user) {
+  if (!user || user.suspendu) return false;
+  return !!(await ctx.etatIA(ctx.env, user)).abonne;
+}
+
+const ligneVue = (r) => ({ id: r.id, niveau: r.niveau, discipline: r.discipline, volet: r.volet, semaine: r.semaine, seance: r.seance, lecon: r.lecon, duree: r.duree, statut: r.statut, maj: r.maj });
+
+export async function routesBanque(ctx) {
+  const { req, env, user, path, method, json, journal } = ctx;
+
+  // ---------- Maîtres : liste des fiches publiées, puis leur contenu ----------
+  if (path === "/api/banque" && method === "GET") {
+    const niveau = new URL(req.url).searchParams.get("niveau") || "";
+    if (!BANQUE_NIVEAUX.includes(niveau)) return json({ niveaux: BANQUE_NIVEAUX, fiches: [], droit: false });
+    const droit = await droitBanque(ctx, user);
+    const r = await env.DB.prepare(`SELECT id, niveau, discipline, volet, semaine, seance, lecon, duree, statut, maj FROM banque_fiches
+      WHERE niveau = ? AND statut = 'publiee' ORDER BY semaine, discipline, volet, seance`).bind(niveau).all();
+    return json({ niveaux: BANQUE_NIVEAUX, droit, fiches: (r.results || []).map(ligneVue) });
+  }
+  if (path === "/api/banque/contenu" && method === "GET") {
+    if (!(await droitBanque(ctx, user))) return json({ error: "Les fiches toutes prêtes font partie de la formule « Fiches de leçon + IA ».", droit: false }, 403);
+    const q = new URL(req.url).searchParams, niveau = q.get("niveau") || "", de = Number(q.get("de")), a = Number(q.get("a"));
+    if (!BANQUE_NIVEAUX.includes(niveau) || !Number.isInteger(de) || !Number.isInteger(a) || de < 1 || a > 32 || a < de || a - de > 6)
+      return json({ error: "Choisissez un mois de l'année scolaire." }, 400);
+    const ids = (q.get("ids") || "").split(",").filter((x) => /^bq[a-z0-9]{6,40}$/.test(x)).slice(0, 200);
+    const r = ids.length
+      ? await env.DB.prepare(`SELECT * FROM banque_fiches WHERE niveau = ? AND statut = 'publiee' AND id IN (${ids.map(() => "?").join(",")})`).bind(niveau, ...ids).all()
+      : await env.DB.prepare(`SELECT * FROM banque_fiches WHERE niveau = ? AND statut = 'publiee' AND semaine BETWEEN ? AND ? ORDER BY semaine, discipline, volet, seance`).bind(niveau, de, a).all();
+    return json({ fiches: (r.results || []).map((x) => ({ ...ligneVue(x), fiche: JSON.parse(x.fiche) })) });
+  }
+
+  // ---------- Admin : régler, produire, relire, publier ----------
+  if (!path.startsWith("/api/admin/banque")) return null;
+  if (path === "/api/admin/banque" && method === "GET") {
+    const niveau = new URL(req.url).searchParams.get("niveau") || BANQUE_NIVEAUX[0];
+    if (!BANQUE_NIVEAUX.includes(niveau)) return json({ error: "Niveau inconnu." }, 400);
+    const [f, s, c] = await env.DB.batch([
+      env.DB.prepare(`SELECT id, niveau, discipline, volet, semaine, seance, lecon, duree, statut, maj FROM banque_fiches WHERE niveau = ? ORDER BY semaine, discipline, volet, seance`).bind(niveau),
+      env.DB.prepare(`SELECT discipline, n FROM banque_seances WHERE niveau = ?`).bind(niveau),
+      env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(jetons_entree), 0) AS e, COALESCE(SUM(jetons_sortie), 0) AS s FROM ia_generations WHERE discipline LIKE 'banque-%'`),
+    ]);
+    return json({ niveaux: BANQUE_NIVEAUX, semaines: BANQUE_SEMAINES, niveau, fiches: (f.results || []).map(ligneVue),
+      seances: Object.fromEntries((s.results || []).map((x) => [x.discipline, x.n])), ia: c.results?.[0] || { n: 0, e: 0, s: 0 } });
+  }
+  if (path === "/api/admin/banque/seances" && method === "PUT") {
+    const b = await req.json().catch(() => ({}));
+    const n = Number(b.n);
+    if (!BANQUE_NIVEAUX.includes(b.niveau) || !DISC.includes(b.discipline) || !Number.isInteger(n) || n < 0 || n > SEANCES_MAX)
+      return json({ error: `Écrivez un nombre de séances de 0 à ${SEANCES_MAX}.` }, 400);
+    await env.DB.prepare(`INSERT INTO banque_seances (niveau, discipline, n) VALUES (?, ?, ?) ON CONFLICT (niveau, discipline) DO UPDATE SET n = excluded.n`).bind(b.niveau, b.discipline, n).run();
+    return json({ ok: true });
+  }
+  if (path === "/api/admin/banque/produire" && method === "POST") {
+    const b = await req.json().catch(() => ({}));
+    const semaine = Number(b.semaine), seance = Number(b.seance);
+    const volet = VOLETS[b.discipline] ? (VOLETS[b.discipline].includes(b.volet) ? b.volet : null) : "";
+    if (!BANQUE_NIVEAUX.includes(b.niveau) || !DISC.includes(b.discipline) || volet === null || !Number.isInteger(semaine) || semaine < BANQUE_SEMAINES[0] || semaine > BANQUE_SEMAINES[1]
+      || !Number.isInteger(seance) || seance < 1 || seance > SEANCES_MAX) return json({ error: "Fiche à produire mal décrite." }, 400);
+    const total = (await env.DB.prepare(`SELECT n FROM banque_seances WHERE niveau = ? AND discipline = ?`).bind(b.niveau, b.discipline).first())?.n || 1;
+    if (seance > total) return json({ error: "Séance au-delà du nombre réglé pour cette discipline." }, 400);
+    const deja = await env.DB.prepare(`SELECT id, statut FROM banque_fiches WHERE niveau = ? AND discipline = ? AND volet = ? AND semaine = ? AND seance = ?`)
+      .bind(b.niveau, b.discipline, volet, semaine, seance).first();
+    if (deja && deja.statut === "publiee" && !b.refaire) return json({ error: "Cette fiche est déjà publiée." }, 409);
+    const lecon = ligne(b.lecon, 200);
+    const { erreur, demande } = lireDemande({ niveau: b.niveau, modele: "apc", discipline: b.discipline, volet, lecon, semaine,
+      competence: b.competence, theme: b.theme, precedente: b.precedente, seance: `${lecon} (${seance})`, duree: b.duree, consigne: CONSIGNE(seance, total) });
+    if (erreur) return json({ error: erreur }, 400);
+    const cle = await lireSecret(env, await lireReglages(env), "ia.anthropic.cle");
+    if (!cle) return json({ error: "La clé de l'IA n'est pas enregistrée (Réglages → IA)." }, 503);
+    try {
+      const { fiche, usage } = await genererLecon(env, cle, demande);
+      const now = Date.now(), id = deja?.id || "bq" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+      await env.DB.batch([
+        env.DB.prepare(`INSERT INTO banque_fiches (id, niveau, discipline, volet, semaine, seance, lecon, duree, fiche, statut, maj, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'brouillon', ?, ?)
+          ON CONFLICT (niveau, discipline, volet, semaine, seance) DO UPDATE SET lecon = excluded.lecon, fiche = excluded.fiche, statut = 'brouillon', maj = excluded.maj`)
+          .bind(id, b.niveau, b.discipline, volet, semaine, seance, lecon, ligne(b.duree, 30), JSON.stringify(nettoyer(fiche)), now, now),
+        env.DB.prepare(`INSERT INTO ia_generations (user_id, jour, discipline, jetons_entree, jetons_sortie, cree_le) VALUES (?, ?, ?, ?, ?, ?)`)
+          .bind(user.id, new Date(now).toISOString().slice(0, 10), "banque-" + b.discipline, usage.entree, usage.sortie, now),
+      ]);
+      return json({ ok: true, id });
+    } catch (e) {
+      const raison = e instanceof ErreurIA ? e.raison : "panne";
+      if (raison === "occupe") return json({ error: "L'IA est très demandée : Fichéo réessaiera dans une minute." }, 503);
+      if (raison === "cle") return json({ error: "La clé de l'IA est refusée : vérifiez-la dans Réglages → IA." }, 502);
+      return json({ error: "L'IA n'a pas pu faire cette fiche. Réessayez." }, 502);
+    }
+  }
+  const m = path.match(/^\/api\/admin\/banque\/(bq[a-z0-9]{6,40})$/);
+  if (m && method === "GET") {
+    const r = await env.DB.prepare(`SELECT * FROM banque_fiches WHERE id = ?`).bind(m[1]).first();
+    if (!r) return json({ error: "Fiche introuvable." }, 404);
+    return json({ ...ligneVue(r), fiche: JSON.parse(r.fiche) });
+  }
+  if (m && method === "PUT") {
+    const b = await req.json().catch(() => ({}));
+    const r = await env.DB.prepare(`SELECT id, statut FROM banque_fiches WHERE id = ?`).bind(m[1]).first();
+    if (!r) return json({ error: "Fiche introuvable." }, 404);
+    const statut = ["brouillon", "publiee"].includes(b.statut) ? b.statut : r.statut;
+    const sets = ["statut = ?", "maj = ?"], vals = [statut, Date.now()];
+    if (b.fiche) { const f = nettoyer(b.fiche); if (!f.deroulement.length) return json({ error: "La fiche doit garder au moins une étape." }, 400); sets.push("fiche = ?"); vals.push(JSON.stringify(f)); }
+    if (b.duree !== undefined) { sets.push("duree = ?"); vals.push(ligne(b.duree, 30)); }
+    if (b.lecon !== undefined) { const l = ligne(b.lecon, 200); if (l.length < 3) return json({ error: "Écrivez la leçon." }, 400); sets.push("lecon = ?"); vals.push(l); }
+    await env.DB.prepare(`UPDATE banque_fiches SET ${sets.join(", ")} WHERE id = ?`).bind(...vals, m[1]).run();
+    if (statut !== r.statut) await journal(env, user, statut === "publiee" ? "banque.publier" : "banque.retirer", m[1]);
+    return json({ ok: true });
+  }
+  if (m && method === "DELETE") {
+    await env.DB.prepare(`DELETE FROM banque_fiches WHERE id = ?`).bind(m[1]).run();
+    await journal(env, user, "banque.supprimer", m[1]);
+    return json({ ok: true });
+  }
+  return null;
+}

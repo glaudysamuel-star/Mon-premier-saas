@@ -1,0 +1,85 @@
+// Banque de fiches toutes prêtes (CM1, décembre à février) : réglage des séances, production par l'IA (imitation locale,
+// aucun coût), relecture et publication dans l'admin ; droit décidé par le serveur (formule « Fiches de leçon + IA ») ;
+// écran du maître : ajout d'une fiche à sa classe (situation à son école) et impression d'un mois entier.
+// Comptes dev:1 (super-admin) et dev:2. Ne dépend d'aucun autre test.
+const { chromium } = require("playwright");
+const { B, M, J, sql, suite, session, appel, remiseAZero, page } = require("./outils");
+const { ok, section, fin } = suite("58-banque");
+const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fausse clé, reconnue seulement par l'imitation locale
+
+(async () => {
+  const nav = await chromium.launch();
+  try {
+    remiseAZero();
+    sql("DELETE FROM banque_fiches"); sql("DELETE FROM banque_seances"); sql("DELETE FROM ia_generations");
+    const A = await session(1), S = await session(2);
+    await appel(S, "/api/me/inscription", "POST", { nom: "TRAORÉ Awa", whatsapp: "0708080808", drena: "Divo", iepp: "Divo 3", secteur: "Les Palmiers", cgu: true, profil: "enseignant", typeEcole: "public" }); // (base neuve)
+    sql(`UPDATE users SET abonne_jusqua = NULL, lecons_jusqua = NULL, essai_fin = ${Date.now() - J} WHERE id = 'dev:2'`);
+    await appel(A, "/api/admin/ia", "POST", { cle: CLE, actif: true });
+
+    section("Admin : réglage et production");
+    ok((await appel(S, "/api/admin/banque")).s === 403, "un enseignant n'a pas accès à la banque de l'admin");
+    let r = await appel(A, "/api/admin/banque/seances", "PUT", { niveau: "CM1", discipline: "lecture", n: 9 });
+    ok(r.s === 400, "nombre de séances hors de 0 à 6 : refusé");
+    ok((await appel(A, "/api/admin/banque/seances", "PUT", { niveau: "CM1", discipline: "lecture", n: 2 })).s === 200, "lecture : 2 séances par semaine");
+    const prod = (o) => appel(A, "/api/admin/banque/produire", "POST", { niveau: "CM1", discipline: "sciences", semaine: 14, seance: 1, lecon: "Le corps humain", duree: "30 min", ...o });
+    ok((await prod({ seance: 2 })).s === 400, "sciences (1 séance par défaut) : séance 2 refusée");
+    ok((await prod({ semaine: 25 })).s === 400 && (await prod({ discipline: "et1", volet: "grammaire" })).s === 400, "semaine hors décembre-février ou partie inconnue : refusées");
+    r = await prod();
+    ok(r.s === 200 && /^bq/.test(r.j.id), "fiche produite par l'IA");
+    const idSc = r.j.id;
+    const env = (await (await fetch(`${M}/__anthropic`)).json()).at(-1);
+    ok(/\[ÉCOLE\]/.test(env.msg) && /\[LOCALITÉ\]/.test(env.msg), "l'IA reçoit la consigne [ÉCOLE] et [LOCALITÉ]");
+    r = await prod({ discipline: "lecture", seance: 2, lecon: "Lire un texte documentaire" });
+    ok(r.s === 200, "lecture, séance 2 produite");
+    const envL = (await (await fetch(`${M}/__anthropic`)).json()).at(-1);
+    ok(/Séance 2 sur 2/.test(envL.msg), "l'IA sait qu'il s'agit de la séance 2 sur 2");
+    ok(sql("SELECT COUNT(*) AS n FROM ia_generations WHERE discipline LIKE 'banque-%'")[0].n === 2, "coût suivi (2 fiches de la banque)");
+
+    section("Relecture et publication");
+    r = await appel(A, `/api/admin/banque/${idSc}`);
+    const fiche = { ...r.j.fiche, situation: "Les élèves du CM1 de [ÉCOLE], à [LOCALITÉ], préparent une exposition." };
+    ok((await appel(A, `/api/admin/banque/${idSc}`, "PUT", { fiche: { ...fiche, deroulement: [] } })).s === 400, "fiche sans étape : refusée");
+    ok((await appel(A, `/api/admin/banque/${idSc}`, "PUT", { fiche, statut: "publiee" })).s === 200, "fiche corrigée et publiée");
+    ok((await prod()).s === 409, "fiche publiée : pas refaite sans le demander");
+    r = await appel(S, "/api/banque?niveau=CM1");
+    ok(r.s === 200 && r.j.fiches.length === 1 && r.j.fiches[0].id === idSc && r.j.droit === false && !r.t.includes("exposition"), "maître : liste des fiches publiées seulement, sans leur contenu");
+
+    section("Droit décidé par le serveur");
+    r = await appel(S, "/api/banque/contenu?niveau=CM1&de=11&a=13");
+    ok(r.s === 403 && /Fiches de leçon \+ IA/.test(r.j.error), "sans la formule : contenu refusé");
+    sql(`UPDATE users SET lecons_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:2'`);
+    ok((await appel(S, "/api/banque/contenu?niveau=CM1&de=1&a=20")).s === 400, "plus d'un mois à la fois : refusé");
+    r = await appel(S, "/api/banque/contenu?niveau=CM1&de=14&a=17");
+    ok(r.s === 200 && r.j.fiches.length === 1 && /exposition/.test(r.j.fiches[0].fiche.situation), "formule « Fiches de leçon + IA » : contenu du mois de janvier");
+    const avant = sql("SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = 'dev:2'")[0].n;
+    ok(avant === 0, "la banque ne compte pas dans les propositions de l'IA du maître");
+
+    section("Écran du maître");
+    for (const c of (await appel(S, "/api/classes")).j.classes.filter((c) => !c.deleted)) await appel(S, `/api/classes/${c.id}`, "DELETE", { updatedAt: Date.now() });
+    const id = "bqCm" + Date.now().toString(36);
+    await appel(S, `/api/classes/${id}`, "PUT", { data: { ecole: "EPP Les Flamboyants", iepp: "Divo 3", drena: "Divo", secteur: "Boudoukou", annee: "2026-2027", eleves: [], classe: "CM1 A", niveau: "CM1" }, updatedAt: Date.now() });
+    const p = await page(nav, "telephone", S);
+    await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${id}"]`);
+    await p.goto(`${B}/app/#/classe/${id}/lecons`); await p.waitForSelector(".bq-carte");
+    ok(true, "liste des fiches APC du CM1 : carte « Fiches toutes prêtes »");
+    await p.click(".bq-carte"); await p.waitForSelector("[data-bqadd]");
+    ok(/Semaine 14/.test(await p.textContent("main")) && await p.isVisible(".bq-mois a.on"), "janvier ouvert : semaine 14, une fiche");
+    await p.click("[data-bqadd]"); await p.waitForURL(/\/lecon\//);
+    await p.waitForTimeout(2500);
+    const f = (await appel(S, "/api/classes")).j.classes.find((c) => c.id === id)?.data?.lecons?.[0];
+    ok(f && f.banque === idSc && /EPP Les Flamboyants/.test(f.situation) && !/\[ÉCOLE\]/.test(f.situation) && f.semaine === 14 && f.lecon === "Le corps humain", "fiche ajoutée : situation à l'école du maître, en-tête rempli");
+    await p.goto(`${B}/app/#/classe/${id}/banque/01`); await p.waitForSelector(".bq-ligne");
+    ok(/Dans mes fiches/.test(await p.textContent(".bq-ligne")), "fiche déjà ajoutée : marquée « Dans mes fiches »");
+    await p.goto(`${B}/app/#/classe/${id}/banque/01/imprimer`); await p.waitForSelector(".bq-page");
+    ok((await p.$$(".bq-page")).length === 1 && /EPP Les Flamboyants/.test(await p.textContent("#fiche")) && /Divo 3/.test(await p.textContent("#fiche")), "impression du mois : une fiche par page, avec l'en-tête du maître");
+    await p.goto(`${B}/app/#/classe/${id}/banque/12`); await p.waitForSelector(".card.empty");
+    ok(/Pas encore de fiches/.test(await p.textContent("main")), "décembre sans fiche publiée : message clair");
+    sql(`UPDATE users SET lecons_jusqua = NULL WHERE id = 'dev:2'`);
+    const p2 = await page(nav, "telephone", S);
+    await p2.goto(`${B}/app/`); await p2.waitForSelector(`a[href="#/classe/${id}"]`);
+    await p2.goto(`${B}/app/#/classe/${id}/banque`); await p2.waitForSelector("a[href='#/abonnement/lecons']");
+    ok(true, "sans la formule : la banque propose la formule « Fiches de leçon + IA »");
+  } catch (e) { ok(false, "erreur : " + e.message); }
+  finally { await nav.close(); fin(); }
+})();

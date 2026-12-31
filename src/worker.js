@@ -17,6 +17,7 @@ import { routesAvis, routesAvisPublics, proposerAvis, opsSuppressionAvis, avisPo
 import { PROFILS, TYPES_ECOLE, routesEcole, vueMonEcole, changementProfil, opsSuppressionEcole, ecoleDuDirecteur, adhesionDe } from "./ecoles.js";
 import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
+import { schemaBanque, routesBanque } from "./banque.js";
 import { IA_PAR_JOUR, IA_ESSAI, IA_MODELE, nomGeneration, lireDemande, genererLecon, ErreurIA, LISTE_PAR_JOUR, lireImage, lireListePhoto } from "./ia.js";
 import { schemaPhotos, routePhotos, opsSuppressionPhotos, opSuppressionPhotosClasse, nettoyerPhotos, photosPourExport } from "./photos.js";
 import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR, numerosWaExclus, empreinteWa } from "./wa-bot.js";
@@ -128,6 +129,8 @@ async function ensureSchema(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS iepp_secteurs_iepp ON iepp_secteurs(iepp_id, statut)`),
     // Service examens et concours : écoles saisies à la main (absentes de Fichéo)
     ...tableExamens(db),
+    // Banque de fiches toutes prêtes (src/banque.js)
+    ...schemaBanque(db),
     // Aide par l'IA (fiches de leçon) : une ligne par proposition réussie, pour le quota du jour et le suivi des coûts
     db.prepare(`CREATE TABLE IF NOT EXISTS ia_generations (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, jour TEXT NOT NULL,
       discipline TEXT, jetons_entree INTEGER NOT NULL DEFAULT 0, jetons_sortie INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL)`),
@@ -815,6 +818,11 @@ async function handleApi(req, env, ctx) {
   }
 
   // ---------- Aide par l'IA : fiche de leçon APC (CP1 à CM2) et fiche de préparation du préscolaire (modele « presco »), abonnés seulement, 5 propositions par jour (en tout) ----------
+  // Banque de fiches toutes prêtes (src/banque.js) : droit décidé par le serveur, comme l'aide par l'IA
+  if (path === "/api/banque" || path.startsWith("/api/banque/")) {
+    const rb = await routesBanque({ req, env, user, path, method, json, journal, etatIA });
+    if (rb) return rb;
+  }
   if (path === "/api/ia/lecon" && method === "GET") return json(await etatIA(env, user));
   if (path === "/api/ia/lecon" && method === "POST") {
     const etat = await etatIA(env, user);
@@ -988,6 +996,8 @@ async function handleApi(req, env, ctx) {
     if (fb) return fb;
     const ramb = await routesAmbassadeurs({ req, env, user, path, method, json, journal, estSuperAdmin });
     if (ramb) return ramb;
+    const rbq = await routesBanque({ req, env, user, path, method, json, journal, etatIA });
+    if (rbq) return rbq;
 
     if (path === "/api/admin/moi" && method === "GET") {
       return json({ email: user.email, nom: user.nom || user.name, role: user.role, superadmin: estSuperAdmin(user) });
@@ -1370,12 +1380,12 @@ async function etatIA(env, user) {
   // « abonne » : le compte a droit à l'IA (formule Fiches de leçon + IA, premiers abonnés, ou abonnés jusqu'au 6 janvier 2027)
   const abonne = await droitIA(env, user, vueAcces(user, now), now);
   const formuleLecons = now >= (await basculeLecons(env));
-  const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND jour = ? AND discipline <> 'liste'`).bind(user.id, jourIA()).first()).n;
+  const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND jour = ? AND discipline <> 'liste' AND discipline NOT LIKE 'banque-%'`).bind(user.id, jourIA()).first()).n;
   const restantes = Math.max(0, IA_PAR_JOUR - n);
   // Essai gratuit (choix du propriétaire, 30/12/2026) : IA_ESSAI propositions pour tout l'essai, comptées par le serveur
   const essai = !abonne && !user.suspendu && vueAcces(user, now).statut === "essai";
   if (!essai) return { actif, abonne, formuleLecons, restantes, parJour: IA_PAR_JOUR };
-  const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND discipline <> 'liste'`).bind(user.id).first()).n;
+  const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = ? AND discipline <> 'liste' AND discipline NOT LIKE 'banque-%'`).bind(user.id).first()).n;
   const essaiRestantes = Math.max(0, IA_ESSAI - total);
   return { actif, abonne, formuleLecons, essai: true, essaiRestantes, essaiTotal: IA_ESSAI, restantes: Math.min(restantes, essaiRestantes), parJour: IA_PAR_JOUR };
 }
