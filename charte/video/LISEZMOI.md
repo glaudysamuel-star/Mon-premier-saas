@@ -67,3 +67,4 @@ Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l
 - `fiches-preconcues/` : « Fiches préconçues » (promotion des fiches toutes prêtes, commence par « Enseignant du primaire. Vous l'avez demandé, Fichéo l'a fait. » ; 40,5 s avec voix off ; ne plus publier après le 31 mai 2027).
 - `essai-imprimer/` : tutoriel « Imprimer une fiche préconçue pendant l'essai » (bouton « Imprimer » des fiches toutes prêtes, une par matière ; 43,9 s avec voix off).
 - `pretes-tutoriel/` : tutoriel « La formule Fiches toutes prêtes au trimestre » (voir la formule, payer, imprimer tout le mois ; 54.2 s avec voix off).
+- `lecture-sn/` : tutoriel « Votre fiche de lecture CI-CP » pour l'enseignant du Sénégal (69.7 s, sans voix pour l'instant), avec l'invitation à devenir ambassadeur.
