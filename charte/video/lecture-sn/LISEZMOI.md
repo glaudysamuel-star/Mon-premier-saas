@@ -1,7 +1,7 @@
 # Tutoriel « Votre fiche de lecture CI-CP » (Sénégal)
 
 - Demande du propriétaire (01/01/2027) : vidéo pour l'enseignant du Sénégal qui a envoyé son canevas de lecture, pour qu'il essaie la fiche, avec la proposition de devenir ambassadeur (rémunéré).
-- `ficheo-fiche-lecture-sn-sans-voix.mp4` : 1080 × 1920, 69.7 s, sous-titres et musique, **sans voix** (temps estimés). Texte de la voix : `VOIX.md`.
+- `ficheo-fiche-lecture-sn.mp4` : 1080 × 1920, 61.6 s, **avec voix off** (`voix-off.mp3`, reçue le 01/01/2027 ; texte dans `VOIX.md`), sous-titres et musique ; son mélangé par `mixer.py`.
 - Déroulé : titre ; inscription « Sénégal » et classe ; carte « Fiches de lecture CI-CP » ; « Nouvelle fiche de lecture » ; son, phrase-clé, mot-clé ; aide par l'IA ; la fiche (en-tête du maître, moyens) ; les séances et les syllabes ; ambassadeur ; remarques sur WhatsApp et slogan.
 - Captures : `node charte/video/lecture-sn/captures.js` **depuis la racine du dépôt** (serveurs locaux lancés). Compte dev:7, enseignante, école et classe fictives. Aucun prix, aucune adresse, aucun numéro. La fiche est débloquée en base locale pour être lisible.
 - **`video.html` est fabriqué par `gen.py`** : ne pas le modifier à la main.
