@@ -5,7 +5,8 @@
 import numpy as np, wave, os, re
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "22"))
+DUREE = float(os.environ.get("DUREE", "28"))
+VOIX, DEBUT_VOIX, FIN_SCENE = "voix-off.mp3", 2.5, 21.6  # voix off reçue le 01/01/2027, calée à 2,5 s ; écran de fin à 21,6 s
 rng = np.random.default_rng(2027)
 BPM = 112; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 DEPART = 2.4  # la musique part avec le premier feu
@@ -77,7 +78,7 @@ for c in (0, 0.8, 1.6): poser(effets, tic(), c + 0.05, 0.35)
 html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "video.html"), encoding="utf-8").read()
 for f in map(float, re.search(r'data-feux="([^"]+)"', html).group(1).split(",")):
     poser(effets, sifflement(), f - 0.55, 0.18); poser(effets, explosion(), f, 0.55)
-poser(effets, cloche(784), 18.1, 0.25); poser(effets, cloche(1046.5), 19.3, 0.2); poser(effets, cloche(1318.5), 20.4, 0.18)
+poser(effets, cloche(784), FIN_SCENE + 0.1, 0.25); poser(effets, cloche(1046.5), FIN_SCENE + 1.3, 0.2); poser(effets, cloche(1318.5), FIN_SCENE + 2.8, 0.18)
 
 def ecrire(nom, x):
     x = x[: int(DUREE * SR)]; fondu = int(1.2 * SR); x[-fondu:] *= np.linspace(1, 0, fondu)
@@ -87,4 +88,12 @@ def ecrire(nom, x):
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(st.tobytes())
 
 if __name__ == "__main__":
-    ecrire("bande-son.wav", musique * 0.75 + effets); print("ok", DUREE, "s")
+    if os.path.exists(VOIX):  # avec la voix : musique baissée pendant qu'elle parle
+        import subprocess
+        brut = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", VOIX, "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"], capture_output=True, check=True).stdout
+        v = np.frombuffer(brut, np.int16).astype(float) / 32768; v /= np.abs(v).max()
+        voix = vide(); poser(voix, v, DEBUT_VOIX)
+        niveau = passe_bas(np.abs(voix), int(0.3 * SR)); baisse = 1 - 0.6 * np.clip(niveau / (niveau.max() * 0.25), 0, 1)
+        ecrire("bande-son.wav", musique * 0.75 * baisse + effets * 0.55 + voix * 1.6)
+    else: ecrire("bande-son.wav", musique * 0.75 + effets)
+    print("ok", DUREE, "s")
