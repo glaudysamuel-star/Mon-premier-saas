@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Affiche « Bonne année 2027 » pour les enseignants du primaire (1er janvier 2027, demande du propriétaire).
+     Trois formats, choisis par l'adresse : ?f=post (1080 × 1350, Facebook, Instagram, WhatsApp), ?f=story (1080 × 1920, statut WhatsApp, TikTok),
+     ?f=a4 (1080 × 1527, impression A4). Rendu : node rendu.js. Ni prix, ni adresse, ni numéro. -->
+<style>
+@font-face { font-family: PJS; src: url(../video/pjs.ttf); font-weight: 200 800; }
+@font-face { font-family: SS3; src: url(../video/nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
+@font-face { font-family: DMM; src: url(../video/aFTR7PB1QTsUX8KYvumzIYQ.ttf); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: var(--h); overflow: hidden; }
+body { --h: 1350px; position: relative; color: #fff; font-family: SS3, sans-serif;
+  background: radial-gradient(ellipse 900px 700px at 50% 38%, #34519E 0%, #243B7A 45%, #15244F 100%); }
+body.story { --h: 1920px; } body.a4 { --h: 1527px; }
+#ciel { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cadre { position: absolute; inset: 34px; border: 3px solid rgba(244,166,33,.55); border-radius: 36px; }
+.cadre::after { content: ""; position: absolute; inset: 12px; border: 1.5px solid rgba(143,168,240,.35); border-radius: 26px; }
+.page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 96px 90px 88px; }
+.logo { width: 300px; }
+.puce { margin-top: 44px; font-family: DMM; font-size: 26px; letter-spacing: 5px; text-transform: uppercase; color: #161B33; background: #F4A621;
+  border-radius: 40px; padding: 12px 34px; box-shadow: 0 8px 30px rgba(244,166,33,.35); }
+.bonne { margin-top: 38px; font-family: PJS; font-weight: 800; font-size: 86px; line-height: 1; letter-spacing: -1px; }
+.annee { position: relative; margin-top: 4px; font-family: PJS; font-weight: 800; font-size: 280px; line-height: .95; letter-spacing: -10px;
+  background: linear-gradient(180deg, #FFE3A3 0%, #F4A621 48%, #D98A0B 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 14px 40px rgba(244,166,33,.35)); }
+.annee .coche { position: absolute; right: -86px; top: 6px; width: 78px; height: 78px; border-radius: 50%; background: #F4A621; display: grid; place-items: center;
+  box-shadow: 0 0 0 10px rgba(244,166,33,.2); }
+.a { margin-top: 14px; font-family: PJS; font-weight: 700; font-size: 44px; line-height: 1.2; color: #fff; }
+.a b { color: #F4A621; font-weight: 800; }
+.trait { width: 140px; height: 6px; border-radius: 6px; background: linear-gradient(90deg, #F4A621, #C2410C); margin: 30px auto 26px; }
+.voeux { font-size: 34px; line-height: 1.38; color: #D6E0FF; max-width: 870px; }
+.voeux strong { color: #fff; font-weight: 600; }
+.slogan { margin-top: auto; font-family: PJS; font-weight: 800; font-size: 50px; line-height: 1.12; color: #161B33; background: #F4A621; border-radius: 28px;
+  padding: 24px 46px; box-shadow: 0 14px 40px rgba(0,0,0,.28); transform: rotate(-1.2deg); }
+.pied { margin-top: 34px; font-family: PJS; font-weight: 700; font-size: 27px; color: #8FA8F0; letter-spacing: .3px; }
+.pied span { color: #fff; }
+/* Story : plus haut, on aère */
+.story .page { padding-top: 170px; padding-bottom: 170px; }
+.story .puce { margin-top: 80px; } .story .bonne { margin-top: 70px; font-size: 96px; } .story .annee { font-size: 330px; }
+.story .trait { margin: 56px auto 50px; } .story .voeux { font-size: 40px; } .story .pied { margin-top: 50px; }
+/* A4 : entre les deux */
+.a4 .page { padding-top: 120px; padding-bottom: 110px; } .a4 .puce { margin-top: 56px; } .a4 .bonne { margin-top: 50px; } .a4 .trait { margin: 44px auto 40px; }
+</style></head><body>
+<svg id="ciel" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="cadre"></div>
+<div class="page">
+  <img class="logo" src="../video/ficheo-logo-blanc.svg" alt="Fichéo">
+  <div class="puce">Meilleurs vœux</div>
+  <div class="bonne">Bonne année</div>
+  <div class="annee">2027<i class="coche"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#161B33" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div>
+  <div class="a">À toutes les <b>enseignantes</b> et à tous les <b>enseignants</b> du primaire</div>
+  <div class="trait"></div>
+  <p class="voeux">Merci pour chaque leçon préparée, chaque élève encouragé, chaque progrès célébré. <strong>Que 2027 vous apporte santé, joie et de belles réussites en classe.</strong></p>
+  <div class="slogan">En 2027, préparez moins,<br>enseignez plus.</div>
+  <div class="pied"><span>Fichéo</span>, toute l’école dans un seul outil</div>
+</div>
+<script>
+// Format choisi par l'adresse
+const f = new URLSearchParams(location.search).get("f") || "post";
+document.body.classList.add(f);
+const H = { post: 1350, story: 1920, a4: 1527 }[f] || 1350, W = 1080;
+// Feux d'artifice et confettis, tirés au hasard mais toujours les mêmes (graine fixe)
+let g = 2027; const r = () => ((g = (g * 16807) % 2147483647) / 2147483647);
+const svg = document.getElementById("ciel"), ns = "http://www.w3.org/2000/svg";
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+const el = (n, a) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+const COUL = ["#F4A621", "#FFD27A", "#8FA8F0", "#FFFFFF", "#E8673A"];
+// Étoiles
+for (let i = 0; i < 90; i++) el("circle", { cx: r() * W, cy: r() * H, r: 0.8 + r() * 2.2, fill: "#fff", opacity: 0.15 + r() * 0.5 });
+// Gerbes : rayons qui s'affinent, points au bout
+function gerbe(cx, cy, R, coul, n) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + r() * 0.08, r1 = R * (0.28 + r() * 0.1), r2 = R * (0.82 + r() * 0.22);
+    el("line", { x1: cx + Math.cos(a) * r1, y1: cy + Math.sin(a) * r1, x2: cx + Math.cos(a) * r2, y2: cy + Math.sin(a) * r2,
+      stroke: coul, "stroke-width": 3 + r() * 2, "stroke-linecap": "round", opacity: 0.55 + r() * 0.4 });
+    el("circle", { cx: cx + Math.cos(a) * (r2 + 10), cy: cy + Math.sin(a) * (r2 + 10), r: 3 + r() * 3, fill: coul, opacity: 0.9 });
+  }
+  el("circle", { cx, cy, r: R * 0.12, fill: coul, opacity: 0.25 });
+}
+// Gerbes dans les coins seulement, jamais sur le texte
+const G = { post: [[165, 245, 115, "#F4A621", 22], [920, 215, 130, "#8FA8F0", 26], [95, 1255, 55, "#E8673A", 16], [985, 1255, 55, "#FFD27A", 16]],
+  story: [[175, 330, 135, "#F4A621", 24], [915, 290, 150, "#8FA8F0", 26], [120, 1790, 75, "#E8673A", 18], [960, 1790, 75, "#FFD27A", 18]],
+  a4: [[165, 260, 120, "#F4A621", 22], [920, 225, 135, "#8FA8F0", 26], [100, 1420, 60, "#E8673A", 16], [980, 1420, 60, "#FFD27A", 16]] }[f];
+G.forEach(([x, y, R, c, n]) => gerbe(x, y, R, c, n));
+// Confettis, surtout en bas et sur les bords
+for (let i = 0; i < 260; i++) {
+  const x = r() * W, y = r() < 0.5 ? H * (0.62 + r() * 0.36) : r() * H, c = COUL[Math.floor(r() * COUL.length)];
+  if (x > 120 && x < 960 && y > 80 && y < H - 50) continue; // jamais sur le texte
+  const w = 8 + r() * 12, h = 5 + r() * 7;
+  el("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 2, fill: c, opacity: 0.75, transform: `rotate(${r() * 180} ${x} ${y})` });
+}
+</script>
+</body></html>
