@@ -1064,3 +1064,7 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Une fois la fiche payée, le téléphone bloque le son et le mot-clé, pour qu'on ne change pas une fiche payée en une autre. Le serveur ne peut pas le vérifier, car la fiche est gardée dans la classe (`d.lecturesSn`).
 - La page de paiement s'ouvre sur le pays de l'enseignant du Sénégal (`country: "SN"`, qui présélectionne le pays d'après la doc SasPay). On n'a pas pu vérifier que le compte SasPay encaisse au Sénégal : le catalogue des pays (`GET /countries/`) n'est pas joignable d'ici.
 - PLANETE, le logiciel du ministère sénégalais, fait déjà les notes et les bulletins (PLANETE 3, 2025-2026). Nos recherches n'y ont pas trouvé de fiches de préparation. La fiche de lecture est donc une offre propre à Fichéo au Sénégal.
+- 01/01/2027, à la demande du propriétaire, d'après le retour sur le modèle :
+  - Les moyens reprennent le modèle de l'enseignant : deux flèches, « Pédagogiques » et « Matériels », chacun modifiable. La ligne « OS : cf. guide » est ajoutée à l'en-tête.
+  - Les couleurs sont celles des fiches PNAPAS du CE2 (vert `#1f7a3a`), et elles s'impriment.
+  - Chaque fiche est propre à son maître. L'en-tête montre l'IEF, l'école, la classe, l'effectif (garçons et filles), l'année scolaire et le nom de l'enseignant. Une nouvelle fiche reprend les réglages de sa dernière fiche (moyens, documentation, CB, palier, OA, OS, durée), et le dernier son étudié s'ajoute aux lettres déjà étudiées.

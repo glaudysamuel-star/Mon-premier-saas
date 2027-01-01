@@ -58,10 +58,24 @@ function renderLectureSn(id) {
         ${ic("chev", "ic chev")}</a>`).join("") || `<div class="card empty"><h2>Aucune fiche pour l’instant</h2><p class="muted" style="margin-top:6px">Touchez « Nouvelle fiche de lecture », écrivez le son étudié : la fiche se prépare toute seule.</p></div>`}</div>
     <p class="muted small" style="margin-top:12px">Vous voyez toute la fiche gratuitement. Pour l’imprimer : une fiche de lecture à l’unité. Elle se réimprime gratuitement pendant 7 jours.</p>`);
   $("#lsNouvelle").onclick = () => {
-    const f = { id: uid(), niveau: lsNiveau(d), son: "", lettres: LS_LETTRES_DEPART, maj: Date.now() };
+    const f = lsNouvelleFiche(d);
     update(id, (dd) => { dd.lecturesSn = [...lsFiches(dd), f]; });
     location.hash = `#/classe/${id}/lecture/${f.id}`;
   };
+}
+
+// Chaque maître retrouve ses propres réglages : la nouvelle fiche reprend ceux de sa dernière fiche
+// (moyens, documentation, CB, palier, OA, durée) et les lettres déjà étudiées, avec le dernier son.
+function lsNouvelleFiche(d) {
+  const der = lsFiches(d).slice().sort((a, b) => (b.maj || 0) - (a.maj || 0))[0];
+  const f = { id: uid(), niveau: der?.niveau || lsNiveau(d), son: "", lettres: LS_LETTRES_DEPART, maj: Date.now() };
+  if (der) {
+    for (const k of ["pedagogiques", "materiels", "documentation", "cb", "palier", "oa", "os", "duree", "etape"]) if (der[k]) f[k] = der[k];
+    const connues = String(der.lettres || LS_LETTRES_DEPART).split(/\s+/).filter(Boolean);
+    if (der.son && !connues.includes(der.son.trim().toLowerCase())) connues.push(der.son.trim().toLowerCase());
+    f.lettres = connues.join(" ").slice(0, 80);
+  }
+  return f;
 }
 
 const LS_CHAMPS = [
@@ -100,6 +114,8 @@ function renderLectureSnFiche(id, fid) {
       ${LS_LISTES.map(([k, l, ph]) => `<label class="field"><span>${l}</span><textarea class="input" data-l="${k}" rows="4" placeholder="${esc(ph)}">${esc(lsTexte(f[k]))}</textarea></label>`).join("")}
       <label class="field"><span>Petit texte pour la 5e séance (lecture dans le manuel)</span><textarea class="input" data-k="texte" rows="4" maxlength="600">${esc(f.texte || "")}</textarea></label>
       <details style="margin-top:6px"><summary>En-tête de la fiche (étape, date, CB, palier, OA…)</summary>${LS_ENTETE.map(([k, l, ph]) => champ([k, l, ph, 80])).join("")}
+        <label class="field"><span>Objectif spécifique (OS) de l’en-tête</span><input class="input" data-k="os" maxlength="160" placeholder="cf. guide" value="${esc(f.os || "")}"></label>
+        <label class="field"><span>Moyens pédagogiques</span><input class="input" data-k="pedagogiques" maxlength="160" placeholder="observation, répétition, interrogation" value="${esc(f.pedagogiques || "")}"></label>
         <label class="field"><span>Moyens matériels</span><input class="input" data-k="materiels" maxlength="160" placeholder="ardoises, tableau, craie, étiquettes" value="${esc(f.materiels || "")}"></label>
         <label class="field"><span>Documentation</span><input class="input" data-k="documentation" maxlength="160" placeholder="guide pédagogique, livre de lecture" value="${esc(f.documentation || "")}"></label></details>
     </section>
@@ -142,6 +158,15 @@ function lsSeance(n, objet, contenus, os, lignes) {
     <p><b><u>Objet</u> :</b> ${objet}</p><p><b><u>Contenus</u> :</b> ${contenus}</p><p><b><u>OS</u> :</b> ${os}</p>
     <h4 class="ls-d">DÉROULEMENT</h4>${lsTable(["ÉTAPES", "PART DU MAÎTRE", "PART DES ÉLÈVES"], lignes)}`;
 }
+// En-tête propre à chaque maître : son école, son IEF, sa classe, son effectif, l'année scolaire.
+function lsIdentite(d) {
+  const el = (d.eleves || []).filter((e) => e && String(e.nom || "").trim());
+  const g = el.filter((e) => e.sexe === "G").length, fi = el.filter((e) => e.sexe === "F").length;
+  const eff = el.length ? `${el.length}${g || fi ? ` (G : ${g} – F : ${fi})` : ""}` : lsVide("", 4);
+  return `<div class="ls-id"><span>IEF : ${lsVide(d.iepp, 12)}<br>École : ${lsVide(d.ecole, 16)}</span>
+    <span class="ls-id-d">Année scolaire ${esc(anneeScolaire())}<br>Classe : ${lsVide(d.classe, 6)} · Effectif : ${eff}</span>
+    <span>Enseignant(e) : <b>${lsVide(d.enseignant, 16)}</b></span></div>`;
+}
 function ficheLectureSn(d, f) {
   const son = esc(f.son || "…"), mot = lsVide(f.motCle, 6), phrase = lsVide(f.phraseCle, 20), sy = lsSyllabes(f.son, f.lettres);
   const listeB = (a, sep = " – ") => ((a || []).length ? a.map(esc).join(sep) : "…".repeat(10));
@@ -149,11 +174,12 @@ function ficheLectureSn(d, f) {
   const fleches = sy.lignes.length ? `<div class="ls-fl"><span class="ls-fl-d">${esc(sy.depart)}</span><span class="ls-fl-l">${sy.lignes.map(([a, s]) => `<span>${sy.voyelle ? `${esc(a)} → <b>${esc(s)}</b>` : `→ ${esc(a)} <b>${esc(s)}</b>`}</span>`).join("")}</span></div>
       <p>${sy.lignes.map(([, s]) => `<b>${esc(s)}</b>`).join(" ")}</p>` : "";
   return `<div class="ls-fiche">
-    <p class="ls-id"><span>École : ${lsVide(d.ecole, 16)}</span><span>Enseignant(e) : ${lsVide(d.enseignant, 16)}</span></p>
+    ${lsIdentite(d)}
     <table class="ls-h"><tr><td>Étape : ${lsVide(f.etape, 6)}<br>Niveau : <b>${esc(f.niveau || "CI")}</b></td><td class="ls-h-t">LECTURE</td><td>Date : ${lsVide(f.date, 6)}<br>Durée : ${lsVide(f.duree, 4)}<br>N° : ${lsVide(f.numero, 3)}</td></tr></table>
     <p>DOMAINE : Langue et communication</p><p>SOUS-DOMAINE : Communication écrite</p>
-    <p>CB : ${esc(f.cb || "cf. guide")}</p><p>PALIER : ${esc(f.palier || "cf. guide")}</p><p>OA : ${esc(f.oa || "cf. guide")}</p>
-    <p><b><u>Moyens</u> :</b> pédagogiques : observation, répétition, interrogation ; matériels : ${esc(f.materiels || "ardoises, ardoises mobiles, tableau, craie, étiquettes")}.</p>
+    <p>CB : ${esc(f.cb || "cf. guide")}</p><p>PALIER : ${esc(f.palier || "cf. guide")}</p><p>OA : ${esc(f.oa || "cf. guide")}</p><p>OS : ${esc(f.os || "cf. guide")}</p>
+    <div class="ls-moy"><b><u>Moyens</u> :</b><svg class="ls-moy-f" viewBox="0 0 40 60" aria-hidden="true"><path d="M2 30 L36 6 M2 30 L36 54" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M30 5 L37 5.5 L33 11 M30 55 L37 54.5 L33 49" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span class="ls-moy-l"><span><b>Pédagogiques</b> : ${esc(f.pedagogiques || "observation, répétition, interrogation")}.</span><span><b>Matériels</b> : ${esc(f.materiels || "ardoises mobiles, tableau, rideau, craie")}.</span></span></div>
     <p><b><u>Documentation</u> :</b> ${esc(f.documentation || "guide pédagogique, livre de lecture")}</p>
     ${lsSeance(1, `Acquisition globale de la phrase-clé et du mot-clé « ${mot} »`, "phrase-clé / mot-clé",
       `Au terme de la séance, les élèves devront être capables de lire, d’écrire et de reconnaître le mot « ${mot} ».`, [

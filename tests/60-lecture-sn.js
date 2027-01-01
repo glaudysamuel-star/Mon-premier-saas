@@ -50,7 +50,7 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ";
 
     section("Paiement : la page s'ouvre sur le Sénégal et la fiche s'ajoute");
     await appel(A, "/api/admin/paiement", "POST", { sandboxCle: "sk_test_imitation_ABCD1234wxyz", sandboxWebhook: SECRET });
-    sql("UPDATE users SET pays = 'SN', profil = 'enseignant' WHERE id = 'dev:1'"); // en mode test, seul l'admin paie
+    sql(`UPDATE users SET pays = 'SN', profil = 'enseignant', whatsapp = COALESCE(whatsapp, '770000001'), cgu_at = COALESCE(cgu_at, ${Date.now()}) WHERE id = 'dev:1'`); // en mode test, seul l'admin paie
     r = await appel(A, "/api/paiement/commande", "POST", { offre: "lecture1" });
     ok(r.s === 200, "commande de la fiche de lecture créée");
     const cmd = r.j.commande.id;
@@ -86,9 +86,17 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ";
     const t = await p.textContent(".ls-fiche");
     ok(/Isolement du son \[t\]/.test(t) && /ta/.test(t) && /ti/.test(t) && /tu/.test(t) && /to-ma-te/.test(t) && /Tata prépare la tomate/.test(t), "la fiche montre le son, les syllabes formées (ta, ti, tu…), les mots et la phrase-clé");
     ok(/4e séance/.test(t) && /Association syllabique/.test(t), "4 séances");
+    ok(/NDIAYE Fatou/.test(t) && /École Exemple/.test(t) && /Année scolaire \d{4}-\d{4}/.test(t) && /Classe : CI A/.test(t), "en-tête du maître : nom, école, classe, année scolaire");
+    ok(/Pédagogiques : observation/.test(t) && /Matériels :/.test(t) && await p.isVisible(".ls-moy-f"), "moyens pédagogiques et matériels avec les deux flèches");
+    ok((await p.$eval(".ls-t th", (e) => getComputedStyle(e).backgroundColor)) === "rgb(31, 122, 58)", "couleurs de la fiche (vert, comme les fiches du CE2)");
     ok(await p.isVisible(".filigrane"), "sans fiche de lecture : aperçu verrouillé");
     ok((await p.textContent(".row-actions")).includes("Débloquer l’impression"), "bouton « Débloquer l’impression »");
     const erreursJs = []; p.on("pageerror", (e) => erreursJs.push(e.message));
+    await p.goto(B + "/app/#/classe/" + id + "/lecture"); await p.waitForSelector("#lsNouvelle");
+    await p.evaluate((i) => { const f = state.store.classes[i].data.lecturesSn[0]; f.materiels = "ardoises, rideau"; f.lettres = "a e i o u"; saveStore(); }, id);
+    await p.click("#lsNouvelle"); await p.waitForSelector("[data-k=son]");
+    const nf = await p.evaluate((i) => state.store.classes[i].data.lecturesSn.at(-1), id);
+    ok(nf.materiels === "ardoises, rideau" && nf.lettres === "a e i o u t", "nouvelle fiche : reprend les réglages du maître et ajoute le son [t] aux lettres étudiées");
     await p.goto(B + "/app/#/classe/" + id + "/lecture"); await p.waitForSelector("#lsNouvelle");
     ok(erreursJs.length === 0, "aucune erreur dans la page");
     await p.context().close();
