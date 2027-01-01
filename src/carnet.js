@@ -13,9 +13,9 @@ export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet", "ecole", "espac
 // jusqu'à la fin du trimestre scolaire, réservée aux abonnés à l'année (src/worker.js, route des commandes).
 export const OFFRES_ENSEIGNANT = ["duree", "annee_scolaire", "fiches_pretes"];
 // Fins des trimestres scolaires (dernier jour compris, heure d'Abidjan = UTC), données par le propriétaire :
-// 2e trimestre jusqu'au 28 février 2027. La fin du 3e trimestre sera ajoutée quand le propriétaire la donnera ;
-// d'ici là, la formule n'est plus proposée après le 28 février.
-export const FINS_TRIMESTRE = ["2027-02-28"];
+// 2e trimestre jusqu'au 28 février 2027, 3e trimestre jusqu'au 31 mai 2027 (01/01/2027). Ajouter ici les trimestres
+// de l'année suivante : après la dernière date, la formule n'est plus proposée.
+export const FINS_TRIMESTRE = ["2027-02-28", "2027-05-31"];
 // Fin (exclue, en ms) du trimestre en cours à la date « depart » : lendemain 0 h du dernier jour ; null si aucun trimestre connu
 export function finTrimestre(depart) {
   for (const j of FINS_TRIMESTRE) { const [a, m, d] = j.split("-").map(Number), fin = Date.UTC(a, m - 1, d + 1); if (fin > depart) return fin; }

@@ -173,5 +173,6 @@
 - [x] Messages de relance (admin) : « élèves sans fiche » et « essai qui finit dans 7 jours » annoncent les 3 essais gratuits de l'aide IA (30/12/2026). Les relances automatiques de fin d'essai sont des modèles WhatsApp approuvés par Meta : texte à changer dans Meta, pas dans le code.
 - [x] Aide IA sur le plan de session (hebdomadaire et par groupes) et la fiche de réflexion, 3 essais communs pendant l'essai (30/12/2026).
 - [x] Carnet de 10 fiches et fiches de leçon + IA (mois, unité) retirés de la vente ; année scolaire avec ses propres fiches de leçon ; formule « Fiches toutes prêtes – trimestre » à 2 500 F pour les abonnés (01/01/2027)
-- [ ] Fin du 3e trimestre 2026-2027 à donner par le propriétaire (`FINS_TRIMESTRE`, src/carnet.js) : sans elle, la formule au trimestre n'est plus proposée après le 28 février 2027
+- [x] Fin du 3e trimestre 2026-2027 : 31 mai 2027 (`FINS_TRIMESTRE`, src/carnet.js)
+- [ ] Fins des trimestres 2027-2028 à donner par le propriétaire : sans elles, la formule au trimestre n'est plus proposée après le 31 mai 2027
 - [x] Index `droits_user` et relances une fois par heure, après le dépassement de la limite de lectures D1 (01/01/2027)

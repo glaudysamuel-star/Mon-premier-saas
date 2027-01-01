@@ -111,7 +111,7 @@ const { ok, section, fin } = suite("02-paiement");
     ok(tx2.webhook === 200 && statutDe(c2) === "payee", "enseignant pas revenu : la notification suffit à retrouver et vérifier la commande");
     ok(sql("SELECT pretes_jusqua j FROM users WHERE id = 'dev:1'")[0].j === Date.UTC(2027, 2, 1) && abonneJusqua("dev:1") === u1,
       "fiches toutes prêtes payées : jusqu'au 28 février 2027, la date de l'année scolaire ne bouge pas");
-    ok((await appel(A, "/api/paiement/commande", "POST", { offre: "pretes_trimestre" })).s === 400, "trimestre suivant pas encore connu : pas de second achat");
+    ok((await appel(A, "/api/paiement/offres")).j.offres.find((o) => o.id === "pretes_trimestre").fin === Date.UTC(2027, 5, 1), "2e trimestre payé : le prochain achat va jusqu'au 31 mai 2027 (3e trimestre)");
     sql("DELETE FROM rate");
     // Rachat de l'année scolaire par un abonné : la fin part de la date de fin actuelle (31 août 2027 → 31 août 2028)
     const cy = await nouvelleCommande("annee");
