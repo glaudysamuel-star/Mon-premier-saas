@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<!-- Vidéo TikTok « Fiches toutes prêtes au trimestre » (1080 × 1920, 26 s, 01/01/2027). Rendu : node rendu.js 26 image.mp4 ; sons : python3 sons.py
+<!-- Vidéo TikTok « Fiches toutes prêtes au trimestre » (1080 × 1920, 34 s, 01/01/2027). Rendu : node rendu.js 34 image.mp4 ; sons : python3 sons.py
      (souffle à chaque scène, « pop » sur les éléments .pop, cloches à la fin). Ni prix, ni adresse, ni numéro ; fiche d'exemple fictive.
      Textes hors des zones couvertes par TikTok (haut, côté droit, bas). -->
 <style>
@@ -96,8 +96,23 @@ body { position: relative; color: #fff; font-family: SS3, sans-serif;
   <div class="abs zoom" style="--d:3.6s; top:1180px"><span class="bandeau">En plus de votre<br>abonnement à l’année</span></div>
 </div>
 
-<!-- 5. Fin (20,6 à 26 s) : slogan, « Abonnez-vous », essai gratuit dans la bio -->
-<div class="scene derniere" style="--t:20.6s; --l:5.4s">
+<!-- 5. Abonnés d'avant le 7 janvier (20,6 à 25 s) : fiches toutes prêtes incluses jusqu'au 31 août (demande du propriétaire, 01/01/2027) -->
+<div class="scene" style="--t:20.6s; --l:4.4s">
+  <div class="abs pop" style="--d:.2s; top:470px"><div class="moyen">Déjà abonné, ou abonné<br><b>avant le 7 janvier</b> ?</div></div>
+  <div class="abs zoom" style="--d:1.3s; top:760px"><span class="bandeau">Les fiches toutes prêtes<br>sont incluses</span></div>
+  <div class="abs pop" style="--d:2.2s; top:1040px"><div class="grand">jusqu’au <b>31 août</b></div></div>
+  <div class="abs pop" style="--d:2.9s; top:1200px"><div class="texte">Rien à payer en plus.</div></div>
+</div>
+
+<!-- 6. Essai gratuit (25 à 29 s) : une fiche toute prête par matière (demande du propriétaire, 01/01/2027) -->
+<div class="scene" style="--t:25s; --l:4s">
+  <div class="abs pop" style="--d:.2s; top:500px"><div class="moyen">En <b>essai gratuit</b> ?</div></div>
+  <div class="abs pop" style="--d:1s; top:680px"><div class="grand">Imprimez<br><b>une fiche toute prête</b><br>par matière</div></div>
+  <div class="abs pop" style="--d:2s; top:1100px"><div class="texte">pour essayer, sans payer.</div></div>
+</div>
+
+<!-- 7. Fin (29 à 34 s) : slogan, « Abonnez-vous », essai gratuit dans la bio -->
+<div class="scene derniere" style="--t:29s; --l:5s">
   <div class="abs zoom" style="--d:0s; top:470px"><img class="logo" src="../ficheo-logo-blanc.svg" alt="Fichéo" style="width:420px"></div>
   <div class="abs pop" style="--d:.5s; top:660px"><div class="moyen">Fichéo, toute l’école<br>dans un seul outil</div></div>
   <div class="abs batte" style="--d:1.8s; top:940px"><span class="abonne">Abonnez-vous !</span></div>
