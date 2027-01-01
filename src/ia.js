@@ -498,6 +498,14 @@ export function nettoyerFiche(o, presco = false, cp = false) {
 export class ErreurIA extends Error {
   constructor(raison, detail = "") { super(raison); this.raison = raison; this.detail = detail; }
 }
+// Détail d'une erreur de l'API pour le journal de l'admin : code, type et message renvoyés par Anthropic
+// (ex. « 400 BadRequestError invalid_request_error : Your credit balance is too low… »). Jamais la clé : tout ce qui
+// ressemble à une clé est masqué, et le message est coupé.
+export function detailAPI(e) {
+  const corps = e && e.error && e.error.error ? e.error.error : {};
+  const msg = String(corps.message || "").replace(/sk-[A-Za-z0-9_-]{6,}/g, "[clé masquée]").replace(/\s+/g, " ").slice(0, 160);
+  return `${e.status ?? "réseau"} ${e.constructor.name}${corps.type ? " " + corps.type : ""}${msg ? " : " + msg : ""}`;
+}
 
 // Appelle Claude et renvoie { fiche, usage }. En local (DEV_LOGIN=1), vise l'imitation de l'API des tests.
 export async function genererLecon(env, cle, d) {
@@ -517,7 +525,7 @@ export async function genererLecon(env, cle, d) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ErreurIA("cle", `${e.status}`);
     if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.OverloadedError) throw new ErreurIA("occupe", "429");
     if (e instanceof Anthropic.APIConnectionTimeoutError) throw new ErreurIA("panne", "délai dépassé");
-    if (e instanceof Anthropic.APIError) throw new ErreurIA("panne", `${e.status ?? "réseau"} ${e.constructor.name}`);
+    if (e instanceof Anthropic.APIError) throw new ErreurIA("panne", detailAPI(e));
     throw new ErreurIA("panne", e?.name || "inconnue");
   }
   const usage = { entree: r.usage?.input_tokens || 0, sortie: r.usage?.output_tokens || 0 };
@@ -597,7 +605,7 @@ export async function lireListePhoto(env, cle, image) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ErreurIA("cle", `${e.status}`);
     if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.OverloadedError) throw new ErreurIA("occupe", "429");
     if (e instanceof Anthropic.APIConnectionTimeoutError) throw new ErreurIA("panne", "délai dépassé");
-    if (e instanceof Anthropic.APIError) throw new ErreurIA("panne", `${e.status ?? "réseau"} ${e.constructor.name}`);
+    if (e instanceof Anthropic.APIError) throw new ErreurIA("panne", detailAPI(e));
     throw new ErreurIA("panne", e?.name || "inconnue");
   }
   const usage = { entree: r.usage?.input_tokens || 0, sortie: r.usage?.output_tokens || 0 };

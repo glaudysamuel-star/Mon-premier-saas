@@ -6,7 +6,7 @@
 // Payée à part : 200 F la fiche (offre « lecture_unite », réserve users.lecture_credits, src/carnet.js UNITES_LECTURE).
 // Droits décidés ici et dans src/worker.js (/api/fiches/debloquer, /api/impressions), jamais par le téléphone.
 import Anthropic from "@anthropic-ai/sdk";
-import { IA_MODELE, ErreurIA } from "./ia.js";
+import { IA_MODELE, ErreurIA, detailAPI } from "./ia.js";
 
 export const PAYS_LECTURE = ["SN"];
 export const LECTURE_IA_PAR_JOUR = 5; // propositions de l'IA par enseignant et par jour (fiches de lecture)
@@ -71,7 +71,7 @@ export async function genererLecture(env, cle, d) {
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ErreurIA("cle", `${e.status}`);
     if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.OverloadedError) throw new ErreurIA("occupe", "429");
-    if (e instanceof Anthropic.APIError) throw new ErreurIA("panne", `${e.status ?? "réseau"} ${e.constructor.name}`);
+    if (e instanceof Anthropic.APIError) throw new ErreurIA("panne", detailAPI(e));
     throw new ErreurIA("panne", e?.name || "inconnue");
   }
   if (r.stop_reason === "refusal") throw new ErreurIA("refus", r.stop_details?.category || "");

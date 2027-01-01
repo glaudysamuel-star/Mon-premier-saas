@@ -1068,3 +1068,6 @@ Les choix faits et pourquoi. Les plus récents en bas.
   - Les moyens reprennent le modèle de l'enseignant : deux flèches, « Pédagogiques » et « Matériels », chacun modifiable. La ligne « OS : cf. guide » est ajoutée à l'en-tête.
   - Les couleurs sont celles des fiches PNAPAS du CE2 (vert `#1f7a3a`), et elles s'impriment.
   - Chaque fiche est propre à son maître. L'en-tête montre l'IEF, l'école, la classe, l'effectif (garçons et filles), l'année scolaire et le nom de l'enseignant. Une nouvelle fiche reprend les réglages de sa dernière fiche (moyens, documentation, CB, palier, OA, OS, durée), et le dernier son étudié s'ajoute aux lettres déjà étudiées.
+
+## 01/01/2027 — Journal : la raison exacte d'un refus de l'IA
+- Le journal montrait « panne 400 BadRequestError » pour l'assistant « Aide », sans dire pourquoi. Il note maintenant aussi le type et le message renvoyés par Anthropic (par exemple « credit balance is too low »), coupés à 160 caractères (`detailAPI` dans `src/ia.js`). Tout ce qui ressemble à une clé est masqué. L'enseignant voit toujours un message simple.

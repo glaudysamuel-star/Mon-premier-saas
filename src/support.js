@@ -5,7 +5,7 @@
 // Connaissances : les pages FAQ, tarifs et installation (src/support-pages.js, refait par site/build.py) et le mode d'emploi ci-dessous.
 // Les conversations ne sont pas enregistrées sur le serveur (seulement le nombre de questions et de jetons, pour le quota et les coûts).
 import Anthropic from "@anthropic-ai/sdk";
-import { IA_MODELE, ErreurIA } from "./ia.js";
+import { IA_MODELE, ErreurIA, detailAPI } from "./ia.js";
 import { PAGES_SUPPORT } from "./support-pages.js";
 
 export const SUPPORT_PAR_JOUR = 20;
@@ -89,7 +89,7 @@ export async function repondreSupport(env, cle, contexte, messages) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ErreurIA("cle", `${e.status}`);
     if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.OverloadedError) throw new ErreurIA("occupe", "429");
     if (e instanceof Anthropic.APIConnectionTimeoutError) throw new ErreurIA("panne", "délai dépassé");
-    if (e instanceof Anthropic.APIError) throw new ErreurIA("panne", `${e.status ?? "réseau"} ${e.constructor.name}`);
+    if (e instanceof Anthropic.APIError) throw new ErreurIA("panne", detailAPI(e));
     throw new ErreurIA("panne", e?.name || "inconnue");
   }
   const usage = { entree: (r.usage?.input_tokens || 0) + (r.usage?.cache_read_input_tokens || 0) + (r.usage?.cache_creation_input_tokens || 0), sortie: r.usage?.output_tokens || 0 };
