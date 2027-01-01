@@ -39,6 +39,9 @@ Chaque enseignant a un lien personnel (`…/?p=CODE`) dans *Mon compte → Invit
 ## Burkina Faso (notes et moyennes d'abord)
 À l'inscription, l'enseignant choisit son pays. Burkina Faso : numéro +226 (8 chiffres), CEB au lieu de l'IEPP, profil enseignant seulement (`users.pays`, décidé par le serveur, fixé à la première inscription). Dans la classe : seulement « Notes et moyennes » (et l'invitation à envoyer ses modèles de fiches sur WhatsApp). L'enseignant écrit ses matières et la note maximale de chacune (`d.notes.perso.libres`), moyenne sur 10 ou 20 ; moyennes, rangs, bilan (moyenne simple par défaut), fiches et bulletins à l'en-tête « BURKINA FASO — La Patrie ou la Mort, nous Vaincrons ». Lien des publicités : `?pays=bf` présélectionne le pays. Admin : fiche du compte → « Changer de pays » (motif obligatoire, journal), par exemple pour un compte de démonstration.
 
+## Sénégal : fiches de lecture CI-CP
+Dans une classe d'un enseignant du Sénégal, la carte « Fiches de lecture CI-CP » ouvre `public/app/lecture-sn.js`. L'enseignant écrit un son : Fichéo prépare les 4 séances (phrase-clé et mot-clé, isolement du son, formation syllabique, association syllabique) et forme les syllabes. L'IA peut proposer des mots, des phrases et des dictées (`src/lecture-sn.js`). L'aperçu est gratuit. L'impression coûte 200 F la fiche (offre `lecture1`), à part de l'année scolaire, et le serveur en décide (voir DECISIONS.md, 01/01/2027).
+
 ## Publier sur Facebook (admin)
 Onglet « Facebook » de l'admin : envoyer une vidéo verticale (Reel) sur la Page Facebook de Fichéo, tout de suite ou programmée (API Reels de Meta, `src/facebook.js`). Jeton de la Page chiffré, super-administrateur seulement. Mode d'emploi : GUIDE_ADMIN.md.
 

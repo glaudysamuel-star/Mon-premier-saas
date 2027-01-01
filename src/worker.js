@@ -7,7 +7,7 @@ import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
 import { messageAuto, configWhatsapp, envoyerModele, versInternational, relancesEssai } from "./whatsapp.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
-import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, finTrimestre, UNITES_LECON, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
+import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, finTrimestre, UNITES_LECON, UNITES_LECTURE, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { A_VIE, aVie, basculeLecons, vueLecons, droitLecon, droitLeconFiche, droitIA, estFicheEssai, prendreEssaiLecon } from "./lecons.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
 import { routesIepp, droitConseiller, droitInspection, opsSuppressionIepp, ieppDuCompte } from "./iepp.js";
@@ -18,6 +18,7 @@ import { PROFILS, TYPES_ECOLE, routesEcole, vueMonEcole, changementProfil, opsSu
 import { PROMO, prixEffectif, promoActive } from "./promo.js";
 import { tableExamens } from "./examens.js";
 import { schemaBanque, routesBanque } from "./banque.js";
+import { routesLecture, estPaysLecture, PAYS_LECTURE as PAYS_LECTURE_SN } from "./lecture-sn.js";
 import { IA_PAR_JOUR, IA_ESSAI, IA_MODELE, nomGeneration, lireDemande, genererLecon, ErreurIA, LISTE_PAR_JOUR, lireImage, lireListePhoto } from "./ia.js";
 import { schemaPhotos, routePhotos, opsSuppressionPhotos, opSuppressionPhotosClasse, nettoyerPhotos, photosPourExport } from "./photos.js";
 import { routeWebhookWhatsapp, configBot, BOT_IA_PAR_JOUR, numerosWaExclus, empreinteWa } from "./wa-bot.js";
@@ -168,7 +169,8 @@ async function ensureSchema(db) {
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
       avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER", type_ecole: "TEXT",
-      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER", pays: "TEXT", acces_vie: "INTEGER NOT NULL DEFAULT 0", parent_jusqua: "INTEGER", pretes_jusqua: "INTEGER" },
+      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER", pays: "TEXT", acces_vie: "INTEGER NOT NULL DEFAULT 0", parent_jusqua: "INTEGER", pretes_jusqua: "INTEGER",
+      lecture_credits: "INTEGER NOT NULL DEFAULT 0", lecture_credits_jusqua: "INTEGER" },
     commandes: { motif_echec: "TEXT", checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -210,6 +212,9 @@ async function ensureSchema(db) {
   // le carnet de 10 fiches et les fiches de leçon + IA (au mois, à l'unité) ne sont plus vendus (désactivés une seule fois)
   await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
     ('pretes_trimestre', 'Fiches toutes prêtes – trimestre', 2500, 90, 1, 0, 2, 'fiches_pretes', 0)`).run();
+  // Sénégal : fiche de lecture CI-CP à l'unité (choix du propriétaire, 01/01/2027 : payée à part, 200 F la fiche)
+  await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
+    ('lecture1', '1 fiche de lecture CI-CP', 200, 365, 1, 0, 5, 'lecture_unite', 1)`).run();
   if (!(await db.prepare(`SELECT 1 FROM reglages WHERE cle = 'migration.sans_carnet'`).first()))
     await db.batch([db.prepare(`UPDATE offres SET active = 0, mise_en_avant = 0 WHERE id IN ('carnet10', 'lecons_mois', 'lecon1')`),
       db.prepare(`INSERT OR IGNORE INTO reglages (cle, valeur, maj_le) VALUES ('migration.sans_carnet', '1', ?)`).bind(Date.now())]);
@@ -332,7 +337,10 @@ function vueAcces(u, now = Date.now()) {
   const abonne = !!abonneJusqua && now < abonneJusqua, essai = !abonne && !!essaiFin && now < essaiFin;
   const statut = suspendu ? "suspendu" : abonne ? "abonne" : essai ? "essai" : essaiFin ? "expire" : "nouveau";
   return { statut, essaiFin, abonneJusqua, peutImprimer: !suspendu && (abonne || essai), maintenant: now,
-    fiches: suspendu ? 0 : fichesValables(u, now), fichesJusqua: u.fiches_jusqua || null, pretesJusqua: u.pretes_jusqua || null, ...(vie ? { aVie: true } : {}) };
+    fiches: suspendu ? 0 : fichesValables(u, now), fichesJusqua: u.fiches_jusqua || null, pretesJusqua: u.pretes_jusqua || null,
+    // Sénégal : fiches de lecture CI-CP à l'unité restantes
+    ...(PAYS_LECTURE_SN.includes(u.pays) ? { lecture: suspendu ? 0 : u.lecture_credits_jusqua && now < u.lecture_credits_jusqua ? u.lecture_credits || 0 : 0, lectureJusqua: u.lecture_credits_jusqua || null } : {}),
+    ...(vie ? { aVie: true } : {}) };
 }
 // Avec la liste des fiches débloquées (réimpression sans connexion pendant 7 jours)
 async function accesComplet(env, u, now = Date.now()) {
@@ -835,6 +843,8 @@ async function handleApi(req, env, ctx) {
     const rb = await routesBanque({ req, env, user, path, method, json, journal, etatIA });
     if (rb) return rb;
   }
+  const rlec = await routesLecture({ req, env, user, path, method, json, limite, tropDeTentatives, lireReglages, lireSecret, noterErreur });
+  if (rlec) return rlec;
   if (path === "/api/ia/lecon" && method === "GET") return json(await etatIA(env, user));
   if (path === "/api/ia/lecon" && method === "POST") {
     const etat = await etatIA(env, user);
@@ -1283,6 +1293,14 @@ async function handleApi(req, env, ctx) {
         if (d) pendant = d.origine === "lecon" ? "unite" : "carnet";
       }
     }
+    // Fiche de lecture CI-CP (Sénégal) : seulement une fiche débloquée avec une fiche de lecture achetée (jamais l'année, l'essai ni le carnet)
+    else if (type === "lecture") {
+      pendant = "refuse";
+      if (!user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
+        const d = await env.DB.prepare(`SELECT 1 FROM fiches_debloquees WHERE user_id = ? AND fiche_id = ? AND jusqua > ? AND origine = 'lecture'`).bind(user.id, b.fiche, now).first();
+        if (d) pendant = "unite";
+      }
+    }
     // Bulletin de visite : conseiller inscrit avant les formules, espace conseiller, formule IEPP ou essai (src/iepp.js)
     else if (type === "visite") pendant = (await droitConseiller(env, user, now)) || "refuse";
     else if (!a.peutImprimer && !user.suspendu && typeof b.fiche === "string" && MOTIF_FICHE.test(b.fiche)) {
@@ -1311,6 +1329,16 @@ async function handleApi(req, env, ctx) {
       if (user.profil !== "conseiller") return json({ error: "Les bulletins de visite sont réservés aux conseillers pédagogiques." }, 403);
       if (await droitConseiller(env, user, now)) return json({ resultat: "illimite", acces: await accesComplet(env, user, now) });
       return json({ error: "Pour imprimer vos bulletins : espace conseiller, dans Mon secteur.", resultat: "formule", acces: await accesComplet(env, user, now) }, 403);
+    }
+    // Fiche de lecture CI-CP (Sénégal) : une fiche de lecture achetée à l'unité, rien d'autre (src/lecture-sn.js)
+    if (type === "lecture") {
+      if (!estPaysLecture(user)) return json({ error: "Les fiches de lecture CI-CP sont proposées aux enseignants du Sénégal." }, 403);
+      if (!/^[A-Za-z0-9]{1,64}:lecture:[A-Za-z0-9]{1,64}$/.test(fiche)) return json({ error: "Fiche inconnue." }, 400);
+      const r = await debloquerFiche(env, user.id, fiche, type, now, UNITES_LECTURE);
+      const u = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first();
+      const acces = await accesComplet(env, u, now);
+      if (r.resultat === "vide") return json({ error: "Vous n'avez plus de fiche de lecture. Prenez-en une (200 F) pour imprimer celle-ci.", resultat: "vide", acces }, 409);
+      return json({ resultat: r.resultat, jusqua: r.jusqua, acces });
     }
     // Fiches de l'école : jamais avec le carnet, seulement l'essai ou l'espace directeur
     if (type === "ecole") {
@@ -1390,7 +1418,8 @@ async function handleApi(req, env, ctx) {
 // et seulement si la fin du trimestre en cours est connue (FINS_TRIMESTRE)
 async function offresEnseignant(env, user, now = Date.now()) {
   const pretes = !!user && !user.suspendu && (aVie(user) || (user.abonne_jusqua || 0) > now) && !!finTrimestre(Math.max(now, user.pretes_jusqua || 0));
-  return OFFRES_ENSEIGNANT.filter((t) => t !== "fiches_pretes" || pretes);
+  // Sénégal : la fiche de lecture CI-CP à l'unité s'ajoute aux formules (src/lecture-sn.js)
+  return [...OFFRES_ENSEIGNANT.filter((t) => t !== "fiches_pretes" || pretes), ...(estPaysLecture(user) ? ["lecture_unite"] : [])];
 }
 // Jour du quota de l'aide par l'IA (heure d'Abidjan = UTC)
 const jourIA = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);

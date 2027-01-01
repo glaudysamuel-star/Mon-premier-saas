@@ -4,7 +4,7 @@
 import { BASES, appel, montantDecimal, moyenDepuisReseau, ErreurSasPay } from "./saspay.js";
 import { lireReglages, lireSecret } from "./secrets.js";
 import { recompenserParrain, libererRecompenses } from "./parrainage.js";
-import { finAnneeScolaire, ajouterFiches, UNITES_LECON, finTrimestre } from "./carnet.js";
+import { finAnneeScolaire, ajouterFiches, UNITES_LECON, UNITES_LECTURE, finTrimestre } from "./carnet.js";
 import { prixEffectif } from "./promo.js";
 import { messageAuto, libelleFormule } from "./whatsapp.js";
 
@@ -71,7 +71,8 @@ export async function creerCommande(env, req, user, offre, extra = {}) {
       amount: montantDecimal(montant),
       currency: cfg.devise,
       description: `Fichéo — ${nom} (commande ${id})`,
-      country: cfg.pays,
+      // Sénégal : la page de paiement s'ouvre sur le pays de l'enseignant (champ « country » : présélection, doc SasPay)
+      country: user.pays === "SN" ? "SN" : cfg.pays,
       customer_email: user.email || "",
       customer_name: (user.nom || user.name || "Enseignant").slice(0, 100),
       customer_phone: user.whatsapp || "",
@@ -160,6 +161,10 @@ async function accorderAcces(env, cmd, cfg, txId) {
     // Fiche de leçon à l'unité : s'ajoute aux fiches de leçon restantes (valables 12 mois), à part du carnet
     fiches = cmd.fiches || 1;
     await ajouterFiches(env, cmd.user_id, fiches, now, UNITES_LECON);
+  } else if (cmd.type === "lecture_unite") {
+    // Sénégal : fiche de lecture CI-CP à l'unité (src/lecture-sn.js), réserve à part, valable 12 mois
+    fiches = cmd.fiches || 1;
+    await ajouterFiches(env, cmd.user_id, fiches, now, UNITES_LECTURE);
   } else if (cmd.type === "lecons") {
     // Fiches de leçon + IA : en jours (30), à partir de la fin actuelle si elle est à venir
     ({ debut, fin } = await prolongerJours(env, "users", "lecons_jusqua", cmd.user_id, cmd.duree_jours, now));

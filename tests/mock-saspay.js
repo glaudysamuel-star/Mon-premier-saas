@@ -145,6 +145,10 @@ http.createServer(async (req, res) => {
       return rendre({ objectif_mois: "Objectif du mois proposé", objectif_semaine: "Objectif de la semaine proposé", jours: [1, 2, 3, 4].map((j) => ({ seances: [1, 2].map((si) => ({ objectif: `Compter jusqu'à 20 (jour ${j}, séance ${si})`, activites: "Comptage avec des bâtonnets.\nÉchanges.", strategie: "Travail en groupes", materiel: "Bâtonnets", duree: "30 min" })) })) });
     if (/^Modèle : plan de session par groupes/.test(msg))
       return rendre({ groupes: [{ objectif_mois: "Mois proposé 1", objectif_semaine: "Semaine proposée 1" }, { objectif_mois: "Mois proposé 2", objectif_semaine: "Semaine proposée 2" }], jours: [1, 2, 3].map((j) => ({ lignes: [0, 1, 2].map((li) => ({ objectif: `Lire des syllabes (jour ${j}, ligne ${li})`, activites: "Lecture de cartes-syllabes.", strategie: "En petits groupes", materiel: "Cartes" })) })) }); // 3 jours sur 4 : le serveur complète
+    // Fiche de lecture CI-CP (Sénégal, src/lecture-sn.js) : mots, phrases et dictées (un mot trop long et une balise pour tester le nettoyage)
+    if (/^Modèle : fiche de lecture CI-CP/.test(msg))
+      return rendre({ question: "Que fait Tata au marché ?", mots: ["to-ma-te", "pa-té", "ta-ta", "x".repeat(80), "<b>"], phrases: ["Tata a une tomate.", "Toto a un pâté."],
+        dictee_syllabes: ["ta", "to", "ti"], dictee_mots: ["tomate", "tata"], texte: "Tata va au marché. Elle a une tomate." });
     if (/^Modèle : fiche de réflexion/.test(msg)) {
       const cles = [...msg.matchAll(/clé ([A-Za-z0-9_-]+)/g)].map((m) => m[1]);
       return rendre({ rubriques: [...cles.map((cle) => ({ cle, aspects_positifs: "Proposé par l'IA", aspects_a_ameliorer: "Les élèves ont manqué de temps pour la recherche.", suggestions: "Donner un temps de recherche plus long et passer dans les rangs." })),

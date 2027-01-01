@@ -6,7 +6,7 @@ const JOUR = 86400_000;
 export const ESSAI_JOURS = 14; // essai gratuit (sans le bonus de parrainage)
 export const DUREE_FICHE = 7 * JOUR; // une fiche débloquée se réimprime gratuitement pendant 7 jours
 export const VALIDITE_CARNET = 365 * JOUR; // les fiches achetées sont valables 12 mois
-export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet", "ecole", "espace_directeur", "espace_conseiller", "iepp", "lecons", "lecon_unite", "fiches_pretes"];
+export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet", "ecole", "espace_directeur", "espace_conseiller", "iepp", "lecons", "lecon_unite", "fiches_pretes", "lecture_unite"];
 // Offres proposées aux enseignants (page Abonnement) ; « ecole » et « espace_directeur » se paient depuis Mon école
 // Le carnet de 10 fiches, « Fiches de leçon + IA » au mois et la fiche de leçon à l'unité ne sont plus vendus (choix du
 // propriétaire, 01/01/2027) : ceux qui les ont achetés gardent ce qu'ils ont payé. « fiches_pretes » : fiches toutes prêtes
@@ -25,7 +25,7 @@ export function finTrimestre(depart) {
 export const MIN_CLASSES_ECOLE = 3;
 export const MAX_CLASSES_ECOLE = 60;
 // Fiches qui peuvent être débloquées (mêmes noms que les statistiques d'impression)
-export const TYPES_FICHE = ["aser", "plan", "reflexion", "notes-compo", "notes-bilan", "notes-export", "ecole", "visite", "eps", "recap", "presences", "repartition", "lecon", "recap-export", "certificat", "liste", "bulletin", "journal", "prepa", "livret"];
+export const TYPES_FICHE = ["aser", "plan", "reflexion", "notes-compo", "notes-bilan", "notes-export", "ecole", "visite", "eps", "recap", "presences", "repartition", "lecon", "recap-export", "certificat", "liste", "bulletin", "journal", "prepa", "livret", "lecture"];
 // Identifiant d'une fiche : « classe:aser », « classe:plan:id », « classe:notes:2 », « classe:notes:bilan »…
 export const MOTIF_FICHE = /^[A-Za-z0-9_-]{1,64}:[a-z]{2,12}(:[A-Za-z0-9_-]{1,64})?$/;
 
@@ -44,6 +44,8 @@ export const fichesValables = (u, now = Date.now()) => (u.fiches_jusqua && now <
 // et les fiches de leçon achetées une par une. Noms de colonnes fixes, jamais venus de la requête.
 export const CARNET = { restantes: "fiches_restantes", jusqua: "fiches_jusqua", origine: "carnet" };
 export const UNITES_LECON = { restantes: "lecons_credits", jusqua: "lecons_credits_jusqua", origine: "lecon" };
+// Sénégal : fiches de lecture CI-CP achetées une par une (src/lecture-sn.js), à part du carnet et des fiches de leçon
+export const UNITES_LECTURE = { restantes: "lecture_credits", jusqua: "lecture_credits_jusqua", origine: "lecture" };
 
 // Ajoute des fiches au carnet (achat, geste de l'admin). Les fiches restantes repartent pour 12 mois.
 export async function ajouterFiches(env, userId, n, now = Date.now(), r = CARNET) {

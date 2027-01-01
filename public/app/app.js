@@ -814,6 +814,7 @@ const detailOffre = (o, finAnnee) => o.type === "carnet"
   : o.type === "annee_scolaire" ? `${o.promo ? `<b class="promo-offre">${esc(o.promo.libelle)} : prix réduit jusqu’au ${esc(o.promo.finTexte)}.</b> ` : ""}Impression illimitée de toutes vos fiches${leconsAPart() ? " (les fiches toutes prêtes sont à part)" : ""} jusqu’au ${finAnnee ? moisFr(finAnnee) : "31 août"}, aussi sans connexion.`
   : o.type === "lecons" ? `Impression des fiches de leçon datées pendant vos ${o.jours || 30} jours (7 jours de marge avant et après) et aide par l’IA pour les remplir. Pas de prélèvement automatique : vous renouvelez quand vous voulez.`
   : o.type === "fiches_pretes" ? `Toutes les fiches toutes prêtes de vos classes, avec votre en-tête${o.fin ? `, jusqu’au ${moisFr(o.fin)} (fin du trimestre)` : " jusqu’à la fin du trimestre"}. S’ajoute à votre abonnement à l’année.`
+  : o.type === "lecture_unite" ? `${o.fiches > 1 ? `${o.fiches} fiches de lecture CI-CP` : "Une fiche de lecture CI-CP (un son, 4 séances)"} à imprimer quand vous voulez, valable 12 mois. Elle se réimprime gratuitement pendant 7 jours.`
   : o.type === "lecon_unite" ? `${o.fiches > 1 ? `${o.fiches} fiches de leçon` : "Une fiche de leçon"} à imprimer quand vous voulez, valable 12 mois. Elle se réimprime gratuitement pendant 7 jours.`
   : `${o.jours} jours d’impression illimitée`;
 const prixTexte = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0F"; // 10 000 F, espaces insécables
@@ -881,6 +882,7 @@ function renderAbonnement(cible) {
       if (cible === "lecons" && offres.some((o) => o.type === "lecons")) choix = offres.find((o) => o.type === "lecons").code;
       // Arrivée depuis les fiches toutes prêtes : la formule au trimestre est choisie d'avance (si l'enseignant est abonné à l'année)
       if (cible === "pretes" && offres.some((o) => o.type === "fiches_pretes")) choix = offres.find((o) => o.type === "fiches_pretes").code;
+      if (cible === "lecture" && offres.some((o) => o.type === "lecture_unite")) choix = offres.find((o) => o.type === "lecture_unite").code;
       if (!offres.some((o) => o.code === choix)) choix = (offres.find((o) => o.tag) || offres[0]).code;
       $("#offres").innerHTML = offres.map((o) => carteOffre(o, r.finAnnee)).join("");
       view.querySelectorAll(".offre").forEach((b) => b.onclick = () => { choix = b.dataset.o; maj(); });
@@ -1327,7 +1329,7 @@ ${estBf() ? `<label class="field"><span>${infoPays().circMot}</span><input class
       <span class="badge mango">${ic("edit")}</span>
       <span class="grow"><h2>Notes et moyennes</h2><span class="muted">Saisissez les notes des compositions : moyennes, rangs et fiches de résultats sont calculés pour vous.</span></span>
       ${ic("chev", "ic chev")}</a>
-${estBf() ? `<div class="alert alert-info" id="noteBf">${infoPays().au}, Fichéo commence par les notes, les moyennes, les rangs et les bulletins. Vous voulez d’autres fiches (préparations, cahier journal…) ? <a href="${waLien(`Bonjour Fichéo, je suis enseignant ${infoPays().au.replace(/^Au/, "au")}. Voici le modèle d’une fiche que j’utilise :`)}" target="_blank" rel="noopener">Envoyez-nous une photo de votre modèle sur WhatsApp</a> : nous l’ajouterons.</div>` : `
+${estBf() ? `<div class="alert alert-info" id="noteBf">${infoPays().au}, Fichéo commence par les notes, les moyennes, les rangs et les bulletins. Vous voulez d’autres fiches (préparations, cahier journal…) ? <a href="${waLien(`Bonjour Fichéo, je suis enseignant ${infoPays().au.replace(/^Au/, "au")}. Voici le modèle d’une fiche que j’utilise :`)}" target="_blank" rel="noopener">Envoyez-nous une photo de votre modèle sur WhatsApp</a> : nous l’ajouterons.</div>${typeof carteLectureSn === "function" ? carteLectureSn(id) : ""}` : `
 ${estApc(d) ? "" : `
     <a class="card class-card" href="#/classe/${id}/plans">
       <span class="badge">${ic("cal")}</span>
@@ -1618,6 +1620,7 @@ function render() {
   if (location.hash === "#/abonnement") return renderAbonnement();
   if (location.hash === "#/abonnement/lecons") return renderAbonnement("lecons");
   if (location.hash === "#/abonnement/pretes") return renderAbonnement("pretes");
+  if (location.hash === "#/abonnement/lecture") return renderAbonnement("lecture");
   if (location.hash === "#/compte") return renderCompte();
   if (location.hash === "#/installer-app") return renderInstallerApp();
   if (location.hash === "#/avis") return renderAvis();

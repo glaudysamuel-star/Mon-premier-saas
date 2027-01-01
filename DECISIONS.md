@@ -1052,3 +1052,15 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 - Demande du propriétaire : dans la liste d'un mois, chaque fiche toute prête a un bouton « Imprimer » qui l'imprime seule (route `#/classe/<id>/banque/<mois>/imprimer/f/<fiche>`), sans passer par « Ajouter à mes fiches ».
 - Essai : la règle ne change pas (une fiche toute prête par matière). Le bouton n'apparaît pas sur les autres fiches d'une matière déjà prise, et le serveur (`/api/banque/contenu`, table `banque_essai`) refuse toute autre fiche de cette matière. La fiche imprimée pendant l'essai porte la mention « Imprimé avec Fichéo – essai gratuit » et n'utilise pas la fiche de leçon d'essai de la matière.
+
+## 01/01/2027 — Sénégal : fiche de lecture CI-CP pour un son, payée à part
+
+- Demande du propriétaire, d'après le canevas de lecture envoyé par un enseignant du Sénégal. Fichéo reprend la forme seulement (en-tête, 4 séances, tableaux Étapes / Part du maître / Part des élèves), pas le texte ni le nom de la classe.
+- Les 4 séances : phrase-clé et mot-clé, isolement du son, formation syllabique, association syllabique. S'y ajoute un petit texte facultatif pour la 5e séance.
+- Fichéo forme seul les syllabes, dans le téléphone, à partir du son et des lettres déjà étudiées. L'enseignant écrit la phrase-clé et le mot-clé. L'IA peut proposer des mots, des phrases et des dictées (`POST /api/lecture-sn/ia`, Claude Haiku 5.5, 5 propositions par jour). L'enseignant les relit.
+- La fiche est payée à part : 200 F la fiche (offre `lecture1`, de type `lecture_unite`), proposée seulement aux enseignants du Sénégal. Le paiement remplit une réserve à part (`users.lecture_credits`, valable 12 mois, `UNITES_LECTURE` dans `src/carnet.js`).
+- Une fiche payée se réimprime gratuitement pendant 7 jours, comme une fiche du carnet. Ni l'année scolaire, ni l'essai, ni le carnet ne l'ouvrent : le serveur le décide dans `/api/fiches/debloquer` et `/api/impressions`, type `lecture`.
+- L'aperçu de toute la fiche reste gratuit, avec le filigrane.
+- Une fois la fiche payée, le téléphone bloque le son et le mot-clé, pour qu'on ne change pas une fiche payée en une autre. Le serveur ne peut pas le vérifier, car la fiche est gardée dans la classe (`d.lecturesSn`).
+- La page de paiement s'ouvre sur le pays de l'enseignant du Sénégal (`country: "SN"`, qui présélectionne le pays d'après la doc SasPay). On n'a pas pu vérifier que le compte SasPay encaisse au Sénégal : le catalogue des pays (`GET /countries/`) n'est pas joignable d'ici.
+- PLANETE, le logiciel du ministère sénégalais, fait déjà les notes et les bulletins (PLANETE 3, 2025-2026). Nos recherches n'y ont pas trouvé de fiches de préparation. La fiche de lecture est donc une offre propre à Fichéo au Sénégal.
