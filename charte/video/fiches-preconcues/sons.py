@@ -6,8 +6,8 @@
 import numpy as np, wave, os, re
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "33"))
-VOIX, DEBUT_VOIX = "voix-off.mp3", 0.4  # voix off facultative (absente pour l’instant)
+DUREE = float(os.environ.get("DUREE", "40.5"))
+VOIX, DEBUT_VOIX = "voix-off.mp3", 0.4  # voix off reçue le 01/01/2027 (39 s), calée à 0,4 s ; scènes calées sur ses pauses
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
