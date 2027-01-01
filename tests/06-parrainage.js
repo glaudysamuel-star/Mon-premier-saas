@@ -67,7 +67,10 @@ const { ok, section, fin } = suite("06-parrainage");
       for (let i = 0; i < 30 && sql(`SELECT statut FROM commandes WHERE id = '${id}'`)[0].statut !== "payee"; i++) await sleep(300);
       await sleep(500);
     };
-    const c1 = await commande("carnet10");
+    // Formule courte (joursMois) : fiches toutes prêtes au trimestre, réservée aux abonnés (le carnet n'est plus vendu) ;
+    // le collègue est abonné ici sans paiement (aucune récompense pour cela)
+    sql(`UPDATE users SET abonne_jusqua = ${Date.UTC(2027, 8, 1)}, pretes_jusqua = NULL WHERE id = 'dev:1'`);
+    const c1 = await commande("pretes_trimestre");
     const echec = sql(`SELECT saspay_session_id s FROM commandes WHERE id = '${c1}'`)[0].s;
     await fetch(`${M}/__payer?s=${echec}&phone=0700000001&webhook=${SECRET}`); await sleep(1200);
     ok(jusqua("dev:2") === null && lien().statut === "inscrit", "paiement refusé : rien pour le parrain");
@@ -82,10 +85,11 @@ const { ok, section, fin } = suite("06-parrainage");
       "carte « Inviter des collègues » : « 30 jours vous attendent », dès votre premier paiement");
     // Le parrain paie à son tour (compte de test autorisé à payer en mode test le temps de ce paiement) : les jours lui sont donnés
     sql("UPDATE users SET role = 'admin' WHERE id = 'dev:2'");
-    const cp = (await appel(E, "/api/paiement/commande", "POST", { offre: "carnet10" })).j.commande.id;
+    sql(`UPDATE users SET abonne_jusqua = ${Date.now() + 8000}, pretes_jusqua = NULL WHERE id = 'dev:2'`); // abonné quelques secondes : peut prendre la formule courte
+    const cp = (await appel(E, "/api/paiement/commande", "POST", { offre: "pretes_trimestre" })).j.commande.id;
     const avant = Date.now();
     await payer(cp);
-    sql("UPDATE users SET role = 'user', fiches_restantes = 0, fiches_jusqua = NULL WHERE id = 'dev:2'"); // le carnet du parrain ne doit pas servir aux autres tests
+    sql("UPDATE users SET role = 'user', pretes_jusqua = NULL WHERE id = 'dev:2'"); // la formule du parrain ne doit pas servir aux autres tests
     ok(Math.abs(jusqua("dev:2") - avant - 30 * J) < 60000, "premier paiement du parrain : les 30 jours en attente s'ajoutent à son accès, tout seuls");
     ok(lien().statut === "recompense" && lien().jours === 30 && lien().commande_id === c1, "parrainage marqué récompensé");
     ok((await appel(E, "/api/me/parrainage")).j.joursAttente === 0, "plus rien en attente");
@@ -110,7 +114,8 @@ const { ok, section, fin } = suite("06-parrainage");
     ok((await appel(A, "/api/admin/parrainage", "POST", { actif: true, joursMois: 30, joursAn: 60, bonusEssai: 4, plafond: 20 })).s === 200, "plafond réglé à 20 jours par l'admin");
     sql("UPDATE parrainages SET statut = 'inscrit', commande_id = NULL, jours = NULL, droit_id = NULL WHERE filleul_id = 'dev:1'");
     const fin2 = jusqua("dev:2");
-    await payer(await commande("carnet10"));
+    sql("UPDATE users SET pretes_jusqua = NULL WHERE id = 'dev:1'");
+    await payer(await commande("pretes_trimestre"));
     ok(jusqua("dev:2") === fin2 && lien().statut === "plafond", "plafond dépassé : pas de jours offerts, noté « plafond atteint »");
 
     section("Admin");

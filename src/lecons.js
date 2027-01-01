@@ -53,6 +53,8 @@ export async function droitLecon(env, u, acces, now = Date.now()) {
   const bascule = await basculeLecons(env);
   if (now < bascule) return acces.peutImprimer ? acces.statut : null;
   if ((await fondateurJusqua(env, u.id, bascule)) > now) return "fondateur";
+  // Abonnés à l'année d'après le 7 janvier : impression de leurs propres fiches de leçon, sans l'aide par l'IA (choix du propriétaire, 01/01/2027)
+  if (acces.statut === "abonne") return "annee";
   return acces.statut === "essai" ? "essai" : null;
 }
 
@@ -98,7 +100,7 @@ export async function droitLeconFiche(env, u, acces, fiche, now = Date.now()) {
 // Aide par l'IA : formule au mois, premiers abonnés, et jusqu'à la bascule les abonnés (jamais l'essai)
 export async function droitIA(env, u, acces, now = Date.now()) {
   const d = await droitLecon(env, u, acces, now);
-  return !!d && d !== "essai";
+  return !!d && d !== "essai" && d !== "annee";
 }
 
 // Essai gratuit : une seule fiche de leçon par matière (choix du propriétaire, 20/12/2026). La première fiche imprimée

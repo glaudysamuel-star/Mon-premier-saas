@@ -1,7 +1,7 @@
 // Paiement SasPay en mode test, contre l'imitation locale (tests/mock-saspay.js, formes de l'OpenAPI officielle).
 // Scénarios : réglages chiffrés, succès, échec, attente, abandon (session expirée, 72 h), retour sans paiement,
 // double notification, webhook seul, tâche planifiée, signature, ancienne page, refus de expires_at, facture.
-// Formules de la version 2 : année scolaire (fin au 31 août) et carnet de 10 fiches.
+// Formules : année scolaire (fin au 31 août) et, pour les abonnés, fiches toutes prêtes jusqu'à la fin du trimestre (le carnet n'est plus vendu).
 const { chromium } = require("playwright");
 const crypto = require("crypto");
 const { B, M, SECRET, J, sleep, sql, suite, session, appel, remiseAZero, page } = require("./outils");
@@ -46,8 +46,10 @@ const { ok, section, fin } = suite("02-paiement");
     // Prix de l'année : 2 500 F, ou celui de la promotion en cours (src/promo.js, annoncée par /api/config)
     const promo = (await appel(A, "/api/config")).j.promo, PA = promo ? promo.prix : 2500, PAre = new RegExp(String(PA).replace(/(\d)(\d{3})$/, "$1\\s$2"));
     const lesOffres = (await appel(A, "/api/paiement/offres")).j;
-    ok(lesOffres.offres.map((o) => `${o.id}:${o.type}:${o.prix_xof}:${o.fiches}`).join(",") === `annee:annee_scolaire:${PA}:0,carnet10:carnet:500:10`,
-      "offres proposées : année scolaire 2 500 F et carnet de 10 fiches 500 F (plus de formule au mois ni à l'an)");
+    ok(lesOffres.offres.map((o) => `${o.id}:${o.type}:${o.prix_xof}:${o.fiches}`).join(",") === `annee:annee_scolaire:${PA}:0`,
+      "non abonné : seule l'année scolaire est proposée (ni carnet, ni fiches de leçon, ni fiches toutes prêtes)");
+    ok((await appel(A, "/api/paiement/commande", "POST", { offre: "pretes_trimestre" })).s === 400 && (await appel(A, "/api/paiement/commande", "POST", { offre: "carnet10" })).s === 400,
+      "non abonné : fiches toutes prêtes refusées (il faut d'abord l'année), carnet plus vendu");
     ok(lesOffres.finAnnee === finAnnee(Date.now()), "date de fin de l'année scolaire annoncée par le serveur");
     ok((await appel(A, "/api/paiement/commande", "POST", { offre: "mois" })).s === 400 && (await appel(A, "/api/paiement/commande", "POST", { offre: "an" })).s === 400,
       "anciennes formules (1 mois, 1 an) : plus possibles à acheter");
@@ -61,8 +63,8 @@ const { ok, section, fin } = suite("02-paiement");
     await admin.goto(B + "/app/#/abonnement"); await admin.waitForSelector("#modeTest .alert");
     await admin.waitForFunction(() => /Payer/.test(document.querySelector("#payer").textContent));
     const ecran = await admin.textContent("#offres");
-    ok(/Année scolaire/.test(ecran) && PAre.test(ecran) && (!promo || /2\s500/.test(ecran)) && /Carnet de 10 fiches/.test(ecran) && /500\sF/.test(ecran) && /31 août 2027/.test(ecran) && !/1\s000/.test(ecran),
-      "écran des formules : année scolaire (jusqu'au 31 août 2027) et carnet, plus aucun ancien prix");
+    ok(/Année scolaire/.test(ecran) && PAre.test(ecran) && (!promo || /2\s500/.test(ecran)) && !/Carnet/.test(ecran) && /31 août 2027/.test(ecran) && !/1\s000/.test(ecran),
+      "écran des formules : année scolaire (jusqu'au 31 août 2027), plus de carnet ni d'ancien prix");
     ok(PAre.test(await admin.textContent("#payer")), "l'année scolaire est choisie d'avance");
     ok(/#144\*82#/.test(await admin.textContent(".consigne-om")) && /option 2/.test(await admin.textContent(".consigne-om")), "Orange Money : consigne #144*82#, option 2, sous le bouton Payer");
     await Promise.all([admin.waitForURL(/8790\/checkout/), admin.click("#payer")]);
@@ -101,13 +103,15 @@ const { ok, section, fin } = suite("02-paiement");
     ok((await fetch(B + "/api/saspay/webhook/live", { method: "POST", body: "{}" })).status === 503, "webhook réel non configuré : refusé");
 
     section("Webhook seul, double appui, tâche planifiée");
-    const c2 = await nouvelleCommande("carnet10"), c2b = await nouvelleCommande("carnet10");
+    const op = (await appel(A, "/api/paiement/offres")).j.offres.find((o) => o.id === "pretes_trimestre");
+    ok(op && op.prix_xof === 2500 && op.fin === Date.UTC(2027, 2, 1), "abonné : fiches toutes prêtes proposées, 2 500 F, jusqu'au 28 février 2027");
+    const c2 = await nouvelleCommande("pretes_trimestre"), c2b = await nouvelleCommande("pretes_trimestre");
     ok(c2 === c2b, "double appui sur « Payer » : une seule commande");
     const tx2 = await (await fetch(`${M}/__payer?s=${sessionDe(c2)}&phone=0500000000&network=orange_ci&webhook=${SECRET}`)).json(); await sleep(1500);
     ok(tx2.webhook === 200 && statutDe(c2) === "payee", "enseignant pas revenu : la notification suffit à retrouver et vérifier la commande");
-    ok(fichesDe("dev:1") === 10 && abonneJusqua("dev:1") === u1, "carnet payé : 10 fiches dans le carnet, la date de l'année scolaire ne bouge pas");
-    const cj = sql("SELECT fiches_jusqua j FROM users WHERE id = 'dev:1'")[0].j;
-    ok(Math.abs(cj - Date.now() - 365 * J) < 60000, "les fiches sont valables 12 mois");
+    ok(sql("SELECT pretes_jusqua j FROM users WHERE id = 'dev:1'")[0].j === Date.UTC(2027, 2, 1) && abonneJusqua("dev:1") === u1,
+      "fiches toutes prêtes payées : jusqu'au 28 février 2027, la date de l'année scolaire ne bouge pas");
+    ok((await appel(A, "/api/paiement/commande", "POST", { offre: "pretes_trimestre" })).s === 400, "trimestre suivant pas encore connu : pas de second achat");
     sql("DELETE FROM rate");
     // Rachat de l'année scolaire par un abonné : la fin part de la date de fin actuelle (31 août 2027 → 31 août 2028)
     const cy = await nouvelleCommande("annee");
@@ -117,11 +121,11 @@ const { ok, section, fin } = suite("02-paiement");
     const dy = sql(`SELECT debut, fin FROM droits WHERE commande_id = '${cy}'`)[0];
     ok(dy.debut === u1 && dy.fin === u2, "la période ajoutée est enregistrée (du 31 août 2027 au 31 août 2028)");
     sql("DELETE FROM rate");
-    const c3 = await nouvelleCommande("carnet10");
+    const c3 = await nouvelleCommande("annee");
     await fetch(`${M}/__payer?s=${sessionDe(c3)}&phone=0100000000&network=mtn_ci`);
     await fetch(B + "/cdn-cgi/handler/scheduled?cron=*/10+*+*+*+*"); await sleep(2000);
     ok(statutDe(c3) === "payee", "ni retour ni notification : la tâche des 10 minutes valide le paiement");
-    ok(fichesDe("dev:1") === 20, "deuxième carnet : les fiches s'ajoutent (20)");
+    ok(abonneJusqua("dev:1") === Date.UTC(2029, 8, 1), "année scolaire ajoutée (31 août 2029)");
 
     section("Attente, abandon, retour sans paiement");
     const c4 = await nouvelleCommande("annee");
@@ -130,7 +134,7 @@ const { ok, section, fin } = suite("02-paiement");
     await fetch(`${M}/__expirer?s=${sessionDe(c4)}`);
     ok((await appel(A, "/api/paiement/commande/" + c4)).j.commande.statut === "echouee", "page de paiement expirée : commande close");
     const u3 = abonneJusqua("dev:1");
-    ok(u3 === u2 && fichesDe("dev:1") === 20, "les droits ne bougent pas pour un paiement non abouti");
+    ok(u3 === Date.UTC(2029, 8, 1), "les droits ne bougent pas pour un paiement non abouti");
     const c5 = await nouvelleCommande("annee");
     await admin.goto(`${B}/app/?paiement=${c5}`); await admin.waitForSelector("#etatPaiement h1"); await sleep(1200);
     ok(/Vérification du paiement/.test(await admin.textContent("#etatPaiement")) && abonneJusqua("dev:1") === u3,
@@ -145,7 +149,7 @@ const { ok, section, fin } = suite("02-paiement");
 
     section("Cas particuliers SasPay");
     sql("UPDATE commandes SET statut = 'echouee' WHERE statut = 'en_attente'");
-    const c6 = await nouvelleCommande("carnet10");
+    const c6 = await nouvelleCommande("annee");
     await fetch(`${M}/__payer?s=${sessionDe(c6)}&phone=0565107151&webhook=${SECRET}&sanslien=1`); await sleep(1500);
     ok(sql("SELECT resultat FROM webhooks_recus ORDER BY id DESC LIMIT 1")[0].resultat === "commande:en_attente",
       "échec non relié à la page de paiement : commande retrouvée par sa description");

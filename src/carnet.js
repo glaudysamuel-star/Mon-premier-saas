@@ -6,10 +6,21 @@ const JOUR = 86400_000;
 export const ESSAI_JOURS = 14; // essai gratuit (sans le bonus de parrainage)
 export const DUREE_FICHE = 7 * JOUR; // une fiche débloquée se réimprime gratuitement pendant 7 jours
 export const VALIDITE_CARNET = 365 * JOUR; // les fiches achetées sont valables 12 mois
-export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet", "ecole", "espace_directeur", "espace_conseiller", "iepp", "lecons", "lecon_unite"];
+export const TYPES_OFFRE = ["duree", "annee_scolaire", "carnet", "ecole", "espace_directeur", "espace_conseiller", "iepp", "lecons", "lecon_unite", "fiches_pretes"];
 // Offres proposées aux enseignants (page Abonnement) ; « ecole » et « espace_directeur » se paient depuis Mon école
-// « lecons » (fiches de leçon + IA, au mois) et « lecon_unite » (une fiche de leçon) : vendues à partir du 7 janvier 2027 (src/lecons.js)
-export const OFFRES_ENSEIGNANT = ["duree", "annee_scolaire", "carnet", "lecons", "lecon_unite"];
+// Le carnet de 10 fiches, « Fiches de leçon + IA » au mois et la fiche de leçon à l'unité ne sont plus vendus (choix du
+// propriétaire, 01/01/2027) : ceux qui les ont achetés gardent ce qu'ils ont payé. « fiches_pretes » : fiches toutes prêtes
+// jusqu'à la fin du trimestre scolaire, réservée aux abonnés à l'année (src/worker.js, route des commandes).
+export const OFFRES_ENSEIGNANT = ["duree", "annee_scolaire", "fiches_pretes"];
+// Fins des trimestres scolaires (dernier jour compris, heure d'Abidjan = UTC), données par le propriétaire :
+// 2e trimestre jusqu'au 28 février 2027. La fin du 3e trimestre sera ajoutée quand le propriétaire la donnera ;
+// d'ici là, la formule n'est plus proposée après le 28 février.
+export const FINS_TRIMESTRE = ["2027-02-28"];
+// Fin (exclue, en ms) du trimestre en cours à la date « depart » : lendemain 0 h du dernier jour ; null si aucun trimestre connu
+export function finTrimestre(depart) {
+  for (const j of FINS_TRIMESTRE) { const [a, m, d] = j.split("-").map(Number), fin = Date.UTC(a, m - 1, d + 1); if (fin > depart) return fin; }
+  return null;
+}
 // Formule école : prix de l'offre « ecole » × nombre de classes, au moins 3 classes (sinon moins cher que l'espace directeur seul)
 export const MIN_CLASSES_ECOLE = 3;
 export const MAX_CLASSES_ECOLE = 60;

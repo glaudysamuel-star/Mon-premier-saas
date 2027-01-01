@@ -12,7 +12,7 @@ import { lireReglages, lireSecret } from "./secrets.js";
 export const WA_VERSION = "v23.0";
 export const TYPES_WA = ["inscription", "abonnement", "fin_essai", "essai_termine", "fin_parent", "j1_liste", "j3_fiche", "j7_milieu"];
 const FORMULES = { annee_scolaire: "l'année scolaire", carnet: "le carnet de fiches", lecons: "Fiches de leçon + IA (30 jours)", lecon_unite: "une fiche de leçon à l'unité",
-  ecole: "la formule école", espace_directeur: "l'espace directeur", espace_conseiller: "l'espace conseiller", iepp: "la formule IEPP", parent: "le suivi parent (1 mois)", duree: "l'abonnement" };
+  ecole: "la formule école", espace_directeur: "l'espace directeur", espace_conseiller: "l'espace conseiller", iepp: "la formule IEPP", parent: "le suivi parent (1 mois)", fiches_pretes: "les fiches toutes prêtes (trimestre)", duree: "l'abonnement" };
 export const libelleFormule = (type) => FORMULES[type] || "votre formule";
 
 // Numéro enregistré → format international sans « + » : Côte d'Ivoire (ex. 0708080808 → 2250708080808), Burkina Faso (+22670123456 → 22670123456)

@@ -203,7 +203,7 @@ async function iaCarte(cle, o) {
   zone.hidden = false;
   const essai = !etat.abonne && etat.essai;
   if (!etat.abonne && !(essai && etat.essaiRestantes > 0) && !iaMsgs[cle]) { // (juste après le dernier essai : on montre d'abord « relisez »)
-    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : ${essai ? `vous avez utilisé vos ${etat.essaiTotal} essais gratuits. Abonnez-vous pour continuer avec l’IA.` : `Fichéo peut ${o.quoi}. ${etat.formuleLecons ? "Compris dans la formule « Fiches de leçon + IA »." : "Réservé aux abonnés."}`} <a href="#/abonnement${etat.formuleLecons ? "/lecons" : ""}">Voir les formules</a></p>`;
+    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : ${essai ? `vous avez utilisé vos ${etat.essaiTotal} essais gratuits. Abonnez-vous pour continuer avec l’IA.` : `Fichéo peut ${o.quoi}. ${etat.formuleLecons ? "Réservé aux premiers abonnés (abonnement à l’année pris avant le 7 janvier 2027)." : "Réservé aux abonnés."}`}${etat.formuleLecons ? "" : ` <a href="#/abonnement">Voir les formules</a>`}</p>`;
     return;
   }
   const dessiner = (reste, msg = "", ok = false) => {

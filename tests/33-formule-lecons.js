@@ -74,8 +74,8 @@ const { ok, section, fin } = suite("33-formule-lecons");
     const p = await page(nav, "telephone", E);
     await p.goto(`${B}/app/`); await p.waitForSelector(`a[href="#/classe/${id}"]`);
     await p.goto(`${B}/app/#/abonnement`); await p.waitForSelector("#offres .offre");
-    ok(/Avantage des premiers abonnés/.test(await p.textContent("body")) && /Vous gardez les fiches de leçon et l’aide par l’IA/.test(await p.textContent("body")),
-      "abonné : « Vous gardez les fiches de leçon et l’aide par l’IA » jusqu'à la fin de son année");
+    ok(/Avantage des premiers abonnés/.test(await p.textContent("body")) && /Vous gardez les fiches toutes prêtes et l’aide par l’IA/.test(await p.textContent("body")),
+      "abonné : « Vous gardez les fiches toutes prêtes et l’aide par l’IA » jusqu'à la fin de son année");
 
     section("À partir du 7 janvier : formule à part");
     sql(`INSERT OR REPLACE INTO reglages (cle, valeur) VALUES ('dev.lecons.bascule', '${now - 60_000}')`);
@@ -83,20 +83,19 @@ const { ok, section, fin } = suite("33-formule-lecons");
     sql(`UPDATE droits SET cree_le = ${Date.now()} WHERE user_id = 'dev:2'`);
     regler(`abonne_jusqua = ${now + 200 * J}, essai_fin = ${now - J}, fiches_restantes = 5, fiches_jusqua = ${now + 300 * J}`);
     sql("DELETE FROM fiches_debloquees");
-    ok(await imprimer(F) === "refuse" && await imprimer(FA, "aser") === "abonne", "abonné à l'année (payée après le 6 janvier) : fiche de leçon refusée, fiche ASER toujours imprimée");
+    ok(await imprimer(F) === "annee" && await imprimer(FA, "aser") === "abonne", "abonné à l'année (payée après le 6 janvier) : ses fiches de leçon et la fiche ASER s'impriment");
     r = await debloquer(F);
-    ok(r.s === 409 && r.j.unite === true && /fiche de leçon/.test(r.j.error) && col("fiches_restantes") === 5, "le carnet ne débloque plus les fiches de leçon (carnet intact : 5)");
+    ok(r.s === 200 && col("fiches_restantes") === 5, "abonné à l'année : fiche de leçon sans rien débloquer (carnet intact : 5)");
     r = await ia();
     ok(r.abonne === false && r.formuleLecons === true, "aide par l'IA : plus comprise dans l'année scolaire");
     r = await appel(E, "/api/ia/lecon", "POST", { niveau: "CM1", discipline: "lecture", lecon: "Le corps humain", semaine: 12 });
-    ok(r.s === 403 && /Fiches de leçon \+ IA/.test(r.j.error), "demande à l'IA refusée : message vers la formule « Fiches de leçon + IA »");
+    ok(r.s === 403 && /premiers abonnés/.test(r.j.error), "demande à l'IA refusée : réservée aux premiers abonnés");
     r = await appel(E, "/api/paiement/offres");
-    const ol = r.j.offres.find((o) => o.type === "lecons"), ou = r.j.offres.find((o) => o.type === "lecon_unite");
-    ok(ol && ol.prix_xof === 1000 && ol.duree_jours === 30 && ou && ou.prix_xof === 200 && ou.fiches === 1, "offres : Fiches de leçon + IA 1 000 F / 30 jours, 1 fiche de leçon 200 F");
-    ok(r.j.offres.some((o) => o.type === "annee_scolaire") && r.j.offres.some((o) => o.type === "carnet"), "l'année scolaire et le carnet restent proposés");
+    ok(!r.j.offres.some((o) => ["lecons", "lecon_unite", "carnet"].includes(o.type)), "offres : plus de fiches de leçon + IA (mois, unité) ni de carnet");
+    ok(r.j.offres.map((o) => o.type).join(",") === "annee_scolaire,fiches_pretes", "abonné : l'année scolaire et les fiches toutes prêtes au trimestre");
 
-    section("Fiche de leçon à l'unité");
-    regler(`lecons_credits = 2, lecons_credits_jusqua = ${now + 300 * J}`);
+    section("Fiche de leçon à l'unité (achetées avant le 1er janvier 2027)");
+    regler(`abonne_jusqua = NULL, lecons_credits = 2, lecons_credits_jusqua = ${now + 300 * J}`);
     r = await debloquer(F);
     ok(r.s === 200 && r.j.resultat === "debloquee" && col("lecons_credits") === 1 && col("fiches_restantes") === 5 && r.j.acces.lecons.credits === 1,
       "1 fiche de leçon à l'unité utilisée (2 → 1), carnet intact");
@@ -141,22 +140,17 @@ const { ok, section, fin } = suite("33-formule-lecons");
       return { c, r: await appel(A, `/api/paiement/commande/${c}`) };
     };
     sql("UPDATE users SET abonne_jusqua = NULL WHERE id = 'dev:1'");
-    let achat = await acheter("lecons_mois");
-    const fin1 = col("lecons_jusqua", "dev:1");
-    ok(achat.r.j.commande.statut === "payee" && Math.abs(fin1 - Date.now() - 30 * J) < 120_000 && achat.r.j.acces.lecons.jusqua === fin1 && !col("abonne_jusqua", "dev:1"),
-      "Fiches de leçon + IA payée : 30 jours, sans toucher à l'année scolaire");
-    const achat2 = await acheter("lecons_mois");
-    ok(col("lecons_jusqua", "dev:1") === fin1 + 30 * J, "deuxième mois : s'ajoute à la fin du premier");
-    ok(sql(`SELECT montant_xof m FROM commandes WHERE id = '${achat2.c}'`)[0].m === 1000, "montant payé : 1 000 F, décidé par le serveur");
-    achat = await acheter("lecon1");
-    ok(achat.r.j.commande.statut === "payee" && col("lecons_credits", "dev:1") === 1 && achat.r.j.acces.lecons.credits === 1 && col("fiches_restantes", "dev:1") === 0,
-      "1 fiche de leçon payée : ajoutée aux fiches de leçon, pas au carnet");
-    r = await appel(A, `/api/admin/commandes/${achat2.c}/rembourser`, "POST", { motif: "Erreur de formule" });
-    ok(r.s === 200 && col("lecons_jusqua", "dev:1") === fin1 && !col("abonne_jusqua", "dev:1"), "remboursement d'un mois : 30 jours retirés de la formule (pas de l'année scolaire)");
-    r = await appel(A, `/api/admin/commandes/${achat.c}/rembourser`, "POST", { motif: "Achat en double" });
-    ok(r.s === 200 && r.j.fichesRetirees === 1 && col("lecons_credits", "dev:1") === 0, "remboursement de la fiche à l'unité : retirée");
+    ok((await appel(A, "/api/paiement/commande", "POST", { offre: "lecons_mois" })).s === 400 && (await appel(A, "/api/paiement/commande", "POST", { offre: "lecon1" })).s === 400,
+      "Fiches de leçon + IA (mois, unité) : plus vendues");
+    sql(`UPDATE users SET abonne_jusqua = ${Date.UTC(2027, 8, 1)}, pretes_jusqua = NULL WHERE id = 'dev:1'`);
+    const achat = await acheter("pretes_trimestre");
+    ok(achat.r.j.commande.statut === "payee" && col("pretes_jusqua", "dev:1") === Date.UTC(2027, 2, 1) && achat.r.j.acces.pretesJusqua === Date.UTC(2027, 2, 1) && col("abonne_jusqua", "dev:1") === Date.UTC(2027, 8, 1),
+      "Fiches toutes prêtes payées : jusqu'au 28 février 2027, sans toucher à l'année scolaire");
+    r = await appel(A, `/api/admin/commandes/${achat.c}/rembourser`, "POST", { motif: "Erreur de formule" });
+    ok(r.s === 200 && col("pretes_jusqua", "dev:1") <= Date.now() + 120_000 && col("abonne_jusqua", "dev:1") === Date.UTC(2027, 8, 1), "remboursement : la durée est retirée des fiches toutes prêtes (pas de l'année scolaire)");
+    const fin1 = Date.now() + 10 * J; sql(`UPDATE users SET lecons_jusqua = ${fin1} WHERE id = 'dev:1'`);
     r = await appel(A, "/api/admin/offres");
-    ok(r.j.offres.some((o) => o.id === "lecons_mois" && o.type === "lecons") && r.j.offres.some((o) => o.id === "lecon1" && o.type === "lecon_unite"), "admin : les deux offres sont modifiables dans Offres");
+    ok(r.j.offres.some((o) => o.id === "lecons_mois" && o.type === "lecons") && r.j.offres.some((o) => o.id === "lecon1" && o.type === "lecon_unite"), "admin : les deux anciennes offres restent modifiables dans Offres");
     r = await appel(A, "/api/admin/offres/lecon1", "POST", { nom: "1 fiche de leçon", prix_xof: 250, ordre: 4, active: true, mise_en_avant: false, fiches: 2 });
     ok(r.s === 200 && sql("SELECT prix_xof p, fiches f FROM offres WHERE id = 'lecon1'")[0].p === 250 && sql("SELECT fiches f FROM offres WHERE id = 'lecon1'")[0].f === 2, "admin : prix et nombre de fiches modifiables");
     sql("UPDATE offres SET prix_xof = 200, fiches = 1 WHERE id = 'lecon1'");
@@ -168,11 +162,12 @@ const { ok, section, fin } = suite("33-formule-lecons");
     const q = await page(nav, "telephone", E);
     await q.goto(`${B}/app/`); await q.waitForSelector(`a[href="#/classe/${id}"]`); await sleep(500);
     await q.goto(`${B}/app/#/classe/${id}/lecon/${lid}/fiche`); await q.waitForSelector("#fiche"); await sleep(400);
-    ok(await q.$(".filigrane") && /leur propre formule/.test(await q.textContent("body")), "abonné à l'année : fiche de leçon en aperçu, message « leur propre formule »");
-    await q.click('a[href="#/abonnement/lecons"]'); await q.waitForSelector(".offre[data-o=lecons_mois]");
-    await q.waitForFunction(() => document.querySelector(".offre[data-o=lecons_mois]")?.getAttribute("aria-pressed") === "true");
-    ok(/sauf les fiches de leçon/.test(await q.textContent("#offres")), "page Abonnement : formule « Fiches de leçon + IA » choisie d'avance ; l'année indique « sauf les fiches de leçon »");
-    regler(`lecons_credits = 3, lecons_credits_jusqua = ${now + 300 * J}`);
+    ok(!(await q.$(".filigrane")) && await q.isVisible("#print"), "abonné à l'année : sa fiche de leçon s'imprime");
+    await q.goto(`${B}/app/#/abonnement/pretes`); await q.waitForSelector(".offre[data-o=pretes_trimestre]");
+    await q.waitForFunction(() => document.querySelector(".offre[data-o=pretes_trimestre]")?.getAttribute("aria-pressed") === "true");
+    ok(/28 février 2027/.test(await q.textContent("#offres")) && !/Carnet|Fiches de leçon/.test(await q.textContent("#offres")),
+      "page Abonnement : fiches toutes prêtes choisies d'avance, jusqu'au 28 février 2027 ; plus de carnet ni de fiches de leçon");
+    regler(`abonne_jusqua = NULL, lecons_credits = 3, lecons_credits_jusqua = ${now + 300 * J}`);
     await q.goto(`${B}/app/`); await q.waitForSelector(`a[href="#/classe/${id}"]`); await sleep(600);
     await q.goto(`${B}/app/#/classe/${id}/lecon/${lid}/fiche`); await q.waitForSelector("#fiche"); await sleep(400);
     ok(/1 fiche de leçon à l’unité, il en reste 3/.test(await q.textContent("#print")), "avec des fiches à l'unité : le bouton annonce « 1 fiche de leçon à l’unité, il en reste 3 »");

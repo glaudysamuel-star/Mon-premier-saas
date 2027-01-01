@@ -7,7 +7,7 @@ import { signatureValide } from "./saspay.js";
 import { routesAdmin } from "./admin.js";
 import { messageAuto, configWhatsapp, envoyerModele, versInternational, relancesEssai } from "./whatsapp.js";
 import { lireConfig as configParrainage, enregistrerFilleul, parrainDuCode, vueParrainage, opsSuppression as suppressionParrainage, MOTIF_CODE } from "./parrainage.js";
-import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, UNITES_LECON, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
+import { ESSAI_JOURS, TYPES_FICHE, MOTIF_FICHE, OFFRES_ENSEIGNANT, finTrimestre, UNITES_LECON, fichesValables, fichesDebloquees, debloquerFiche, finAnneeScolaire } from "./carnet.js";
 import { A_VIE, aVie, basculeLecons, vueLecons, droitLecon, droitLeconFiche, droitIA, estFicheEssai, prendreEssaiLecon } from "./lecons.js";
 import { routesSecteur, vueMonSecteur, conseillerReconnu } from "./secteurs.js";
 import { routesIepp, droitConseiller, droitInspection, opsSuppressionIepp, ieppDuCompte } from "./iepp.js";
@@ -168,7 +168,7 @@ async function ensureSchema(db) {
       essai_fin: "INTEGER", abonne_jusqua: "INTEGER", suspendu: "INTEGER NOT NULL DEFAULT 0", source: "TEXT", code_parrain: "TEXT", drena: "TEXT", iepp: "TEXT", secteur: "TEXT",
       fiches_restantes: "INTEGER NOT NULL DEFAULT 0", fiches_jusqua: "INTEGER", profil: "TEXT NOT NULL DEFAULT 'enseignant'",
       avis_reporte_le: "INTEGER", avis_jamais: "INTEGER NOT NULL DEFAULT 0", nom_fiches: "TEXT", classes_max: "INTEGER" , conseiller_jusqua: "INTEGER", tient_classe: "INTEGER", type_ecole: "TEXT",
-      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER", pays: "TEXT", acces_vie: "INTEGER NOT NULL DEFAULT 0", parent_jusqua: "INTEGER" },
+      lecons_jusqua: "INTEGER", lecons_credits: "INTEGER NOT NULL DEFAULT 0", lecons_credits_jusqua: "INTEGER", wa_optin: "INTEGER", pays: "TEXT", acces_vie: "INTEGER NOT NULL DEFAULT 0", parent_jusqua: "INTEGER", pretes_jusqua: "INTEGER" },
     commandes: { motif_echec: "TEXT", checkout_url: "TEXT", dernier_etat: "TEXT", montant_paye: "TEXT", devise_payee: "TEXT", net: "TEXT", type: "TEXT", fiches: "INTEGER",
       ecole_id: "TEXT", beneficiaires: "TEXT", classes: "INTEGER", iepp_id: "TEXT" },
     offres: { type: "TEXT NOT NULL DEFAULT 'duree'", fiches: "INTEGER NOT NULL DEFAULT 0" },
@@ -206,6 +206,13 @@ async function ensureSchema(db) {
   // L'ancienne formule à l'année (parent_an) est désactivée une seule fois ; l'admin peut la réactiver dans Offres.
   await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
     ('parent_mois', 'Suivi parent – 1 mois', 200, 30, 1, 1, 10, 'parent', 0)`).run();
+  // Fiches toutes prêtes au trimestre (choix du propriétaire, 01/01/2027) : 2 500 F, réservée aux abonnés à l'année ;
+  // le carnet de 10 fiches et les fiches de leçon + IA (au mois, à l'unité) ne sont plus vendus (désactivés une seule fois)
+  await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
+    ('pretes_trimestre', 'Fiches toutes prêtes – trimestre', 2500, 90, 1, 0, 2, 'fiches_pretes', 0)`).run();
+  if (!(await db.prepare(`SELECT 1 FROM reglages WHERE cle = 'migration.sans_carnet'`).first()))
+    await db.batch([db.prepare(`UPDATE offres SET active = 0, mise_en_avant = 0 WHERE id IN ('carnet10', 'lecons_mois', 'lecon1')`),
+      db.prepare(`INSERT OR IGNORE INTO reglages (cle, valeur, maj_le) VALUES ('migration.sans_carnet', '1', ?)`).bind(Date.now())]);
   if (!(await db.prepare(`SELECT 1 FROM reglages WHERE cle = 'migration.parent_mois'`).first()))
     await db.batch([db.prepare(`UPDATE offres SET active = 0, mise_en_avant = 0 WHERE id = 'parent_an'`),
       db.prepare(`INSERT OR IGNORE INTO reglages (cle, valeur, maj_le) VALUES ('migration.parent_mois', '1', ?)`).bind(Date.now())]);
@@ -325,7 +332,7 @@ function vueAcces(u, now = Date.now()) {
   const abonne = !!abonneJusqua && now < abonneJusqua, essai = !abonne && !!essaiFin && now < essaiFin;
   const statut = suspendu ? "suspendu" : abonne ? "abonne" : essai ? "essai" : essaiFin ? "expire" : "nouveau";
   return { statut, essaiFin, abonneJusqua, peutImprimer: !suspendu && (abonne || essai), maintenant: now,
-    fiches: suspendu ? 0 : fichesValables(u, now), fichesJusqua: u.fiches_jusqua || null, ...(vie ? { aVie: true } : {}) };
+    fiches: suspendu ? 0 : fichesValables(u, now), fichesJusqua: u.fiches_jusqua || null, pretesJusqua: u.pretes_jusqua || null, ...(vie ? { aVie: true } : {}) };
 }
 // Avec la liste des fiches débloquées (réimpression sans connexion pendant 7 jours)
 async function accesComplet(env, u, now = Date.now()) {
@@ -833,7 +840,7 @@ async function handleApi(req, env, ctx) {
     const etat = await etatIA(env, user);
     if (!etat.actif) return json({ error: "L'aide par l'IA n'est pas disponible pour le moment. Remplissez la fiche vous-même ou réessayez plus tard.", ...etat }, 503);
     if (!etat.abonne && etat.essai && etat.essaiRestantes <= 0) return json({ error: `Vous avez utilisé vos ${IA_ESSAI} essais gratuits de l'aide par l'IA. Abonnez-vous pour continuer.`, ...etat }, 403);
-    if (!etat.abonne && !etat.essai) return json({ error: etat.formuleLecons ? "L'aide par l'IA fait partie de la formule « Fiches de leçon + IA »." : "L'aide par l'IA est réservée aux abonnés (année scolaire).", ...etat }, 403);
+    if (!etat.abonne && !etat.essai) return json({ error: etat.formuleLecons ? "L'aide par l'IA est réservée aux premiers abonnés (abonnement à l'année pris avant le 7 janvier 2027)." : "L'aide par l'IA est réservée aux abonnés (année scolaire).", ...etat }, 403);
     if (etat.restantes <= 0) return json({ error: `Vous avez utilisé vos ${IA_PAR_JOUR} propositions d'aujourd'hui. Revenez demain.`, ...etat }, 429);
     if (!(await limite(env, "ia:" + user.id, 10, 3600_000))) return tropDeTentatives();
     const { erreur, demande } = lireDemande(await req.json().catch(() => ({})));
@@ -932,14 +939,16 @@ async function handleApi(req, env, ctx) {
   // ---------- Paiement ----------
   // Offres et disponibilité du paiement. En mode test, seuls les administrateurs peuvent payer (aucun enseignant ne paie « pour de faux »).
   if (path === "/api/paiement/offres" && method === "GET") {
-    const now = Date.now(), types = (user.profil === "parent") ? ["parent"] : await offresEnseignant(env, now);
+    const now = Date.now(), types = (user.profil === "parent") ? ["parent"] : await offresEnseignant(env, user, now);
     const { results } = await env.DB.prepare(`SELECT id, nom, prix_xof, duree_jours, mise_en_avant, type, fiches FROM offres WHERE active = 1 AND type IN (${types.map(() => "?").join(", ")}) ORDER BY ordre`).bind(...types).all();
     const cfg = await configPaiement(env);
     const ouvert = cfg.pret && (cfg.mode === "live" || estAdmin(user));
     // Date de fin si l'enseignant achète l'année scolaire maintenant (à partir de sa fin actuelle s'il est abonné)
     const finAnnee = finAnneeScolaire(Math.max(now, user.abonne_jusqua || 0));
     // Promotion en cours : prix réduit et prix normal (barré dans l'application)
-    const offres = results.map((o) => { const p = prixEffectif(o, now); return p.prixNormal ? { ...o, prix_xof: p.prix, prix_normal: p.prixNormal, promo: { libelle: PROMO.libelle, finTexte: PROMO.finTexte } } : o; });
+    const offres = results.map((o) => { const p = prixEffectif(o, now); return p.prixNormal ? { ...o, prix_xof: p.prix, prix_normal: p.prixNormal, promo: { libelle: PROMO.libelle, finTexte: PROMO.finTexte } } : o; })
+      // Fiches toutes prêtes : date de fin si l'enseignant achète maintenant (trimestre en cours, ou suivant s'il est déjà payé)
+      .map((o) => (o.type === "fiches_pretes" ? { ...o, fin: finTrimestre(Math.max(now, user.pretes_jusqua || 0)) } : o));
     // Avant le 7 janvier 2027 : l'application annonce la formule à part et l'avantage des premiers abonnés
     return json({ offres, ouvert, modeTest: cfg.mode === "sandbox", finAnnee, basculeLecons: await basculeLecons(env) });
   }
@@ -951,7 +960,9 @@ async function handleApi(req, env, ctx) {
     const b = await req.json().catch(() => ({}));
     const offre = typeof b.offre === "string" && /^[a-z0-9_-]{1,30}$/.test(b.offre)
       ? await env.DB.prepare(`SELECT * FROM offres WHERE id = ? AND active = 1`).bind(b.offre).first() : null;
-    if (!offre || !(user.profil === "parent" ? ["parent"] : await offresEnseignant(env)).includes(offre.type || "duree")) return json({ error: "Cette formule n'existe pas." }, 400);
+    if (offre && offre.type === "fiches_pretes" && user.profil !== "parent" && !(await offresEnseignant(env, user)).includes("fiches_pretes"))
+      return json({ error: (aVie(user) || (user.abonne_jusqua || 0) > Date.now()) ? "Cette formule n'est pas proposée pour le moment. Écrivez-nous sur WhatsApp." : "Les fiches toutes prêtes s'ajoutent à l'abonnement à l'année. Prenez d'abord l'année scolaire." }, 400);
+    if (!offre || !(user.profil === "parent" ? ["parent"] : await offresEnseignant(env, user)).includes(offre.type || "duree")) return json({ error: "Cette formule n'existe pas." }, 400);
     const cfg = await configPaiement(env);
     if (!cfg.pret || (cfg.mode === "sandbox" && !estAdmin(user))) return json({ error: MSG_PAIEMENT_INDISPO, indisponible: true }, 503);
     try {
@@ -1375,9 +1386,11 @@ async function handleApi(req, env, ctx) {
 }
 
 // Erreur enregistrée pour l'onglet Journaux de l'admin : lieu et message courts, sans en-têtes ni corps de requête
-// Offres que l'enseignant peut acheter : la formule « Fiches de leçon + IA » et la fiche de leçon à l'unité à partir du 7 janvier 2027
-async function offresEnseignant(env, now = Date.now()) {
-  return now >= (await basculeLecons(env)) ? OFFRES_ENSEIGNANT : OFFRES_ENSEIGNANT.filter((t) => t !== "lecons" && t !== "lecon_unite");
+// Offres que l'enseignant peut acheter (src/carnet.js) ; les fiches toutes prêtes au trimestre : abonnés à l'année seulement,
+// et seulement si la fin du trimestre en cours est connue (FINS_TRIMESTRE)
+async function offresEnseignant(env, user, now = Date.now()) {
+  const pretes = !!user && !user.suspendu && (aVie(user) || (user.abonne_jusqua || 0) > now) && !!finTrimestre(Math.max(now, user.pretes_jusqua || 0));
+  return OFFRES_ENSEIGNANT.filter((t) => t !== "fiches_pretes" || pretes);
 }
 // Jour du quota de l'aide par l'IA (heure d'Abidjan = UTC)
 const jourIA = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);

@@ -109,9 +109,9 @@ const bqFiltre = (niv, l) => { const m = bqModele(niv); return m ? l.filter((x) 
 const bqSous = (niv) => ({ pnapas: " · fiches pratiques PNAPAS", apc: " · fiches de leçon APC" })[bqModele(niv)] || "";
 
 function bqRefus(id) {
-  return `<div class="card"><h2>${ic("bulb")} Fiches toutes prêtes</h2><p style="margin-top:6px">Les fiches toutes prêtes font partie de la formule « Fiches de leçon + IA ».
+  return `<div class="card"><h2>${ic("bulb")} Fiches toutes prêtes</h2><p style="margin-top:6px">Les fiches toutes prêtes s’ajoutent à l’abonnement à l’année, avec la formule « Fiches toutes prêtes » jusqu’à la fin du trimestre.
     Vous les ajoutez à votre classe ou vous imprimez tout le mois, avec votre en-tête.</p>
-    <a class="btn btn-accent" href="#/abonnement/lecons" style="margin-top:12px">Voir la formule</a></div>`;
+    <a class="btn btn-accent" href="#/abonnement/pretes" style="margin-top:12px">Voir la formule</a></div>`;
 }
 
 async function renderBanque(id, mois) {
@@ -134,8 +134,8 @@ async function renderBanque(id, mois) {
     setView(head + `<div class="card bq-essai"><h2>${ic("bulb")} Pendant votre essai</h2><p style="margin-top:6px">Choisissez <b>une fiche toute prête par matière</b> et ajoutez-la à vos fiches : elle se met au nom de votre école et vous l’imprimez.</p>
       <div class="bq-discs" style="margin-top:12px">${BQ_MOIS_APP.map(([k, l, a, b]) => { const n = r.fiches.filter((x) => x.semaine >= a && x.semaine <= b).length;
         return n ? `<a class="btn btn-accent btn-sm bq-essai-mois" href="#/classe/${id}/banque/${k}">${l}</a>` : ""; }).join("") || `<span class="muted">Les fiches arrivent bientôt.</span>`}</div>
-      <p class="small" style="margin-top:14px">Pour imprimer tout le mois d’un coup : formule « Fiches de leçon + IA ».</p>
-      <a class="btn btn-ghost btn-sm" href="#/abonnement/lecons" style="margin-top:8px">Voir la formule</a></div>`);
+      <p class="small" style="margin-top:14px">Pour imprimer tout le mois d’un coup : abonnement à l’année, avec la formule « Fiches toutes prêtes » au trimestre.</p>
+      <a class="btn btn-ghost btn-sm" href="#/abonnement/pretes" style="margin-top:8px">Voir les formules</a></div>`);
     return;
   }
   // Écran principal (demande du propriétaire, 31/12/2026) : un bouton « Télécharger » par mois, rien d'autre à choisir

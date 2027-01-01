@@ -40,7 +40,7 @@ JSONLD = {
         "url": SITE_URL + "/",
         "offers": [
             {"@type": "Offer", "name": "Année scolaire", "price": "2500", "priceCurrency": "XOF"},
-            {"@type": "Offer", "name": "Carnet de 10 fiches", "price": "500", "priceCurrency": "XOF"},
+            {"@type": "Offer", "name": "Fiches toutes prêtes (trimestre)", "price": "2500", "priceCurrency": "XOF"},
         ],
         "publisher": {"@type": "Organization", "name": "Fichéo", "url": SITE_URL + "/"},
     },

@@ -1039,3 +1039,11 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 - Cloudflare a bloqué les lectures D1 (limite du plan gratuit dépassée). Cause probable dans le code : la table `droits` n'avait aucun index sur `user_id`. Elle est lue à chaque ouverture de l'application (droits, premiers abonnés) et, toutes les 10 minutes, pour chaque compte par les relances WhatsApp ; chaque lecture parcourait toute la table.
 - Corrigé : index `droits_user (user_id, fin)`, et relances une fois par heure au lieu de toutes les 10 minutes (à chaque passage en local, pour les tests).
+
+## 01/01/2027 — Carnet et fiches de leçon + IA retirés ; fiches toutes prêtes au trimestre
+
+- Choix du propriétaire : le carnet de 10 fiches (500 F), « Fiches de leçon + IA – 1 mois » (1 000 F) et « 1 fiche de leçon » (200 F) ne sont plus vendus. Les offres sont désactivées une seule fois (`migration.sans_carnet`) et leurs types sont retirés de `OFFRES_ENSEIGNANT` : même réactivées dans l'admin, elles ne s'achètent plus. Ce qui a été acheté reste valable (fiches du carnet, fiches à l'unité, `lecons_jusqua`).
+- L'année scolaire comprend l'impression des fiches de leçon écrites par l'enseignant, aussi après le 7 janvier (droit « annee » dans `droitLecon`, sans l'aide par l'IA : `droitIA` l'exclut). Sans cela, un abonné d'après le 7 janvier n'aurait rien pu acheter pour les imprimer.
+- Nouvelle formule « Fiches toutes prêtes – trimestre » (type `fiches_pretes`, 2 500 F) : toute la banque (`users.pretes_jusqua`) jusqu'à la fin du trimestre scolaire en cours. Seulement pour les abonnés à l'année, vérifié par le serveur à la commande. Fins de trimestre données par le propriétaire dans `FINS_TRIMESTRE` (`src/carnet.js`) : 28/02/2027 pour le 2e trimestre ; la fin du 3e est attendue. Sans trimestre connu, l'offre n'est pas proposée. Un trimestre déjà payé : l'achat suivant va jusqu'à la fin du trimestre d'après.
+- Premiers abonnés (année payée avant le 7 janvier 2027) : inchangé, fiches toutes prêtes, fiches de leçon et aide par l'IA jusqu'à la fin de leur année.
+- Garde « au moins une offre active » : l'offre parent ne compte plus comme offre enseignant.

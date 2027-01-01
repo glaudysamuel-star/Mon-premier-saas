@@ -543,7 +543,7 @@ function renderLecon(id, lid) {
   };
 }
 
-// ---------- Aide par l'IA (abonnés ; à partir du 7 janvier 2027, formule « Fiches de leçon + IA » et premiers abonnés) : propose habiletés, situation et déroulement d'après l'en-tête ----------
+// ---------- Aide par l'IA (abonnés ; à partir du 7 janvier 2027, premiers abonnés et formule « Fiches de leçon + IA » déjà achetée ; plus vendue depuis le 01/01/2027) : propose habiletés, situation et déroulement d'après l'en-tête ----------
 // Le serveur décide de tout (en service, abonné, 5 par jour) ; sans réseau ou hors service, la carte reste cachée.
 async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
   const cp = modele === "pnapas" && lcCp(niv);
@@ -555,7 +555,7 @@ async function lcIA(id, lid, niv, modele, fiche, save, redessiner) {
   const essai = !etat.abonne && etat.essai;
   if (!etat.abonne && !(essai && etat.essaiRestantes > 0)) {
     if (essai) { zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : vous avez utilisé vos ${etat.essaiTotal} essais gratuits. Abonnez-vous pour continuer à remplir vos fiches avec l’IA. <a href="#/abonnement${etat.formuleLecons ? "/lecons" : ""}">Voir les formules</a></p>`; return; }
-    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : Fichéo peut proposer les habiletés, la situation et le déroulement de cette fiche. ${etat.formuleLecons ? `Compris dans la formule « Fiches de leçon + IA ». <a href="#/abonnement/lecons">Voir la formule</a>` : `Réservé aux abonnés. <a href="#/abonnement">Voir les formules</a>`}</p>`;
+    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : Fichéo peut proposer les habiletés, la situation et le déroulement de cette fiche. ${etat.formuleLecons ? `Réservé aux premiers abonnés (abonnement à l’année pris avant le 7 janvier 2027).` : `Réservé aux abonnés. <a href="#/abonnement">Voir les formules</a>`}</p>`;
     return;
   }
   const dessiner = (reste, msg = "", ok = false) => {

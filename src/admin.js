@@ -217,7 +217,7 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
       // Les achats sans jours d'abonnement (carnet, fiches de leçon, suivi parent, espaces conseiller, directeur, IEPP) sont écartés.
       db.prepare(`SELECT o, COUNT(*) AS n FROM (SELECT (SELECT d.origine FROM droits d LEFT JOIN commandes c ON c.id = d.commande_id
             WHERE d.user_id = u.id AND d.fin > ?1 AND d.origine IN ('paiement', 'ecole', 'manuel', 'parrainage')
-              AND (d.origine <> 'paiement' OR COALESCE(c.type, '') NOT IN ('carnet', 'lecon_unite', 'lecons', 'parent', 'espace_conseiller', 'iepp', 'ecole', 'espace_directeur'))
+              AND (d.origine <> 'paiement' OR COALESCE(c.type, '') NOT IN ('carnet', 'lecon_unite', 'lecons', 'fiches_pretes', 'parent', 'espace_conseiller', 'iepp', 'ecole', 'espace_directeur'))
             ORDER BY d.fin DESC LIMIT 1) AS o
           FROM users u WHERE u.suspendu = 0 AND COALESCE(u.abonne_jusqua, 0) > ?1) GROUP BY o`).bind(now).all(),
       // Utilisation : parmi les inscrits, combien ont commencé à se servir de Fichéo (classe, élèves, impression), sont revenus, finissent leur essai bientôt
@@ -506,6 +506,12 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
         db.prepare(`UPDATE droits SET fin = debut, motif = ? WHERE id = ?`).bind(("Remboursé : " + motif).slice(0, 200), d.id),
         db.prepare(`UPDATE users SET lecons_jusqua = CASE WHEN lecons_jusqua IS NULL THEN NULL ELSE lecons_jusqua - ?1 END WHERE id = ?2`).bind(d.fin - d.debut, c.user_id),
       ]);
+    } else if (c.type === "fiches_pretes" && d) {
+      // Fiches toutes prêtes au trimestre : la durée achetée est ôtée de la fin de cette formule (pas de l'année scolaire)
+      if (d.fin > d.debut) await db.batch([
+        db.prepare(`UPDATE droits SET fin = debut, motif = ? WHERE id = ?`).bind(("Remboursé : " + motif).slice(0, 200), d.id),
+        db.prepare(`UPDATE users SET pretes_jusqua = CASE WHEN pretes_jusqua IS NULL THEN NULL ELSE pretes_jusqua - ?1 END WHERE id = ?2`).bind(d.fin - d.debut, c.user_id),
+      ]);
     } else if ((c.type === "ecole" || c.type === "espace_directeur") && d) {
       // Formule école / espace directeur : l'espace perd la durée achetée, chaque enseignant couvert aussi
       const raison = ("Remboursé : " + motif).slice(0, 200);
@@ -561,8 +567,8 @@ export async function routesAdmin({ req, env, user, path, method, url, json, jou
     if (Object.keys(erreurs).length) return json({ error: "Vérifiez les champs en rouge.", erreurs }, 400);
     if (!v.active) {
       // Il faut toujours au moins une offre pour les enseignants (les offres des directeurs et celles des fiches de leçon peuvent toutes être coupées)
-      const autres = ["ecole", "espace_directeur", "espace_conseiller", "iepp", "lecons", "lecon_unite"].includes(type) ? { n: 1 }
-        : await db.prepare(`SELECT COUNT(*) AS n FROM offres WHERE active = 1 AND id != ? AND type NOT IN ('ecole', 'espace_directeur', 'espace_conseiller', 'iepp', 'lecons', 'lecon_unite')`).bind(o.id).first();
+      const autres = ["ecole", "espace_directeur", "espace_conseiller", "iepp", "lecons", "lecon_unite", "fiches_pretes", "parent"].includes(type) ? { n: 1 }
+        : await db.prepare(`SELECT COUNT(*) AS n FROM offres WHERE active = 1 AND id != ? AND type NOT IN ('ecole', 'espace_directeur', 'espace_conseiller', 'iepp', 'lecons', 'lecon_unite', 'fiches_pretes', 'parent')`).bind(o.id).first();
       if (!autres.n) return json({ error: "Gardez au moins une offre active.", erreurs: { active: "Au moins une offre doit rester active." } }, 400);
     }
     await db.prepare(`UPDATE offres SET nom = ?, prix_xof = ?, duree_jours = ?, fiches = ?, ordre = ?, active = ?, mise_en_avant = ? WHERE id = ?`)

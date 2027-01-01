@@ -1,5 +1,5 @@
 // Banque de fiches toutes prêtes (CM1, décembre à février) : réglage des séances, production par l'IA (imitation locale,
-// aucun coût), relecture et publication dans l'admin ; droit décidé par le serveur (formule « Fiches de leçon + IA ») ;
+// aucun coût), relecture et publication dans l'admin ; droit décidé par le serveur (formule « Fiches toutes prêtes » au trimestre, premiers abonnés) ;
 // écran du maître : ajout d'une fiche à sa classe (situation à son école) et impression d'un mois entier.
 // Comptes dev:1 (super-admin) et dev:2. Ne dépend d'aucun autre test.
 const { chromium } = require("playwright");
@@ -49,11 +49,11 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
 
     section("Droit décidé par le serveur");
     r = await appel(S, "/api/banque/contenu?niveau=CM1&de=11&a=13");
-    ok(r.s === 403 && /Fiches de leçon \+ IA/.test(r.j.error), "sans la formule : contenu refusé");
-    sql(`UPDATE users SET lecons_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:2'`);
+    ok(r.s === 403 && /Fiches toutes prêtes/.test(r.j.error), "sans la formule : contenu refusé");
+    sql(`UPDATE users SET pretes_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:2'`);
     ok((await appel(S, "/api/banque/contenu?niveau=CM1&de=1&a=20")).s === 400, "plus d'un mois à la fois : refusé");
     r = await appel(S, "/api/banque/contenu?niveau=CM1&de=14&a=17");
-    ok(r.s === 200 && r.j.fiches.length === 1 && /exposition/.test(r.j.fiches[0].fiche.situation), "formule « Fiches de leçon + IA » : contenu du mois de janvier");
+    ok(r.s === 200 && r.j.fiches.length === 1 && /exposition/.test(r.j.fiches[0].fiche.situation), "formule « Fiches toutes prêtes » : contenu du mois de janvier");
     const avant = sql("SELECT COUNT(*) AS n FROM ia_generations WHERE user_id = 'dev:2'")[0].n;
     ok(avant === 0, "la banque ne compte pas dans les propositions de l'IA du maître");
 
@@ -82,14 +82,14 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     ok(/ACTIVITÉS - MAÎTRE/.test(txA) && /I- PRÉSENTATION/.test(txA) && /TABLEAU DES HABILETÉS ET CONTENUS/.test(txA) && /N° fiche/.test(txA) && /Séance 1\/2\s*Les parties du corps humain/.test(txA), "fiche APC : modèle « Fiche APC recadrée » (étapes I-, II-, III-, séance 1/2 et son nom)");
     await p.goto(`${B}/app/#/classe/${id}/banque/12`); await p.waitForSelector(".card.empty");
     ok(/Pas encore de fiches/.test(await p.textContent("main")), "décembre sans fiche publiée : message clair");
-    sql(`UPDATE users SET lecons_jusqua = NULL WHERE id = 'dev:2'`);
+    sql(`UPDATE users SET lecons_jusqua = NULL, pretes_jusqua = NULL WHERE id = 'dev:2'`);
     const p2 = await page(nav, "telephone", S);
     await p2.goto(`${B}/app/`); await p2.waitForSelector(`a[href="#/classe/${id}"]`);
-    await p2.goto(`${B}/app/#/classe/${id}/banque`); await p2.waitForSelector("a[href='#/abonnement/lecons']");
-    ok(true, "sans la formule : la banque propose la formule « Fiches de leçon + IA »");
+    await p2.goto(`${B}/app/#/classe/${id}/banque`); await p2.waitForSelector("a[href='#/abonnement/pretes']");
+    ok(true, "sans la formule : la banque propose la formule « Fiches toutes prêtes »");
 
     section("CE2 : fiches pratiques PNAPAS en français et en maths, fiches APC pour le reste");
-    sql(`UPDATE users SET lecons_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:2'`);
+    sql(`UPDATE users SET pretes_jusqua = ${Date.now() + 30 * J} WHERE id = 'dev:2'`);
     r = await appel(A, "/api/admin/banque?niveau=CE2");
     ok(r.s === 200 && r.j.seances.lecture === 4 && r.j.seances.ecriture === 2 && r.j.durees.eps.join() === "40 min", "CE2 : emploi du temps du CE2 (lecture 4 séances, écriture 2, EPS 40 min)");
     // Plan des fiches pratiques du CE2 (modèle du propriétaire, 31/12/2026) : séquences, séances n/N, dictée préparée, acquisition et renforcement
@@ -203,7 +203,7 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     section("Essai gratuit : une fiche toute prête par matière (choix du propriétaire, 31/12/2026)");
     const t0 = Date.now();
     sql(`INSERT INTO banque_fiches (id,niveau,discipline,volet,semaine,seance,lecon,duree,fiche,statut,maj,cree_le) VALUES ('bqessaicp1b','CP1','lecture','',15,1,'Exemple fictif','25 min','${JSON.stringify({ habiletes: [], situation: "Exemple", deroulement: [{ phase: "Présentation", ens: "x", strat: "TC", elev: "y" }] })}','publiee',${t0},${t0})`);
-    sql(`UPDATE users SET lecons_jusqua = NULL, abonne_jusqua = NULL, essai_fin = ${t0 + 7 * J} WHERE id = 'dev:2'`);
+    sql(`UPDATE users SET lecons_jusqua = NULL, pretes_jusqua = NULL, abonne_jusqua = NULL, essai_fin = ${t0 + 7 * J} WHERE id = 'dev:2'`);
     sql("DELETE FROM banque_essai");
     r = await appel(S, "/api/banque?niveau=CP1");
     ok(r.j.droit === false && r.j.essai === true, "essai : pas de droit à toute la banque, mais l'essai");

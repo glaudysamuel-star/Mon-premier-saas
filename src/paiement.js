@@ -4,7 +4,7 @@
 import { BASES, appel, montantDecimal, moyenDepuisReseau, ErreurSasPay } from "./saspay.js";
 import { lireReglages, lireSecret } from "./secrets.js";
 import { recompenserParrain, libererRecompenses } from "./parrainage.js";
-import { finAnneeScolaire, ajouterFiches, UNITES_LECON } from "./carnet.js";
+import { finAnneeScolaire, ajouterFiches, UNITES_LECON, finTrimestre } from "./carnet.js";
 import { prixEffectif } from "./promo.js";
 import { messageAuto, libelleFormule } from "./whatsapp.js";
 
@@ -163,6 +163,16 @@ async function accorderAcces(env, cmd, cfg, txId) {
   } else if (cmd.type === "lecons") {
     // Fiches de leçon + IA : en jours (30), à partir de la fin actuelle si elle est à venir
     ({ debut, fin } = await prolongerJours(env, "users", "lecons_jusqua", cmd.user_id, cmd.duree_jours, now));
+  } else if (cmd.type === "fiches_pretes") {
+    // Fiches toutes prêtes : jusqu'à la fin du trimestre en cours, ou du suivant si le trimestre en cours est déjà payé
+    for (let i = 0; i < 5; i++) {
+      const u = await env.DB.prepare(`SELECT pretes_jusqua AS j FROM users WHERE id = ?`).bind(cmd.user_id).first();
+      if (!u) break;
+      const depart = Math.max(now, u.j || 0), f = finTrimestre(depart);
+      if (!f) break; // aucun trimestre connu : l'admin voit la commande payée sans jours et peut la rembourser
+      const r = await env.DB.prepare(`UPDATE users SET pretes_jusqua = ?1 WHERE id = ?2 AND COALESCE(pretes_jusqua, 0) = ?3`).bind(f, cmd.user_id, u.j || 0).run();
+      if (r.meta && r.meta.changes === 1) { debut = depart; fin = f; break; }
+    }
   } else if (cmd.type === "annee_scolaire") {
     ({ debut, fin } = await prolongerAnnee(env, "users", "abonne_jusqua", cmd.user_id, now));
   } else if (cmd.type === "ecole" || cmd.type === "espace_directeur") {

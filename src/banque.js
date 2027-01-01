@@ -1,6 +1,6 @@
 // Fichéo — banque de fiches toutes prêtes (demande du propriétaire, 31/12/2026).
 // Les fiches sont produites UNE fois par niveau par l'IA (depuis l'admin, une fiche par appel), relues et publiées par le
-// propriétaire, puis données aux maîtres qui ont droit à l'aide par l'IA (formule « Fiches de leçon + IA », premiers abonnés,
+// propriétaire, puis données aux maîtres qui ont droit à l'aide par l'IA (premiers abonnés, formule « Fiches de leçon + IA » déjà achetée,
 // ou abonnés à l'année jusqu'au 6 janvier 2027 : même droit que l'IA, décidé par le serveur, droitBanque).
 // Une fiche par séance : (niveau, discipline, partie, semaine, séance). Nombre et durée des séances de chaque semaine : emploi du
 // temps officiel du CM1 2026-2027 (DPFC, envoyé par le propriétaire le 31/12/2026), DEFAUT ci-dessous ; le propriétaire peut
@@ -90,7 +90,9 @@ async function droitBanque(ctx, user) {
 async function accesBanque(ctx, user) {
   if (!user || user.suspendu) return { droit: false, essai: false };
   const e = await ctx.etatIA(ctx.env, user);
-  return { droit: !!e.abonne, essai: !e.abonne && !!e.essai };
+  // Formule « Fiches toutes prêtes » au trimestre (src/paiement.js) : toute la banque jusqu'à la fin du trimestre payé
+  const pretes = (user.pretes_jusqua || 0) > Date.now();
+  return { droit: !!e.abonne || pretes, essai: !e.abonne && !pretes && !!e.essai };
 }
 async function essaiPris(env, userId) {
   const r = await env.DB.prepare(`SELECT discipline, banque_id FROM banque_essai WHERE user_id = ?`).bind(userId).all();
@@ -118,19 +120,19 @@ export async function routesBanque(ctx) {
   }
   if (path === "/api/banque/contenu" && method === "GET") {
     const acces = await accesBanque(ctx, user);
-    if (!acces.droit && !acces.essai) return json({ error: "Les fiches toutes prêtes font partie de la formule « Fiches de leçon + IA ».", droit: false }, 403);
+    if (!acces.droit && !acces.essai) return json({ error: "Les fiches toutes prêtes s'ajoutent à l'abonnement à l'année, avec la formule « Fiches toutes prêtes » au trimestre.", droit: false }, 403);
     const q = new URL(req.url).searchParams, niveau = q.get("niveau") || "", de = Number(q.get("de")), a = Number(q.get("a"));
     if (!BANQUE_NIVEAUX.includes(niveau) || !Number.isInteger(de) || !Number.isInteger(a) || de < 1 || a > 32 || a < de || a - de > 6)
       return json({ error: "Choisissez un mois de l'année scolaire." }, 400);
     const ids = (q.get("ids") || "").split(",").filter((x) => /^bq[a-z0-9]{6,40}$/.test(x)).slice(0, 200);
     // Essai : une seule fiche à la fois, la première prise dans une matière reste celle de l'essai (le serveur le décide)
     if (!acces.droit) {
-      if (ids.length !== 1) return json({ error: "Pendant l'essai, ajoutez une fiche toute prête par matière à vos fiches. Pour imprimer tout le mois : formule « Fiches de leçon + IA ».", droit: false, essai: true }, 403);
+      if (ids.length !== 1) return json({ error: "Pendant l'essai, ajoutez une fiche toute prête par matière à vos fiches. Pour toutes les fiches du trimestre : formule « Fiches toutes prêtes ».", droit: false, essai: true }, 403);
       const x = await env.DB.prepare(`SELECT * FROM banque_fiches WHERE id = ? AND niveau = ? AND statut = 'publiee'`).bind(ids[0], niveau).first();
       if (!x || horsPlan(x)) return json({ fiches: [] });
       await env.DB.prepare(`INSERT OR IGNORE INTO banque_essai (user_id, discipline, banque_id, cree_le) VALUES (?, ?, ?, ?)`).bind(user.id, x.discipline, x.id, Date.now()).run();
       const pris = (await env.DB.prepare(`SELECT banque_id FROM banque_essai WHERE user_id = ? AND discipline = ?`).bind(user.id, x.discipline).first())?.banque_id;
-      if (pris !== x.id) return json({ error: "Pendant l'essai, une fiche toute prête par matière : vous avez déjà pris celle de cette matière. Les autres font partie de la formule « Fiches de leçon + IA ».", droit: false, essai: true }, 403);
+      if (pris !== x.id) return json({ error: "Pendant l'essai, une fiche toute prête par matière : vous avez déjà pris celle de cette matière. Les autres s'ajoutent avec la formule « Fiches toutes prêtes » au trimestre.", droit: false, essai: true }, 403);
       const n = (await env.DB.prepare(`SELECT n FROM banque_seances WHERE niveau = ? AND discipline = ?`).bind(niveau, x.discipline).first())?.n;
       return json({ fiches: [{ ...ligneVue(x), total: n ?? nbDefaut(niveau, x.discipline), fiche: JSON.parse(x.fiche) }] });
     }

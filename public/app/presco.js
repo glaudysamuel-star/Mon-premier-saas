@@ -295,7 +295,7 @@ async function prIA(id, fid, d, fiche, save) {
   const essai = !etat.abonne && etat.essai;
   if (!etat.abonne && !(essai && etat.essaiRestantes > 0)) {
     if (essai) { zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : vous avez utilisé vos ${etat.essaiTotal} essais gratuits. Abonnez-vous pour continuer à remplir vos fiches avec l’IA. <a href="#/abonnement${etat.formuleLecons ? "/lecons" : ""}">Voir les formules</a></p>`; return; }
-    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : Fichéo peut écrire le déroulement de cette fiche d’après la leçon du programme. ${etat.formuleLecons ? `Compris dans la formule « Fiches de leçon + IA ». <a href="#/abonnement/lecons">Voir la formule</a>` : `Réservé aux abonnés. <a href="#/abonnement">Voir les formules</a>`}</p>`;
+    zone.innerHTML = `<p class="small"><b>${ic("bulb")} Aide par l’IA</b> : Fichéo peut écrire le déroulement de cette fiche d’après la leçon du programme. ${etat.formuleLecons ? `Réservé aux premiers abonnés (abonnement à l’année pris avant le 7 janvier 2027).` : `Réservé aux abonnés. <a href="#/abonnement">Voir les formules</a>`}</p>`;
     return;
   }
   const dessiner = (reste, msg = "", ok = false) => {
