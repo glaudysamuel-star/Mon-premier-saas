@@ -6,7 +6,8 @@
 import numpy as np, wave, os, re
 
 SR = 44100
-DUREE = float(os.environ.get("DUREE", "34"))
+DUREE = float(os.environ.get("DUREE", "44"))
+VOIX, DEBUT_VOIX = "voix-off.mp3", 0.4  # voix off reçue le 01/01/2027 (41,8 s), calée à 0,4 s ; scènes calées sur ses phrases
 rng = np.random.default_rng(11)
 BPM = 96; TEMPS = 60 / BPM; MESURE = 4 * TEMPS
 
@@ -107,5 +108,12 @@ def ecrire(nom, x):
 
 if __name__ == "__main__":
     ecrire("musique.wav", musique.copy()); ecrire("effets.wav", effets.copy())
-    ecrire("bande-son.wav", musique * 0.8 + effets)
+    if os.path.exists(VOIX):  # avec la voix : musique baissée pendant qu'elle parle
+        import subprocess
+        brut = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", VOIX, "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"], capture_output=True, check=True).stdout
+        v = np.frombuffer(brut, np.int16).astype(float) / 32768; v /= np.abs(v).max()
+        voix = vide(); poser(voix, v, DEBUT_VOIX)
+        niveau = passe_bas(np.abs(voix), int(0.3 * SR)); baisse = 1 - 0.6 * np.clip(niveau / (niveau.max() * 0.25), 0, 1)
+        ecrire("bande-son.wav", musique * 0.75 * baisse + effets * 0.55 + voix * 1.6)
+    else: ecrire("bande-son.wav", musique * 0.8 + effets)
     print("ok", DUREE, "s")

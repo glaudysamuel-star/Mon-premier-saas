@@ -2,7 +2,7 @@
 const { chromium } = require("playwright");
 const { spawn } = require("child_process");
 const path = require("path");
-const DUREE = +(process.argv[2] || 34), FPS = 30, SORTIE = process.argv[3] || "image.mp4";
+const DUREE = +(process.argv[2] || 44), FPS = 30, SORTIE = process.argv[3] || "image.mp4";
 const apercu = process.argv[4]; // liste de secondes : seulement des captures
 (async () => {
   const b = await chromium.launch();
