@@ -3,7 +3,8 @@
 # Sans voix : temps estimés. Avec la voix : DEBUTS = début et fin de chaque paragraphe
 # (python3 ../aligner.py voix-off.mp3 VOIX.md, puis recaler sur les pauses), puis python3 gen.py.
 import json
-DEBUTS = []
+# Débuts et fins relevés sur la voix reçue le 01/01/2027 (aligner.py, puis recalés sur les pauses)
+DEBUTS = [(0.0, 5.01), (5.47, 10.02), (10.52, 11.57), (12.07, 15.61), (16.11, 22.19), (22.67, 31.16), (31.65, 35.28), (35.82, 42.3)]
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)

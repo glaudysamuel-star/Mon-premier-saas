@@ -1,6 +1,6 @@
 # Tutoriel « Imprimer une fiche préconçue pendant l'essai »
 
-- `ficheo-essai-imprimer.mp4` : 1080 × 1920, 48,5 s, musique et sous-titres, **sans voix pour l'instant** (texte dans `VOIX.md`).
+- `ficheo-essai-imprimer.mp4` : 1080 × 1920, 43,9 s, **avec voix off** (`voix-off.mp3`, reçue le 01/01/2027 ; texte dans `VOIX.md`), sous-titres et musique ; son mélangé par `mixer.py`.
 - Demande du propriétaire (01/01/2027), après l'ajout du bouton « Imprimer » sur chaque fiche toute prête. Déroulé : titre ; classe → fiches pratiques → carte « Fiches toutes prêtes » ; choisir le mois ; « Imprimer » sur la fiche voulue ; la fiche au nom de l'école → « Imprimer ou enregistrer en PDF » ; une fiche par matière (« déjà prise », les autres matières libres) ; « Ajouter à mes fiches » pour la changer ; slogan, essai gratuit « lien dans la bio », « Abonnez-vous ».
 - Dans la voix et les sous-titres, les fiches s'appellent « fiches préconçues » ; à l'écran, l'application dit « Fiches toutes prêtes » (la voix le cite tel quel).
 - Captures : `captures.js` (serveurs locaux, compte dev:8 en essai, classe fictive CP1 A, quatre fiches toutes prêtes fictives ajoutées puis retirées). Ni prix, ni adresse, ni numéro.
