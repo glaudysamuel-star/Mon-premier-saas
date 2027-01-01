@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Affiche « Fiches préconçues » (01/01/2027, demande du propriétaire : les fiches toutes prêtes s'appellent ici « fiches préconçues », accroche « Enseignant du primaire. Vous l'avez demandé, Fichéo l'a fait. »). Formats choisis par l'adresse :
+     ?f=post (1080 × 1350), ?f=story (1080 × 1920), ?f=a4 (1080 × 1527). Rendu : node rendu.js. Ni prix, ni adresse, ni numéro ; fiche d'exemple fictive.
+     À ne plus diffuser après le 31 mai 2027 (dates des trimestres). -->
+<style>
+@font-face { font-family: PJS; src: url(../video/pjs.ttf); font-weight: 200 800; }
+@font-face { font-family: SS3; src: url(../video/nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
+@font-face { font-family: DMM; src: url(../video/aFTR7PB1QTsUX8KYvumzIYQ.ttf); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: var(--h); overflow: hidden; }
+body { --h: 1350px; --e: 1; position: relative; color: #fff; font-family: SS3, sans-serif;
+  background: radial-gradient(ellipse 900px 800px at 50% 36%, #34519E 0%, #243B7A 45%, #15244F 100%); }
+body.story { --h: 1920px; --e: 2.2; } body.a4 { --h: 1527px; --e: 1.5; }
+.cadre { position: absolute; inset: 34px; border: 3px solid rgba(244,166,33,.55); border-radius: 36px; }
+.cadre::after { content: ""; position: absolute; inset: 12px; border: 1.5px solid rgba(143,168,240,.35); border-radius: 26px; }
+.page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: calc(80px * var(--e)) 86px calc(70px * var(--e)); }
+.logo { width: 250px; }
+.haut { display: flex; align-items: center; gap: 44px; margin-top: calc(26px * var(--e)); text-align: left; }
+.puce { display: inline-block; font-family: DMM; font-size: 24px; letter-spacing: 5px; text-transform: uppercase; color: #161B33; background: #F4A621; border-radius: 40px; padding: 10px 30px; }
+h1 { margin-top: 18px; font-family: PJS; font-weight: 800; font-size: 78px; line-height: 1.02; letter-spacing: -1px; }
+h1 b { display: block; color: #F4A621; }
+.pile { position: relative; flex: 0 0 250px; height: 320px; }
+.fiche { position: absolute; inset: 0; background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.35); padding: 18px; color: #1d2433; }
+.fiche .bande { height: 38px; border-radius: 8px; background: #1f7a3a; color: #fff; font-family: PJS; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; }
+.fiche .ligne { height: 10px; border-radius: 5px; background: #E4E8F2; margin-top: 12px; }
+.fiche .tab { margin-top: 14px; display: grid; grid-template-columns: 1fr 2fr 1.4fr; gap: 5px; }
+.fiche .tab span { height: 40px; border-radius: 5px; background: #EEF2FA; } .fiche .tab span:nth-child(-n+3) { height: 20px; background: #1f7a3a; opacity: .85; }
+.fiche .ex { position: absolute; right: 14px; bottom: 10px; font-size: 14px; color: #8a93a8; }
+.f1 { transform: rotate(-8deg) translate(-26px, 12px); } .f1 .bande { background: #1d4f91; }
+.f2 { transform: rotate(6deg) translate(24px, 6px); } .f2 .bande { background: #C2410C; }
+.dates { display: flex; gap: 22px; width: 100%; margin-top: calc(34px * var(--e)); }
+.carte { flex: 1; background: rgba(255,255,255,.08); border: 3px solid rgba(244,166,33,.6); border-radius: 26px; padding: 20px 24px; text-align: left; }
+.carte .q { font-family: DMM; font-size: 22px; letter-spacing: 3px; text-transform: uppercase; color: #F4A621; }
+.carte .d { font-family: PJS; font-weight: 800; font-size: 40px; margin-top: 4px; }
+.plus { margin-top: calc(22px * var(--e)); font-family: PJS; font-weight: 700; font-size: 38px; }
+.plus b { color: #F4A621; }
+.infos { width: 100%; margin-top: calc(28px * var(--e)); display: flex; flex-direction: column; gap: calc(16px * var(--e)); }
+.info { display: flex; align-items: center; gap: 22px; background: rgba(12,20,48,.45); border-radius: 24px; padding: 20px 26px; text-align: left; font-size: 31px; line-height: 1.28; color: #D6E0FF; }
+.info i { flex: 0 0 64px; height: 64px; border-radius: 50%; background: #F4A621; color: #161B33; display: grid; place-items: center; font-style: normal; font-family: PJS; font-weight: 800; font-size: 34px; }
+.info strong { color: #fff; font-weight: 600; } .info b { color: #F4A621; font-weight: 600; }
+.slogan { margin-top: auto; font-family: PJS; font-weight: 800; font-size: 42px; line-height: 1.12; color: #161B33; background: #F4A621; border-radius: 26px;
+  padding: 20px 40px; box-shadow: 0 14px 40px rgba(0,0,0,.28); transform: rotate(-1.2deg); }
+.pied { margin-top: calc(22px * var(--e)); font-family: PJS; font-weight: 700; font-size: 27px; color: #8FA8F0; }
+.pied span { color: #fff; }
+.story .logo { width: 300px; } .story h1 { font-size: 84px; } .story .pile { flex-basis: 270px; height: 350px; }
+.story .info { font-size: 34px; padding: 26px 30px; } .story .plus { font-size: 42px; } .story .slogan { font-size: 48px; }
+.haut { width: 100%; justify-content: space-between; gap: 20px; } .pile { margin-right: 34px; }
+.post h1 { font-size: 72px; } .post .pile { flex-basis: 220px; height: 285px; } .post .info { font-size: 30px; padding: 18px 24px; } .post .infos { gap: 14px; }
+.post .page { padding-bottom: 66px; } .post .dates { margin-top: 26px; } .post .plus { margin-top: 18px; font-size: 35px; } .post .infos { margin-top: 20px; }
+.post .slogan { font-size: 38px; padding: 16px 36px; } .post .pied { margin-top: 16px; font-size: 25px; } .post .info i { flex-basis: 56px; height: 56px; font-size: 30px; }
+.story .info { font-size: 36px; }
+.dem { margin-top: 16px; font-family: PJS; font-weight: 700; font-size: 36px; line-height: 1.2; color: #D6E0FF; } .dem b { color: #fff; }
+h1 { margin-top: 10px; } .post .plus { font-size: 32px; } .a4 .info { font-size: 30px; padding: 18px 26px; } .a4 .infos { gap: 14px; margin-top: 30px; } .a4 .page { padding-bottom: 80px; } .story .dem { font-size: 42px; }
+</style></head><body>
+<div class="cadre"></div>
+<div class="page">
+  <img class="logo" src="../video/ficheo-logo-blanc.svg" alt="Fichéo">
+  <div class="haut">
+    <div><span class="puce">Enseignant du primaire</span><p class="dem">Vous l’avez demandé,<br><b>Fichéo l’a fait.</b></p><h1>Les fiches <b>préconçues</b></h1></div>
+    <div class="pile">
+      <div class="fiche f1"><div class="bande">MATHS – CE1</div><div class="ligne"></div><div class="ligne" style="width:70%"></div></div>
+      <div class="fiche f2"><div class="bande">ÉCRITURE – CP2</div><div class="ligne"></div></div>
+      <div class="fiche"><div class="bande">LECTURE – CE2</div><div class="ligne"></div><div class="ligne" style="width:80%"></div>
+        <div class="tab"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="ex">Exemple fictif</div></div>
+    </div>
+  </div>
+  <div class="dates">
+    <div class="carte"><div class="q">2e trimestre</div><div class="d">jusqu’au 28 février</div></div>
+    <div class="carte"><div class="q">3e trimestre</div><div class="d">jusqu’au 31 mai</div></div>
+  </div>
+  <div class="plus">Au trimestre, en plus de votre <b>abonnement à l’année</b></div>
+  <div class="infos">
+    <div class="info"><i>✓</i><span><strong>Une fiche par séance</strong>, au bon modèle, au nom de votre école, du CP1 au CM2.</span></div>
+    <div class="info"><i>★</i><span><strong>Déjà abonné, ou abonné avant le 7 janvier ?</strong> Les fiches préconçues sont <b>incluses jusqu’au 31 août</b>, sans rien payer en plus.</span></div>
+    <div class="info"><i>1</i><span><strong>En essai gratuit :</strong> imprimez <b>une fiche préconçue par matière</b>.</span></div>
+  </div>
+  <div class="slogan">Préparez moins, enseignez plus.</div>
+  <div class="pied"><span>Fichéo</span>, toute l’école dans un seul outil</div>
+</div>
+<script>document.body.classList.add(new URLSearchParams(location.search).get("f") || "post");</script>
+</body></html>
