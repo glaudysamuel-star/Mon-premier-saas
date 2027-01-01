@@ -219,6 +219,11 @@ const CLE = "sk-ant-api03-imitation-locale-" + "A".repeat(24) + "WXYZ"; // fauss
     ok(!(await p8.$(".bq-telecharger")), "essai : écran « une fiche par matière », sans téléchargement du mois");
     await p8.goto(`${B}/app/#/classe/${idCp1}/banque/01`); await p8.waitForSelector(".bq-ligne");
     ok(/matière déjà prise/.test(await p8.textContent("main")) && !(await p8.$(`a[href$="/banque/01/imprimer"]`)), "essai : autre fiche de la matière marquée « déjà prise », pas d'impression du mois");
+    ok(!!(await p8.$(`a[href$="/banque/01/imprimer/f/${idCp1f}"]`)) && !(await p8.$(`a[href$="/banque/01/imprimer/f/bqessaicp1b"]`)), "essai : bouton « Imprimer » sur la fiche de la matière, pas sur l'autre");
+    await p8.goto(`${B}/app/#/classe/${idCp1}/banque/01/imprimer/f/${idCp1f}`); await p8.waitForSelector(".bq-page");
+    ok((await p8.$$(".bq-page")).length === 1 && await p8.isEnabled("#print") && !!(await p8.$("#essai-page")), "essai : une seule fiche à imprimer, bouton actif, mention « essai gratuit »");
+    await p8.goto(`${B}/app/#/classe/${idCp1}/banque/01/imprimer/f/bqessaicp1b`); await p8.waitForSelector(".alert-error");
+    ok(/déjà pris/.test(await p8.textContent("main")), "essai : autre fiche de la matière refusée à l'impression");
 
     section("Refaire une fiche publiée : les maîtres gardent l'ancienne jusqu'à la publication de la nouvelle");
     sql(`UPDATE banque_fiches SET fiche = json_set(fiche, '$.situation', 'Ancienne version') WHERE id = '${idCp1f}'`);

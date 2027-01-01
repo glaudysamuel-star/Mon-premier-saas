@@ -1047,3 +1047,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Nouvelle formule « Fiches toutes prêtes – trimestre » (type `fiches_pretes`, 2 500 F) : toute la banque (`users.pretes_jusqua`) jusqu'à la fin du trimestre scolaire en cours. Seulement pour les abonnés à l'année, vérifié par le serveur à la commande. Fins de trimestre données par le propriétaire dans `FINS_TRIMESTRE` (`src/carnet.js`) : 28/02/2027 pour le 2e trimestre, 31/05/2027 pour le 3e. Sans trimestre connu, l'offre n'est pas proposée. Un trimestre déjà payé : l'achat suivant va jusqu'à la fin du trimestre d'après.
 - Premiers abonnés (année payée avant le 7 janvier 2027) : inchangé, fiches toutes prêtes, fiches de leçon et aide par l'IA jusqu'à la fin de leur année.
 - Garde « au moins une offre active » : l'offre parent ne compte plus comme offre enseignant.
+
+## 01/01/2027 — Bouton « Imprimer » sur chaque fiche toute prête
+
+- Demande du propriétaire : dans la liste d'un mois, chaque fiche toute prête a un bouton « Imprimer » qui l'imprime seule (route `#/classe/<id>/banque/<mois>/imprimer/f/<fiche>`), sans passer par « Ajouter à mes fiches ».
+- Essai : la règle ne change pas (une fiche toute prête par matière). Le bouton n'apparaît pas sur les autres fiches d'une matière déjà prise, et le serveur (`/api/banque/contenu`, table `banque_essai`) refuse toute autre fiche de cette matière. La fiche imprimée pendant l'essai porte la mention « Imprimé avec Fichéo – essai gratuit » et n'utilise pas la fiche de leçon d'essai de la matière.

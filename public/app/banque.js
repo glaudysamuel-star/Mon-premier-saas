@@ -131,7 +131,7 @@ async function renderBanque(id, mois) {
   r = { ...r, fiches: bqFiltre(niv, r.fiches || []) };
   // Essai gratuit (choix du propriétaire, 31/12/2026) : une fiche toute prête par matière, ajoutée à la classe ; pas de mois entier
   if (essai && !mois) {
-    setView(head + `<div class="card bq-essai"><h2>${ic("bulb")} Pendant votre essai</h2><p style="margin-top:6px">Choisissez <b>une fiche toute prête par matière</b> et ajoutez-la à vos fiches : elle se met au nom de votre école et vous l’imprimez.</p>
+    setView(head + `<div class="card bq-essai"><h2>${ic("bulb")} Pendant votre essai</h2><p style="margin-top:6px">Choisissez <b>une fiche toute prête par matière</b> : touchez « Imprimer » pour l’imprimer tout de suite, ou « Ajouter à mes fiches » pour la changer avant. Elle se met au nom de votre école.</p>
       <div class="bq-discs" style="margin-top:12px">${BQ_MOIS_APP.map(([k, l, a, b]) => { const n = r.fiches.filter((x) => x.semaine >= a && x.semaine <= b).length;
         return n ? `<a class="btn btn-accent btn-sm bq-essai-mois" href="#/classe/${id}/banque/${k}">${l}</a>` : ""; }).join("") || `<span class="muted">Les fiches arrivent bientôt.</span>`}</div>
       <p class="small" style="margin-top:14px">Pour imprimer tout le mois d’un coup : abonnement à l’année, avec la formule « Fiches toutes prêtes » au trimestre.</p>
@@ -151,16 +151,17 @@ async function renderBanque(id, mois) {
   const deja = new Set(leconsDe(d).map((f) => f.banque).filter(Boolean));
   const items = r.fiches.filter((x) => x.semaine >= m[2] && x.semaine <= m[3]).sort(bqTri);
   setView(head + `<div class="seg bq-mois" role="tablist">${BQ_MOIS_APP.map(([k, l]) => `<a role="tab" class="${k === m[0] ? "on" : ""}" href="#/classe/${id}/banque/${k}">${l}</a>`).join("")}</div>
-    ${essai ? `<p class="bq-essai-note" style="margin:12px 0">Essai : une fiche par matière. Touchez « Ajouter à mes fiches » sur celle que vous voulez.</p>` : ""}
+    ${essai ? `<p class="bq-essai-note" style="margin:12px 0">Essai : une fiche par matière. Touchez « Imprimer » ou « Ajouter à mes fiches » sur celle que vous voulez.</p>` : ""}
     ${items.length && !essai ? `<div class="row-actions" style="margin:12px 0"><a class="btn btn-accent" href="#/classe/${id}/banque/${m[0]}/imprimer">${ic("print")} Imprimer tout ${m[1].toLowerCase()} (${items.length} fiches)</a></div>
       <p class="muted small" style="margin-bottom:12px">Pour une seule discipline, touchez son nom puis « Imprimer ». Pour changer une fiche, ajoutez-la à vos fiches : elle devient la vôtre.</p>` : ""}
     ${Array.from({ length: m[3] - m[2] + 1 }, (_, i) => m[2] + i).map((s) => {
       const de = items.filter((x) => x.semaine === s);
       if (!de.length) return "";
       return `<h2 class="bq-sem">Semaine ${s}</h2>` + de.map((x) => `<div class="card bq-ligne"><span class="grow"><b>${esc(bqNomF(niv, x))}</b> · séance ${x.seance}<br><span class="muted small">${esc(x.lecon)}</span></span>
-        ${deja.has(x.id) ? `<span class="small muted">${ic("check")} Dans mes fiches</span>`
+        <span class="bq-actions">${deja.has(x.id) ? `<span class="small muted">${ic("check")} Dans mes fiches</span>`
           : essai && r.essaiPris[x.discipline] && r.essaiPris[x.discipline] !== x.id ? `<span class="small muted">Essai : matière déjà prise</span>`
-          : `<button class="btn btn-ghost btn-sm" data-bqadd="${esc(x.id)}">Ajouter à mes fiches</button>`}</div>`).join("");
+          : `<button class="btn btn-ghost btn-sm" data-bqadd="${esc(x.id)}">Ajouter à mes fiches</button>`}
+        ${essai && r.essaiPris[x.discipline] && r.essaiPris[x.discipline] !== x.id ? "" : `<a class="btn btn-accent btn-sm bq-imprimer-une" href="#/classe/${id}/banque/${m[0]}/imprimer/f/${esc(x.id)}">${ic("print")} Imprimer</a>`}</span></div>`).join("");
     }).join("") || `<div class="card empty"><h2>Pas encore de fiches pour ${m[1].toLowerCase()}</h2><p style="margin-top:6px">Elles arrivent bientôt.</p></div>`}
     ${items.length && !essai ? `<h2 class="bq-sem">Imprimer une discipline</h2><div class="bq-discs">${[...new Set(items.map((x) => x.discipline))].map((k) => `<a class="btn btn-ghost btn-sm" href="#/classe/${id}/banque/${m[0]}/imprimer/${k}">${esc(lcNomDisc(niv, k))}</a>`).join("")}</div>` : ""}`);
   document.querySelectorAll("[data-bqadd]").forEach((b) => b.onclick = async () => {
@@ -181,7 +182,9 @@ async function renderBanque(id, mois) {
 }
 
 // Tout un mois (ou une discipline du mois) sur une seule page à imprimer : une fiche par page A4
-async function renderBanqueImpression(id, mois, disc) {
+// fid : une seule fiche (bouton « Imprimer » de la liste, demande du propriétaire, 01/01/2027). Pendant l'essai, le serveur
+// ne donne la fiche que si c'est celle de sa matière (table banque_essai) : c'est lui qui décide.
+async function renderBanqueImpression(id, mois, disc, fid) {
   const c = state.store.classes[id];
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data, niv = niveauClasse(d), m = BQ_MOIS_APP.find((x) => x[0] === mois);
@@ -189,19 +192,25 @@ async function renderBanqueImpression(id, mois, disc) {
   const retour = `<a href="#/classe/${id}/banque" class="btn btn-text back">${ic("back")} Fiches toutes prêtes</a>`;
   setView(retour + `<div class="spinner" aria-label="Chargement"></div>`);
   let r;
-  try { r = await api(`/api/banque/contenu?niveau=${encodeURIComponent(niv)}&de=${m[2]}&a=${m[3]}`); }
-  catch (e) { setView(retour + `<div class="alert alert-error">${esc(e.message && !/fetch|network/i.test(e.message) ? e.message : "Les fiches n’ont pas pu être chargées. Vérifiez votre connexion.")}</div>`); return; }
+  try { r = await api(fid ? `/api/banque/contenu?niveau=${encodeURIComponent(niv)}&de=1&a=1&ids=${encodeURIComponent(fid)}` : `/api/banque/contenu?niveau=${encodeURIComponent(niv)}&de=${m[2]}&a=${m[3]}`); if (fid) bqListe = null; }
+  catch (e) { if (fid) bqListe = null; setView(retour + `<div class="alert alert-error">${esc(e.message && !/fetch|network/i.test(e.message) ? e.message : "Les fiches n’ont pas pu être chargées. Vérifiez votre connexion.")}</div>`); return; }
   if (!location.hash.startsWith(`#/classe/${id}/banque/${m[0]}/imprimer`)) return;
-  const fiches = bqFiltre(niv, r.fiches || []).filter((x) => !disc || x.discipline === disc).sort(bqTri).map((x) => bqVersFiche(d, x));
+  const fiches = bqFiltre(niv, r.fiches || []).filter((x) => (!disc || x.discipline === disc) && (!fid || x.id === fid)).sort(bqTri).map((x) => bqVersFiche(d, x));
   if (!fiches.length) { setView(retour + `<div class="card empty"><h2>Aucune fiche à imprimer</h2></div>`); return; }
   document.body.classList.add("print-mode");
   setView(`<div class="no-print">${retour}
-      <div class="page-head"><div><h1>Télécharger ${esc(m[1].toLowerCase())}${disc ? " · " + esc(lcNomDisc(niv, disc)) : ""}</h1><p class="muted">${fiches.length} fiche${fiches.length > 1 ? "s" : ""}, une par page, A4 portrait.</p></div></div>
+      <div class="page-head"><div><h1>${fid ? "Imprimer la fiche" : `Télécharger ${esc(m[1].toLowerCase())}${disc ? " · " + esc(lcNomDisc(niv, disc)) : ""}`}</h1><p class="muted">${fid ? esc(lcNomDisc(niv, fiches[0].discipline || "")) + " · A4 portrait" : `${fiches.length} fiche${fiches.length > 1 ? "s" : ""}, une par page, A4 portrait`}.</p></div></div>
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
       <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>. Relisez l’en-tête : la leçon et la durée doivent être celles de votre classe.</p>
     </div>
     <div class="fiche-wrap"><div class="fiche lc-fiche bq-lot" id="fiche">${fiches.map((f) => `<div class="bq-page">${ficheLecon(d, f)}</div>`).join("")}</div></div>`);
-  porteImpression("lecon", `${id}:banque:${m[0]}${disc ? ":" + disc : ""}`);
+  const cle = `${id}:banque:${m[0]}${disc ? ":" + disc : ""}${fid ? ":" + fid : ""}`, sa = statutAccesBrut("banque");
+  if (fid && sa.statut === "essai" && sa.peutImprimer) {
+    // Essai : la fiche vient d'être donnée par le serveur (celle de sa matière) ; mention « essai gratuit » en bas de page
+    document.head.insertAdjacentHTML("beforeend", `<style id="essai-page">@page { @bottom-center { content: "Imprimé avec Fichéo – essai gratuit"; font: 6pt "Fiche Sans", Arial, sans-serif; color: #555; } }</style>`);
+    chargerPolicesFiche();
+    $("#print").onclick = async () => { journalImpression("lecon", "essai", cle); await chargerPolicesFiche(); window.print(); };
+  } else porteImpression("lecon", cle);
   const fit = () => { const w = $(".fiche-wrap"), fi = $("#fiche"); if (!w || !fi) return; const s = Math.min(1, w.clientWidth / fi.offsetWidth); fi.style.transform = `scale(${s})`; w.style.height = fi.offsetHeight * s + "px"; };
   fit(); window.onresize = fit;
 }
@@ -210,8 +219,8 @@ const bqRouteLecons0 = routeLecons;
 routeLecons = function (hash) {
   let m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/banque(?:\/(\d{2}))?$/);
   if (m) { renderBanque(m[1], m[2]); return true; }
-  m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/banque\/(\d{2})\/imprimer(?:\/([a-z0-9]+))?$/);
-  if (m) { renderBanqueImpression(m[1], m[2], m[3]); return true; }
+  m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/banque\/(\d{2})\/imprimer(?:\/f\/(bq[a-z0-9]{6,40})|\/([a-z0-9]+))?$/);
+  if (m) { renderBanqueImpression(m[1], m[2], m[4], m[3]); return true; }
   return bqRouteLecons0(hash);
 };
 
