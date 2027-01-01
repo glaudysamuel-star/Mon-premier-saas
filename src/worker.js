@@ -68,6 +68,9 @@ async function ensureSchema(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS commandes_user ON commandes(user_id, cree_le)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS droits (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL,
       commande_id TEXT UNIQUE, debut INTEGER NOT NULL, fin INTEGER NOT NULL, origine TEXT NOT NULL, motif TEXT, admin_id TEXT, cree_le INTEGER NOT NULL)`),
+    // Droits d'un compte : lus à chaque ouverture de l'application et, toutes les 10 minutes, pour chaque compte par les relances.
+    // Sans cet index, chaque lecture parcourait toute la table (limite quotidienne de lectures D1 dépassée le 01/01/2027).
+    db.prepare(`CREATE INDEX IF NOT EXISTS droits_user ON droits(user_id, fin)`),
     // Empreinte (non réversible) des comptes supprimés qui ont déjà eu leur essai : pas de second essai gratuit
     db.prepare(`CREATE TABLE IF NOT EXISTS essais_utilises (empreinte TEXT PRIMARY KEY, cree_le INTEGER NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS commandes_tx ON commandes(saspay_transaction_id)`),
@@ -1458,7 +1461,8 @@ export default {
     if (!env.DB) return;
     await ensureSchema(env.DB);
     ctx.waitUntil(verifierEnAttente(env).catch((e) => noterErreur(env, "tache:verification", e)));
-    ctx.waitUntil(relancesEssai(env).catch((e) => noterErreur(env, "tache:relances", e)));
+    // Relances WhatsApp : une fois par heure (elles parcourent tous les comptes ; toutes les 10 minutes, c’était 6 fois trop de lectures) ; à chaque passage en local pour les tests
+    if (new Date().getUTCMinutes() < 10 || env.DEV_LOGIN === "1") ctx.waitUntil(relancesEssai(env).catch((e) => noterErreur(env, "tache:relances", e)));
     if (new Date().getUTCMinutes() < 10) ctx.waitUntil(nettoyerPhotos(env).catch((e) => noterErreur(env, "tache:photos", e))); // une fois par heure
     ctx.waitUntil(env.DB.prepare(`DELETE FROM erreurs WHERE cree_le < ?`).bind(Date.now() - 90 * 86400_000).run());
     ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_messages_recus WHERE recu_le < ?`).bind(Date.now() - 30 * 86400_000).run());
