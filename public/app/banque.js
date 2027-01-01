@@ -144,7 +144,7 @@ async function renderBanque(id, mois) {
       ${BQ_MOIS_APP.map(([k, l, a, b]) => { const n = r.fiches.filter((x) => x.semaine >= a && x.semaine <= b).length;
         return n ? `<a class="btn btn-accent btn-block bq-telecharger" data-mois="${k}" href="#/classe/${id}/banque/${k}/imprimer">${ic("print")} ${l} (${n} fiche${n > 1 ? "s" : ""})</a>`
           : `<button class="btn btn-ghost btn-block bq-telecharger" data-mois="${k}" disabled>${l} : bientôt disponible</button>`; }).join("")}
-      <p class="muted small" style="margin-top:12px">Touchez « Télécharger », puis « Imprimer » et choisissez <b>« Enregistrer au format PDF »</b>.</p>
+      <p class="muted small" style="margin-top:12px">Touchez le mois, puis « Imprimer ou enregistrer en PDF » et choisissez <b>« Enregistrer au format PDF »</b>.</p>
       <p class="small" style="margin-top:16px">Vous voulez changer une fiche avant de l’imprimer ? ${BQ_MOIS_APP.map(([k, l]) => `<a href="#/classe/${id}/banque/${k}">${l}</a>`).join(" · ")}</p>`);
     return;
   }
