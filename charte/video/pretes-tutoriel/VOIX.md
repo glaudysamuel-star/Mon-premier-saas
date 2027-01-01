@@ -1,4 +1,4 @@
-# Voix off (à enregistrer : texte ci-dessous, un paragraphe par scène)
+# Voix off (reçue le 01/01/2027, `voix-off.mp3`, 52,8 s ; un paragraphe par scène)
 
 Ton : calme et clair, comme une collègue qui montre l'application.
 
