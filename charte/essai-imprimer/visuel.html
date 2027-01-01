@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Affiche du tutoriel « Imprimer une fiche préconçue pendant l'essai » (01/01/2027, demande du propriétaire). Formats choisis par l'adresse :
+     ?f=post (1080 × 1350), ?f=story (1080 × 1920), ?f=a4 (1080 × 1527). Rendu : node rendu.js. Ni prix, ni adresse, ni numéro.
+     Captures : celles du tutoriel (../video/essai-imprimer/, classe et fiches fictives). -->
+<style>
+@font-face { font-family: PJS; src: url(../video/pjs.ttf); font-weight: 200 800; }
+@font-face { font-family: SS3; src: url(../video/nwpBtKy2OAdR1K-IwhWudF-R9QMylBJAV3Bo8Kxm7FEN.ttf); font-weight: 600; }
+@font-face { font-family: DMM; src: url(../video/aFTR7PB1QTsUX8KYvumzIYQ.ttf); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: var(--h); overflow: hidden; }
+body { --h: 1350px; --e: 1; position: relative; color: #fff; font-family: SS3, sans-serif;
+  background: radial-gradient(ellipse 900px 800px at 50% 36%, #34519E 0%, #243B7A 45%, #15244F 100%); }
+body.story { --h: 1920px; --e: 2; } body.a4 { --h: 1527px; --e: 1.5; }
+.cadre { position: absolute; inset: 34px; border: 3px solid rgba(244,166,33,.55); border-radius: 36px; }
+.cadre::after { content: ""; position: absolute; inset: 12px; border: 1.5px solid rgba(143,168,240,.35); border-radius: 26px; }
+.page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: calc(74px * var(--e)) 80px calc(64px * var(--e)); }
+.logo { width: 230px; }
+.puce { margin-top: calc(22px * var(--e)); font-family: DMM; font-size: 24px; letter-spacing: 5px; text-transform: uppercase; color: #161B33; background: #F4A621; border-radius: 40px; padding: 10px 30px; }
+h1 { margin-top: calc(16px * var(--e)); font-family: PJS; font-weight: 800; font-size: 56px; line-height: 1.05; letter-spacing: -1px; }
+h1 b { color: #F4A621; }
+.etapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; width: 100%; margin-top: calc(30px * var(--e)); }
+.etape { display: flex; flex-direction: column; align-items: center; }
+.tel { width: 100%; aspect-ratio: 416 / 600; padding: 7px; border-radius: 28px; background: #0c1430; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.tel div { width: 100%; height: 100%; border-radius: 22px; overflow: hidden; background: #F7F8FC; }
+.tel img { display: block; width: 100%; }
+.n { margin-top: -26px; width: 54px; height: 54px; border-radius: 50%; background: #F4A621; color: #161B33; display: grid; place-items: center; font-family: PJS; font-weight: 800; font-size: 30px; box-shadow: 0 0 0 6px #243B7A; position: relative; }
+.et { margin-top: 8px; font-family: PJS; font-weight: 700; font-size: 23px; line-height: 1.2; }
+.et b { color: #F4A621; }
+.infos { width: 100%; margin-top: calc(26px * var(--e)); display: flex; flex-direction: column; gap: 12px; }
+.info { display: flex; align-items: center; gap: 20px; background: rgba(12,20,48,.45); border-radius: 22px; padding: 14px 22px; text-align: left; font-size: 26px; line-height: 1.28; color: #D6E0FF; }
+.info i { flex: 0 0 52px; height: 52px; border-radius: 50%; background: #F4A621; color: #161B33; display: grid; place-items: center; font-style: normal; font-family: PJS; font-weight: 800; font-size: 28px; }
+.info strong { color: #fff; font-weight: 600; } .info b { color: #F4A621; font-weight: 600; }
+.slogan { margin-top: auto; font-family: PJS; font-weight: 800; font-size: 38px; line-height: 1.12; color: #161B33; background: #F4A621; border-radius: 26px; padding: 16px 38px; box-shadow: 0 14px 40px rgba(0,0,0,.28); transform: rotate(-1.2deg); }
+.pied { margin-top: calc(16px * var(--e)); font-family: PJS; font-weight: 700; font-size: 25px; color: #8FA8F0; } .pied span { color: #fff; }
+.fictif { margin-top: 10px; font-size: 20px; color: #8FA8F0; }
+/* Story : mêmes quatre écrans, plus hauts */
+.story .tel { aspect-ratio: 416 / 760; } .story h1 { font-size: 70px; } .story .infos { gap: 16px; }
+.story .et { font-size: 26px; } .story .info { font-size: 31px; padding: 18px 26px; } .story .slogan { font-size: 46px; } .story .logo { width: 280px; }
+.a4 .info { font-size: 28px; } .a4 h1 { font-size: 62px; } .a4 .tel { aspect-ratio: 416 / 640; }
+.post .infos { margin-top: 20px; gap: 10px; } .post .slogan { font-size: 34px; padding: 14px 34px; } .post .pied { margin-top: 12px; font-size: 23px; } .post .etapes { margin-top: 24px; }
+</style></head><body>
+<div class="cadre"></div>
+<div class="page">
+  <img class="logo" src="../video/ficheo-logo-blanc.svg" alt="Fichéo">
+  <span class="puce">Tutoriel · essai gratuit</span>
+  <h1>Imprimez <b>une fiche préconçue</b> pendant l’essai</h1>
+  <div class="etapes">
+    <div class="etape"><div class="tel"><div><img src="../video/essai-imprimer/cap-carte.png" alt=""></div></div><span class="n">1</span><p class="et">Classe → fiches pratiques → <b>« Fiches toutes prêtes »</b></p></div>
+    <div class="etape"><div class="tel"><div><img src="../video/essai-imprimer/cap-essai.png" alt=""></div></div><span class="n">2</span><p class="et">Choisissez <b>le mois</b></p></div>
+    <div class="etape"><div class="tel"><div><img src="../video/essai-imprimer/cap-liste.png" alt=""></div></div><span class="n">3</span><p class="et">Sur la fiche voulue : <b>« Imprimer »</b></p></div>
+    <div class="etape"><div class="tel"><div><img src="../video/essai-imprimer/cap-fiche.png" alt=""></div></div><span class="n">4</span><p class="et"><b>« Imprimer ou enregistrer en PDF »</b></p></div>
+  </div>
+  <div class="infos">
+    <div class="info"><i>✓</i><span><strong>Une fiche par matière</strong>, au nom de votre école. Les autres matières restent libres.</span></div>
+    <div class="info"><i>✎</i><span><strong>Vous voulez la changer avant ?</strong> Touchez <b>« Ajouter à mes fiches »</b>.</span></div>
+  </div>
+  <p class="fictif">Écrans de l’application · classe et fiches d’exemple fictives</p>
+  <div class="slogan">Préparez moins, enseignez plus.</div>
+  <div class="pied"><span>Fichéo</span>, toute l’école dans un seul outil</div>
+</div>
+<script>document.body.classList.add(new URLSearchParams(location.search).get("f") || "post");</script>
+</body></html>
