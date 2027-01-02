@@ -6,7 +6,7 @@ Pour les refaire : serveurs locaux lancés (voir AGENTS.md), puis `node charte/c
 | Fichier | Écran |
 |---|---|
 | 01-accueil | Mes classes (essai gratuit) |
-| 02-classe, 03-classe-fiches | La classe : notes et moyennes, fiches de lecture CI-CP, fiches de leçon |
+| 02-classe, 03-classe-fiches | La classe de CM2 : notes et moyennes, message du Sénégal, fiches de leçon |
 | 04-notes, 05-notes-saisie, 06-resultats | Notes et moyennes : évaluations, saisie, résultats (moyenne, admis, rangs) |
 | 07-lecons, 08-lecon-saisie, 09-lecon-plan, 10-lecon-imprimer | Fiche de leçon : liste, saisie, plan de la leçon, impression |
 | 11-lecon-a4 | Fiche de leçon imprimée (A4) |

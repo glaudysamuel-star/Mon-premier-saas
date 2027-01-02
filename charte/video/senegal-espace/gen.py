@@ -3,8 +3,11 @@
 # Sans voix : temps estimés (DEBUTS = []). Avec la voix : DEBUTS = début et fin de chaque paragraphe
 # (python3 ../aligner.py voix-off.mp3 avec un fichier des seuls paragraphes de VOIX.md, puis recaler sur les pauses), puis python3 gen.py.
 import json
-DEBUTS = []
-FIXES = {}
+# Débuts et fins relevés sur la voix reçue le 02/01/2027 (pauses de ffmpeg silencedetect)
+DEBUTS = [(0.0, 3.93), (4.57, 7.04), (7.39, 10.94), (11.55, 18.27), (18.77, 24.1), (24.6, 29.78), (30.3, 34.47), (34.99, 40.65)]
+FIXES = {2: [(7.39, 8.76), (9.26, 10.1), (10.1, 10.94)], 3: [(11.55, 14.02), (14.54, 15.72), (16.19, 18.27)],
+         4: [(18.77, 21.43), (21.97, 22.83), (23.0, 24.1)], 5: [(24.6, 27.73), (28.05, 29.78)], 6: [(30.3, 32.88), (33.19, 34.47)],
+         7: [(34.99, 37.62), (37.96, 39.79), (40.1, 40.65)]}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Enseignants du Sénégal, vos fiches de leçon prêtes à imprimer, avec votre en-tête.",
@@ -36,10 +39,10 @@ SCENES = {
  "titre": '<div class="abs grand-q" style="top:500px;--d:0.2s">Vos fiches<br><span>de leçon</span></div>'
     + chip(330, 840, "Enseignants du Sénégal", 1.2, fs=44) + PERSO(420, 1010, 230, 0.6),
  "classe": un("cap-classe.png") + chip(600, 1090, "👆 Fiches de leçon", 1.4, False, fs=34) + FICTIF,
- "saisie": un("cap-saisie.png") + chip(680, 640, "Niveau de ma classe", 0.6, fs=34) + chip(640, 1000, "Discipline", 2.0, False, fs=34) + FICTIF,
+ "saisie": un("cap-saisie.png") + chip(660, 800, "Niveau de ma classe", 0.6, fs=34) + chip(640, 1000, "Discipline", 2.0, False, fs=34) + FICTIF,
  "plan": un("cap-plan.png") + chip(650, 700, "Maître", 1.6, fs=36) + chip(650, 1040, "Élèves", 3.0, fs=36) + FICTIF,
  "lecon": feuille("cap-lecon.png") + chip(230, 1390, "Prête à imprimer", 1.2, fs=40) + FICTIF_BAS,
- "son": un("cap-son.png") + chip(690, 700, "Son étudié", 1.0, fs=36) + chip(150, 1120, "Phrase-clé", 2.6, False, fs=34) + FICTIF,
+ "son": un("cap-son.png") + chip(690, 700, "Son étudié", 1.0, fs=36) + chip(150, 1200, "Phrase-clé", 2.6, False, fs=34) + FICTIF,
  "lecture": feuille("cap-lecture.png") + chip(300, 1390, "CI · CP · 4 séances", 1.0, fs=40) + FICTIF_BAS,
  "fin": '''
   <div class="abs final">

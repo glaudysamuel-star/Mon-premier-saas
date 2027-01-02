@@ -71,7 +71,7 @@ const ICI = __dirname, CM = "capsncm2a1", CI = "capsncia001", J = 864e5;
     for (let i = 0; i < 20 && !JSON.stringify(sql(`SELECT data FROM classes WHERE id = '${CM}'`)).includes('\\"compositions\\"'); i++) await p.waitForTimeout(1000);
     // 2. La classe : les cartes de l'espace
     await aller(`/classe/${CM}`, "#carteLeconSn"); await haut(`a[href="#/classe/${CM}/notes"]`, 240); await cap("02-classe");
-    await haut("#carteLectureSn", 200); await cap("03-classe-fiches");
+    await haut("#noteBf", 120); await cap("03-classe-fiches");
     // 3. Notes et moyennes
     await aller(`/classe/${CM}/notes`, ".compo-carte"); await cap("04-notes");
     await aller(`/classe/${CM}/notes/${k}`, ".tabs"); await cap("05-notes-saisie");
