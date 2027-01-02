@@ -10,10 +10,14 @@ P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
   ["Lundi *4 janvier,* c’est la *rentrée.*", "Et chaque matin,", "il faut tenir le *registre d’appel.*"], "titre"),
  ("Avec Fichéo, vous faites l'appel chaque jour, en quelques secondes : un toucher par absent.",
   ["Avec Fichéo, vous faites *l’appel chaque jour,*", "en *quelques secondes :*", "*un toucher* par absent."], "appel"),
- ("À la fin du mois, les états des présences et des absences sont déjà calculés : pour la classe, les filles et les garçons.",
-  ["À la *fin du mois,* les états", "des *présences* et des *absences*", "sont *déjà calculés :*", "pour la classe, les filles et les garçons."], "mois"),
- ("Et le registre du mois est déjà rempli, prêt à imprimer.",
-  ["Et le *registre du mois*", "est *déjà rempli,* prêt à imprimer."], "fiche"),
+ ("À la fin du mois, votre registre est déjà rempli, sur le modèle que vous connaissez.",
+  ["À la fin du mois, votre *registre*", "est *déjà rempli,*", "sur le *modèle que vous connaissez.*"], "fiche"),
+ ("En haut, votre DRENA, votre inspection, votre école et le mois. Puis la liste de vos élèves.",
+  ["En haut, votre *DRENA,* votre *inspection,*", "votre école et *le mois.*", "Puis la *liste de vos élèves.*"], "zoomEntete"),
+ ("Un tiret pour une absence le matin, une barre l'après-midi, une croix pour toute la journée.",
+  ["Un *tiret* pour une absence le matin,", "une *barre* l’après-midi,", "une *croix* pour toute la journée."], "zoomGrille"),
+ ("Et les états des présences et des absences sont déjà calculés : les totaux, les motifs et les pourcentages.",
+  ["Et les états des *présences*", "et des *absences* sont *déjà calculés :*", "les totaux, les motifs et les pourcentages."], "zoomTotaux"),
  ("Fichéo, toute l'école dans un seul outil. Essai gratuit : lien dans la bio. Abonnez-vous !",
   ["Fichéo, toute l’école dans un *seul outil.*", "*Essai gratuit* : lien dans la bio.", "*Abonnez-vous !*"], "fin"),
 ]
@@ -22,6 +26,8 @@ if FB: P[-1] = ("Fichéo, toute l'école dans un seul outil. Abonnez-vous !", ["
 
 def tel(img, x, y, d, anim="in"): return f'<div class="abs tel {anim}" style="left:{x}px;top:{y}px;--d:{d}s"><div class="ecran"><img src="{img}" alt=""></div></div>'
 def un(img): return tel(img, 320, 540, 0.15)
+def zoom(img, top, w=980):  # partie du registre agrandie, comme à la loupe
+    return f'<div class="abs pop" style="left:{(1080 - w) // 2}px;top:{top}px;width:{w}px;--d:0.1s;background:#fff;padding:12px;border-radius:18px;border:6px solid var(--mangue);box-shadow:0 30px 60px rgba(22,27,51,.22)"><img src="{img}" alt="" style="display:block;width:100%;height:auto"></div>'
 def feuille(img): return f'<div class="abs feuille in" style="left:70px;top:430px;width:940px;--d:0.15s"><img src="{img}" alt=""></div>'
 FICTIF = '<div class="abs fictif in" style="left:0;right:0;text-align:center;top:1440px;--d:0.4s">Exemple fictif · école, classes et enseignante créées pour la vidéo</div>'
 FICTIF_BAS = FICTIF.replace("top:1440px", "top:1460px")
@@ -31,8 +37,10 @@ SCENES = {
  "titre": '<div class="abs grand-q" style="top:470px;--d:0.2s">Rentrée du<br><span>4 janvier</span></div>'
     + chip(300, 830, "📋 Le registre d’appel", 1.6, fs=44) + PERSO(420, 1010, 230, 0.6),
  "appel": tel("cap-appel-vide.png", 320, 540, 0.15) + tel("cap-appel.png", 320, 540, 2.2) + chip(600, 1060, "👆 Un toucher", 2.6, fs=36) + FICTIF,
- "mois": un("cap-mois.png") + chip(640, 760, "Déjà calculé", 1.4, fs=36) + chip(620, 1120, "Filles · Garçons", 4.2, False, fs=34) + FICTIF,
- "fiche": feuille("cap-fiche-a4.png") + chip(230, 1390, "Prêt à imprimer", 1.0, fs=40) + FICTIF_BAS,
+ "fiche": feuille("cap-fiche-hd.png") + chip(200, 1390, "Comme votre registre", 1.0, fs=40) + FICTIF_BAS,
+ "zoomEntete": zoom("zoom-entete.png", 420) + chip(300, 1200, "🔍 En-tête et élèves", 0.6, fs=40) + FICTIF_BAS,
+ "zoomGrille": zoom("zoom-grille.png", 400) + chip(150, 1330, "–  matin", 0.4, fs=40) + chip(440, 1330, "|  après-midi", 1.6, fs=40) + chip(300, 1430, "+  journée", 2.8, False, fs=40),
+ "zoomTotaux": zoom("zoom-totaux.png", 330, 640) + chip(640, 560, "Déjà calculé", 1.0, fs=40) + chip(320, 1310, "99,1 % de présence", 2.6, False, fs=38) + FICTIF_BAS,
  "fin": '''
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">

@@ -200,14 +200,20 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 <!-- appel -->
 <div class="scene" style="--t:6.51s;--f:13.34s"><div class="abs tel in" style="left:320px;top:540px;--d:0.15s"><div class="ecran"><img src="cap-appel-vide.png" alt=""></div></div><div class="abs tel in" style="left:320px;top:540px;--d:2.2s"><div class="ecran"><img src="cap-appel.png" alt=""></div></div><div class="abs chip plein pop" style="left:600px;top:1060px;font-size:36px;--d:2.6s">👆 Un toucher</div><div class="abs fictif in" style="left:0;right:0;text-align:center;top:1440px;--d:0.4s">Exemple fictif · école, classes et enseignante créées pour la vidéo</div>
 </div>
-<!-- mois -->
-<div class="scene" style="--t:13.34s;--f:22.23s"><div class="abs tel in" style="left:320px;top:540px;--d:0.15s"><div class="ecran"><img src="cap-mois.png" alt=""></div></div><div class="abs chip plein pop" style="left:640px;top:760px;font-size:36px;--d:1.4s">Déjà calculé</div><div class="abs chip pop" style="left:620px;top:1120px;font-size:34px;--d:4.2s">Filles · Garçons</div><div class="abs fictif in" style="left:0;right:0;text-align:center;top:1440px;--d:0.4s">Exemple fictif · école, classes et enseignante créées pour la vidéo</div>
-</div>
 <!-- fiche -->
-<div class="scene" style="--t:22.23s;--f:26.63s"><div class="abs feuille in" style="left:70px;top:430px;width:940px;--d:0.15s"><img src="cap-fiche-a4.png" alt=""></div><div class="abs chip plein pop" style="left:230px;top:1390px;font-size:40px;--d:1.0s">Prêt à imprimer</div><div class="abs fictif in" style="left:0;right:0;text-align:center;top:1460px;--d:0.4s">Exemple fictif · école, classes et enseignante créées pour la vidéo</div>
+<div class="scene" style="--t:13.34s;--f:19.67s"><div class="abs feuille in" style="left:70px;top:430px;width:940px;--d:0.15s"><img src="cap-fiche-hd.png" alt=""></div><div class="abs chip plein pop" style="left:200px;top:1390px;font-size:40px;--d:1.0s">Comme votre registre</div><div class="abs fictif in" style="left:0;right:0;text-align:center;top:1460px;--d:0.4s">Exemple fictif · école, classes et enseignante créées pour la vidéo</div>
+</div>
+<!-- zoomEntete -->
+<div class="scene" style="--t:19.67s;--f:26.56s"><div class="abs pop" style="left:50px;top:420px;width:980px;--d:0.1s;background:#fff;padding:12px;border-radius:18px;border:6px solid var(--mangue);box-shadow:0 30px 60px rgba(22,27,51,.22)"><img src="zoom-entete.png" alt="" style="display:block;width:100%;height:auto"></div><div class="abs chip plein pop" style="left:300px;top:1200px;font-size:40px;--d:0.6s">🔍 En-tête et élèves</div><div class="abs fictif in" style="left:0;right:0;text-align:center;top:1460px;--d:0.4s">Exemple fictif · école, classes et enseignante créées pour la vidéo</div>
+</div>
+<!-- zoomGrille -->
+<div class="scene" style="--t:26.56s;--f:33.47s"><div class="abs pop" style="left:50px;top:400px;width:980px;--d:0.1s;background:#fff;padding:12px;border-radius:18px;border:6px solid var(--mangue);box-shadow:0 30px 60px rgba(22,27,51,.22)"><img src="zoom-grille.png" alt="" style="display:block;width:100%;height:auto"></div><div class="abs chip plein pop" style="left:150px;top:1330px;font-size:40px;--d:0.4s">–  matin</div><div class="abs chip plein pop" style="left:440px;top:1330px;font-size:40px;--d:1.6s">|  après-midi</div><div class="abs chip pop" style="left:300px;top:1430px;font-size:40px;--d:2.8s">+  journée</div>
+</div>
+<!-- zoomTotaux -->
+<div class="scene" style="--t:33.47s;--f:41.39s"><div class="abs pop" style="left:220px;top:330px;width:640px;--d:0.1s;background:#fff;padding:12px;border-radius:18px;border:6px solid var(--mangue);box-shadow:0 30px 60px rgba(22,27,51,.22)"><img src="zoom-totaux.png" alt="" style="display:block;width:100%;height:auto"></div><div class="abs chip plein pop" style="left:640px;top:560px;font-size:40px;--d:1.0s">Déjà calculé</div><div class="abs chip pop" style="left:320px;top:1310px;font-size:38px;--d:2.6s">99,1 % de présence</div><div class="abs fictif in" style="left:0;right:0;text-align:center;top:1460px;--d:0.4s">Exemple fictif · école, classes et enseignante créées pour la vidéo</div>
 </div>
 <!-- fin -->
-<div class="scene" style="--t:26.63s;--f:999s">
+<div class="scene" style="--t:41.39s;--f:999s">
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
@@ -218,8 +224,8 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: SS3, 
 
 <script>
 // Sous-titres : [début, fin, texte] ; *mots* = surlignés en mangue. Les mots s'allument l'un après l'autre entre début et fin.
-const SOUS = [[0.3, 2.8, "Lundi *4 janvier,* c’est la *rentrée.*"], [2.8, 3.86, "Et chaque matin,"], [3.86, 6.23, "il faut tenir le *registre d’appel.*"], [6.78, 9.89, "Avec Fichéo, vous faites *l’appel chaque jour,*"], [9.89, 11.47, "en *quelques secondes :*"], [11.47, 13.06, "*un toucher* par absent."], [13.61, 15.53, "À la *fin du mois,* les états"], [15.53, 17.71, "des *présences* et des *absences*"], [17.71, 19.17, "sont *déjà calculés :*"], [19.17, 21.95, "pour la classe, les filles et les garçons."], [22.5, 24.07, "Et le *registre du mois*"], [24.07, 26.36, "est *déjà rempli,* prêt à imprimer."], [26.91, 29.75, "Fichéo, toute l’école dans un *seul outil.*"], [29.75, 32.06, "*Essai gratuit* : lien dans la bio."], [32.06, 33.12, "*Abonnez-vous !*"]];
-const FIN = 34.32;
+const SOUS = [[0.3, 2.8, "Lundi *4 janvier,* c’est la *rentrée.*"], [2.8, 3.86, "Et chaque matin,"], [3.86, 6.23, "il faut tenir le *registre d’appel.*"], [6.78, 9.89, "Avec Fichéo, vous faites *l’appel chaque jour,*"], [9.89, 11.47, "en *quelques secondes :*"], [11.47, 13.06, "*un toucher* par absent."], [13.61, 15.85, "À la fin du mois, votre *registre*"], [15.85, 17.03, "est *déjà rempli,*"], [17.03, 19.4, "sur le *modèle que vous connaissez.*"], [19.95, 22.73, "En haut, votre *DRENA,* votre *inspection,*"], [22.73, 24.35, "votre école et *le mois.*"], [24.35, 26.29, "Puis la *liste de vos élèves.*"], [26.84, 29.29, "Un *tiret* pour une absence le matin,"], [29.29, 30.94, "une *barre* l’après-midi,"], [30.94, 33.19, "une *croix* pour toute la journée."], [33.74, 35.6, "Et les états des *présences*"], [35.6, 38.26, "et des *absences* sont *déjà calculés :*"], [38.26, 41.12, "les totaux, les motifs et les pourcentages."], [41.67, 44.51, "Fichéo, toute l’école dans un *seul outil.*"], [44.51, 46.82, "*Essai gratuit* : lien dans la bio."], [46.82, 47.88, "*Abonnez-vous !*"]];
+const FIN = 49.08;
 const racine = document.getElementById("sous");
 for (const [t, f, texte] of SOUS) {
   const d = document.createElement("div");
