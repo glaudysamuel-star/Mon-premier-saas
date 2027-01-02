@@ -31,6 +31,9 @@ const COMPOS = [1, 2, 3, 4];
 // Togo (demande du propriétaire, 02/01/2027) : l'année compte 3 trimestres (calendrier 2026-2027 du ministère) ; moyenne annuelle = moyenne des trimestres faits
 const paysTg = () => typeof state !== "undefined" && state.user?.pays === "TG";
 const compos = () => (paysTg() ? [1, 2, 3] : COMPOS);
+// Togo, CM2 : 2 examens blancs du CEPD en plus des trimestres (périodes 5 et 6 ; hors moyenne annuelle et bulletins)
+const EB_TG = [5, 6];
+const ebTg = (d) => paysTg() && niveauClasse(d) === "CM2";
 const motEval = (pl = false) => (paysTg() ? (pl ? "trimestres" : "trimestre") : (pl ? "évaluations" : "évaluation"));
 // Mon barème : matières au choix (dans l'ordre des fiches), maximums proposés, moyenne sur 10 ou sur 20
 const PERSO_MATIERES = [...CE, "eps"];
@@ -70,7 +73,7 @@ const PAYS_INFO = {
   ML: { nom: "Mali", au: "Au Mali", ent: "RÉPUBLIQUE DU MALI", devise: "Un Peuple – Un But – Une Foi", circ: "CAP", circLong: "CAP (centre d’animation pédagogique)", region: "Académie d’enseignement", tel: "76 12 34 56", circMot: "CAP", circPh: "Nom de votre CAP", votreCirc: "Votre CAP (centre d’animation pédagogique)" },
   SN: { nom: "Sénégal", au: "Au Sénégal", ent: "RÉPUBLIQUE DU SÉNÉGAL", devise: "Un Peuple – Un But – Une Foi", circ: "IEF", circLong: "IEF (inspection de l’éducation et de la formation)", region: "Inspection d’académie", tel: "77 123 45 67", circMot: "IEF", circPh: "Nom de votre IEF", votreCirc: "Votre IEF (inspection de l’éducation et de la formation)" },
   CM: { nom: "Cameroun", au: "Au Cameroun", ent: "RÉPUBLIQUE DU CAMEROUN", devise: "Paix – Travail – Patrie", circ: "IAEB", circLong: "Inspection d’arrondissement de l’éducation de base", region: "Région", tel: "6 77 12 34 56", circMot: "Inspection d’arrondissement", circPh: "Nom de votre arrondissement", votreCirc: "Votre inspection d’arrondissement" },
-  TG: { nom: "Togo", au: "Au Togo", ent: "RÉPUBLIQUE TOGOLAISE", devise: "Travail – Liberté – Patrie", circ: "IEPP", circLong: "Inspection (IEPP)", region: "Direction régionale", tel: "90 12 34 56", circMot: "Inspection", circPh: "Nom de votre inspection", votreCirc: "Votre inspection (IEPP)" },
+  TG: { nom: "Togo", au: "Au Togo", ent: "RÉPUBLIQUE TOGOLAISE", devise: "Travail – Liberté – Patrie", circ: "IEPP", circLong: "Inspection (IEPP)", region: "DRE", tel: "90 12 34 56", circMot: "Inspection", circPh: "Nom de votre inspection", votreCirc: "Votre inspection (IEPP)" },
   NE: { nom: "Niger", au: "Au Niger", ent: "RÉPUBLIQUE DU NIGER", devise: "Fraternité – Travail – Progrès", circ: "INSPECTION", circLong: "Inspection pédagogique", region: "Région", tel: "96 12 34 56", circMot: "Inspection", circPh: "Nom de votre inspection", votreCirc: "Votre inspection" },
   GA: { nom: "Gabon", au: "Au Gabon", ent: "RÉPUBLIQUE GABONAISE", devise: "Union – Travail – Justice", circ: "CIRCONSCRIPTION", circLong: "Circonscription (inspection pédagogique)", region: "Province", tel: "077 12 34 56", circMot: "Circonscription", circPh: "Nom de votre circonscription", votreCirc: "Votre circonscription" },
 };
@@ -78,7 +81,7 @@ const PAYS_INFO = {
 const PAYS_CHOIX = [["CI", "Côte d’Ivoire", "🇨🇮"], ["BF", "Burkina Faso", "🇧🇫"], ["BJ", "Bénin", "🇧🇯"], ["GA", "Gabon", "🇬🇦"], ["ML", "Mali", "🇲🇱"],
   ["SN", "Sénégal", "🇸🇳"], ["CM", "Cameroun", "🇨🇲"], ["TG", "Togo", "🇹🇬"], ["NE", "Niger", "🇳🇪"]];
 const infoPays = (p = typeof state !== "undefined" ? state.user?.pays : null) => PAYS_INFO[p] || PAYS_INFO.BF;
-const libelleCompo = (niv, c, court = false) => paysTg() ? (court ? `Trim. ${c}` : `${c === 1 ? "1er" : c + "e"} trimestre`) : niv === "CM2" && c >= 3 && !paysBf()
+const libelleCompo = (niv, c, court = false) => paysTg() && c >= 5 ? (court ? `Ex. blanc ${c - 4}` : `Examen blanc ${c - 4} du CEPD`) : paysTg() ? (court ? `Trim. ${c}` : `${c === 1 ? "1er" : c + "e"} trimestre`) : niv === "CM2" && c >= 3 && !paysBf()
   ? (court ? `Ex. blanc ${c - 2}` : `Examen blanc ${c - 2}`) : (court ? `Éval. ${c}` : `Évaluation ${c}`);
 const arrondi = (x) => Math.round((x + 1e-9) * 100) / 100;
 const nombreFr = (x, dec = 2) => (x == null ? "—" : x.toFixed(dec).replace(".", ","));
@@ -221,7 +224,7 @@ function renderNotesHome(id) {
   }
   if (matieresParDefaut(id)) return renderNotesHome(id);
   const b1 = bareme(d, 1), parDefaut = paysBf() && b1.libre && d.notes.perso.defaut === true;
-  const cartes = compos().map((k) => {
+  const carteK = (k) => {
     const r = resultatsCompo(d, k), total = r.lignes.length * r.b.matieres.length, saisies = r.lignes.reduce((s, l) => s + (l.absent ? r.b.matieres.length : l.saisies), 0);
     const fini = total && saisies === total;
     return `<a class="card class-card compo-carte" href="#/classe/${id}/notes/${k}">
@@ -230,11 +233,14 @@ function renderNotesHome(id) {
         <span class="muted">${saisies ? `${r.stats.classes} élève${r.stats.classes > 1 ? "s" : ""} classé${r.stats.classes > 1 ? "s" : ""}${r.stats.moyenne != null ? ` · moyenne de la classe ${nombreFr(r.stats.moyenne)}` : ""}` : "Pas encore de notes"}</span>
         ${total ? `<span class="meter"><span style="--w:${Math.round((saisies / total) * 100)}%"></span></span>` : ""}</span>
       ${ic("chev", "ic chev")}</a>`;
-  }).join("");
+  };
+  const cartes = compos().map(carteK).join("");
+  const examensBlancs = ebTg(d) ? `<h2 class="part">Examens blancs du CEPD</h2>${EB_TG.map(carteK).join("")}<p class="muted small" style="margin:-4px 4px 16px">Ils préparent le CEPD : ils ne comptent pas dans la moyenne annuelle.</p>` : "";
   setView(`${enTeteNotes(id, "Notes et moyennes", `#/classe/${id}`, `${esc(d.classe || niv)} · notes sur ${b1.sur} · admis à partir de ${b1.seuil}${b1.perso ? " · mon barème" : ""}`)}
     ${(d.eleves || []).length ? "" : `<div class="alert alert-info">Ajoutez d’abord vos élèves dans <a href="#/classe/${id}">Ma classe</a>.</div>`}
     ${parDefaut ? `<div class="alert alert-info" id="matDefaut">Vos matières sont déjà prêtes : vous pouvez saisir vos notes tout de suite. Pour renommer une matière, changer une note maximale ou en ajouter une, touchez la carte « Mes matières », en bas de la page.</div>` : ""}
     ${cartes}
+    ${examensBlancs}
     ${paysBf() ? `<section class="card" id="ecrireFicheo"><div class="card-head"><span class="badge mango">${ic("phone")}</span><h2>Écrivez à Fichéo</h2></div>
       <p class="muted small" style="margin:-6px 0 12px">Fichéo se construit avec les enseignants ${infoPays().au.replace(/^Au/, "du")}. Envoyez-nous la photo d’une fiche que vous utilisez, le nom de vos matières ou toute autre idée : nous l’ajouterons.</p>
       <a class="btn btn-accent btn-block" target="_blank" rel="noopener" href="${waLien(`Bonjour Fichéo, je suis enseignant ${infoPays().au.replace(/^Au/, "au")}. Voici ce que je voudrais :`)}">Écrire sur WhatsApp</a></section>` : ""}
@@ -402,7 +408,9 @@ function renderNotesCompo(id, k, mode) {
   const cleMat = `ficheo:notes:mat:${id}:${k}`;
   let mat = sessionStorage.getItem(cleMat);
   if (!b.matieres.some((m) => m.id === mat)) mat = b.matieres[0].id;
-  const onglets = `<nav class="tabs tabs4"${paysTg() ? ' style="grid-template-columns:repeat(3,1fr)"' : ""}>${compos().map((x) => `<a class="tab" href="#/classe/${id}/notes/${x}${mode === "resultats" ? "/resultats" : ""}" aria-current="${x === k}">${libelleCompo(niv, x, true)}</a>`).join("")}</nav>`;
+  if (k >= 5 && !ebTg(d)) { location.hash = `#/classe/${id}/notes`; return; }
+  const periodes = k >= 5 ? EB_TG : compos();
+  const onglets = `<nav class="tabs tabs4"${periodes.length !== 4 ? ` style="grid-template-columns:repeat(${periodes.length},1fr)"` : ""}>${periodes.map((x) => `<a class="tab" href="#/classe/${id}/notes/${x}${mode === "resultats" ? "/resultats" : ""}" aria-current="${x === k}">${libelleCompo(niv, x, true)}</a>`).join("")}</nav>`;
   const modes = `<div class="seg"><a href="#/classe/${id}/notes/${k}" aria-current="${mode !== "resultats"}">Saisir les notes</a><a href="#/classe/${id}/notes/${k}/resultats" aria-current="${mode === "resultats"}">Résultats</a></div>`;
   const head = `${enTeteNotes(id, libelleCompo(niv, k), `#/classe/${id}/notes`)}${onglets}
     <label class="field" style="max-width:240px"><span>Date ${paysTg() ? "de la composition" : "de l’évaluation"}</span><input class="input num" type="date" id="dateCompo" value="${esc(compo.date || "")}"></label>${modes}`;
@@ -618,7 +626,7 @@ function ficheCompo(d, k) {
   const r = resultatsCompo(d, k), b = r.b, compo = notesDe(d).compositions[k] || {};
   if (b.niveau === "CM2" && !b.libre) return ficheCm2(d, k, r, compo);
   const nb = b.matieres.length;
-  return `${enTeteDivo(d, `EVALUATION N° ${k} DU ${dateFr(compo.date) || pts(34)}`)}
+  return `${enTeteDivo(d, `${paysTg() ? (k >= 5 ? `EXAMEN BLANC N° ${k - 4} DU CEPD` : libelleCompo(b.niveau, k).toUpperCase()) : `EVALUATION N° ${k}`} DU ${dateFr(compo.date) || pts(34)}`)}
     <table class="dv"><colgroup><col class="c-rang"><col class="c-nom">${b.matieres.map(() => "<col>").join("")}<col class="c-tot"><col class="c-tot"></colgroup>
     <thead><tr><th>Rang</th><th>NOM ET PRENOMS</th>${b.matieres.map((m) => `<th>${m.fiche}</th>`).join("")}<th>Total</th><th>Moy.</th></tr></thead>
     <tbody>${ordonner(r.lignes).map((l) => `<tr><td>${rangTexte(l)}</td><td class="nom">${esc(l.e.nom)}</td>
@@ -697,7 +705,9 @@ function renderNotesFiche(id, quoi) {
   if (!c || c.deleted) { location.hash = "#/"; return; }
   const d = c.data;
   if (!BAREMES[niveauClasse(d)]) { location.hash = `#/classe/${id}/notes`; return; }
-  const k = Number(quoi), compo = COMPOS.includes(k), paysage = compo && niveauClasse(d) === "CM2" && !bareme(d, k).libre;
+  const k = Number(quoi);
+  if (k >= 5 && !ebTg(d)) { location.hash = `#/classe/${id}/notes`; return; }
+  const compo = COMPOS.includes(k) || (ebTg(d) && EB_TG.includes(k)), paysage = compo && niveauClasse(d) === "CM2" && !bareme(d, k).libre;
   const retour = compo ? `#/classe/${id}/notes/${k}/resultats` : `#/classe/${id}/notes/bilan`;
   const manque = compo ? manquants(d, k) : [];
   const sansMat = paysage ? (d.eleves || []).filter((e) => !e.matricule).length : 0;
@@ -771,13 +781,13 @@ function routeNotes(hash) {
   // Togo : pas de 4e période (3 trimestres)
   const t4 = paysTg() && hash.match(/^#\/classe\/([A-Za-z0-9]+)\/(notes|bulletins)\/4(\/.*)?$/);
   if (t4) { location.hash = `#/classe/${t4[1]}/${t4[2]}`; return true; }
-  let m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/([1-4]|bilan|admis)\/fiche$/);
+  let m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/([1-6]|bilan|admis)\/fiche$/);
   if (m) { renderNotesFiche(m[1], m[2]); return true; }
   m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/fin$/);
   if (m) { renderFinAnnee(m[1]); return true; }
   m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/bilan$/);
   if (m) { renderNotesBilan(m[1]); return true; }
-  m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/([1-4])(\/resultats)?$/);
+  m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/([1-6])(\/resultats)?$/);
   if (m) { renderNotesCompo(m[1], Number(m[2]), m[3] ? "resultats" : "saisie"); return true; }
   m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes$/);
   if (m) { renderNotesHome(m[1]); return true; }

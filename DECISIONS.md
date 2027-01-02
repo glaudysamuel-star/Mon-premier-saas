@@ -1094,3 +1094,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 02/01/2027 — Togo : la DRE demandée à l'inscription
 - La DRE (direction régionale de l'éducation) est obligatoire à l'inscription d'un enseignant du Togo, comme la DRENA en Côte d'Ivoire (serveur : « Indiquez votre DRE (ex. Golfe-Lomé). »), car elle est imprimée sur les bulletins. Libellé « DRE (direction régionale de l'éducation) » à l'inscription, dans Mon compte et dans les informations de la classe. Les comptes du Togo déjà inscrits ne sont pas bloqués : ils peuvent l'ajouter dans Mon compte ou dans la classe. Les autres pays gardent la région facultative.
+
+## 02/01/2027 — Togo : examens blancs du CEPD au CM2
+- Dans une classe de CM2 d'un enseignant du Togo, 2 examens blancs du CEPD s'ajoutent aux 3 trimestres (périodes 5 et 6 de `d.notes.compositions`) : saisie, résultats (moyenne, rang, admis) et fiche de résultats imprimable « EXAMEN BLANC N° 1 DU CEPD DU … », avec la DRE, l'IEPP et l'école. Mêmes matières que la classe. Ils ne comptent ni dans la moyenne annuelle ni dans les bulletins. Impression : mêmes droits que les autres fiches de notes (`notes-compo`).
+- Les épreuves officielles du CEPD (arrêté n° 336/2025 du 4 novembre 2025) n'ont pas pu être lues : les matières restent celles de la classe, que l'enseignant peut renommer.
+- Les fiches de résultats des trimestres portent « 1ER TRIMESTRE DU … » au lieu de « EVALUATION N° 1 ». En-têtes du Togo : « DRE » au lieu de « Direction régionale ».
