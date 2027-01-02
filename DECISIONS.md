@@ -1110,3 +1110,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Application : sans changement à envoyer, la relecture des classes et des droits se fait toutes les 5 minutes (au lieu de chaque minute) et seulement quand l'application est à l'écran. Les changements de l'enseignant partent toujours dans les 30 secondes.
 - Non mesuré en production (les compteurs D1 ne sont visibles que dans le tableau de bord Cloudflare) : vérifier la courbe des lectures le lendemain.
 - L'assistant IA (application et WhatsApp) met 👉 juste avant chaque lien qu'il donne (02/01/2027, demande du propriétaire : lien plus visible).
+
+## 02/01/2027 — Inscription : formulaire court
+- Des comptes restaient « Nouveau » (connectés avec Google, inscription jamais envoyée) : le formulaire faisait environ 3 écrans de téléphone (pays, 5 profils, type d'école, nom, WhatsApp, DRENA, inspection, secteur, 2 cases).
+- Désormais, un enseignant donne seulement son pays (Côte d'Ivoire par défaut, bouton « Changer de pays »), son nom, son numéro WhatsApp et coche les conditions. « Enseignant, école publique » est choisi d'office. Les autres profils et l'école privée sont derrière « Vous n'êtes pas enseignant ? ».
+- Serveur : pour un enseignant, DRENA, inspection et secteur ne sont plus obligatoires à l'inscription (vérifiés comme avant s'ils sont donnés). Directeur, conseiller et inspection les donnent toujours. Cela remplace aussi la DRE obligatoire du Togo décidée plus tôt le même jour.
+- Ensuite : une carte « L'en-tête de vos fiches » sur l'accueil, dès que l'enseignant a une classe et tant que son inspection est vide, mène à « Mon compte ». Les informations de la classe permettent aussi de les remplir.
+- À faire : noter, pour les comptes « Nouveau », le dernier champ rempli (à afficher dans l'admin, fichier en cours de modification par une autre session).

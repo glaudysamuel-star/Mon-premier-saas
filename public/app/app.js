@@ -353,7 +353,7 @@ function renderHome() {
     return;
   }
   setView(`${bandeauPaiement()}${banniereAcces()}${carteEspaceProfil()}<div class="page-head"><div><p class="muted">Bonjour ${esc(first)} 👋</p><h1>Mes classes</h1></div></div>
-    ${carteEtape(list)}${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">${estBf() ? "C’est là que tout commence : ajoutez vos élèves une seule fois, ils serviront pour les notes, la fiche des résultats et les bulletins." : "Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches."}</p></div>`}
+    ${carteEnTete(list)}${carteEtape(list)}${cards || `<div class="card empty"><span class="badge mango" style="margin:0 auto 12px">${ic("users")}</span><h2>Créez votre première classe</h2><p style="margin-top:6px">${estBf() ? "C’est là que tout commence : ajoutez vos élèves une seule fois, ils serviront pour les notes, la fiche des résultats et les bulletins." : "Ajoutez vos élèves une seule fois : ils serviront pour le test ASER et vos autres fiches."}</p></div>`}
     <button id="newClass" class="btn btn-accent btn-block">${ic("plus")} Nouvelle classe</button>
     ${carteInstaller()}`);
   $("#newClass").onclick = newClass;
@@ -1166,6 +1166,15 @@ Plus de nuits blanches, plus d'erreurs de calcul.
   if (defiler) box.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
+// Enseignant inscrit avec le formulaire court : rappel pour l'en-tête de ses fiches (DRENA, inspection, secteur), une fois sa classe créée
+function carteEnTete(list) {
+  const u = state.user || {};
+  if (profilDe(u) !== "enseignant" || u.iepp || !list.length) return "";
+  const mots = estBf() ? `${infoPays().region.toLowerCase()} et ${infoPays().circMot.toLowerCase()}` : "DRENA, inspection et secteur";
+  return `<a class="card class-card" href="#/compte" style="border:2px solid var(--mangue,#F5A623)"><span class="badge mango">${ic("school")}</span>
+    <span class="grow"><h2>L’en-tête de vos fiches</h2><span class="muted">Indiquez votre ${mots} : ils s’impriment en haut de vos fiches et de vos bulletins.</span></span>${ic("chev", "ic chev")}</a>`;
+}
+
 // ---------- Écran : bienvenue (fin d'inscription) ----------
 function renderBienvenue() {
   const u = state.user, prenom = u.name || "";
@@ -1177,16 +1186,19 @@ function renderBienvenue() {
   setView(`<div class="page-head"><div><h1>Bienvenue${prenom ? ", " + esc(prenom) : ""} !</h1><p class="muted" id="sousTitre">Encore une étape, et votre essai gratuit de 14 jours commence.</p></div></div>
     <div class="alert alert-info" id="invitation" hidden></div>
     <form class="card" id="bienvenue" novalidate>
-      <div class="field" id="f-pays"><span class="lbl">Votre pays</span><div class="seg" role="radiogroup" style="margin:6px 0 0;grid-template-columns:repeat(2,1fr)">${PAYS_CHOIX.map(([k, nom, drapeau]) => `<button type="button" data-pays="${k}"${k === "CI" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}><span class="drapeau" aria-hidden="true">${drapeau}</span> ${nom}</button>`).join("")}</div>
+      <div class="field" id="f-pays"><span class="lbl">Votre pays</span><p style="margin:6px 0 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b id="paysNom">🇨🇮 Côte d’Ivoire</b><button type="button" class="btn btn-ghost btn-sm" id="paysChanger">Changer de pays</button></p><div class="seg" id="paysListe" hidden role="radiogroup" style="margin:6px 0 0;grid-template-columns:repeat(2,1fr)">${PAYS_CHOIX.map(([k, nom, drapeau]) => `<button type="button" data-pays="${k}"${k === "CI" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}><span class="drapeau" aria-hidden="true">${drapeau}</span> ${nom}</button>`).join("")}</div>
         <small class="aide" id="aidePays" hidden><span id="auPays">Au Burkina Faso</span>, Fichéo commence par les notes, les moyennes et les rangs. Les autres fiches arriveront avec les modèles de nos premiers enseignants.</small></div>
-      <div class="field" id="f-profil"><span class="lbl">Vous êtes</span>${choixProfil(profilDe(u))}<small class="err" hidden></small></div>
+      <details class="field" id="autreProfil"${profilDe(u) !== "enseignant" ? " open" : ""}><summary class="small" style="cursor:pointer;color:var(--primaire,#243B7A);font-weight:600">Vous n’êtes pas enseignant ? Directeur, conseiller, inspection, parent, ou école privée</summary>
+        <div id="f-profil" style="margin-top:10px"><span class="lbl">Vous êtes</span>${choixProfil(profilDe(u))}<small class="err" hidden></small></div></details>
       <label class="field" id="f-nom"><span>Votre nom (sur vos fiches)</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}" required><small class="err" hidden></small></label>
       <label class="field" id="f-whatsapp"><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="07 12 34 56 78" value="${esc((u.whatsapp || "").replace(/^\+22[569]/, ""))}" required>
         <small class="aide">Pour vous aider en cas de besoin. Jamais de publicité.</small><small class="err" hidden></small></label>
+      <div id="lieux">
       <label class="field" id="f-drena"><span data-ci="Votre DRENA (direction régionale)" data-bf="Votre région (facultatif)">Votre DRENA (direction régionale)</span><input class="input" name="drena" maxlength="60" placeholder="Ex. Divo" value="${esc(u.drena || "")}" required><small class="err" hidden></small></label>
       <label class="field" id="f-iepp"><span data-ci="Votre inspection (IEPP)" data-bf="Votre CEB (circonscription d’éducation de base)">Votre inspection (IEPP)</span><input class="input" name="iepp" maxlength="60" placeholder="Ex. Divo 3" value="${esc(u.iepp || "")}" required><small class="err" hidden></small></label>
       <label class="field" id="f-secteur"><span>Votre secteur pédagogique</span><input class="input" name="secteur" maxlength="60" placeholder="Ex. Boudoukou" value="${esc(u.secteur || "")}" required>
         <small class="aide">DRENA, inspection et secteur s’impriment en haut de vos fiches.</small><small class="err" hidden></small></label>
+      </div>
       <div class="field"><label class="check"><input type="checkbox" name="waOk"><span>J’accepte de recevoir des messages de Fichéo sur WhatsApp (bienvenue, confirmation de paiement). Je peux arrêter à tout moment dans « Mon compte ».</span></label></div>
       <div class="field" id="f-cgu"><label class="check"><input type="checkbox" name="cgu"><span>J’accepte les <a href="/cgu" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label><small class="err" hidden></small></div>
       <button class="btn btn-accent btn-block" type="submit">Commencer mon essai gratuit</button>
@@ -1202,14 +1214,17 @@ function renderBienvenue() {
     $("#sousTitre").textContent = `Encore une étape, et votre essai gratuit de ${total} jours commence.`;
   }).catch(() => {});
   // Parent d'élève : ni DRENA, ni inspection, ni secteur
-  const majParent = (p) => { const par = p === "parent"; ["drena", "iepp", "secteur"].forEach((k) => { $("#f-" + k).hidden = par || (k === "secteur" && f.querySelector("[data-pays].on")?.dataset.pays !== "CI"); });
+  // Formulaire court (02/01/2027) : un enseignant donne seulement son pays, son nom et son numéro ; DRENA, inspection et secteur
+  // se remplissent plus tard (Mon compte, informations de la classe). Directeur, conseiller et inspection les donnent ici.
+  const majParent = (p) => { const par = p === "parent", court = p === "enseignant" || par; $("#lieux").hidden = court;
+    $("#f-secteur").hidden = court || f.querySelector("[data-pays].on")?.dataset.pays !== "CI";
     $("#f-nom span").textContent = par ? "Votre nom" : "Votre nom (sur vos fiches)"; };
-  brancherChoixProfil(f, majParent);
+  brancherChoixProfil(f, majParent); majParent(profilDe(u));
   // Arrivé par le lien d'une école (ou d'un secteur) : on le dit, et on propose le bon profil
   const inv = texteInvitationInscription();
   if (inv) {
     $("#invitation").innerHTML = inv.html; $("#invitation").hidden = false;
-    if (!state.user.profil || state.user.profil === "enseignant") f.querySelector(`[data-profil="${inv.profil}"]`)?.click();
+    if (!state.user.profil || state.user.profil === "enseignant") { f.querySelector(`[data-profil="${inv.profil}"]`)?.click(); if (inv.profil !== "enseignant") $("#autreProfil").open = true; }
   }
   // Pays : au Burkina Faso, numéro à 8 chiffres, CEB au lieu de l'IEPP, ni secteur ni profil directeur ou conseiller
   let pays = "CI";
@@ -1217,7 +1232,8 @@ function renderBienvenue() {
     pays = p;
     f.querySelectorAll("[data-pays]").forEach((x) => { x.classList.toggle("on", x.dataset.pays === p); x.setAttribute("aria-pressed", String(x.dataset.pays === p)); });
     const bf = p !== "CI", ip = infoPays(p); // Burkina Faso ou Bénin
-    $("#aidePays").hidden = !bf; $("#f-secteur").hidden = bf; $("#auPays").textContent = ip.au;
+    $("#aidePays").hidden = !bf; $("#auPays").textContent = ip.au; majParent(profilChoisi(f));
+    const ch = PAYS_CHOIX.find(([k]) => k === p); if (ch) $("#paysNom").textContent = `${ch[2]} ${ch[1]}`; $("#paysListe").hidden = true;
     // Burkina Faso : profil enseignant seulement (le choix école publique ou privée reste)
     f.querySelectorAll('#f-profil [data-profil]:not([data-profil="enseignant"])').forEach((x) => (x.hidden = bf));
     if (bf) f.querySelector('[data-profil="enseignant"]')?.click();
@@ -1228,6 +1244,7 @@ function renderBienvenue() {
     f.querySelectorAll("[data-ci]").forEach((x) => (x.textContent = !bf ? x.dataset.ci : p === "BF" ? x.dataset.bf : x.closest("#f-iepp") ? ip.votreCirc : p === "TG" ? "Votre DRE (direction régionale de l’éducation)" : `Votre ${ip.region.toLowerCase()} (facultatif)`));
   };
   f.querySelectorAll("[data-pays]").forEach((bt) => (bt.onclick = () => choisirPays(bt.dataset.pays)));
+  $("#paysChanger").onclick = () => { $("#paysListe").hidden = !$("#paysListe").hidden; };
   const paysLien = (location.search.match(/(?:^|[?&])pays=(bf|bj|ga|ml|sn|cm|tg|ne)\b/i) || [])[1]?.toUpperCase();
   const paysMemo = localStorage.getItem("ficheo:pays"), paysDepart = PAYS_INFO[u.pays] ? u.pays : paysLien || (PAYS_INFO[paysMemo] ? paysMemo : null);
   if (paysDepart) choisirPays(paysDepart);
@@ -1240,7 +1257,7 @@ function renderBienvenue() {
     const b = $("button[type=submit]", f); b.disabled = true;
     let source = null; try { source = JSON.parse(localStorage.getItem("ficheo:source")); } catch {}
     try {
-      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ pays, nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: pays !== "CI" ? "" : f.secteur.value, profil: pays !== "CI" ? "enseignant" : profilChoisi(f), tientClasse: tientClasseChoisi(f), typeEcole: typeEcoleChoisi(f), cgu: f.cgu.checked, waOk: f.waOk.checked, source, parrain: parrain || undefined }) });
+      const r = await api("/api/me/inscription", { method: "POST", body: JSON.stringify({ pays, nom: f.nom.value, whatsapp: f.whatsapp.value, drena: f.drena.value, iepp: f.iepp.value, secteur: pays !== "CI" ? "" : f.secteur.value, profil: pays !== "CI" ? "enseignant" : profilChoisi(f), tientClasse: tientClasseChoisi(f), typeEcole: typeEcoleChoisi(f) || (profilChoisi(f) === "enseignant" ? "public" : typeEcoleChoisi(f)), cgu: f.cgu.checked, waOk: f.waOk.checked, source, parrain: parrain || undefined }) });
       state.user = r.user; setAcces(r.acces); localStorage.setItem("ficheo:user", JSON.stringify(r.user));
       // le nom choisi devient le nom du maître des classes qui n'en ont pas
       liveClasses().forEach((c) => { if (!c.data.enseignant) update(c.id, (d) => { d.enseignant = r.user.name; }); });

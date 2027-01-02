@@ -676,6 +676,9 @@ async function handleApi(req, env, ctx) {
     // Pays : choisi à la première inscription seulement, ensuite il ne change plus
     const pays = !user.cgu_at && PAYS.includes(b.pays) ? b.pays : paysDe(user);
     const { nom, whatsapp, drena, iepp, secteur, profil, tientClasse, typeEcole, erreurs } = validerProfil(b, pays, user.profil, estDemo(user));
+    // Formulaire court (02/01/2027) : un enseignant peut s'inscrire sans DRENA, inspection ni secteur (demandés ensuite, pour l'en-tête
+    // de ses fiches). S'il les donne, ils sont vérifiés comme avant. Directeur, conseiller et inspection les donnent toujours.
+    if ((profil || user.profil || "enseignant") === "enseignant") for (const [k, v] of [["drena", drena], ["iepp", iepp], ["secteur", secteur]]) if (!v) delete erreurs[k];
     if (exerceEnEcole(profil || user.profil || "enseignant") && !typeEcole && !TYPES_ECOLE.includes(user.type_ecole) && !erreurs.typeEcole)
       erreurs.typeEcole = "Choisissez : école primaire publique ou privée.";
     if (b.cgu !== true) erreurs.cgu = "Cochez la case pour accepter les conditions d'utilisation.";
