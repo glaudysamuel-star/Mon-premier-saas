@@ -28,6 +28,10 @@ const BAREMES = {
   CM2: { sur: 20, matieres: (c) => (c >= 3 ? [...QUATRE, "eps"] : QUATRE), max: { exp_texte: 50, dictee: 20, eveil_milieu: 50, maths: 50, eps: 10 }, reglable: true, sansBilan: true },
 };
 const COMPOS = [1, 2, 3, 4];
+// Togo (demande du propriétaire, 02/01/2027) : l'année compte 3 trimestres (calendrier 2026-2027 du ministère) ; moyenne annuelle = moyenne des trimestres faits
+const paysTg = () => typeof state !== "undefined" && state.user?.pays === "TG";
+const compos = () => (paysTg() ? [1, 2, 3] : COMPOS);
+const motEval = (pl = false) => (paysTg() ? (pl ? "trimestres" : "trimestre") : (pl ? "évaluations" : "évaluation"));
 // Mon barème : matières au choix (dans l'ordre des fiches), maximums proposés, moyenne sur 10 ou sur 20
 const PERSO_MATIERES = [...CE, "eps"];
 const PERSO_CP = ["graphisme", ...CP_SUITE]; // « Mon barème » au CP : matières du CP (demande d'enseignants : chaque matière sur 15, par exemple)
@@ -74,7 +78,7 @@ const PAYS_INFO = {
 const PAYS_CHOIX = [["CI", "Côte d’Ivoire", "🇨🇮"], ["BF", "Burkina Faso", "🇧🇫"], ["BJ", "Bénin", "🇧🇯"], ["GA", "Gabon", "🇬🇦"], ["ML", "Mali", "🇲🇱"],
   ["SN", "Sénégal", "🇸🇳"], ["CM", "Cameroun", "🇨🇲"], ["TG", "Togo", "🇹🇬"], ["NE", "Niger", "🇳🇪"]];
 const infoPays = (p = typeof state !== "undefined" ? state.user?.pays : null) => PAYS_INFO[p] || PAYS_INFO.BF;
-const libelleCompo = (niv, c, court = false) => niv === "CM2" && c >= 3 && !paysBf()
+const libelleCompo = (niv, c, court = false) => paysTg() ? (court ? `Trim. ${c}` : `${c === 1 ? "1er" : c + "e"} trimestre`) : niv === "CM2" && c >= 3 && !paysBf()
   ? (court ? `Ex. blanc ${c - 2}` : `Examen blanc ${c - 2}`) : (court ? `Éval. ${c}` : `Évaluation ${c}`);
 const arrondi = (x) => Math.round((x + 1e-9) * 100) / 100;
 const nombreFr = (x, dec = 2) => (x == null ? "—" : x.toFixed(dec).replace(".", ","));
@@ -152,9 +156,9 @@ function statistiques(lignes, cle, seuil) {
 // « moyenne » : moyenne simple des compositions faites (par défaut avec les matières libres du Burkina Faso)
 const FORMULES = ["officielle", "iepp", "moyenne"];
 function bilanAnnuel(d) {
-  const parCompo = COMPOS.map((c) => resultatsCompo(d, c));
-  const b = parCompo[3].b;
-  const formule = FORMULES.includes(notesDe(d).formule) ? notesDe(d).formule : b.libre ? "moyenne" : "officielle";
+  const parCompo = compos().map((c) => resultatsCompo(d, c));
+  const b = parCompo[parCompo.length - 1].b;
+  const formule = paysTg() ? "moyenne" : FORMULES.includes(notesDe(d).formule) ? notesDe(d).formule : b.libre ? "moyenne" : "officielle";
   const lignes = (d.eleves || []).map((e, i) => {
     const moys = parCompo.map((r) => r.lignes[i].moyenne), abs = parCompo.map((r) => r.lignes[i].absent);
     let annuelle = null;
@@ -217,7 +221,7 @@ function renderNotesHome(id) {
   }
   if (matieresParDefaut(id)) return renderNotesHome(id);
   const b1 = bareme(d, 1), parDefaut = paysBf() && b1.libre && d.notes.perso.defaut === true;
-  const cartes = COMPOS.map((k) => {
+  const cartes = compos().map((k) => {
     const r = resultatsCompo(d, k), total = r.lignes.length * r.b.matieres.length, saisies = r.lignes.reduce((s, l) => s + (l.absent ? r.b.matieres.length : l.saisies), 0);
     const fini = total && saisies === total;
     return `<a class="card class-card compo-carte" href="#/classe/${id}/notes/${k}">
@@ -238,7 +242,7 @@ function renderNotesHome(id) {
       : `<a class="card class-card" href="#/classe/${id}/notes/bilan"><span class="badge orange">${ic("chart")}</span>
         <span class="grow"><h2>Bilan annuel</h2><span class="muted">Moyenne annuelle, rang et décision : admis ou refusé.</span></span>${ic("chev", "ic chev")}</a>`}
     <a class="card class-card" href="#/classe/${id}/bulletins" id="bulletins"><span class="badge">${ic("print")}</span>
-        <span class="grow"><h2>Bulletins de notes</h2><span class="muted">Un bulletin par élève pour chaque évaluation, et le bulletin de fin d’année.</span></span>${ic("chev", "ic chev")}</a>
+        <span class="grow"><h2>Bulletins de notes</h2><span class="muted">Un bulletin par élève pour chaque ${motEval()}, et le bulletin de fin d’année.</span></span>${ic("chev", "ic chev")}</a>
     ${(() => { const f = comptesFin(decisionsFin(d)).T; return `<a class="card class-card" href="#/classe/${id}/notes/fin"><span class="badge mango">${ic("check")}</span>
         <span class="grow"><h2>Fin d’année</h2><span class="muted">${f.effectif && !f.nonDecides ? `${f.admis} admis · ${f.redoublants} redoublant${f.redoublants > 1 ? "s" : ""} · ${f.abandons} abandon${f.abandons > 1 ? "s" : ""}` : "Admis, redoublants, abandons et exclus : pour le bilan de l’école."}</span></span>${ic("chev", "ic chev")}</a>`; })()}
     <section class="card" id="carteBareme"></section>
@@ -398,10 +402,10 @@ function renderNotesCompo(id, k, mode) {
   const cleMat = `ficheo:notes:mat:${id}:${k}`;
   let mat = sessionStorage.getItem(cleMat);
   if (!b.matieres.some((m) => m.id === mat)) mat = b.matieres[0].id;
-  const onglets = `<nav class="tabs tabs4">${COMPOS.map((x) => `<a class="tab" href="#/classe/${id}/notes/${x}${mode === "resultats" ? "/resultats" : ""}" aria-current="${x === k}">${libelleCompo(niv, x, true)}</a>`).join("")}</nav>`;
+  const onglets = `<nav class="tabs tabs4"${paysTg() ? ' style="grid-template-columns:repeat(3,1fr)"' : ""}>${compos().map((x) => `<a class="tab" href="#/classe/${id}/notes/${x}${mode === "resultats" ? "/resultats" : ""}" aria-current="${x === k}">${libelleCompo(niv, x, true)}</a>`).join("")}</nav>`;
   const modes = `<div class="seg"><a href="#/classe/${id}/notes/${k}" aria-current="${mode !== "resultats"}">Saisir les notes</a><a href="#/classe/${id}/notes/${k}/resultats" aria-current="${mode === "resultats"}">Résultats</a></div>`;
   const head = `${enTeteNotes(id, libelleCompo(niv, k), `#/classe/${id}/notes`)}${onglets}
-    <label class="field" style="max-width:240px"><span>Date de l’évaluation</span><input class="input num" type="date" id="dateCompo" value="${esc(compo.date || "")}"></label>${modes}`;
+    <label class="field" style="max-width:240px"><span>Date ${paysTg() ? "de la composition" : "de l’évaluation"}</span><input class="input num" type="date" id="dateCompo" value="${esc(compo.date || "")}"></label>${modes}`;
   if (!(d.eleves || []).length) { setView(head + `<div class="alert alert-info">Ajoutez d’abord vos élèves dans <a href="#/classe/${id}">Ma classe</a>.</div>`); brancherDate(); return; }
 
   if (mode === "resultats") {
@@ -430,7 +434,7 @@ function renderNotesCompo(id, k, mode) {
       <p class="muted small" style="margin:-8px 0 10px">Tapez la note puis « Suivant » sur le clavier pour l’élève suivant. Après la note du dernier élève, Fichéo passe tout seul à la matière suivante. Virgule acceptée (7,5).</p>
       <ol class="saisie">${parNom(d.eleves).map((e, i) => `<li data-e="${esc(e.id)}" class="${absents.has(e.id) ? "absent" : ""}"><span class="n">${i + 1}</span><span class="grow nom">${esc(e.nom || "Sans nom")}</span>
         <input class="input num note" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Note de ${esc(e.nom || "l’élève " + (i + 1))} en ${m.nom}, sur ${m.max}" value="${valeur(e)}" ${absents.has(e.id) ? "disabled" : ""}>
-        <button type="button" class="abs" aria-pressed="${absents.has(e.id)}" title="Absent à cette évaluation">Abs</button></li>`).join("")}</ol></section>
+        <button type="button" class="abs" aria-pressed="${absents.has(e.id)}" title="Absent à cette ${motEval()}">Abs</button></li>`).join("")}</ol></section>
     <a class="btn btn-accent btn-block" href="#/classe/${id}/notes/${k}/resultats">Voir les résultats</a>`);
   brancherDate();
   view.querySelectorAll(".chip").forEach((bt) => (bt.onclick = () => { sessionStorage.setItem(cleMat, bt.dataset.mat); renderNotesCompo(id, k, "saisie"); }));
@@ -512,11 +516,11 @@ function renderNotesBilan(id) {
   const r = bilanAnnuel(d), s = r.stats;
   const ordre = [...r.lignes].sort((a, b) => (a.rang ?? 1e9) - (b.rang ?? 1e9) || a.n - b.n);
   setView(`${enTeteNotes(id, "Bilan annuel", `#/classe/${id}/notes`)}
-    <section class="card"><h2>Formule de la moyenne annuelle</h2>
+    ${paysTg() ? `<section class="card"><h2>Moyenne annuelle</h2><p class="muted small" style="margin-top:6px">Moyenne des trimestres faits. Votre inspection demande une autre formule ? Écrivez-nous sur WhatsApp.</p></section>` : `<section class="card"><h2>Formule de la moyenne annuelle</h2>
       <label class="check" style="margin-top:10px"><input type="radio" name="formule" value="officielle" ${r.formule === "officielle" ? "checked" : ""}><span>(Moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3</span></label>
       <label class="check"><input type="radio" name="formule" value="iepp" ${r.formule === "iepp" ? "checked" : ""}><span>(E1 + E2 + E3 + E4 × 2) ÷ 5</span></label>
       ${r.b.libre || r.formule === "moyenne" ? `<label class="check"><input type="radio" name="formule" value="moyenne" ${r.formule === "moyenne" ? "checked" : ""}><span>Moyenne simple des évaluations faites</span></label>` : ""}
-      <p class="muted small" style="margin-top:6px">${paysBf() ? `Suivez la consigne de votre ${/^[A-Z]+$/.test(infoPays().circMot) ? infoPays().circMot : infoPays().circMot.toLowerCase()}.` : "Suivez la consigne de votre IEPP. L’évaluation 4 est celle du passage."}</p></section>
+      <p class="muted small" style="margin-top:6px">${paysBf() ? `Suivez la consigne de votre ${/^[A-Z]+$/.test(infoPays().circMot) ? infoPays().circMot : infoPays().circMot.toLowerCase()}.` : "Suivez la consigne de votre IEPP. L’évaluation 4 est celle du passage."}</p></section>`}
     <section class="card"><div class="stats">
         <div class="stat"><b>${nombreFr(s.moyenne)}</b><span>moyenne annuelle de la classe</span></div>
         <div class="stat"><b>${s.admis}/${s.classes}</b><span>admis</span></div>
@@ -662,7 +666,7 @@ function ficheCm2(d, k, r, compo) {
 }
 function ficheBilan(d, admisSeuls) {
   const r = bilanAnnuel(d), niv = r.b.niveau;
-  const formule = r.formule === "moyenne" ? "moyenne simple des évaluations faites" : r.formule === "iepp" ? "(E1 + E2 + E3 + E4 × 2) ÷ 5" : "(moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3";
+  const formule = paysTg() ? "moyenne des trimestres faits" : r.formule === "moyenne" ? "moyenne simple des évaluations faites" : r.formule === "iepp" ? "(E1 + E2 + E3 + E4 × 2) ÷ 5" : "(moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3";
   const note = `<p class="dv-note">Moyennes sur ${r.b.sur}. Moyenne annuelle = ${formule}. Admis à partir de ${r.b.seuil}.</p>`;
   if (admisSeuls) {
     const admis = ordonner(r.lignes.filter((l) => l.admis));
@@ -673,8 +677,8 @@ function ficheBilan(d, admisSeuls) {
         || `<tr><td colspan="4" class="abs">Aucun élève admis pour l’instant.</td></tr>`}</tbody></table>${note}${statsDivo(r.lignes, "annuelle", r.b.sur)}`;
   }
   return `${enTeteDivo(d, "BILAN ANNUEL DES RESULTATS")}
-    <table class="dv"><colgroup><col class="c-rang"><col class="c-nom">${COMPOS.map(() => "<col>").join("")}<col class="c-tot"><col class="c-dec"></colgroup>
-    <thead><tr><th>Rang</th><th>NOM ET PRENOMS</th>${COMPOS.map((k) => `<th>${libelleCompo(niv, k, true)}</th>`).join("")}<th>Moy. annuelle</th><th>Décision</th></tr></thead>
+    <table class="dv"><colgroup><col class="c-rang"><col class="c-nom">${compos().map(() => "<col>").join("")}<col class="c-tot"><col class="c-dec"></colgroup>
+    <thead><tr><th>Rang</th><th>NOM ET PRENOMS</th>${compos().map((k) => `<th>${libelleCompo(niv, k, true)}</th>`).join("")}<th>Moy. annuelle</th><th>Décision</th></tr></thead>
     <tbody>${ordonner(r.lignes).map((l) => `<tr><td>${rangTexte(l)}</td><td class="nom">${esc(l.e.nom)}</td>${l.moys.map((x, j) => `<td>${x == null ? (l.abs[j] ? "Abs" : "") : nombreFr(x)}</td>`).join("")}
       <td class="moy">${l.annuelle == null ? "" : nombreFr(l.annuelle)}</td><td>${l.decision}</td></tr>`).join("")}</tbody></table>${note}${statsDivo(r.lignes, "annuelle", r.b.sur)}`;
 }
@@ -728,7 +732,7 @@ async function exporterNotes(id, quoi) {
   let lignes, nom;
   if (quoi === "bilan") {
     const r = bilanAnnuel(d);
-    lignes = [["N°", "Nom et prénoms", "Sexe", ...COMPOS.map((k) => libelleCompo(niv, k)), "Moyenne annuelle", "Rang", "Décision"],
+    lignes = [["N°", "Nom et prénoms", "Sexe", ...compos().map((k) => libelleCompo(niv, k)), "Moyenne annuelle", "Rang", "Décision"],
       ...alpha(r.lignes).map((l, i) => [i + 1, l.e.nom, l.e.sexe, ...l.moys.map((x) => nombreFr(x === null ? null : x).replace("—", "")), l.annuelle == null ? "" : nombreFr(l.annuelle), rangTexte(l), l.decision])];
     nom = "bilan-annuel";
   } else {
@@ -754,10 +758,19 @@ function matieresParDefaut(id) {
   update(id, (dd) => { const nn = notesDe(dd); nn.bareme = "perso"; nn.perso = { libres, sur: b.sur, defaut: true }; });
   return true;
 }
-function bfSansMatieres(id) { matieresParDefaut(id); return false; }
+function bfSansMatieres(id) {
+  matieresParDefaut(id);
+  // Togo : moyenne annuelle des trimestres, enregistrée dans la classe pour que le serveur (synthèses, parents) calcule pareil
+  const c = state.store.classes[id];
+  if (paysTg() && c && !c.deleted && notesDe(c.data).formule !== "moyenne") update(id, (dd) => { notesDe(dd).formule = "moyenne"; });
+  return false;
+}
 function routeNotes(hash) {
-  const bf = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/(?:notes\/.+|bulletins.*)$/);
+  const bf = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/(?:notes(?:\/.+)?|bulletins.*)$/);
   if (bf && bfSansMatieres(bf[1])) return true;
+  // Togo : pas de 4e période (3 trimestres)
+  const t4 = paysTg() && hash.match(/^#\/classe\/([A-Za-z0-9]+)\/(notes|bulletins)\/4(\/.*)?$/);
+  if (t4) { location.hash = `#/classe/${t4[1]}/${t4[2]}`; return true; }
   let m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/([1-4]|bilan|admis)\/fiche$/);
   if (m) { renderNotesFiche(m[1], m[2]); return true; }
   m = hash.match(/^#\/classe\/([A-Za-z0-9]+)\/notes\/fin$/);

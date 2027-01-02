@@ -1085,3 +1085,9 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 02/01/2027 — Sénégal : les fiches suivent le niveau de la classe
 - Remarque du propriétaire : l'enseignant s'inscrit avec sa classe ; la fiche ne doit pas lui faire choisir un autre niveau. La fiche de leçon et la fiche de lecture prennent toujours le niveau de la classe (CP1 = CI, CP2 = CP), sans bouton de choix, et l'étape en découle. La carte « Fiches de lecture CI-CP » n'apparaît que dans une classe de CI ou de CP, la carte « Fiches de leçon » que du CI au CM2 (sauf si la classe a déjà des fiches).
+
+## 02/01/2027 — Togo : notes par trimestre et bulletin du Togo
+- Demande du propriétaire, après une recherche sur le système éducatif togolais : le calendrier 2026-2027 du ministère compte 3 trimestres (rentrée le 14/09/2026, 1er trimestre jusqu'au 23/12, 3e du 19/04 au 16/07/2027). Pour un enseignant du Togo, les notes ont donc 3 périodes (« 1er trimestre », « 2e trimestre », « 3e trimestre ») au lieu de 4 évaluations ; la 4e n'existe pas (adresse renvoyée aux notes).
+- Moyenne annuelle = moyenne des trimestres faits (formule « moyenne », enregistrée dans la classe pour que le serveur calcule pareil). Aucun texte officiel togolais trouvé sur la formule : à faire vérifier par des enseignants togolais.
+- Bulletin : en-tête « Ministère de l'Éducation nationale » (les arrêtés récents portent « …/MEN/… »), direction régionale de l'éducation, IEPP, école ; « République togolaise — Travail – Liberté – Patrie ». Bulletin de fin d'année : tableau des trimestres.
+- Pas encore fait : la DRE à l'inscription (prochaine étape) ; côté serveur (espace parents, synthèses), les périodes gardent le nom « Évaluation ».

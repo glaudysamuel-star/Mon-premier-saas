@@ -55,6 +55,15 @@ function bjEntete(d, enPlus = "") {
 function bnEntete(d) {
   d = lieux(d);
   if (state.user?.pays === "BJ") return bjEntete(d);
+  // Togo (02/01/2027) : ministère de l'Éducation nationale (arrêtés « …/MEN/… »), direction régionale de l'éducation, inspection (IEPP), école. À faire vérifier par des enseignants togolais.
+  if (state.user?.pays === "TG") return `<div class="cs-head">
+      <div class="cs-min"><p>MINISTÈRE DE L’ÉDUCATION NATIONALE</p><p class="tiret">------------------------------</p>
+        <p class="g">DIRECTION RÉGIONALE DE L’ÉDUCATION ${esc(String(d.drena || "").replace(/^\s*(DRE|DIRECTION R[ÉE]GIONALE( DE L['’][ÉE]DUCATION)?)\b\.?\s*/i, "").toUpperCase()) || pts(16)}</p><p class="tiret">------------------------------</p>
+        <p class="g">IEPP ${esc(String(d.iepp || "").replace(/^\s*(IEPP|INSPECTION)\b\.?\s*/i, "").toUpperCase()) || pts(20)}</p><p class="tiret">------------------------------</p>
+        <p class="g">${/^\s*([ÉE]COLE|EPP|EPC)\b/i.test(d.ecole || "") ? "" : "ÉCOLE "}${esc(String(d.ecole || "").toUpperCase()) || pts(24)}</p></div>
+      <div class="cs-rep"><p class="g">RÉPUBLIQUE TOGOLAISE</p><p class="i">Travail – Liberté – Patrie</p><p class="tiret">---------------------------</p>
+        <p style="margin-top:3mm">Année scolaire : <b>${esc(d.annee || "")}</b></p></div>
+    </div>`;
   // Burkina Faso : en-tête sans les services ivoiriens (CEB et école écrites par l'enseignant)
   if (paysBf()) return `<div class="cs-head">
       <div class="cs-min">${d.drena ? `<p class="g">${infoPays().region.toUpperCase()} ${esc(String(d.drena).toUpperCase())}</p><p class="tiret">------------------------------</p>` : ""}
@@ -106,7 +115,7 @@ function bulletinCompo(d, k, r, l, photos) {
     <table class="dv bn-t"><colgroup><col><col style="width:24mm"><col style="width:24mm"><col style="width:42mm"></colgroup>
       <thead><tr><th>MATIERES</th><th>NOTE</th><th>NOTE SUR</th><th>APPRECIATION</th></tr></thead>
       <tbody>${lignesM}<tr class="bn-total"><td class="g">TOTAL</td><td>${l.absent || l.total == null ? "" : noteFr(l.total)}</td><td>${b.totalMax}</td><td></td></tr></tbody></table>
-    ${l.absent ? `<p class="bn-absent">${l.e.sexe === "F" ? "Absente" : l.e.sexe === "G" ? "Absent" : "Absent(e)"} à cette évaluation.</p>` : ""}
+    ${l.absent ? `<p class="bn-absent">${l.e.sexe === "F" ? "Absente" : l.e.sexe === "G" ? "Absent" : "Absent(e)"} à cette ${motEval()}.</p>` : ""}
     <table class="dv bn-res"><tbody>
       <tr><th>MOYENNE</th><td class="bn-moy${bnAdmis(l.moyenne, b)}">${l.moyenne == null ? "" : `${nombreFr(l.moyenne)} / ${sur}`}</td><th>RANG</th><td class="bn-moy bn-rang">${l.moyenne == null ? "" : bnRang(l, n)}</td></tr>
       <tr><th>APPRECIATION</th><td colspan="3" class="bn-app${l.moyenne == null ? "" : bnTon(l.appreciation)}">${esc(l.moyenne == null ? "" : l.appreciation)}</td></tr>
@@ -121,18 +130,18 @@ function bulletinAnnuel(d, ctx, i, photos) {
   const f = dec[i] || {}, fille = e.sexe === "F", g = (m, fem) => (fille ? fem : e.sexe === "G" ? m : `${m}(e)`);
   const nAnnuel = bil.lignes.filter((x) => x.annuelle != null).length;
   const obs = bnObsDe(d, "annuel")[e.id] || (l.annuelle != null ? BN_OBS_AUTO[appreciation(l.annuelle, sur)] || "" : "");
-  const lignesC = COMPOS.map((c, k) => {
-    const lc = parCompo[k].lignes[i], coef = c === 4 ? " <small>(compte double)</small>" : "";
+  const lignesC = compos().map((c, k) => {
+    const lc = parCompo[k].lignes[i], coef = c === 4 && !paysTg() ? " <small>(compte double)</small>" : "";
     return `<tr><td class="g">${esc(libelleCompo(niv, c))}${coef}</td><td>${lc.absent ? "abs" : lc.moyenne == null ? "" : nombreFr(lc.moyenne)}</td><td>${lc.moyenne == null ? "" : bnRang(lc, parCompo[k].stats.classes)}</td><td>${lc.moyenne == null ? "" : lc.appreciation}</td></tr>`;
   }).join("");
   const suiv = BN_SUIVANTE[niv] || "la classe supérieure";
   const choix = [["admis", `${g("Admis", "Admise")} en ${suiv}`], ["redouble", `Redouble le ${niv}`], ["exclu", g("Exclu", "Exclue")], ["abandon", "Abandon"]];
-  const formule = bil.formule === "moyenne" ? "moyenne simple des évaluations faites" : bil.formule === "iepp" ? "(Évaluations 1 + 2 + 3 + évaluation 4 × 2) ÷ 5" : "(moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3";
+  const formule = paysTg() ? "moyenne des trimestres faits" : bil.formule === "moyenne" ? "moyenne simple des évaluations faites" : bil.formule === "iepp" ? "(Évaluations 1 + 2 + 3 + évaluation 4 × 2) ÷ 5" : "(moyenne des évaluations 1 à 3 + évaluation 4 × 2) ÷ 3";
   return `<div class="fiche-page bn-page">${bnEntete(d)}
-    <div class="cs-titre bn-titre">BULLETIN DE FIN D’ANNEE</div><p class="bn-sous">Synthèse des évaluations de l’année</p>
+    <div class="cs-titre bn-titre">BULLETIN DE FIN D’ANNEE</div><p class="bn-sous">Synthèse des ${motEval(true)} de l’année</p>
     ${bnIdentite(d, e, bil.lignes.length, photos)}
     <table class="dv bn-t"><colgroup><col><col style="width:30mm"><col style="width:30mm"><col style="width:36mm"></colgroup>
-      <thead><tr><th>EVALUATIONS</th><th>MOYENNE / ${sur}</th><th>RANG</th><th>APPRECIATION</th></tr></thead>
+      <thead><tr><th>${paysTg() ? "TRIMESTRES" : "EVALUATIONS"}</th><th>MOYENNE / ${sur}</th><th>RANG</th><th>APPRECIATION</th></tr></thead>
       <tbody>${lignesC}<tr class="bn-total bn-annuelle"><td class="g">MOYENNE ANNUELLE</td><td class="bn-moy${bnAdmis(l.annuelle, b)}">${l.annuelle == null ? "" : nombreFr(l.annuelle)}</td><td class="bn-rang">${l.annuelle == null ? "" : bnRang(l, nAnnuel)}</td><td class="bn-app${l.annuelle == null ? "" : bnTon(appreciation(l.annuelle, sur))}">${l.annuelle == null ? "" : appreciation(l.annuelle, sur)}</td></tr></tbody></table>
     <p class="bn-formule">Moyenne annuelle = ${formule}. Admis à partir de ${nombreFr(b.seuil, 0)} / ${sur}.
       ${bil.stats.moyenne != null ? ` Moyenne annuelle de la classe : <b>${nombreFr(bil.stats.moyenne)}</b> (plus forte ${nombreFr(bil.stats.forte)}, plus faible ${nombreFr(bil.stats.faible)}).` : ""}</p>
@@ -143,7 +152,7 @@ function bulletinAnnuel(d, ctx, i, photos) {
 
 function ficheBulletins(d, p, eid, photos) {
   if (p === "annuel") {
-    const ctx = { bil: bilanAnnuel(d), parCompo: COMPOS.map((c) => resultatsCompo(d, c)), dec: decisionsFin(d) };
+    const ctx = { bil: bilanAnnuel(d), parCompo: compos().map((c) => resultatsCompo(d, c)), dec: decisionsFin(d) };
     return ctx.bil.lignes.map((l, i) => (eid && l.e.id !== eid ? "" : bulletinAnnuel(d, ctx, i, photos))).join("");
   }
   const r = resultatsCompo(d, Number(p));
@@ -232,7 +241,7 @@ function renderBulletinsHome(id) {
   const d = cl.data, niv = niveauClasse(d);
   if (!BAREMES[niv]) { location.hash = `#/classe/${id}/notes`; return; }
   const carte = (href, badge, titre, sous) => `<a class="card class-card" href="${href}">${badge}<span class="grow"><h2>${titre}</h2><span class="muted">${sous}</span></span>${ic("chev", "ic chev")}</a>`;
-  const cartes = COMPOS.map((k) => {
+  const cartes = compos().map((k) => {
     const r = resultatsCompo(d, k);
     return carte(`#/classe/${id}/bulletins/${k}`, `<span class="badge ${r.stats.classes ? "" : "mango"}"><b class="num">${k}</b></span>`, `Bulletins · ${libelleCompo(niv, k)}`,
       r.stats.classes ? `${r.stats.classes} élève${r.stats.classes > 1 ? "s" : ""} avec une moyenne` : "Saisissez d’abord les notes");

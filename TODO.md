@@ -1,6 +1,7 @@
 # TODO — Fichéo
 
 ## En cours
+- Togo (02/01/2027) : notes par trimestre et bulletin du Togo faits. À faire : la DRE à l'inscription, la fiche des examens blancs du CEPD, le nom « trimestre » côté serveur (parents, synthèses), faire vérifier la formule de la moyenne annuelle et l'en-tête par des enseignants togolais.
 - [ ] Sénégal, fiche de lecture CI-CP : vérifier dans le tableau de bord SasPay que le compte encaisse au Sénégal (Wave, Orange Money Sénégal), puis faire un paiement réel de 200 F. Montrer une fiche produite à l'enseignant qui a envoyé le canevas.
 - [ ] Sénégal, fiche de lecture : rembourser une commande `lecture_unite` ne retire pas encore la fiche de lecture restante (à faire dans `src/admin.js`, fichier que l'autre session modifie en ce moment).
 - [ ] Banque de fiches CM1 (décembre à février) : régler les séances par semaine dans l'admin, produire les fiches (en ligne, avec la clé de l'IA), les relire et les publier ; puis les autres niveaux.
