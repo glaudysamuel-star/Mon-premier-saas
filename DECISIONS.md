@@ -1109,3 +1109,4 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Nettoyages de la tâche planifiée (erreurs, messages WhatsApp reçus, prospects) : une fois par heure au lieu de toutes les 10 minutes.
 - Application : sans changement à envoyer, la relecture des classes et des droits se fait toutes les 5 minutes (au lieu de chaque minute) et seulement quand l'application est à l'écran. Les changements de l'enseignant partent toujours dans les 30 secondes.
 - Non mesuré en production (les compteurs D1 ne sont visibles que dans le tableau de bord Cloudflare) : vérifier la courbe des lectures le lendemain.
+- L'assistant IA (application et WhatsApp) met 👉 juste avant chaque lien qu'il donne (02/01/2027, demande du propriétaire : lien plus visible).
