@@ -461,7 +461,9 @@ function validerProfil(b, pays = "CI", profilActuel = null, demo = false) {
   // Bénin : la circonscription scolaire (rangée dans « iepp ») ; département facultatif, pas de secteur
   if (PAYS_REDUITS.includes(pays)) {
     delete erreurs.secteur;
-    if (!drena) delete erreurs.drena;
+    // Togo (02/01/2027) : la DRE (direction régionale de l'éducation) est demandée, elle est imprimée sur les bulletins
+    if (!drena && pays !== "TG") delete erreurs.drena;
+    if (erreurs.drena && pays === "TG") erreurs.drena = "Indiquez votre DRE (ex. Golfe-Lomé).";
     if (erreurs.iepp) erreurs.iepp = pays === "BJ" ? "Indiquez votre circonscription scolaire." : pays === "GA" ? "Indiquez votre circonscription." : PAYS_SIMPLES[pays] ? PAYS_SIMPLES[pays].circ : "Indiquez votre CEB (circonscription d’éducation de base).";
   }
   // Profil : enseignant, directeur ou conseiller (absent = inchangé)

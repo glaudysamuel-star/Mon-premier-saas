@@ -1091,3 +1091,6 @@ Les choix faits et pourquoi. Les plus récents en bas.
 - Moyenne annuelle = moyenne des trimestres faits (formule « moyenne », enregistrée dans la classe pour que le serveur calcule pareil). Aucun texte officiel togolais trouvé sur la formule : à faire vérifier par des enseignants togolais.
 - Bulletin : en-tête « Ministère de l'Éducation nationale » (les arrêtés récents portent « …/MEN/… »), direction régionale de l'éducation, IEPP, école ; « République togolaise — Travail – Liberté – Patrie ». Bulletin de fin d'année : tableau des trimestres.
 - Pas encore fait : la DRE à l'inscription (prochaine étape) ; côté serveur (espace parents, synthèses), les périodes gardent le nom « Évaluation ».
+
+## 02/01/2027 — Togo : la DRE demandée à l'inscription
+- La DRE (direction régionale de l'éducation) est obligatoire à l'inscription d'un enseignant du Togo, comme la DRENA en Côte d'Ivoire (serveur : « Indiquez votre DRE (ex. Golfe-Lomé). »), car elle est imprimée sur les bulletins. Libellé « DRE (direction régionale de l'éducation) » à l'inscription, dans Mon compte et dans les informations de la classe. Les comptes du Togo déjà inscrits ne sont pas bloqués : ils peuvent l'ajouter dans Mon compte ou dans la classe. Les autres pays gardent la région facultative.

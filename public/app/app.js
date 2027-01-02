@@ -1015,7 +1015,7 @@ function renderCompte(versParrainage = false) {
     <form class="card" id="profil" novalidate><b class="card-t">Mes coordonnées</b>
       <label class="field" id="p-nom" style="margin-top:10px"><span>Votre nom</span><input class="input" name="nom" autocomplete="name" maxlength="80" value="${esc(u.name || "")}"><small class="err" hidden></small>${u.nomFiches ? `<small>Sur vos fiches : <b>${esc(u.nomFiches)}</b> (fixé à la première impression ; pour le corriger, écrivez-nous sur WhatsApp).</small>` : ""}</label>
       <label class="field" id="p-whatsapp"${u.demo ? " hidden" : ""}><span>Numéro WhatsApp</span><input class="input" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" value="${esc(telAffiche(u.whatsapp))}"><small class="err" hidden></small></label>
-      <label class="field" id="p-drena"><span>${estBf() ? infoPays().region + " (facultatif)" : "DRENA (direction régionale)"}</span><input class="input" name="drena" maxlength="60" placeholder="${estBf() ? "" : "Ex. Divo"}" value="${esc(u.drena || "")}"><small class="err" hidden></small></label>
+      <label class="field" id="p-drena"><span>${state.user?.pays === "TG" ? "DRE (direction régionale de l’éducation)" : estBf() ? infoPays().region + " (facultatif)" : "DRENA (direction régionale)"}</span><input class="input" name="drena" maxlength="60" placeholder="${state.user?.pays === "TG" ? "Ex. Golfe-Lomé" : estBf() ? "" : "Ex. Divo"}" value="${esc(u.drena || "")}"><small class="err" hidden></small></label>
       <label class="field" id="p-iepp"><span>${estBf() ? infoPays().circLong : "Inspection (IEPP)"}</span><input class="input" name="iepp" maxlength="60" placeholder="${estBf() ? "" : "Ex. Divo 3"}" value="${esc(u.iepp || "")}"><small class="err" hidden></small></label>
       <label class="field" id="p-secteur"${estBf() ? " hidden" : ""}><span>Secteur pédagogique</span><input class="input" name="secteur" maxlength="60" placeholder="Ex. Boudoukou" value="${esc(u.secteur || "")}"><small class="err" hidden></small></label>
       <label class="check" style="margin:4px 0 10px"${u.demo ? " hidden" : ""}><input type="checkbox" name="waOk"${u.waOk ? " checked" : ""}><span>Recevoir des messages de Fichéo sur WhatsApp</span></label>
@@ -1222,9 +1222,10 @@ function renderBienvenue() {
     f.querySelectorAll('#f-profil [data-profil]:not([data-profil="enseignant"])').forEach((x) => (x.hidden = bf));
     if (bf) f.querySelector('[data-profil="enseignant"]')?.click();
     f.whatsapp.placeholder = bf ? ip.tel : "07 12 34 56 78";
-    f.drena.placeholder = bf ? "" : "Ex. Divo"; f.drena.required = !bf;
+    // Togo (02/01/2027) : la DRE (direction régionale de l'éducation) est demandée, comme la DRENA en Côte d'Ivoire : elle est imprimée sur les bulletins
+    f.drena.placeholder = p === "TG" ? "Ex. Golfe-Lomé" : bf ? "" : "Ex. Divo"; f.drena.required = !bf || p === "TG";
     f.iepp.placeholder = bf ? ip.circPh : "Ex. Divo 3"; f.secteur.required = !bf;
-    f.querySelectorAll("[data-ci]").forEach((x) => (x.textContent = !bf ? x.dataset.ci : p === "BF" ? x.dataset.bf : x.closest("#f-iepp") ? ip.votreCirc : `Votre ${ip.region.toLowerCase()} (facultatif)`));
+    f.querySelectorAll("[data-ci]").forEach((x) => (x.textContent = !bf ? x.dataset.ci : p === "BF" ? x.dataset.bf : x.closest("#f-iepp") ? ip.votreCirc : p === "TG" ? "Votre DRE (direction régionale de l’éducation)" : `Votre ${ip.region.toLowerCase()} (facultatif)`));
   };
   f.querySelectorAll("[data-pays]").forEach((bt) => (bt.onclick = () => choisirPays(bt.dataset.pays)));
   const paysLien = (location.search.match(/(?:^|[?&])pays=(bf|bj|ga|ml|sn|cm|tg|ne)\b/i) || [])[1]?.toUpperCase();
@@ -1295,7 +1296,7 @@ function renderClass(id) {
         <label class="field"><span>Niveau</span><select class="input" id="niveau"><option value="">Choisir…</option><optgroup label="Primaire">${NIVEAUX.map((n) => `<option value="${n}" ${!estPresco(d) && niveauClasse(d) === n ? "selected" : ""}>${n}</option>`).join("")}</optgroup><optgroup label="Préscolaire">${Object.entries(PRESCO).map(([k, nom]) => `<option value="${k}" ${d.niveau === k ? "selected" : ""}>${nom}</option>`).join("")}</optgroup></select><small>${estPresco(d) ? "Préscolaire : appel, liste de classe et effectifs." : "Fixe les matières et le barème des moyennes."}</small></label>
         <label class="field"><span>École</span><input class="input" data-k="ecole" placeholder="${estBf() ? "Nom de l’école" : "Ex. EPP Yopougon 3"}" value="${esc(d.ecole)}"></label>
 ${estBf() ? `<label class="field"><span>${infoPays().circMot}</span><input class="input" data-k="iepp" value="${esc(d.iepp)}"><small>${infoPays().circLong}.</small></label>
-        <label class="field"><span>${infoPays().region}</span><input class="input" data-k="drena" value="${esc(d.drena)}"><small>Facultatif.</small></label>` : `
+        ${state.user?.pays === "TG" ? `<label class="field"><span>DRE</span><input class="input" data-k="drena" placeholder="Ex. Golfe-Lomé" value="${esc(d.drena)}"><small>Direction régionale de l’éducation, imprimée sur les bulletins.</small></label>` : `<label class="field"><span>${infoPays().region}</span><input class="input" data-k="drena" value="${esc(d.drena)}"><small>Facultatif.</small></label>`}` : `
         <label class="field"><span>Inspection (IEPP)</span><input class="input" data-k="iepp" placeholder="Ex. Yopougon Nord" value="${esc(d.iepp)}"></label>
         <label class="field"><span>Secteur pédagogique</span><input class="input" data-k="secteur" placeholder="Ex. Boudoukou" value="${esc(d.secteur)}"><small>Pour la fiche officielle du CM2.</small></label>
         <label class="field"><span>DRENAET</span><input class="input" data-k="drena" placeholder="Ex. Abidjan 4" value="${esc(d.drena)}"><small>Direction régionale (ex-DRENA).</small></label>`}
