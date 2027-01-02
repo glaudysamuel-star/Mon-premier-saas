@@ -1664,7 +1664,9 @@ async function boot() {
   window.addEventListener("hashchange", () => { document.querySelectorAll(".sheet-bg").forEach((x) => x.remove()); render(); });
   window.addEventListener("online", () => { setSync(); sync(); toast("Connexion retrouvée."); });
   window.addEventListener("offline", () => { setSync(); toast("Hors connexion : vos saisies restent sur ce téléphone."); });
-  setInterval(() => { if (state.store.dirty.length || Date.now() - (state.lastSync || 0) > 60000) sync(); }, 30000);
+  // Changements à envoyer : toutes les 30 s ; sinon une relecture toutes les 5 minutes, seulement si l'application est à l'écran
+  // (02/01/2027 : la relecture de chaque minute, même en arrière-plan, consommait trop d'opérations de la base)
+  setInterval(() => { if (state.store.dirty.length || (!document.hidden && Date.now() - (state.lastSync || 0) > 300000)) sync(); }, 30000);
 
   const cached = JSON.parse(localStorage.getItem("ficheo:user") || "null");
   try {

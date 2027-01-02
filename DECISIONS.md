@@ -1102,3 +1102,10 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 02/01/2027 — Alerte de l'IA : seulement les échecs depuis la dernière réussite
 - Le bandeau rouge de l'admin comptait les échecs de l'IA des dernières 24 heures : il restait affiché jusqu'à 24 heures après un rechargement du crédit Anthropic. Il ne compte plus que les échecs survenus après la dernière réponse réussie de l'IA (fiches, photo de liste, lecture du Sénégal, banque de fiches, assistant « Aide »), dans les 24 heures au plus, et il montre la raison du dernier échec (texte masqué comme dans les journaux).
+
+## 02/01/2027 — Moins de lectures dans la base (alerte Cloudflare D1 à 80 % de la limite du jour)
+- Son des ventes de l'admin (toutes les 20 s) : il relisait toutes les commandes payées pour trouver la dernière. Index `commandes_payee (statut, mode, payee_le)` : une seule ligne lue.
+- Index sur les dates des tables nettoyées (`erreurs`, `rate`, `sessions`, `webhooks_recus`, `wa_messages_recus`) et sur `ia_generations` / `support_questions` (`cree_le`, alerte de l'IA de l'admin) : plus de relecture de toute la table.
+- Nettoyages de la tâche planifiée (erreurs, messages WhatsApp reçus, prospects) : une fois par heure au lieu de toutes les 10 minutes.
+- Application : sans changement à envoyer, la relecture des classes et des droits se fait toutes les 5 minutes (au lieu de chaque minute) et seulement quand l'application est à l'écran. Les changements de l'enseignant partent toujours dans les 30 secondes.
+- Non mesuré en production (les compteurs D1 ne sont visibles que dans le tableau de bord Cloudflare) : vérifier la courbe des lectures le lendemain.

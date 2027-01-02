@@ -188,6 +188,19 @@ async function ensureSchema(db) {
     }
   }
   await db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS users_code_parrain ON users(code_parrain)`).run();
+  // Index contre les lectures inutiles (02/01/2027, alerte Cloudflare « limite quotidienne d'opérations D1 à 80 % ») : sans eux,
+  // chaque demande ci-dessous relisait toute sa table. Son des ventes de l'admin (toutes les 20 s) : la dernière commande payée ;
+  // nettoyages de la tâche planifiée ; alerte de l'IA de l'admin (dernière réussite).
+  await db.batch([
+    db.prepare(`CREATE INDEX IF NOT EXISTS commandes_payee ON commandes(statut, mode, payee_le)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS erreurs_cree ON erreurs(cree_le)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS rate_reset ON rate(reset_at)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS sessions_expire ON sessions(expires_at)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS webhooks_recus_date ON webhooks_recus(recu_le)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS wa_messages_recus_date ON wa_messages_recus(recu_le)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS ia_generations_cree ON ia_generations(cree_le)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS support_questions_cree ON support_questions(cree_le)`),
+  ]);
   // Offres de la version 2 : année scolaire (fin au 31 août) et carnet de 10 fiches
   await db.prepare(`INSERT OR IGNORE INTO offres (id, nom, prix_xof, duree_jours, active, mise_en_avant, ordre, type, fiches) VALUES
     ('annee', 'Année scolaire', 2500, 365, 1, 1, 1, 'annee_scolaire', 0), ('carnet10', 'Carnet de 10 fiches', 500, 365, 1, 0, 2, 'carnet', 10)`).run();
@@ -1508,8 +1521,11 @@ export default {
     // Relances WhatsApp : une fois par heure (elles parcourent tous les comptes ; toutes les 10 minutes, c’était 6 fois trop de lectures) ; à chaque passage en local pour les tests
     if (new Date().getUTCMinutes() < 10 || env.DEV_LOGIN === "1") ctx.waitUntil(relancesEssai(env).catch((e) => noterErreur(env, "tache:relances", e)));
     if (new Date().getUTCMinutes() < 10) ctx.waitUntil(nettoyerPhotos(env).catch((e) => noterErreur(env, "tache:photos", e))); // une fois par heure
-    ctx.waitUntil(env.DB.prepare(`DELETE FROM erreurs WHERE cree_le < ?`).bind(Date.now() - 90 * 86400_000).run());
-    ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_messages_recus WHERE recu_le < ?`).bind(Date.now() - 30 * 86400_000).run());
-    ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_contacts WHERE dernier_le < ?`).bind(Date.now() - 365 * 86400_000).run()); // prospects : 12 mois sans message
+    // Nettoyages : une fois par heure (toutes les 10 minutes, c'était 6 fois trop de lectures)
+    if (new Date().getUTCMinutes() < 10) {
+      ctx.waitUntil(env.DB.prepare(`DELETE FROM erreurs WHERE cree_le < ?`).bind(Date.now() - 90 * 86400_000).run());
+      ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_messages_recus WHERE recu_le < ?`).bind(Date.now() - 30 * 86400_000).run());
+      ctx.waitUntil(env.DB.prepare(`DELETE FROM wa_contacts WHERE dernier_le < ?`).bind(Date.now() - 365 * 86400_000).run()); // prospects : 12 mois sans message
+    }
   },
 };
