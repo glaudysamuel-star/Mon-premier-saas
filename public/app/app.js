@@ -1329,7 +1329,7 @@ ${estBf() ? `<label class="field"><span>${infoPays().circMot}</span><input class
       <span class="badge mango">${ic("edit")}</span>
       <span class="grow"><h2>Notes et moyennes</h2><span class="muted">Saisissez les notes des compositions : moyennes, rangs et fiches de résultats sont calculés pour vous.</span></span>
       ${ic("chev", "ic chev")}</a>
-${estBf() ? `<div class="alert alert-info" id="noteBf">${infoPays().au}, Fichéo commence par les notes, les moyennes, les rangs et les bulletins. Vous voulez d’autres fiches (préparations, cahier journal…) ? <a href="${waLien(`Bonjour Fichéo, je suis enseignant ${infoPays().au.replace(/^Au/, "au")}. Voici le modèle d’une fiche que j’utilise :`)}" target="_blank" rel="noopener">Envoyez-nous une photo de votre modèle sur WhatsApp</a> : nous l’ajouterons.</div>${typeof carteLectureSn === "function" ? carteLectureSn(id) : ""}` : `
+${estBf() ? `<div class="alert alert-info" id="noteBf">${infoPays().au}, Fichéo commence par les notes, les moyennes, les rangs et les bulletins. Vous voulez d’autres fiches (préparations, cahier journal…) ? <a href="${waLien(`Bonjour Fichéo, je suis enseignant ${infoPays().au.replace(/^Au/, "au")}. Voici le modèle d’une fiche que j’utilise :`)}" target="_blank" rel="noopener">Envoyez-nous une photo de votre modèle sur WhatsApp</a> : nous l’ajouterons.</div>${typeof carteLectureSn === "function" ? carteLectureSn(id) : ""}${typeof carteLeconSn === "function" ? carteLeconSn(id) : ""}` : `
 ${estApc(d) ? "" : `
     <a class="card class-card" href="#/classe/${id}/plans">
       <span class="badge">${ic("cal")}</span>

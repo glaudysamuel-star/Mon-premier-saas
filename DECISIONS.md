@@ -1074,3 +1074,8 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 02/01/2027 — Messages de relance sans l'IA, avec les fiches toutes prêtes
 - Demande du propriétaire : l'aide par l'IA n'est plus mise en avant. Les relances « Maîtres » de l'admin ne parlent plus de l'IA ni de la photo de la liste (qui passe aussi par l'IA) : ajout des élèves à la main ou en collant la liste, et fiches toutes prêtes (une gratuite par matière pendant l'essai). L'accueil automatique WhatsApp dit « fiches de leçon toutes prêtes » au lieu de « avec l'IA ».
+
+## 02/01/2027 — Sénégal : fiche de leçon de l'élémentaire (toutes disciplines, CI au CM2)
+- Demande du propriétaire, en attendant la progression officielle du Sénégal. Forme reprise des banques de fiches publiques du projet PAAME (ministère de l'Éducation nationale du Sénégal, 2015, sur apprendre.auf.org), la forme seulement : en-tête du maître (comme la fiche de lecture), discipline et activité, compétence de base, palier, objectif d'apprentissage, objet et objectif de la leçon, justification, prérequis, moyens (2 flèches), références, plan de la leçon (étape, activités du maître, activités des élèves, points d'apprentissage). Étapes proposées au départ, modifiables.
+- Le maître remplit tout (pas d'IA). Une nouvelle fiche reprend ses réglages (discipline, moyens, références, CB, palier, OA, noms des étapes), pas le contenu. Fiches dans la classe (`d.leconsSn`), `public/app/lecon-sn.js`.
+- Impression : mêmes droits que les autres fiches (type `leconsn` : essai, abonnement, ou fiche débloquée avec le carnet), décidés par le serveur.

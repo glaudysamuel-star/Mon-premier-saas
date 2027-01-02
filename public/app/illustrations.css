@@ -90,4 +90,6 @@
 .ls-fl-d { font-size: 14pt; font-weight: 700; color: var(--ls); }
 .ls-fl-l { display: flex; flex-direction: column; gap: .6mm; }
 .ls-nb { margin-top: 3mm !important; font-style: italic; }
+.ln-fiche .ls-h-t .ln-act { font-size: 9.5pt; font-weight: 400; letter-spacing: 0; }
+.ln-t td:first-child { width: 16%; } .ln-t td:nth-child(2) { width: 32%; } .ln-t td:nth-child(3) { width: 30%; } .ln-t td:last-child { width: 22%; }
 @media print { body.print-mode .ls-fiche { width: 198mm; padding: 0; } .ls-t thead { display: table-header-group; } }

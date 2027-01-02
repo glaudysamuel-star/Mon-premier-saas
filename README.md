@@ -42,6 +42,8 @@ Chaque enseignant a un lien personnel (`…/?p=CODE`) dans *Mon compte → Invit
 ## Sénégal : fiches de lecture CI-CP
 Dans une classe d'un enseignant du Sénégal, la carte « Fiches de lecture CI-CP » ouvre `public/app/lecture-sn.js`. L'enseignant écrit un son : Fichéo prépare les 4 séances (phrase-clé et mot-clé, isolement du son, formation syllabique, association syllabique) et forme les syllabes. L'IA peut proposer des mots, des phrases et des dictées (`src/lecture-sn.js`). L'aperçu est gratuit. L'impression coûte 200 F la fiche (offre `lecture1`), à part de l'année scolaire, et le serveur en décide (voir DECISIONS.md, 01/01/2027).
 
+La carte « Fiches de leçon » (Sénégal, CI au CM2, toutes disciplines) ouvre `public/app/lecon-sn.js` : en-tête du maître, compétence de base, palier, OA, objet, objectif, justification, prérequis, moyens, références et plan de la leçon, remplis par le maître. Impression : type `leconsn`, mêmes droits que les autres fiches.
+
 ## Publier sur Facebook (admin)
 Onglet « Facebook » de l'admin : envoyer une vidéo verticale (Reel) sur la Page Facebook de Fichéo, tout de suite ou programmée (API Reels de Meta, `src/facebook.js`). Jeton de la Page chiffré, super-administrateur seulement. Mode d'emploi : GUIDE_ADMIN.md.
 
