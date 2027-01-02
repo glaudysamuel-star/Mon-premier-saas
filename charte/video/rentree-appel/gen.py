@@ -8,12 +8,12 @@ FIXES = {}
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Lundi 4 janvier, c'est la rentrée. Et chaque matin, il faut tenir le registre d'appel.",
   ["Lundi *4 janvier,* c’est la *rentrée.*", "Et chaque matin,", "il faut tenir le *registre d’appel.*"], "titre"),
- ("Avec Fichéo, l'appel se fait en quelques secondes : un toucher par absent.",
-  ["Avec Fichéo, l’appel se fait", "en *quelques secondes :*", "*un toucher* par absent."], "appel"),
- ("Fichéo compte les absences et le pourcentage de présence du mois, pour les filles et les garçons.",
-  ["Fichéo compte *les absences*", "et le *pourcentage de présence* du mois,", "pour les filles et les garçons."], "mois"),
- ("À la fin du mois, le registre est déjà rempli, prêt à imprimer.",
-  ["À la fin du mois, le registre", "est *déjà rempli,*", "*prêt à imprimer.*"], "fiche"),
+ ("Avec Fichéo, vous faites l'appel chaque jour, en quelques secondes : un toucher par absent.",
+  ["Avec Fichéo, vous faites *l’appel chaque jour,*", "en *quelques secondes :*", "*un toucher* par absent."], "appel"),
+ ("À la fin du mois, les états des présences et des absences sont déjà calculés : pour la classe, les filles et les garçons.",
+  ["À la *fin du mois,* les états", "des *présences* et des *absences*", "sont *déjà calculés :*", "pour la classe, les filles et les garçons."], "mois"),
+ ("Et le registre du mois est déjà rempli, prêt à imprimer.",
+  ["Et le *registre du mois*", "est *déjà rempli,* prêt à imprimer."], "fiche"),
  ("Fichéo, toute l'école dans un seul outil. Essai gratuit : lien dans la bio. Abonnez-vous !",
   ["Fichéo, toute l’école dans un *seul outil.*", "*Essai gratuit* : lien dans la bio.", "*Abonnez-vous !*"], "fin"),
 ]
@@ -31,7 +31,7 @@ SCENES = {
  "titre": '<div class="abs grand-q" style="top:470px;--d:0.2s">Rentrée du<br><span>4 janvier</span></div>'
     + chip(300, 830, "📋 Le registre d’appel", 1.6, fs=44) + PERSO(420, 1010, 230, 0.6),
  "appel": tel("cap-appel-vide.png", 320, 540, 0.15) + tel("cap-appel.png", 320, 540, 2.2) + chip(600, 1060, "👆 Un toucher", 2.6, fs=36) + FICTIF,
- "mois": un("cap-mois.png") + chip(640, 760, "% de présence", 0.8, fs=36) + chip(620, 1120, "Filles · Garçons", 2.4, False, fs=34) + FICTIF,
+ "mois": un("cap-mois.png") + chip(640, 760, "Déjà calculé", 1.4, fs=36) + chip(620, 1120, "Filles · Garçons", 4.2, False, fs=34) + FICTIF,
  "fiche": feuille("cap-fiche-a4.png") + chip(230, 1390, "Prêt à imprimer", 1.0, fs=40) + FICTIF_BAS,
  "fin": '''
   <div class="abs final">
