@@ -228,7 +228,7 @@ function renderNotesHome(id) {
     const r = resultatsCompo(d, k), total = r.lignes.length * r.b.matieres.length, saisies = r.lignes.reduce((s, l) => s + (l.absent ? r.b.matieres.length : l.saisies), 0);
     const fini = total && saisies === total;
     return `<a class="card class-card compo-carte" href="#/classe/${id}/notes/${k}">
-      <span class="badge ${fini ? "" : "mango"}">${fini ? ic("check") : `<b class="num">${k}</b>`}</span>
+      <span class="badge ${fini ? "" : "mango"}">${fini ? ic("check") : `<b class="num">${k >= 5 ? k - 4 : k}</b>`}</span>
       <span class="grow"><h2>${libelleCompo(niv, k)}</h2>
         <span class="muted">${saisies ? `${r.stats.classes} élève${r.stats.classes > 1 ? "s" : ""} classé${r.stats.classes > 1 ? "s" : ""}${r.stats.moyenne != null ? ` · moyenne de la classe ${nombreFr(r.stats.moyenne)}` : ""}` : "Pas encore de notes"}</span>
         ${total ? `<span class="meter"><span style="--w:${Math.round((saisies / total) * 100)}%"></span></span>` : ""}</span>

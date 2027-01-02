@@ -71,3 +71,4 @@ Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l
 - `reflexion-reprise/` : TikTok « Votre fiche de réflexion prête pour la reprise » (02/01/2027, 34,6 s), script de la tâche du matin.
 - `reflexion-tuto/` : tutoriel « La fiche de réflexion hebdomadaire » (02/01/2027, 56,7 s, avec voix).
 - `senegal-espace/` : TikTok « Les fiches du Sénégal » (fiches de leçon et de lecture), captures fictives, 02/01/2027.
+- `togo-espace/` : TikTok « L'espace du Togo » (notes par trimestre, bulletins, examens blancs du CEPD), captures fictives, 02/01/2027. En attente de la voix.
