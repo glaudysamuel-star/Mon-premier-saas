@@ -36,8 +36,15 @@ export async function routesInstallation({ env, path, method, json, lireReglages
     if (reg["ia.actif"] !== "1") alertes.push({ cle: "ia", texte: "L'aide par l'IA est coupée : l'assistant du bouton « Aide », les fiches de leçon par l'IA et la lecture des photos de liste ne marchent pas pour les enseignants.", lien: "#/reglages" });
     else if (!reg["ia.anthropic.cle"]) alertes.push({ cle: "ia", texte: "L'aide par l'IA est cochée, mais aucune clé Anthropic n'est enregistrée : elle ne marche pas pour les enseignants.", lien: "#/reglages" });
     else {
-      const e = await env.DB.prepare(`SELECT COUNT(*) AS n FROM erreurs WHERE lieu LIKE 'ia.%' AND cree_le > ?`).bind(Date.now() - 86400_000).first();
-      if (e && e.n >= 3) alertes.push({ cle: "ia-erreurs", texte: `L'aide par l'IA a échoué ${e.n} fois en 24 heures (clé refusée ou crédit Anthropic épuisé ?). Voir les journaux.`, lien: "#/journaux" });
+      // Échecs des dernières 24 h survenus APRÈS la dernière réussite de l'IA (02/01/2027) : une fois le crédit rechargé, la première réponse réussie efface l'alerte
+      const ok = await env.DB.prepare(`SELECT MAX(t) AS t FROM (SELECT MAX(cree_le) AS t FROM ia_generations UNION ALL SELECT MAX(cree_le) AS t FROM support_questions)`).first();
+      const depuis = Math.max(Date.now() - 86400_000, Number(ok?.t) || 0);
+      const e = await env.DB.prepare(`SELECT COUNT(*) AS n, MAX(cree_le) AS der FROM erreurs WHERE lieu LIKE 'ia.%' AND cree_le > ?`).bind(depuis).first();
+      if (e && e.n >= 3) {
+        const d = await env.DB.prepare(`SELECT lieu, message FROM erreurs WHERE lieu LIKE 'ia.%' AND cree_le = ?`).bind(e.der).first();
+        const raison = d ? ` Dernier échec (${String(d.lieu).replace(/^ia\./, "")}) : ${String(d.message || "").slice(0, 140)}.` : "";
+        alertes.push({ cle: "ia-erreurs", texte: `L'aide par l'IA a échoué ${e.n} fois depuis sa dernière réussite (24 heures au plus) : clé refusée ou crédit Anthropic épuisé ?${raison} Voir les journaux.`, lien: "#/journaux" });
+      }
     }
     return json({ alertes });
   }
