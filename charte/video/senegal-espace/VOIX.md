@@ -6,7 +6,7 @@ Enseignants du Sénégal, vos fiches de leçon prêtes à imprimer, avec votre e
 
 Dans ma classe, j'ouvre les fiches de leçon.
 
-Je choisis le niveau, du CI au CM2, et la discipline.
+Le niveau de ma classe est déjà là. J'écris la discipline et l'objet de la leçon.
 
 Je remplis le plan de la leçon : les activités du maître et celles des élèves.
 
