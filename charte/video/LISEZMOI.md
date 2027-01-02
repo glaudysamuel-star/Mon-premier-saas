@@ -72,3 +72,4 @@ Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l
 - `reflexion-tuto/` : tutoriel « La fiche de réflexion hebdomadaire » (02/01/2027, 56,7 s, avec voix).
 - `senegal-espace/` : TikTok « Les fiches du Sénégal » (fiches de leçon et de lecture), captures fictives, 02/01/2027.
 - `togo-espace/` : TikTok « L'espace du Togo » (notes par trimestre, bulletins, examens blancs du CEPD), captures fictives, 02/01/2027. Voix reçue le 02/01/2027 : `ficheo-espace-togo.mp4` (37,7 s).
+- `rentree-appel/` : publicité TikTok « Rentrée du 4 janvier : le registre d'appel » (32 s), captures de `registre-appel/`, 02/01/2027. En attente de la voix.
