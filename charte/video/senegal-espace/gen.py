@@ -1,4 +1,4 @@
-# Fabrique video.html (TikTok « L'espace enseignant du Sénégal », 02/01/2027) : captures de ../../captures-sn/ (données fictives).
+# Fabrique video.html (TikTok « Les fiches du Sénégal », 02/01/2027) : captures de ../../captures-sn/ (données fictives).
 # Paragraphes de la voix off, sous-titres et scènes au même endroit. Même modèle que ../reflexion-reprise/.
 # Sans voix : temps estimés (DEBUTS = []). Avec la voix : DEBUTS = début et fin de chaque paragraphe
 # (python3 ../aligner.py voix-off.mp3 avec un fichier des seuls paragraphes de VOIX.md, puis recaler sur les pauses), puis python3 gen.py.
@@ -7,20 +7,20 @@ DEBUTS = []
 FIXES = {}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
- ("Enseignants du Sénégal, Fichéo est aussi pour vous.",
-  ["*Enseignants du Sénégal,*", "Fichéo est *aussi pour vous.*"], "titre"),
- ("J'ouvre ma classe : les notes, les fiches de lecture et les fiches de leçon sont là.",
-  ["J’ouvre *ma classe :*", "les notes, les fiches de lecture", "et les *fiches de leçon* sont là."], "classe"),
- ("Je saisis les notes de l'évaluation, élève après élève.",
-  ["Je saisis *les notes*", "de l’évaluation, *élève après élève.*"], "notes"),
- ("Fichéo calcule tout seul les moyennes, les admis et les rangs.",
-  ["Fichéo calcule *tout seul*", "les *moyennes,* les *admis* et les *rangs.*"], "resultats"),
- ("Ma fiche de leçon, du CI au CM2 : je remplis le plan de la leçon.",
-  ["Ma *fiche de leçon,* du CI au CM2 :", "je remplis le *plan de la leçon.*"], "plan"),
- ("Compétence de base, palier, objectif : elle s'imprime avec mon en-tête.",
-  ["Compétence de base, palier, objectif :", "elle s’imprime *avec mon en-tête.*"], "lecon"),
- ("Au CI et au CP, la fiche de lecture d'un son, avec ses quatre séances.",
-  ["Au *CI et au CP,*", "la *fiche de lecture* d’un son,", "avec ses *4 séances.*"], "lecture"),
+ ("Enseignants du Sénégal, vos fiches de leçon prêtes à imprimer, avec votre en-tête.",
+  ["*Enseignants du Sénégal,*", "vos *fiches de leçon* prêtes à imprimer,", "avec *votre en-tête.*"], "titre"),
+ ("Dans ma classe, j'ouvre les fiches de leçon.",
+  ["Dans ma classe, j’ouvre", "les *fiches de leçon.*"], "classe"),
+ ("Je choisis le niveau, du CI au CM2, et la discipline.",
+  ["Je choisis *le niveau,* du CI au CM2,", "et *la discipline.*"], "saisie"),
+ ("Je remplis le plan de la leçon : les activités du maître et celles des élèves.",
+  ["Je remplis le *plan de la leçon :*", "les activités *du maître*", "et celles *des élèves.*"], "plan"),
+ ("Compétence de base, palier, objectif : tout est bien rangé, comme le demande l'inspection.",
+  ["Compétence de base, palier, objectif :", "tout est *bien rangé,*", "comme le demande *l’inspection.*"], "lecon"),
+ ("Au CI et au CP, j'écris le son étudié, la phrase-clé et le mot-clé.",
+  ["Au *CI et au CP,* j’écris *le son étudié,*", "la phrase-clé et le mot-clé."], "son"),
+ ("Fichéo prépare la fiche de lecture, avec ses quatre séances.",
+  ["Fichéo prépare la *fiche de lecture,*", "avec ses *4 séances.*"], "lecture"),
  ("Fichéo, toute l'école dans un seul outil. Essai gratuit : lien dans la bio. Abonnez-vous !",
   ["Fichéo, toute l’école dans un *seul outil.*", "*Essai gratuit* : lien dans la bio.", "*Abonnez-vous !*"], "fin"),
 ]
@@ -33,14 +33,14 @@ FICTIF_BAS = FICTIF.replace("top:1440px", "top:1460px")
 def PERSO(x, y, w, d): return f'<div class="abs perso" style="left:{x}px;top:{y}px;width:{w}px;height:{round(w * 1.9)}px;--d:{d}s"><svg><use href="#perso"/></svg></div>'
 def chip(x, y, txt, d, plein=True, fs=32): return f'<div class="abs chip{" plein" if plein else ""} pop" style="left:{x}px;top:{y}px;font-size:{fs}px;--d:{d}s">{txt}</div>'
 SCENES = {
- "titre": '<div class="abs grand-q" style="top:520px;--d:0.2s">Enseignants<br><span>du Sénégal</span></div>'
-    + chip(300, 860, "Fichéo est aussi pour vous", 1.6, fs=44) + PERSO(420, 1010, 230, 0.6),
- "classe": un("cap-classe.png") + chip(560, 900, "Fiches de leçon", 3.2, False, fs=36) + FICTIF,
- "notes": un("cap-notes.png") + chip(600, 760, "Élève après élève", 1.4, False, fs=34) + FICTIF,
- "resultats": un("cap-resultats.png") + chip(640, 640, "Moyennes", 0.8, fs=36) + chip(660, 740, "Rangs", 1.6, fs=36) + FICTIF,
- "plan": un("cap-plan.png") + chip(680, 640, "CI au CM2", 0.6, fs=38) + FICTIF,
- "lecon": feuille("cap-lecon.png") + chip(230, 1390, "Avec votre en-tête", 1.2, fs=40) + FICTIF_BAS,
- "lecture": feuille("cap-lecture.png") + chip(300, 1390, "CI · CP · 4 séances", 1.2, fs=40) + FICTIF_BAS,
+ "titre": '<div class="abs grand-q" style="top:500px;--d:0.2s">Vos fiches<br><span>de leçon</span></div>'
+    + chip(330, 840, "Enseignants du Sénégal", 1.2, fs=44) + PERSO(420, 1010, 230, 0.6),
+ "classe": un("cap-classe.png") + chip(600, 1090, "👆 Fiches de leçon", 1.4, False, fs=34) + FICTIF,
+ "saisie": un("cap-saisie.png") + chip(680, 640, "CI au CM2", 0.6, fs=38) + chip(640, 1000, "Discipline", 2.0, False, fs=34) + FICTIF,
+ "plan": un("cap-plan.png") + chip(650, 700, "Maître", 1.6, fs=36) + chip(650, 1040, "Élèves", 3.0, fs=36) + FICTIF,
+ "lecon": feuille("cap-lecon.png") + chip(230, 1390, "Prête à imprimer", 1.2, fs=40) + FICTIF_BAS,
+ "son": un("cap-son.png") + chip(690, 700, "Son étudié", 1.0, fs=36) + chip(150, 1120, "Phrase-clé", 2.6, False, fs=34) + FICTIF,
+ "lecture": feuille("cap-lecture.png") + chip(300, 1390, "CI · CP · 4 séances", 1.0, fs=40) + FICTIF_BAS,
  "fin": '''
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
@@ -75,9 +75,9 @@ haut = haut.replace("</style>", """.feuille { background: #fff; padding: 14px; b
 .feuille img { display: block; width: 100%; }
 .fictif { font-size: 26px; }
 </style>""", 1)
-haut = haut.replace("TUTORIEL · COMMENT MARCHE FICHÉO", "FICHÉO · SÉNÉGAL")
+haut = haut.replace("TUTORIEL · COMMENT MARCHE FICHÉO", "FICHES DE LEÇON · SÉNÉGAL")
 haut = haut.replace("Tutoriel « Comment marche Fichéo » (5 étapes). Rendu : node rendu.js (voir LISEZMOI.md). Même modèle que ../aida-parrainage/.",
-                    "TikTok « Espace enseignant du Sénégal ». FABRIQUÉ par gen.py : ne pas modifier à la main. Même modèle que ../pretes-tutoriel/.")
+                    "TikTok « Les fiches du Sénégal ». FABRIQUÉ par gen.py : ne pas modifier à la main. Même modèle que ../pretes-tutoriel/.")
 script = modele[modele.index("<script>"):]
 script = script[:script.index("const SOUS")] + "const SOUS = " + json.dumps(sous, ensure_ascii=False) + f";\nconst FIN = {FIN};\n" + script[script.index("const racine"):]
 script = script.replace("fadeIn .2s ${t - 0.15}s both, fadeOut .2s ${f - 0.05}s both", "fadeIn .15s ${t - 0.02}s both, fadeOut .15s ${f - 0.17}s both")

@@ -2,18 +2,18 @@
 
 Ton : calme, comme une collègue qui montre l'application. Une petite pause entre les paragraphes.
 
-Enseignants du Sénégal, Fichéo est aussi pour vous.
+Enseignants du Sénégal, vos fiches de leçon prêtes à imprimer, avec votre en-tête.
 
-J'ouvre ma classe : les notes, les fiches de lecture et les fiches de leçon sont là.
+Dans ma classe, j'ouvre les fiches de leçon.
 
-Je saisis les notes de l'évaluation, élève après élève.
+Je choisis le niveau, du CI au CM2, et la discipline.
 
-Fichéo calcule tout seul les moyennes, les admis et les rangs.
+Je remplis le plan de la leçon : les activités du maître et celles des élèves.
 
-Ma fiche de leçon, du CI au CM2 : je remplis le plan de la leçon.
+Compétence de base, palier, objectif : tout est bien rangé, comme le demande l'inspection.
 
-Compétence de base, palier, objectif : elle s'imprime avec mon en-tête.
+Au CI et au CP, j'écris le son étudié, la phrase-clé et le mot-clé.
 
-Au CI et au CP, la fiche de lecture d'un son, avec ses quatre séances.
+Fichéo prépare la fiche de lecture, avec ses quatre séances.
 
 Fichéo, toute l'école dans un seul outil. Essai gratuit : lien dans la bio. Abonnez-vous !

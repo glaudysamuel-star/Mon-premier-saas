@@ -70,4 +70,4 @@ Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l
 - `lecture-sn/` : tutoriel « Votre fiche de lecture CI-CP » pour l'enseignant du Sénégal (61.6 s avec voix off), avec l'invitation à devenir ambassadeur.
 - `reflexion-reprise/` : TikTok « Votre fiche de réflexion prête pour la reprise » (02/01/2027, 34,6 s), script de la tâche du matin.
 - `reflexion-tuto/` : tutoriel « La fiche de réflexion hebdomadaire » (02/01/2027, 56,7 s, avec voix).
-- `senegal-espace/` : TikTok « L’espace enseignant du Sénégal » (notes, fiches de leçon, fiches de lecture), captures fictives, 02/01/2027.
+- `senegal-espace/` : TikTok « Les fiches du Sénégal » (fiches de leçon et de lecture), captures fictives, 02/01/2027.
