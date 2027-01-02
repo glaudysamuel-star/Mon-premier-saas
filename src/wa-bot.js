@@ -54,7 +54,7 @@ const marquerLu = (env, cfg, messageId) => poster(env, cfg, { messaging_product:
 export const textes = {
   accueil: (nom, lien) => `Bonjour${nom ? " " + nom : ""} 👋 Merci d'avoir écrit à Fichéo !
 
-Fichéo prépare vos fiches PNAPAS, vos fiches de leçon avec l'IA, vos notes et vos bulletins, sur votre téléphone, même sans connexion.
+Fichéo prépare vos fiches PNAPAS, vos fiches de leçon toutes prêtes, vos notes et vos bulletins, sur votre téléphone, même sans connexion.
 
 👉 Essai gratuit de 14 jours : ${lien}
 

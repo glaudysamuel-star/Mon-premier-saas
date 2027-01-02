@@ -1071,3 +1071,6 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 01/01/2027 — Journal : la raison exacte d'un refus de l'IA
 - Le journal montrait « panne 400 BadRequestError » pour l'assistant « Aide », sans dire pourquoi. Il note maintenant aussi le type et le message renvoyés par Anthropic (par exemple « credit balance is too low »), coupés à 160 caractères (`detailAPI` dans `src/ia.js`). Tout ce qui ressemble à une clé est masqué. L'enseignant voit toujours un message simple.
+
+## 02/01/2027 — Messages de relance sans l'IA, avec les fiches toutes prêtes
+- Demande du propriétaire : l'aide par l'IA n'est plus mise en avant. Les relances « Maîtres » de l'admin ne parlent plus de l'IA ni de la photo de la liste (qui passe aussi par l'IA) : ajout des élèves à la main ou en collant la liste, et fiches toutes prêtes (une gratuite par matière pendant l'essai). L'accueil automatique WhatsApp dit « fiches de leçon toutes prêtes » au lieu de « avec l'IA ».
