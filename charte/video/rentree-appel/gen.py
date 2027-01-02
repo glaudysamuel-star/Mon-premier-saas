@@ -6,6 +6,9 @@ DEBUTS = [(0.18, 5.33), (5.84, 12.84), (13.31, 18.22), (18.73, 26.98), (27.49, 3
 FIXES = {0: [(0.18, 2.26), (2.83, 3.52), (3.94, 5.33)], 1: [(5.84, 9.23), (9.92, 10.97), (11.78, 12.84)], 2: [(13.31, 15.0), (15.0, 16.5), (16.97, 18.22)],
   3: [(18.73, 22.02), (22.36, 23.98), (24.75, 26.98)], 4: [(27.49, 30.45), (30.62, 31.93), (32.45, 34.63)], 5: [(34.86, 36.9), (36.9, 38.92), (39.3, 41.13)],
   6: [(41.65, 44.17), (44.71, 46.72), (47.12, 47.68)]}
+if FB:  # voix de Facebook (voix-off-facebook.mp3) : « Essai gratuit : lien dans la bio. » coupé (44,44 à 46,92 s)
+    DEBUTS = DEBUTS[:-1] + [(41.65, 45.2)]
+    FIXES = {**FIXES, 6: [(41.65, 44.17), (44.64, 45.2)]}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Lundi 4 janvier, c'est la rentrée. Et chaque matin, il faut tenir le registre d'appel.",
@@ -47,8 +50,8 @@ SCENES = {
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
-    <div class="sous-fin in" style="--d:''' + ("2.9" if FB else "3.0") + '''s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit :<br><b>''' + ("lien sous la vidéo" if FB else "lien dans la bio") + '''</b></div>
-    <div class="sous-fin in" style="--d:''' + ("2.9" if FB else "5.4") + '''s;font-size:56px;line-height:1.3;color:var(--encre)"><b>Abonnez-vous !</b></div>
+    <div class="sous-fin in" style="--d:''' + ("3.2" if FB else "3.0") + '''s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit :<br><b>''' + ("lien sous la vidéo" if FB else "lien dans la bio") + '''</b></div>
+    <div class="sous-fin in" style="--d:''' + ("3.2" if FB else "5.4") + '''s;font-size:56px;line-height:1.3;color:var(--encre)"><b>Abonnez-vous !</b></div>
   </div>''',
 }
 
