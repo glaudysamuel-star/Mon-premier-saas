@@ -3,9 +3,9 @@
 # Même modèle que ../pretes-tutoriel/. Sans voix : temps estimés. Avec la voix : DEBUTS = début et fin de chaque paragraphe
 # (python3 ../aligner.py voix-off.mp3 VOIX.md, puis recaler sur les pauses), puis python3 gen.py.
 import json
-# Sans voix : temps estimés (DEBUTS vide). Avec la voix : relever les pauses (ffmpeg silencedetect), les écrire ici, puis python3 gen.py.
-DEBUTS = []
-FIXES = {}
+# Débuts et fins relevés sur la voix reçue le 02/01/2027 (aligner.py, vérifiés sur les pauses de ffmpeg silencedetect)
+DEBUTS = [(0.0, 5.31), (5.86, 9.44), (9.9, 14.65), (15.14, 21.03), (21.57, 27.34), (27.88, 34.45), (34.91, 39.45), (39.96, 43.36), (43.88, 48.98), (49.45, 55.1)]
+FIXES = {9: [(49.45, 51.64), (52.29, 53.9), (53.95, 55.1)]}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Tutoriel : votre fiche de réflexion hebdomadaire sur Fichéo, prête en quelques minutes.",
@@ -54,7 +54,7 @@ SCENES = {
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
     <div class="sous-fin in" style="--d:3.2s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit :<br><b>lien dans la bio</b></div>
-    <div class="sous-fin in" style="--d:5.4s;font-size:56px;line-height:1.3;color:var(--encre)"><b>Abonnez-vous !</b></div>
+    <div class="sous-fin in" style="--d:4.8s;font-size:56px;line-height:1.3;color:var(--encre)"><b>Abonnez-vous !</b></div>
   </div>''',
 }
 
