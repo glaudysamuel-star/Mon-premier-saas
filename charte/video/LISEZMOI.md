@@ -68,3 +68,4 @@ Slogan de fin de toutes les vidéos (choisi le 18/12/2026) : « Fichéo, toute l
 - `essai-imprimer/` : tutoriel « Imprimer une fiche préconçue pendant l'essai » (bouton « Imprimer » des fiches toutes prêtes, une par matière ; 43,9 s avec voix off).
 - `pretes-tutoriel/` : tutoriel « La formule Fiches toutes prêtes au trimestre » (voir la formule, payer, imprimer tout le mois ; 54.2 s avec voix off).
 - `lecture-sn/` : tutoriel « Votre fiche de lecture CI-CP » pour l'enseignant du Sénégal (61.6 s avec voix off), avec l'invitation à devenir ambassadeur.
+- `reflexion-reprise/` : TikTok « Votre fiche de réflexion prête pour la reprise » (02/01/2027, 34,6 s), script de la tâche du matin.
