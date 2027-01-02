@@ -1082,3 +1082,6 @@ Les choix faits et pourquoi. Les plus récents en bas.
 
 ## 02/01/2027 — Sénégal : le message de la classe met les fiches en avant
 - Demande du propriétaire : au Sénégal, les notes et moyennes sont déjà calculées par l'outil officiel (Planète 3). Le message de la classe présente donc d'abord les fiches de leçon (CI au CM2) et les fiches de lecture CI-CP ; les autres pays gardent le message sur les notes. La vidéo TikTok du Sénégal ne montre que les fiches.
+
+## 02/01/2027 — Sénégal : les fiches suivent le niveau de la classe
+- Remarque du propriétaire : l'enseignant s'inscrit avec sa classe ; la fiche ne doit pas lui faire choisir un autre niveau. La fiche de leçon et la fiche de lecture prennent toujours le niveau de la classe (CP1 = CI, CP2 = CP), sans bouton de choix, et l'étape en découle. La carte « Fiches de lecture CI-CP » n'apparaît que dans une classe de CI ou de CP, la carte « Fiches de leçon » que du CI au CM2 (sauf si la classe a déjà des fiches).

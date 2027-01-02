@@ -16,10 +16,12 @@ const LN_ETAPES = ["Révision / prérequis", "Mise en situation", "Recherche / m
 // Carte dans « Ma classe » (Sénégal seulement)
 function carteLeconSn(id) {
   if (typeof lsPays !== "function" || !lsPays()) return "";
-  const n = lnFiches(state.store.classes[id]?.data || {}).length;
+  const d0 = state.store.classes[id]?.data || {}, n = lnFiches(d0).length;
+  // Seulement dans une classe de l'élémentaire (CI au CM2), ou une classe qui a déjà des fiches de leçon
+  if (!n && !NIVEAUX.includes(niveauClasse(d0))) return "";
   return `<a class="card class-card" href="#/classe/${id}/leconsn" id="carteLeconSn">
       <span class="badge">${ic("clip")}</span>
-      <span class="grow"><h2>Fiches de leçon</h2><span class="muted">${n ? `${n} fiche${n > 1 ? "s" : ""} · ` : ""}Toutes les disciplines, du CI au CM2 : compétence de base, palier, objectif, plan de la leçon.</span></span>
+      <span class="grow"><h2>Fiches de leçon</h2><span class="muted">${n ? `${n} fiche${n > 1 ? "s" : ""} · ` : ""}Toutes les disciplines, au niveau de votre classe : compétence de base, palier, objectif, plan de la leçon.</span></span>
       ${ic("chev", "ic chev")}</a>`;
 }
 
@@ -32,7 +34,7 @@ function renderLeconsSn(id) {
     <button class="btn btn-accent btn-block" id="lnNouvelle">${ic("plus")} Nouvelle fiche de leçon</button>
     <div style="margin-top:14px">${fiches.map((f) => `<a class="card class-card" href="#/classe/${id}/leconsn/${f.id}">
         <span class="badge">${ic("clip")}</span>
-        <span class="grow"><h2>${esc(f.objet || "Leçon sans titre")}</h2><span class="muted">${esc([f.niveau, f.domaine, f.date].filter(Boolean).join(" · "))}</span></span>
+        <span class="grow"><h2>${esc(f.objet || "Leçon sans titre")}</h2><span class="muted">${esc([lnNiveauClasse(d), f.domaine, f.date].filter(Boolean).join(" · "))}</span></span>
         ${ic("chev", "ic chev")}</a>`).join("") || `<div class="card empty"><h2>Aucune fiche pour l’instant</h2><p class="muted" style="margin-top:6px">Touchez « Nouvelle fiche de leçon ». La fiche suivante reprendra vos réglages : discipline, moyens, références, étapes.</p></div>`}</div>`);
   $("#lnNouvelle").onclick = () => {
     const f = lnNouvelleFiche(d);
@@ -44,7 +46,7 @@ function renderLeconsSn(id) {
 // Chaque maître retrouve ses réglages : la nouvelle fiche reprend ceux de sa dernière fiche (sans le contenu de la leçon)
 function lnNouvelleFiche(d) {
   const der = lnFiches(d).slice().sort((a, b) => (b.maj || 0) - (a.maj || 0))[0];
-  const f = { id: uid(), niveau: der?.niveau || lnNiveauClasse(d), maj: Date.now(), plan: LN_ETAPES.map((e) => ({ etape: e, maitre: "", eleves: "", points: "" })) };
+  const f = { id: uid(), niveau: lnNiveauClasse(d), maj: Date.now(), plan: LN_ETAPES.map((e) => ({ etape: e, maitre: "", eleves: "", points: "" })) };
   if (der) {
     for (const k of ["domaine", "activite", "duree", "cb", "palier", "oa", "pedagogiques", "materiels", "references"]) if (der[k]) f[k] = der[k];
     if (Array.isArray(der.plan) && der.plan.length) f.plan = der.plan.map((l) => ({ etape: l.etape || "", maitre: "", eleves: "", points: "" }));
@@ -74,7 +76,7 @@ function renderLeconSnFiche(id, fid) {
   setView(`<a href="#/classe/${id}/leconsn" class="btn btn-text back">${ic("back")} Fiches de leçon</a>
     <div class="page-head"><div><h1>${esc(f.objet || "Nouvelle leçon")}</h1><p class="muted">Remplissez ce que vous voulez : les cases vides s’impriment en pointillés.</p></div></div>
     <section class="card">
-      <div class="seg" role="group" aria-label="Niveau" style="margin-bottom:12px">${LN_NIVEAUX.map((n) => `<button type="button" data-niv="${n}" class="${f.niveau === n ? "on" : ""}" aria-pressed="${f.niveau === n}">${n}</button>`).join("")}</div>
+      <p class="muted small" style="margin:0 0 10px">Niveau : <b>${lnNiveauClasse(c.data)}</b> (celui de votre classe) · étape ${lnEtape(lnNiveauClasse(c.data))}</p>
       ${LN_ENTETE.map((x) => champ(x)).join("")}
       ${LN_LECON.map((x, i) => champ(x, i > 0)).join("")}
       <details style="margin-top:6px"${f.cb || f.palier || f.oa ? " open" : ""}><summary>Compétence de base, palier, objectif d’apprentissage</summary>${LN_CEB.map((x) => champ(x, true)).join("")}</details>
@@ -91,7 +93,6 @@ function renderLeconSnFiche(id, fid) {
   const maj = (fn) => update(id, (dd) => { const x = lnFiches(dd).find((y) => y.id === fid); if (x) { fn(x); x.maj = Date.now(); } });
   view.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => maj((x) => { x[el.dataset.k] = el.value; })));
   view.querySelectorAll("[data-p]").forEach((el) => el.addEventListener("input", () => maj((x) => { const l = x.plan && x.plan[+el.dataset.p]; if (l) l[el.dataset.c] = el.value; })));
-  view.querySelectorAll("[data-niv]").forEach((b) => (b.onclick = () => { maj((x) => { x.niveau = b.dataset.niv; }); renderLeconSnFiche(id, fid); }));
   view.querySelectorAll("[data-suppr]").forEach((b) => (b.onclick = () => {
     if (!confirm("Retirer cette étape du plan ?")) return;
     maj((x) => { x.plan.splice(+b.dataset.suppr, 1); }); renderLeconSnFiche(id, fid);
@@ -114,7 +115,7 @@ function ficheLeconSn(d, f) {
   const lignes = plan.length ? plan : LN_ETAPES.map((e) => ({ etape: e }));
   return `<div class="ls-fiche ln-fiche">
     ${lsIdentite(d)}
-    <table class="ls-h"><tr><td>Étape : <b>${esc(lnEtape(f.niveau))}</b><br>Niveau : <b>${esc(f.niveau || "")}</b></td><td class="ls-h-t">${lnTexte(f.domaine, 6).toUpperCase()}${f.activite ? `<br><span class="ln-act">${esc(f.activite)}</span>` : ""}</td><td>Date : ${lnTexte(f.date, 6)}<br>Durée : ${lnTexte(f.duree, 4)}<br>N° : ${lnTexte(f.numero, 3)}</td></tr></table>
+    <table class="ls-h"><tr><td>Étape : <b>${esc(lnEtape(lnNiveauClasse(d)))}</b><br>Niveau : <b>${esc(lnNiveauClasse(d))}</b></td><td class="ls-h-t">${lnTexte(f.domaine, 6).toUpperCase()}${f.activite ? `<br><span class="ln-act">${esc(f.activite)}</span>` : ""}</td><td>Date : ${lnTexte(f.date, 6)}<br>Durée : ${lnTexte(f.duree, 4)}<br>N° : ${lnTexte(f.numero, 3)}</td></tr></table>
     <p><b><u>Compétence de base</u> :</b> ${esc(f.cb || "cf. guide")}</p>
     <p><b><u>Palier</u> :</b> ${esc(f.palier || "cf. guide")}</p>
     <p><b><u>Objectif d’apprentissage</u> :</b> ${esc(f.oa || "cf. guide")}</p>
@@ -138,7 +139,7 @@ function renderLeconSnImpression(id, fid) {
   if (!f) { location.hash = `#/classe/${id}/leconsn`; return; }
   document.body.classList.add("print-mode");
   setView(`<div class="no-print"><a href="#/classe/${id}/leconsn/${f.id}" class="btn btn-text back">${ic("back")} Modifier la fiche</a>
-      <div class="page-head"><div><h1>Fiche de leçon</h1><p class="muted">${esc([f.niveau, f.domaine, f.objet].filter(Boolean).join(" · "))} · A4 portrait</p></div></div>
+      <div class="page-head"><div><h1>Fiche de leçon</h1><p class="muted">${esc([lnNiveauClasse(d), f.domaine, f.objet].filter(Boolean).join(" · "))} · A4 portrait</p></div></div>
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
       <p class="muted small" style="margin-bottom:16px">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>.</p>
     </div>

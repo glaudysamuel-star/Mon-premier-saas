@@ -31,7 +31,9 @@ const lsCle = (id, f) => `${id}:lecture:${f.id}`;
 // Carte dans « Ma classe » (Sénégal seulement)
 function carteLectureSn(id) {
   if (!lsPays()) return "";
-  const n = lsFiches(state.store.classes[id]?.data || {}).length;
+  const d0 = state.store.classes[id]?.data || {}, n = lsFiches(d0).length;
+  // Seulement dans une classe de CI ou de CP (ou une classe qui a déjà des fiches de lecture)
+  if (!n && !["CP1", "CP2"].includes(niveauClasse(d0))) return "";
   return `<a class="card class-card" href="#/classe/${id}/lecture" id="carteLectureSn">
       <span class="badge mango">${ic("edit")}</span>
       <span class="grow"><h2>Fiches de lecture CI-CP</h2><span class="muted">${n ? `${n} fiche${n > 1 ? "s" : ""} · ` : ""}Choisissez le son : Fichéo prépare les 4 séances (phrase-clé, son, syllabes, mots).</span></span>
@@ -54,7 +56,7 @@ function renderLectureSn(id) {
     <button class="btn btn-accent btn-block" id="lsNouvelle">${ic("plus")} Nouvelle fiche de lecture</button>
     <div style="margin-top:14px">${fiches.map((f) => `<a class="card class-card" href="#/classe/${id}/lecture/${f.id}">
         <span class="badge">${ic("edit")}</span>
-        <span class="grow"><h2>Son [${esc(f.son || "…")}]${f.motCle ? ` · ${esc(f.motCle)}` : ""}</h2><span class="muted">${esc(f.niveau || "CI")}${ficheDebloquee(lsCle(id, f)) || f.debloquee ? " · payée" : ""}</span></span>
+        <span class="grow"><h2>Son [${esc(f.son || "…")}]${f.motCle ? ` · ${esc(f.motCle)}` : ""}</h2><span class="muted">${esc(lsNiveau(d))}${ficheDebloquee(lsCle(id, f)) || f.debloquee ? " · payée" : ""}</span></span>
         ${ic("chev", "ic chev")}</a>`).join("") || `<div class="card empty"><h2>Aucune fiche pour l’instant</h2><p class="muted" style="margin-top:6px">Touchez « Nouvelle fiche de lecture », écrivez le son étudié : la fiche se prépare toute seule.</p></div>`}</div>
     <p class="muted small" style="margin-top:12px">Vous voyez toute la fiche gratuitement. Pour l’imprimer : une fiche de lecture à l’unité. Elle se réimprime gratuitement pendant 7 jours.</p>`);
   $("#lsNouvelle").onclick = () => {
@@ -68,7 +70,7 @@ function renderLectureSn(id) {
 // (moyens, documentation, CB, palier, OA, durée) et les lettres déjà étudiées, avec le dernier son.
 function lsNouvelleFiche(d) {
   const der = lsFiches(d).slice().sort((a, b) => (b.maj || 0) - (a.maj || 0))[0];
-  const f = { id: uid(), niveau: der?.niveau || lsNiveau(d), son: "", lettres: LS_LETTRES_DEPART, maj: Date.now() };
+  const f = { id: uid(), niveau: lsNiveau(d), son: "", lettres: LS_LETTRES_DEPART, maj: Date.now() };
   if (der) {
     for (const k of ["pedagogiques", "materiels", "documentation", "cb", "palier", "oa", "os", "duree", "etape"]) if (der[k]) f[k] = der[k];
     const connues = String(der.lettres || LS_LETTRES_DEPART).split(/\s+/).filter(Boolean);
@@ -106,7 +108,7 @@ function renderLectureSnFiche(id, fid) {
   setView(`<a href="#/classe/${id}/lecture" class="btn btn-text back">${ic("back")} Fiches de lecture</a>
     <div class="page-head"><div><h1>Son [${esc(f.son || "…")}]</h1><p class="muted">Remplissez ce que vous voulez : les syllabes se forment toutes seules.</p></div></div>
     <section class="card">
-      <div class="seg" role="group" aria-label="Niveau" style="margin-bottom:12px">${["CI", "CP"].map((n) => `<button type="button" data-niv="${n}" class="${(f.niveau || "CI") === n ? "on" : ""}" aria-pressed="${(f.niveau || "CI") === n}">${n}</button>`).join("")}</div>
+      <p class="muted small" style="margin:0 0 10px">Niveau : <b>${lsNiveau(c.data)}</b> (celui de votre classe)</p>
       ${paye ? `<p class="muted small" style="margin:-4px 0 10px">Fiche payée : le son et le mot-clé ne changent plus. Pour un autre son, créez une nouvelle fiche.</p>` : ""}
       ${LS_CHAMPS.map(champ).join("")}
       <div class="row-actions" style="margin:6px 0 4px"><button type="button" class="btn btn-ghost" id="lsIA">${ic("bulb")} Proposer des mots et des phrases (IA)</button></div>
@@ -124,7 +126,6 @@ function renderLectureSnFiche(id, fid) {
   const maj = (fn) => update(id, (dd) => { const x = lsFiches(dd).find((y) => y.id === fid); if (x) { fn(x); x.maj = Date.now(); } });
   view.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => maj((x) => { x[el.dataset.k] = el.value; })));
   view.querySelectorAll("[data-l]").forEach((el) => el.addEventListener("input", () => maj((x) => { x[el.dataset.l] = lsListe(el.value).slice(0, 20); })));
-  view.querySelectorAll("[data-niv]").forEach((b) => (b.onclick = () => { maj((x) => { x.niveau = b.dataset.niv; }); renderLectureSnFiche(id, fid); }));
   $("#lsSuppr").onclick = () => {
     if (!confirm("Supprimer cette fiche de lecture ?")) return;
     update(id, (dd) => { dd.lecturesSn = lsFiches(dd).filter((y) => y.id !== fid); });
@@ -137,7 +138,7 @@ function renderLectureSnFiche(id, fid) {
     if ((x.mots || []).length && !confirm("Remplacer vos mots, phrases et dictées par ceux proposés par l’IA ?")) return;
     const b = $("#lsIA"); b.disabled = true; b.textContent = "L’IA prépare des mots…";
     try {
-      const r = await api("/api/lecture-sn/ia", { method: "POST", body: JSON.stringify({ niveau: x.niveau || "CI", son: x.son, motCle: x.motCle || "", phraseCle: x.phraseCle || "", lettres: x.lettres || "" }) });
+      const r = await api("/api/lecture-sn/ia", { method: "POST", body: JSON.stringify({ niveau: lsNiveau(state.store.classes[id].data), son: x.son, motCle: x.motCle || "", phraseCle: x.phraseCle || "", lettres: x.lettres || "" }) });
       const p = r.proposition || {};
       maj((y) => { y.mots = p.mots || []; y.phrases = p.phrases || []; y.dicteeSyllabes = p.dicteeSyllabes || []; y.dicteeMots = p.dicteeMots || [];
         if (!String(y.question || "").trim() && p.question) y.question = p.question;
@@ -175,7 +176,7 @@ function ficheLectureSn(d, f) {
       <p>${sy.lignes.map(([, s]) => `<b>${esc(s)}</b>`).join(" ")}</p>` : "";
   return `<div class="ls-fiche">
     ${lsIdentite(d)}
-    <table class="ls-h"><tr><td>Étape : ${lsVide(f.etape, 6)}<br>Niveau : <b>${esc(f.niveau || "CI")}</b></td><td class="ls-h-t">LECTURE</td><td>Date : ${lsVide(f.date, 6)}<br>Durée : ${lsVide(f.duree, 4)}<br>N° : ${lsVide(f.numero, 3)}</td></tr></table>
+    <table class="ls-h"><tr><td>Étape : ${lsVide(f.etape, 6)}<br>Niveau : <b>${esc(lsNiveau(d))}</b></td><td class="ls-h-t">LECTURE</td><td>Date : ${lsVide(f.date, 6)}<br>Durée : ${lsVide(f.duree, 4)}<br>N° : ${lsVide(f.numero, 3)}</td></tr></table>
     <p>DOMAINE : Langue et communication</p><p>SOUS-DOMAINE : Communication écrite</p>
     <p>CB : ${esc(f.cb || "cf. guide")}</p><p>PALIER : ${esc(f.palier || "cf. guide")}</p><p>OA : ${esc(f.oa || "cf. guide")}</p><p>OS : ${esc(f.os || "cf. guide")}</p>
     <div class="ls-moy"><b><u>Moyens</u> :</b><svg class="ls-moy-f" viewBox="0 0 40 60" aria-hidden="true"><path d="M2 30 L36 6 M2 30 L36 54" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M30 5 L37 5.5 L33 11 M30 55 L37 54.5 L33 49" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
@@ -226,7 +227,7 @@ function renderLectureSnImpression(id, fid) {
   const cle = lsCle(id, f);
   document.body.classList.add("print-mode");
   setView(`<div class="no-print"><a href="#/classe/${id}/lecture/${f.id}" class="btn btn-text back">${ic("back")} Modifier la fiche</a>
-      <div class="page-head"><div><h1>Fiche de lecture · son [${esc(f.son || "…")}]</h1><p class="muted">${esc(f.niveau || "CI")} · 4 séances · A4 portrait</p></div></div>
+      <div class="page-head"><div><h1>Fiche de lecture · son [${esc(f.son || "…")}]</h1><p class="muted">${esc(lsNiveau(d))} · 4 séances · A4 portrait</p></div></div>
       <div class="row-actions" style="margin-bottom:16px"><button class="btn btn-accent" id="print">${ic("print")} Imprimer ou enregistrer en PDF</button></div>
       <p class="muted small" style="margin-bottom:16px" id="lsConsigne">Sur téléphone : touchez « Imprimer », puis choisissez <b>« Enregistrer au format PDF »</b>.</p>
     </div>
