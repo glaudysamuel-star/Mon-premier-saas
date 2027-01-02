@@ -4,8 +4,11 @@
 # ffmpeg -i voix-off.mp3 -af silencedetect=noise=-30dB:d=0.12 -f null -), puis python3 gen.py.
 import json, os
 FB = os.environ.get("FB") == "1"  # FB=1 python3 gen.py → video-facebook.html (sans « lien dans la bio »)
-DEBUTS = []
-FIXES = {}
+# Débuts et fins relevés sur la voix reçue le 02/01/2027 (pauses de ffmpeg silencedetect)
+DEBUTS = [(0.18, 4.79), (5.33, 9.1), (9.71, 13.42), (14.16, 17.04), (17.6, 20.93), (21.52, 25.05), (25.41, 28.07), (28.47, 36.09)]
+FIXES = {0: [(0.18, 1.17), (1.48, 3.3), (3.72, 4.79)], 1: [(5.33, 6.6), (6.6, 7.58), (8.05, 9.1)], 2: [(9.71, 11.58), (11.96, 13.42)],
+         3: [(14.16, 15.67), (16.0, 17.04)], 4: [(17.6, 18.5), (19.16, 20.0), (20.0, 20.93)], 5: [(21.52, 22.69), (23.28, 25.05)],
+         6: [(25.41, 26.42), (26.99, 28.07)], 7: [(28.47, 32.38), (32.97, 34.91), (35.55, 36.09)]}
 
 P = [  # (texte lu par la voix, [sous-titres ; *mot* = surligné], scène)
  ("Enseignants du Togo, vos notes par trimestre et vos bulletins, calculés par Fichéo.",
@@ -38,7 +41,7 @@ def chip(x, y, txt, d, plein=True, fs=32): return f'<div class="abs chip{" plein
 SCENES = {
  "titre": '<div class="abs grand-q" style="top:500px;--d:0.2s">Notes et<br><span>bulletins</span></div>'
     + chip(360, 840, "Enseignants du Togo", 1.2, fs=44) + PERSO(420, 1010, 230, 0.6),
- "saisie": un("cap-saisie.png") + chip(640, 720, "1er trimestre", 0.6, fs=36) + chip(600, 1150, "Note par note", 2.2, False, fs=34) + FICTIF,
+ "saisie": un("cap-saisie.png") + chip(640, 720, "1er trimestre", 0.6, fs=36) + chip(600, 1150, "Note par note", 1.8, False, fs=34) + FICTIF,
  "resultats": un("cap-resultats.png") + chip(650, 820, "Moyenne", 0.5, fs=36) + chip(650, 1130, "Rang", 1.8, False, fs=36) + FICTIF,
  "bulletin": feuille("cap-bulletin.png") + chip(230, 1390, "République togolaise", 1.2, fs=40) + FICTIF_BAS,
  "annuel": feuille("cap-annuel.png") + chip(260, 1390, "Moyenne annuelle", 1.2, fs=40) + FICTIF_BAS,
@@ -48,8 +51,8 @@ SCENES = {
   <div class="abs final">
     <img class="pop" src="../../../public/logo/ficheo-logo-couleur.svg" alt="Fichéo" style="--d:0.13s">
     <div class="slogan in" style="--d:0.39s">Toute l’école<br>dans un seul outil</div>
-    <div class="sous-fin in" style="--d:2.9s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit :<br><b>''' + ("lien sous la vidéo" if FB else "lien dans la bio") + '''</b></div>
-    <div class="sous-fin in" style="--d:''' + ("2.9" if FB else "5.1") + '''s;font-size:56px;line-height:1.3;color:var(--encre)"><b>Abonnez-vous !</b></div>
+    <div class="sous-fin in" style="--d:''' + ("2.9" if FB else "4.6") + '''s;font-size:46px;line-height:1.3;color:var(--encre)">Essai gratuit :<br><b>''' + ("lien sous la vidéo" if FB else "lien dans la bio") + '''</b></div>
+    <div class="sous-fin in" style="--d:''' + ("2.9" if FB else "7.2") + '''s;font-size:56px;line-height:1.3;color:var(--encre)"><b>Abonnez-vous !</b></div>
   </div>''',
 }
 
